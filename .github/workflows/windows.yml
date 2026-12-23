@@ -18,8 +18,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1; git clone handles both
+      - name: Get the code
+        shell: bash
+        env: { TOKEN: '${{ github.token }}' }
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git log -1 --format=%H
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: sudo apt-get update && sudo apt-get install -y mingw-w64
       - run: npm ci
@@ -29,7 +36,7 @@ jobs:
           (cd native/audio-win && CMAKE_POLICY_VERSION_MINIMUM=3.5 cargo test --locked)
           (cd native/call-window && cargo test --locked)
       - run: npm run package:win
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: OpenDebrief-win-x64
           path: release/OpenDebrief-win-x64
@@ -42,11 +49,18 @@ jobs:
     timeout-minutes: 30
     defaults: { run: { shell: pwsh } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1; git clone handles both
+      - name: Get the code
+        shell: bash
+        env: { TOKEN: '${{ github.token }}' }
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git log -1 --format=%H
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: OpenDebrief-win-x64, path: app }
       - name: Call window reader
         run: native/call-window/smoke/windows.ps1 app/resources/app/bin/opendebrief-callwindow.exe
@@ -74,7 +88,7 @@ jobs:
       - name: The whole app, from the model download to the transcript
         env: { E2E_OUT: e2e }
         run: node scripts/e2e.mjs app/OpenDebrief.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: windows-test-result
