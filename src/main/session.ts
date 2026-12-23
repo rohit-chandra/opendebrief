@@ -1,0 +1,192 @@
+// One recording: the recorder, the call window reader, the echo canceller and the speech engine together, and the
+// files they leave. Nothing here talks to the network.
+
+import { appendFileSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import * as path from 'node:path';
+import { aec3, loadAec3 } from '../audio/aec3';
+import { createEchoCancel } from '../audio/aec';
+import { CALL_APPS, NameTracker, type CallState, type WatchLine } from '../names/tracker';
+import { markdown, transcript } from '../transcript';
+import type { FromEngine, Heard, Line, Track } from '../types';
+import type { Engine } from './engineProcess';
+import { micApps, startRecorder, watchCall, type Recorder } from './helpers';
+
+export interface SessionState {
+  lines: Line[];
+  partial: Record<Track, string>;
+  level: Record<Track, number>;
+  call: CallState;
+  mic: string | null;
+  behindMs: number;
+  warnings: string[];
+  startedAt: number;
+}
+
+const WARNINGS: Record<string, string> = {
+  'no-system-audio': "The computer's sound can't be recorded, so only you will be in the transcript.",
+  'no-mic': 'No microphone was found, so your own words are missing.',
+  'mic-gone': 'The microphone was unplugged. Another one is used if there is one.',
+};
+
+const stamp = (d: Date) => {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
+};
+
+export class Session {
+  readonly dir: string;
+  readonly state: SessionState;
+  private readonly heard: Heard[] = [];
+  private readonly names: NameTracker;
+  private recorder?: Recorder;
+  private watch?: { ids: string; stop(): void };
+  private poll?: NodeJS.Timeout;
+  private stopped = false;
+  private ended?: () => void;
+  private readonly title: string;
+  private readonly echo;
+
+  constructor(
+    root: string,
+    private readonly bin: { audio: string; callWindow: string },
+    private readonly engine: Engine,
+    private readonly myNames: string[],
+    private readonly changed: () => void,
+    private readonly died: (why: string) => void,
+  ) {
+    const now = new Date();
+    this.title = `Meeting ${stamp(now)}`;
+    this.dir = path.join(root, stamp(now));
+    mkdirSync(this.dir, { recursive: true });
+    this.names = new NameTracker(() => this.myNames, (s) => this.log(s));
+    this.state = { lines: [], partial: { me: '', them: '' }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, behindMs: 0, warnings: [], startedAt: now.getTime() };
+    this.echo = createEchoCancel({ make: aec3, out: (track, ms, samples) => this.engine.send({ t: 'audio', track, ms, samples }) });
+  }
+
+  async start(): Promise<void> {
+    await loadAec3();
+    this.engine.onMessage = (m) => this.fromEngine(m);
+    this.engine.onExit = () => {
+      this.warn('The speech engine stopped. The sound is still being recorded, but there is no more live text.');
+      this.ended?.();
+    };
+    this.engine.send({ t: 'begin' });
+    this.recorder = startRecorder(this.bin.audio, this.dir, {
+      event: (e) => {
+        if (e.t === 'pcm') {
+          this.names.heard(e.ms + e.samples.length / 16);
+          this.echo.push(e.track, e.ms, e.samples);
+        } else if (e.t === 'level') {
+          this.state.level = { me: e.me, them: e.them };
+          this.changed();
+        } else if (e.t === 'mic') {
+          this.state.mic = e.name;
+        } else {
+          this.log(`recorder warning: ${e.code}`);
+          if (WARNINGS[e.code]) this.warn(WARNINGS[e.code]);
+        }
+      },
+      log: (s) => this.log(s),
+      died: (why) => this.died(`The recorder stopped: ${why}`),
+    });
+    void this.findCall();
+    this.poll = setInterval(() => void this.findCall(), 3000);
+  }
+
+  /** Only the app that has the microphone is read, so a chat window left open elsewhere never gives names. */
+  private async findCall(): Promise<void> {
+    const onMic = (await micApps(this.bin.callWindow)).filter((id) => CALL_APPS[id]);
+    if (this.stopped) return;
+    // several can hold it (a browser and Teams): the call apps come before the browsers
+    const rank = (id: string) => (CALL_APPS[id].kind === 'meet' ? 1 : 0);
+    const ids = onMic.sort((a, b) => rank(a) - rank(b));
+    const key = ids.join(' ');
+    // a call app lets go of the microphone when you mute in some of them: keep reading the last one
+    if (!ids.length || key === this.watch?.ids) return;
+    this.log(`call app on the microphone: ${key}`);
+    this.watch?.stop();
+    this.watch = {
+      ids: key,
+      ...watchCall(this.bin.callWindow, ids, {
+        reading: (l: WatchLine) => {
+          this.names.reading(l);
+          this.state.call = this.names.state;
+          this.changed();
+        },
+        log: (s) => this.log(s),
+      }),
+    };
+  }
+
+  private fromEngine(m: FromEngine): void {
+    if (m.t === 'partial') this.state.partial[m.track] = m.text;
+    else if (m.t === 'final') {
+      this.heard.push(m.heard);
+      this.write();
+    } else if (m.t === 'speed') {
+      this.state.behindMs = m.behindMs;
+    } else if (m.t === 'error') {
+      this.log(`speech engine: ${m.message}`);
+      this.warn(`The speech engine had a problem: ${m.message}`);
+    } else if (m.t === 'ended') this.ended?.();
+    this.changed();
+  }
+
+  async stop(): Promise<void> {
+    if (this.stopped) return;
+    this.stopped = true;
+    clearInterval(this.poll);
+    await this.recorder?.stop();
+    this.watch?.stop();
+    this.echo.close();
+    // what the engine still has queued; a computer that can't keep up gets two minutes
+    await new Promise<void>((resolve) => {
+      const late = setTimeout(resolve, 120_000);
+      this.ended = () => {
+        clearTimeout(late);
+        resolve();
+      };
+      this.engine.send({ t: 'end' });
+      if (!this.engine.running) this.ended();
+    });
+    this.write(true);
+    const them = this.state.lines.filter((l) => l.track === 'them');
+    this.log(`done: ${this.state.lines.length} lines, ${them.filter((l) => l.speaker).length} of ${them.length} from the other side named`);
+    this.engine.onMessage = () => {};
+    this.engine.onExit = () => {};
+    this.changed();
+  }
+
+  /** The files are written again after each line, through a second file, so a crash never leaves half of one. */
+  private write(done = false): void {
+    const samples = this.names.timeline();
+    this.state.lines = transcript(this.heard, samples, this.myNames, done);
+    this.save('transcript.md', markdown(this.title, this.state.lines));
+    this.save('transcript.json', JSON.stringify({ title: this.title, startedAt: new Date(this.state.startedAt).toISOString(), lines: this.state.lines }, null, 2));
+    if (done) this.save('call-window.json', JSON.stringify(samples));
+  }
+
+  private save(name: string, text: string): void {
+    const file = path.join(this.dir, name);
+    try {
+      writeFileSync(`${file}.tmp`, text);
+      renameSync(`${file}.tmp`, file);
+    } catch (e) {
+      this.warn(`Could not save ${name}: ${(e as Error).message}`);
+    }
+  }
+
+  private warn(text: string): void {
+    if (this.state.warnings.includes(text)) return;
+    this.state.warnings.push(text);
+    this.changed();
+  }
+
+  private log(text: string): void {
+    try {
+      appendFileSync(path.join(this.dir, 'log.txt'), `${new Date().toISOString()} ${text}\n`);
+    } catch {
+      /* the log is never worth failing a recording for */
+    }
+  }
+}

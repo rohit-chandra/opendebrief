@@ -1,0 +1,31 @@
+{
+  "name": "opendebrief",
+  "productName": "OpenDebrief",
+  "version": "0.0.1",
+  "description": "Phase 0 test app: live meeting transcript with speaker names, kept on your computer",
+  "license": "MIT",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "npm run build && electron .",
+    "package:win": "npm run build && npm run helpers && node scripts/package-win.mjs",
+    "helpers": "node scripts/build-helpers.mjs",
+    "e2e": "npm run build && node scripts/e2e.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "electron": "45.8.2",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@ennuicastr/webrtcaec3.js": "0.3.0",
+    "sherpa-onnx-node": "2.0.4",
+    "unbzip2-stream": "1.4.3"
+  }
+}

@@ -1,0 +1,31 @@
+#!/usr/bin/env node
+// Stands in for the Windows recorder: plays FAKE_CALL/me.wav and them.wav (16 kHz, 16-bit) in real time, same protocol.
+const fs = require('node:fs');
+const os = require('node:os');
+const dir = `${__dirname}/../call`;
+const started = `${os.tmpdir()}/opendebrief-fake-call-started`;
+if (process.argv[2] !== 'record') process.exit(0);
+const wav = (n) => { const b = fs.readFileSync(`${dir}/${n}.wav`); const at = b.indexOf('data') + 8; return new Int16Array(b.buffer.slice(b.byteOffset + at, b.byteOffset + at + ((b.length - at) & ~1))); };
+const tracks = { me: wav('me'), them: wav('them') };
+const out = process.argv[process.argv.indexOf('--dir') + 1];
+for (const n in tracks) fs.copyFileSync(`${dir}/${n}.wav`, `${out}/${n}.wav`);
+fs.writeFileSync(started, String(Date.now()));
+process.stdout.write('{"t":"mic","uid":null,"name":"Fake microphone"}\n');
+const t0 = Date.now();
+let at = 0;
+const timer = setInterval(() => {
+  while (at < (Date.now() - t0) * 16) {
+    const level = { me: 0, them: 0 };
+    for (const n in tracks) {
+      const f = new Float32Array(1600);
+      for (let i = 0; i < 1600; i++) f[i] = (tracks[n][at + i] ?? 0) / 32768;
+      level[n] = Math.min(1, 3 * Math.sqrt(f.reduce((s, x) => s + x * x, 0) / 1600));
+      process.stdout.write(`${JSON.stringify({ t: 'pcm', track: n, ms: at / 16, n: 1600 })}\n`);
+      process.stdout.write(Buffer.from(f.buffer));
+    }
+    process.stdout.write(`${JSON.stringify({ t: 'level', ...level })}\n`);
+    at += 1600;
+  }
+}, 100);
+const end = () => { clearInterval(timer); process.exit(0); };
+process.stdin.on('data', (d) => String(d).includes('stop') && end()).on('end', end);

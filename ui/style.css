@@ -1,0 +1,31 @@
+:root { color-scheme: light dark; --bg: #fbfbf9; --fg: #1d1f23; --soft: #6a6e76; --line: #e2e2dc; --accent: #1f5fbf; --stop: #b3261e; --mine: #edf2fa; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1b1c1f; --fg: #ececea; --soft: #a0a4ab; --line: #35373c; --accent: #3f7fdf; --stop: #c8473f; --mine: #252b36; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+header label { margin-left: auto; color: var(--soft); font-size: 13px; }
+button { font: inherit; font-weight: 600; padding: 9px 18px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+button:disabled { opacity: 0.65; cursor: default; }
+button.quiet { background: none; color: var(--fg); border: 1px solid var(--line); }
+body[data-phase="recording"] #main { background: var(--stop); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input { font: inherit; width: 210px; padding: 5px 8px; margin-left: 6px; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 5px; }
+#status { padding: 12px 20px; border-bottom: 1px solid var(--line); }
+#time { font-variant-numeric: tabular-nums; font-weight: 600; margin-right: 10px; }
+.levels { display: flex; gap: 24px; margin-top: 8px; color: var(--soft); font-size: 13px; }
+.levels label { flex: 1; min-width: 0; }
+.levels span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+meter { width: 100%; height: 10px; }
+#error, #warnings p { margin: 0; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+#error { color: var(--stop); }
+#warnings p { color: var(--soft); }
+#empty { margin: auto; max-width: 420px; padding: 20px; text-align: center; color: var(--soft); }
+#lines { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 12px 20px 24px; }
+#empty:not([hidden]) + #lines { display: none; }
+li { padding: 8px 12px; border-radius: 6px; }
+li.me { background: var(--mine); }
+li p { margin: 0; overflow-wrap: anywhere; }
+li.live p { color: var(--soft); }
+.who { font-weight: 600; margin-right: 8px; }
+.at { color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
