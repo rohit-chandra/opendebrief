@@ -436,7 +436,7 @@ pub fn default_outputs() -> Vec<String> {
 
 /// The computer's sound, one stream per output it plays to; more than one is mixed into `them`.
 /// Every output by default: the default output, and the default communication device where Teams plays calls when it
-/// differs (#167), Yogurt's own sound included (Yogurt plays nothing while recording unless asked).
+/// differs (#167), this app's own sound included (Yogurt plays nothing while recording unless asked).
 /// Process loopback, every app except Yogurt (Windows 10 2004 and newer), only on OPENDEBRIEF_AUDIO_LOOPBACK=process:
 /// it heard nothing of the new Teams on the very device it played to on some computers (#35, a Jabra headset).
 pub fn start_system(tx: Sender<Ev>, clock: Clock) -> Result<Vec<Stream>, StartError> {
@@ -477,7 +477,7 @@ fn start_output(lane: usize, id: Option<String>, process: bool, tx: Sender<Ev>, 
             if parent != 0 {
                 match initialize(|| process_loopback(parent), true) {
                     Ok((client, fmt)) => {
-                        log("system audio: every app except Yogurt");
+                        log("system audio: every app except this one");
                         return Ok((client, fmt, true));
                     }
                     Err(e) => log(&format!("process loopback didn't start ({e}): recording the whole output")),
@@ -492,7 +492,7 @@ fn start_output(lane: usize, id: Option<String>, process: bool, tx: Sender<Ev>, 
             let (client, fmt) = initialize(|| unsafe { dev.Activate(CLSCTX_ALL, None) }, true).map_err(start_error)?;
             let name = friendly_name(&dev).unwrap_or_default();
             if lane == 0 {
-                log(&format!("system audio: the whole output, Yogurt's own sound included ({name})"));
+                log(&format!("system audio: the whole output, this app's own sound included ({name})"));
             } else {
                 log(&format!("system audio: the communication device too, where calls play ({name})"));
             }
