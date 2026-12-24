@@ -12,7 +12,7 @@ import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
 
-const NAMES = ['hero', 'setup', 'home', 'live', 'names', 'floating', 'saved', 'fallback'];
+const NAMES = ['hero', 'setup', 'home', 'live', 'names', 'floating', 'saved', 'fallback', 'history'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -31,6 +31,24 @@ writeFileSync(path.join(home, '.config/user-dirs.dirs'), 'XDG_DOCUMENTS_DIR="$HO
 // certificates that this computer's owner added, such as a company proxy's
 if (existsSync(path.join(homedir(), '.pki'))) symlinkSync(path.join(homedir(), '.pki'), path.join(home, '.pki'));
 writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ name: 'Sam Lee', bar: null }));
+
+// earlier meetings for the list of past ones, so that it has more than one row
+const earlier = (days, hour, minute, minutes, ...said) => {
+  const at = new Date();
+  at.setDate(at.getDate() - days);
+  at.setHours(hour, minute, 0, 0);
+  const two = (n) => String(n).padStart(2, '0');
+  const dir = path.join(home, 'Documents/OpenDebrief', `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())} ${two(hour)}.${two(minute)}.00`);
+  const step = (minutes * 60_000) / said.length;
+  const lines = said.map(([speaker, text], i) => ({ track: speaker ? 'them' : 'me', startMs: Math.round(i * step + 2000), endMs: Math.round((i + 1) * step), speaker, text }));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, 'transcript.json'), JSON.stringify({ startedAt: at.toISOString(), lines }));
+};
+if (wanted('history')) {
+  earlier(1, 15, 30, 47, ['Maria Lopez', 'Let us go through the numbers for the spring release.'], [null, 'I have the first draft here.'], ['Tom Berg', 'Support tickets are down by a third.']);
+  earlier(1, 10, 0, 28, ['Priya Shah', 'The new sign-in page is ready to try out.'], [null, 'Great, I will test it today.']);
+  earlier(3, 14, 0, 65, ['Ken Ito', 'Thanks for making time to talk about the contract.'], [null, 'Of course, where should we begin?'], ['Ana Ruiz', 'With the delivery dates, please.']);
+}
 
 const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), FAKE_MIC: 'Headset' };
 delete env.OPENDEBRIEF_MEETINGS;
@@ -164,6 +182,24 @@ const meeting = await film1.stop();
 gif('live', meeting, began - 1.2, began + 13);
 gif('names', meeting, began + 9.5, began + 20.5);
 gif('saved', meeting, pressed - 1.2, meeting.end);
+
+if (wanted('history')) {
+  const f = film(page);
+  await wait(900);
+  await page.locator('#history').click();
+  const rows = page.locator('#past .meeting');
+  await rows.first().waitFor();
+  await wait(2200);
+  await rows.nth(1).hover();
+  await wait(700);
+  await rows.first().hover();
+  await wait(700);
+  await rows.first().click();
+  await page.locator('#lines li').first().waitFor();
+  await wait(3500);
+  const { list, end } = await f.stop();
+  gif('history', { list }, 0, end);
+}
 
 // drawn only now, so that the films above run smoothly
 if (wanted('hero')) await draw('hero', 1200, 560, path.join(media, 'hero.png'), { shot: pathToFileURL(path.join(work, 'shot.png')).href });
