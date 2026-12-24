@@ -45,7 +45,22 @@ The same app on all three: both sides recorded, the live transcript, names from 
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Floating recorder
+### 2. Past meetings
+
+**Shipped December 24, 2026**
+
+Every recording in one list, with its date, time, length and people. Open one to read its transcript, with a time on each line.
+[More](docs/features.md#past-meetings)
+
+</td><td>
+
+<img src="docs/media/history.gif" width="460" alt="A list of past meetings, grouped by day. One is opened and shows its transcript" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. Floating recorder
 
 **Shipped December 24, 2026**
 
@@ -60,7 +75,7 @@ and close. Quick clicks go straight through to the app below. [More](docs/featur
 
 <table><tr><td width="42%" valign="top">
 
-### 3. A live view that moves with the voices
+### 4. A live view that moves with the voices
 
 **Shipped December 24, 2026**
 
@@ -75,7 +90,7 @@ Teal ribbons for you, violet for the call. They swell as each side talks, and th
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Saves even when Documents is blocked
+### 5. Saves even when Documents is blocked
 
 **Shipped December 24, 2026**
 
@@ -88,21 +103,6 @@ Some security settings stop new apps from saving in Documents. OpenDebrief then 
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Names on the lines
-
-**Shipped December 24, 2026**
-
-OpenDebrief reads who is talking from the call window. When it can't tell, the line says "Other side". It never guesses.
-[More](docs/features.md#speaker-names)
-
-</td><td>
-
-<img src="docs/media/names.gif" width="460" alt="Finished lines get the names Priya Shah and Tom Berg" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Install it on [Windows](docs/features.md#install-on-windows), [macOS](docs/features.md#install-on-macos) or
@@ -111,7 +111,7 @@ OpenDebrief reads who is talking from the call window. When it can't tell, the l
 3. Press **Download speech model** (475 MB, once).
 4. Type your name as Teams or Zoom shows it, join your call, then press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
-6. Press **Stop**, then **Open folder**.
+6. Press **Stop**. The transcript is saved, and **Past meetings** lists it with your earlier ones.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording. Check your company's rules and the law where you are.

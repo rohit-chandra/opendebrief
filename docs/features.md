@@ -5,6 +5,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | Feature | In short |
 | --- | --- |
 | [Windows, macOS and Linux](#windows-macos-and-linux) | The same app on all three |
+| [Past meetings](#past-meetings) | Every recording with its date and time, and its transcript |
 | [Floating recorder](#floating-recorder) | Dots at the bottom of the screen while you record |
 | [Live view](#live-view) | A window that moves with the voices, with the text below |
 | [Speaker names](#speaker-names) | Names read from the call window, never guessed |
@@ -67,6 +68,28 @@ Wayland, a quick click right on the floating recorder's dots does not reach the 
 
 *The GIF is the packaged Linux app on a virtual desktop. Names are missing because no call window was open.*
 
+## Past meetings
+
+**Shipped December 24, 2026**
+
+<img src="media/history.gif" width="760" alt="A list of past meetings, grouped by day. One is opened and shows its transcript with a time on each line" />
+
+**Past meetings**, in the main window, lists everything you have recorded, newest first and grouped by day.
+
+- **Each row** shows when the recording started, how long it is up to the last word, how the talk began, and who was heard.
+- **Open one** to read its transcript. The time beside each name counts from the start of the recording. **Open folder** takes you to its
+  files, with the sound.
+- **Older recordings are there too.** The list is read from the meetings' folders, so it also has those from before this feature. Delete
+  or move a folder, and the meeting leaves the list. Rename it, and it stays.
+- **Recordings that broke off** are listed as well, so that you can find their sound.
+
+The list isn't available while a meeting is being recorded.
+
+**Limits today:** there is no search, and the sound can't be played in the app. Meetings that you move out of OpenDebrief's folders
+aren't found.
+
+*The first meeting in this GIF was recorded in the app. The earlier ones are made up.*
+
 ## Floating recorder
 
 **Shipped December 24, 2026**
@@ -99,7 +122,7 @@ The main window changes with the meeting:
 1. **Before:** a large **Start listening** button, and a field for your name.
 2. **During:** the time, the call app, how many people are in the call and who is talking. Teal ribbons swell with your voice and violet
    ones with the call's sound, so you can see at once that both are heard.
-3. **After:** the whole transcript, where it is saved, and **Open folder**.
+3. **After:** the whole transcript, where it is saved, **Open folder** and [**Past meetings**](#past-meetings).
 
 <img src="media/home.png" width="500" alt="The window before a meeting: Ready for your next call, and a Start listening button" />
 

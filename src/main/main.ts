@@ -6,7 +6,8 @@ import type { AppState } from '../ui/state';
 import { Bar } from './bar';
 import type { Spot } from './barPlace';
 import { Engine } from './engineProcess';
-import { Session } from './session';
+import { History, readMeeting } from './history';
+import { finished, Session, type SessionState } from './session';
 import { askPermissions, os, restartedForX11, wayland } from './system';
 
 const root = path.join(__dirname, '..');
@@ -45,9 +46,12 @@ function saveSettings(): void {
 
 let win: BrowserWindow | undefined;
 let session: Session | undefined;
+/** the finished meeting in the window: the one that just ended, or an old one */
+let viewing: { dir: string; state: SessionState; old: boolean } | null = null;
+const history = new History();
 let engine: Engine | undefined;
 let bar: Bar | undefined;
-const state: AppState = { os, phase: isInstalled(models) ? 'idle' : 'setup', progress: null, error: null, name: settings.name, folder: null, meeting: null, bar: false };
+const state: AppState = { os, phase: isInstalled(models) ? 'idle' : 'setup', progress: null, error: null, name: settings.name, folder: null, meeting: null, old: false, past: null, bar: false };
 
 let queued = false;
 /** at most ten updates a second reach the window */
@@ -56,8 +60,10 @@ function show(): void {
   queued = true;
   setTimeout(() => {
     queued = false;
-    state.meeting = session?.state ?? null;
-    state.folder = session?.dir ?? null;
+    const shown = state.phase === 'recording' || state.phase === 'stopping' ? session : viewing;
+    state.meeting = shown?.state ?? null;
+    state.folder = shown?.dir ?? null;
+    state.old = shown === viewing && !!viewing?.old;
     state.bar = bar?.shown ?? false;
     if (win && !win.isDestroyed()) win.webContents.send('state', state);
     const m = state.meeting;
@@ -123,6 +129,8 @@ async function start(): Promise<void> {
     });
     await session.start();
     state.phase = 'recording';
+    viewing = null;
+    state.past = null;
     ending = null;
     bar?.hide();
     bar?.show(win);
@@ -139,6 +147,7 @@ async function stop(): Promise<void> {
   show();
   await session?.stop();
   state.phase = 'idle';
+  viewing = session ? { dir: session.dir, state: session.state, old: false } : null;
   if (state.error) {
     // the main window may be minimised, so this one says that nothing is being recorded any more
     ending = 'failed';
@@ -155,11 +164,48 @@ async function stop(): Promise<void> {
   show();
 }
 
+async function past(): Promise<void> {
+  const list = await history.list(places());
+  // a recording can have been started meanwhile
+  if (!free()) return;
+  state.past = list;
+  viewing = null;
+  if (!state.progress) state.error = null;
+  show();
+}
+
+async function openMeeting(dir: unknown): Promise<void> {
+  // only what the list showed, so the window can't have any other folder read or opened
+  const row = state.past?.find((m) => m.dir === dir);
+  if (!row) return;
+  const m = await readMeeting(row.dir);
+  if (!free()) return;
+  if (!m) {
+    await past();
+    state.error = `This meeting can't be read any more: ${row.dir}`;
+    return show();
+  }
+  const why = { some: [], none: ['Nothing was heard in this meeting.'], missing: ['The recording broke off before anything was written down. Any sound that was saved is in the folder.'] }[m.text];
+  viewing = { dir: m.dir, state: finished(m.startedAt, m.lines, why), old: true };
+  state.past = null;
+  state.error = null;
+  show();
+}
+
 ipcMain.handle('ready', () => show());
 ipcMain.handle('setup', () => setup());
 ipcMain.handle('start', () => start());
 ipcMain.handle('stop', () => stop());
-ipcMain.handle('open', () => session && shell.openPath(session.dir));
+ipcMain.handle('open', () => viewing && shell.openPath(viewing.dir));
+/** nothing is being recorded, or about to be */
+const free = () => state.phase === 'idle' || state.phase === 'setup';
+ipcMain.handle('past', () => past());
+ipcMain.handle('meeting', (_e, dir: unknown) => openMeeting(dir));
+ipcMain.handle('home', () => {
+  if (!free()) return;
+  viewing = state.past = null;
+  show();
+});
 ipcMain.handle('name', (_e, name: unknown) => {
   if (typeof name !== 'string') return;
   state.name = settings.name = name.trim().slice(0, 100);

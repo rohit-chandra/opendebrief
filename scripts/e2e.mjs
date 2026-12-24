@@ -130,6 +130,25 @@ await says('Start listening', 150_000);
 if (packaged) check(true, 'its Stop button ends the recording');
 console.log(`finished ${Date.now() - t2} ms after Stop`);
 await page.screenshot({ path: path.join(work, 'done.png') });
+
+// the meeting is in the list of past ones, and opens again
+const written = await page.locator('#lines li').allInnerTexts();
+await page.locator('#history').click();
+const row = page.locator('#past .meeting');
+await row.first().waitFor({ timeout: 10_000 });
+const listed = await row.allInnerTexts();
+check(listed.length === 1 && /\d:\d\d/.test(listed[0]) && (await page.locator('#past h2').innerText()) === 'Today', `it is in the list of past meetings: ${listed.join(' | ').replaceAll('\n', ', ')}`);
+await page.waitForTimeout(600);
+await page.screenshot({ path: path.join(work, 'past.png') });
+await row.click();
+await page.locator('#lines li').first().waitFor({ timeout: 10_000 });
+check((await page.locator('#title').innerText()).startsWith('Today, ') && JSON.stringify(await page.locator('#lines li').allInnerTexts()) === JSON.stringify(written), 'opened again, it has the same lines with the same times');
+await page.waitForTimeout(600);
+await page.screenshot({ path: path.join(work, 'old.png') });
+await page.locator('#history').click();
+await row.first().waitFor({ timeout: 10_000 });
+await page.locator('#history').click();
+await page.locator('body[data-view="home"]').waitFor({ timeout: 10_000 });
 await app.close();
 await callPage?.context().browser().close();
 

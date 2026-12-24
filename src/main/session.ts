@@ -24,6 +24,18 @@ export interface SessionState {
   startedAt: number;
 }
 
+/** An old meeting, as the window shows a finished one */
+export const finished = (startedAt: number, lines: Line[], warnings: string[]): SessionState => ({
+  lines,
+  partial: { me: '', them: '' },
+  level: { me: 0, them: 0 },
+  call: { app: null, people: 0, talking: [], error: null },
+  mic: null,
+  behindMs: 0,
+  warnings,
+  startedAt,
+});
+
 const WARNINGS: Record<string, string> = {
   'no-system-audio': NO_SOUND,
   'no-mic': NO_MIC,
