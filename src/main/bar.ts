@@ -89,6 +89,8 @@ export class Bar {
 
   drop(): void {
     if (!this.grab || !this.win) return;
+    // the last bit of the way, since it last looked
+    this.look();
     this.grab = null;
     const at = this.win.getBounds();
     const display = screen.getDisplayMatching(at);
