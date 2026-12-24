@@ -63,7 +63,7 @@ await says('Stop', 90_000).catch(async (e) => {
 });
 console.log(`model loaded in ${Date.now() - t1} ms`);
 const sound = (cmd, ...args) => spawn(cmd, args, { stdio: 'ignore' });
-if (packaged && os === 'linux') for (const [track, device] of [['them', 'speakers'], ['me', 'micfeed']]) sound('paplay', `--device=${device}`, path.join(call, `${track}.wav`));
+if (packaged && os === 'linux') for (const [track, device] of [['them', 'speakers'], ['me', 'micfeed']]) sound('paplay', '--latency-msec=50', `--device=${device}`, path.join(call, `${track}.wav`));
 if (packaged && os === 'darwin') sound('afplay', path.join(call, 'them.wav'));
 if (packaged && os === 'win32') spawn('powershell', ['-NoProfile', '-Command', `(New-Object Media.SoundPlayer '${path.join(call, 'them.wav')}').PlaySync()`], { stdio: 'ignore' });
 const heardFrom = Date.now();
@@ -73,7 +73,10 @@ const until = (ms) => page.waitForTimeout(Math.max(0, heardFrom + ms - Date.now(
 // the floating recorder
 const float = page.locator('#float');
 await float.filter({ hasText: 'Hide' }).waitFor({ timeout: 10_000 });
-const bar = app.windows().find((w) => w.url().endsWith('bar.html'));
+const isBar = (w) => w.url().endsWith('bar.html');
+let bar;
+for (let i = 0; i < 50 && !(bar = app.windows().find(isBar)); i++) await page.waitForTimeout(200);
+if (!bar) throw new Error(`no floating recorder among ${app.windows().map((w) => w.url())}`);
 const where = () =>
   app.evaluate(({ BrowserWindow, screen }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'OpenDebrief recorder');

@@ -12,6 +12,8 @@ pulseaudio -D -n --exit-idle-time=-1 --load=module-native-protocol-unix
 pactl load-module module-null-sink sink_name=speakers >/dev/null
 pactl load-module module-null-sink sink_name=micfeed >/dev/null
 pactl load-module module-remap-source master=micfeed.monitor source_name=virtmic source_properties=device.description=VirtualMic >/dev/null
+# a call keeps its sound open; without one, an idle null sink starts a new sound up to 2 s late
+for sink in speakers micfeed; do pacat --latency-msec=50 --device=$sink /dev/zero & done
 pactl set-default-sink speakers
 pactl set-default-source virtmic
 openbox >/dev/null 2>&1 &
