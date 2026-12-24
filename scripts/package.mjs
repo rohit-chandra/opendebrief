@@ -126,6 +126,6 @@ function linuxFiles() {
   symlinkSync('/opt/OpenDebrief/opendebrief', path.join(deb, 'usr', 'bin', 'opendebrief'));
   put('usr/share/pixmaps/opendebrief.png', readFileSync(path.join(root, 'ui', 'icon.png')));
   put('usr/share/applications/opendebrief.desktop', `[Desktop Entry]\nType=Application\nName=${productName}\nComment=Live meeting transcripts, kept on your computer\nExec=/opt/OpenDebrief/opendebrief\nIcon=opendebrief\nStartupWMClass=${name}\nCategories=Office;AudioVideo;\n`);
-  put('DEBIAN/control', `Package: ${name}\nVersion: ${appVersion}\nArchitecture: amd64\nMaintainer: OpenDebrief <noreply@github.com>\nHomepage: https://github.com/rohit-chandra/opendebrief\nDepends: libgtk-3-0, libnss3, libasound2, libgbm1, libxss1, libxtst6, libnotify4, libatspi2.0-0, libpulse0, xdg-utils\nRecommends: at-spi2-core\nSection: utils\nPriority: optional\nDescription: ${description}\n`);
+  put('DEBIAN/control', `Package: ${name}\nVersion: ${appVersion}\nArchitecture: amd64\nMaintainer: OpenDebrief <noreply@github.com>\nHomepage: https://github.com/rohit-chandra/opendebrief\nDepends: libgtk-3-0, libnss3, libasound2, libgbm1, libxss1, libxtst6, libnotify4, libatspi2.0-0, libpulse0, xdg-utils, at-spi2-core, dconf-gsettings-backend, gsettings-desktop-schemas\nSection: utils\nPriority: optional\nDescription: ${description}\n`);
   run('dpkg-deb', '--root-owner-group', '-Zxz', '-z6', '--build', deb, `${out}.deb`);
 }

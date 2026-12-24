@@ -59,7 +59,8 @@ not know which system it is on. The few other differences are in `src/main/syste
 | Package | A folder | `.dmg`, signed ad hoc | `.deb` and `.tar.gz` |
 
 **Chrome and Teams build a page's accessibility tree only when asked.** The Mac reader asks the way a screen reader does. On Linux the
-browser looks at the desktop's setting when it starts, which is why it has to be reopened once.
+browser looks at the desktop's setting when it starts, which is why it has to be reopened once. `allow-names`
+turns the setting on when OpenDebrief opens. The desktop keeps it in dconf, so it is still on after a restart.
 
 **Wayland** lets an app neither place its windows nor keep them on top, so the app starts itself again with X11 (XWayland). It can't ask
 where the pointer is there, so the floating recorder's window is cut to the shape of the dots instead of letting clicks through.

@@ -105,6 +105,14 @@ export function startRecorder(exe: string, dir: string, on: { event(e: RecorderE
   };
 }
 
+/**
+ * Browsers and call apps on Linux can be read only if the desktop's accessibility setting was on when they started, so it is
+ * turned on as soon as this app opens, not when a recording starts.
+ */
+export function allowNames(exe: string): void {
+  execFile(exe, ['allow-names'], { timeout: 5000 }, (e) => e && console.error(`names can't be read: ${e.message}`));
+}
+
 /** The call app on the microphone now, or null */
 export function micApps(exe: string): Promise<string[]> {
   return new Promise((resolve) =>

@@ -60,8 +60,9 @@ Get one of these from the newest green run of
   OpenDebrief from your apps.
 - **Others:** `OpenDebrief-linux-x64.tar.gz`. Unpack it and run `opendebrief`.
 
-Browsers and call apps show their names only if the desktop's accessibility setting was on when they started. OpenDebrief turns it on, so
-close and reopen your browser or call app once after the first time.
+Browsers and call apps show their names only if the desktop's accessibility setting was on when they started. OpenDebrief turns it on
+when it opens. So after you open OpenDebrief for the first time, close and reopen your browser or call app once. Ubuntu and other desktops
+that keep their settings with dconf remember it after a restart. On any other desktop, open OpenDebrief before your browser.
 
 **Limits today:** tested automatically on made-up calls on each system, not yet confirmed on real calls. On Linux desktops that use
 Wayland, a quick click right on the floating recorder's dots does not reach the app below; clicks around them do.

@@ -43,6 +43,9 @@ jobs:
       - name: The whole app, from the model download to the transcript
         env: { E2E_OUT: e2e, E2E_CHROME: /opt/google/chrome/chrome }
         run: scripts/linux-desktop.sh node scripts/e2e.mjs /opt/OpenDebrief/opendebrief
+      - name: The accessibility setting is still on in a new desktop session, so names keep working after a restart
+        run: |
+          dbus-run-session -- gdbus call --session -d org.a11y.Bus -o /org/a11y/bus -m org.freedesktop.DBus.Properties.Get org.a11y.Status IsEnabled | tee /dev/stderr | grep -q true
       - name: Again, the way it works on Wayland desktops
         env: { E2E_OUT: e2e-wayland, E2E_CHROME: /opt/google/chrome/chrome, E2E_ARGS: --ozone-platform=x11, XDG_SESSION_TYPE: wayland }
         run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" scripts/linux-desktop.sh node scripts/e2e.mjs /opt/OpenDebrief/opendebrief

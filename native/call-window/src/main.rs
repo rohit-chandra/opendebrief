@@ -4,6 +4,8 @@
 //!
 //!   mic-apps               [{"bundleId","name","pid"}] for each app recording from a microphone now
 //!   call-watch MS ID...    one JSON line every MS with the call app's windows, until stdin closes
+//!   allow-names            Linux: turn on the desktop's accessibility setting, which browsers and call apps look at when
+//!                          they start
 //!
 //! IDs are the program's file name: "zoom.exe" (lower case) on Windows, "zoom" or a Flatpak app id on Linux.
 
@@ -23,7 +25,7 @@ mod win;
 #[cfg(windows)]
 mod wincalls;
 
-const USAGE: &str = "opendebrief-callwindow mic-apps | call-watch MS APP_ID...";
+const USAGE: &str = "opendebrief-callwindow mic-apps | call-watch MS APP_ID... | allow-names";
 
 #[cfg(any(windows, target_os = "linux"))]
 fn out(v: serde_json::Value) {
@@ -49,6 +51,12 @@ fn main() {
     match args.first().map(String::as_str) {
         Some("mic-apps") => out(parse::apps_json(&mic_apps())),
         Some("call-watch") if args.len() >= 3 => watch(args[1].parse().unwrap_or(400), &args[2..]),
+        #[cfg(target_os = "linux")]
+        Some("allow-names") => {
+            if let Err(e) = atspi::A11y::connect() {
+                fail(&e)
+            }
+        }
         _ => fail(USAGE),
     }
 }

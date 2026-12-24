@@ -6,6 +6,7 @@ import type { AppState } from '../ui/state';
 import { Bar } from './bar';
 import type { Spot } from './barPlace';
 import { Engine } from './engineProcess';
+import { allowNames } from './helpers';
 import { History, readMeeting } from './history';
 import { finished, Session, type SessionState } from './session';
 import { askPermissions, os, restartedForX11, wayland } from './system';
@@ -232,6 +233,7 @@ app.on('second-instance', () => {
 });
 app.whenReady().then(() => {
   nativeTheme.themeSource = 'dark';
+  if (os === 'linux') allowNames(exe('opendebrief-callwindow'));
   bar = new Bar(
     root,
     settings.bar,
