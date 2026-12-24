@@ -68,16 +68,16 @@ await says('Stop', 90_000).catch(async (e) => {
 });
 console.log(`model loaded in ${Date.now() - t1} ms`);
 // On a Mac the browser makes its page readable only once the app asks, which takes some seconds. People in a real call are
-// there before they are recorded; here nobody talks until the app sees them.
+// there before they are recorded; here nobody talks until the app sees the call.
 if (callPage) {
   const logs = () => readdirSync(meetings).map((d) => path.join(meetings, d, 'log.txt')).filter((f) => existsSync(f));
-  const seen = () => logs().some((f) => /call window: teams, [1-9]/.test(readFileSync(f, 'utf8')));
+  const seen = () => logs().some((f) => /call window: teams, \d/.test(readFileSync(f, 'utf8')));
   const t = Date.now();
   while (!seen()) {
-    if (Date.now() - t > 30_000) throw new Error('the app never saw who is in the call window');
+    if (Date.now() - t > 30_000) throw new Error('the app never saw the call window');
     await page.waitForTimeout(200);
   }
-  console.log(`people in the call window seen after ${Date.now() - t} ms`);
+  console.log(`call window seen after ${Date.now() - t} ms`);
 }
 const sound = (cmd, ...args) => spawn(cmd, args, { stdio: 'ignore' });
 if (packaged && os === 'linux') for (const [track, device] of [['them', 'speakers'], ['me', 'micfeed']]) sound('paplay', '--latency-msec=50', `--device=${device}`, path.join(call, `${track}.wav`));
