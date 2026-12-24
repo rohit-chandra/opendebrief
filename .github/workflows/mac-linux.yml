@@ -75,25 +75,28 @@ jobs:
       - run: npm run package:mac
       - uses: actions/upload-artifact@v7
         with: { path: release/OpenDebrief-mac-arm64.dmg, archive: false, retention-days: 30 }
-      - name: Virtual sound card, and the permissions a person would give
+      - name: The permissions a person would give
         run: |
-          brew install --cask blackhole-2ch
-          sudo killall coreaudiod || true
-          sleep 3
-          system_profiler SPAudioDataType
           # nobody can press Allow here, so the answers are written where macOS keeps them (possible only on these machines)
           user="$HOME/Library/Application Support/com.apple.TCC/TCC.db"; system="/Library/Application Support/com.apple.TCC/TCC.db"
-          sudo sqlite3 "$system" '.schema access'
           app=io.github.rohit-chandra.opendebrief
           allow() { sudo sqlite3 "$1" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('$2', '$3', $4, 2, 4, 1, 'UNUSED', 0);"; }
           for service in kTCCServiceMicrophone kTCCServiceAudioCapture kTCCServiceSystemPolicyDocumentsFolder; do allow "$user" $service $app 0; done
           allow "$user" kTCCServiceMicrophone com.google.Chrome 0
           allow "$system" kTCCServiceAccessibility $app 0
           allow "$system" kTCCServiceScreenCapture $app 0
+          # the test starts the app from a script, so macOS asks whether the program behind the script is allowed too
+          for db in "$user" "$system"; do
+            sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) SELECT DISTINCT 'kTCCServiceAudioCapture', client, client_type, 2, 4, 1, 'UNUSED', 0 FROM access WHERE service IN ('kTCCServiceAccessibility', 'kTCCServiceMicrophone', 'kTCCServiceScreenCapture');"
+          done
+          sudo sqlite3 "$user" "SELECT service, client, auth_value FROM access WHERE service LIKE '%Audio%' OR service LIKE '%Micro%';"
           sudo killall tccd || true
       - name: The whole app, from the model download to the transcript
         env: { E2E_OUT: e2e, E2E_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome }
         run: node scripts/e2e.mjs release/OpenDebrief-mac-arm64/OpenDebrief.app/Contents/MacOS/OpenDebrief
+      - name: What macOS decided about permissions
+        if: failure()
+        run: log show --last 4m --style compact --predicate 'subsystem == "com.apple.TCC"' | grep -iE 'opendebrief|AudioCapture' | tail -60 || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:

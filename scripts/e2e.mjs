@@ -103,7 +103,7 @@ if (packaged) {
   check(drag === '[0]' && Math.abs(moved.x - (home.x - 250)) < 12 && Math.abs(moved.y - (home.y - 200)) < 12, `it can be dragged: ${drag} ${moved.x - home.x},${moved.y - home.y}`);
   await mouse(`drag:${moved.x + home.width / 2},${moved.y + home.height - 12},${middle + 6},${floor - 20}`);
   const back = await where();
-  check(back.x === home.x && back.y === home.y, 'dropped near the bottom middle, it goes back there');
+  check(back.x === home.x && back.y === home.y, `dropped near the bottom middle, it goes back there: ${back.x - home.x},${back.y - home.y}`);
   const close = await mouse(`rest:${middle},${floor - 12} tap:${middle + 124},${floor - 34}`, 'desktop-open.png');
   check(close === '[0,0]' && !(await where()).shown, `its close button hides it: ${close}`);
   // the test's window covered this one

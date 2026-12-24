@@ -75,7 +75,7 @@ let chromium: Set<String> = ["com.google.Chrome", "company.thebrowser.Browser", 
 var askedTree = Set<pid_t>()
 
 /// Asks a Chromium or Electron app to build its page's accessibility tree, once per process. A browser is asked only
-/// once a window is a Meet call. Teams is asked before looking: a Teams window counts as a call only by its Leave or
+/// once a window is a Meet call or a Teams page. Teams is asked before looking: a Teams window counts as a call only by its Leave or
 /// Mute button, and Teams shows those only once asked, so asking afterwards never finds a call (#111).
 func askTree(_ app: AXUIElement, _ r: NSRunningApplication, force: Bool = false) {
   guard let id = r.bundleIdentifier, chromium.contains(id), !askedTree.contains(r.processIdentifier) else { return }
@@ -228,7 +228,7 @@ func hasCallControl(_ w: AXUIElement, budget: Int = 1500) -> Bool {
 func isMeetTitle(_ t: String) -> Bool { t.range(of: #"\bMeet\b"#, options: .regularExpression) != nil }
 
 /// The windows of a call app that hold the call
-func callWindows(_ app: AXUIElement, _ id: String) -> [AXUIElement] {
+func callWindows(_ app: AXUIElement, _ r: NSRunningApplication, _ id: String) -> [AXUIElement] {
   let all = (axAttr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
   if id == "us.zoom.xos" {
     // The window list leaves out a window on another desktop or in full screen, but the app's children still have it:
@@ -258,6 +258,8 @@ func callWindows(_ app: AXUIElement, _ id: String) -> [AXUIElement] {
     let title = axText(axAttr(w, kAXTitleAttribute)) ?? ""
     if isMeetTitle(title) { return true }
     guard title.contains("Microsoft Teams") else { return false }
+    // the Leave button is on the page, and Chrome builds the page only once the whole browser is asked
+    askTree(app, r, force: true)
     AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue)
     return hasCallControl(w)
   }
@@ -315,7 +317,7 @@ func reading(_ ids: [String], at t: Int) -> [String: Any] {
     let app = AXUIElementCreateApplication(r.processIdentifier)
     AXUIElementSetMessagingTimeout(app, 0.3)
     askTree(app, r)
-    let wins = callWindows(app, id)
+    let wins = callWindows(app, r, id)
     if wins.isEmpty { continue }
     askTree(app, r, force: true)
     // Asking the whole browser can still leave only its tabs and sidebar; asking the window itself makes it build
