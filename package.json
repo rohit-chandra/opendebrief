@@ -16,6 +16,7 @@
     "e2e": "npm run build && node scripts/e2e.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "@types/node": "22.20.8",
     "electron": "45.8.2",
     "esbuild": "0.28.2",

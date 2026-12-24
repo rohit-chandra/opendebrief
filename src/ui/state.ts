@@ -1,4 +1,5 @@
 import type { SessionState } from '../main/session';
+import type { Track } from '../types';
 
 export interface AppState {
   phase: 'setup' | 'idle' | 'starting' | 'recording' | 'stopping';
@@ -7,9 +8,21 @@ export interface AppState {
   name: string;
   folder: string | null;
   meeting: SessionState | null;
+  /** whether the floating recorder is on the screen */
+  bar: boolean;
+}
+/** what the floating recorder shows */
+export interface BarState {
+  phase: 'recording' | 'saving' | 'saved' | 'failed';
+  startedAt: number;
+  level: Record<Track, number>;
+  /** its buttons are out */
+  open: boolean;
 }
 export interface Bridge {
   onState(fn: (s: AppState) => void): void;
-  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open'): Promise<void>;
+  onBar(fn: (s: BarState) => void): void;
+  /** window: bring the main window up. bar: show or hide the floating recorder. drag, drop: move it with the pointer. */
+  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'window' | 'bar' | 'drag' | 'drop'): Promise<void>;
   setName(name: string): Promise<void>;
 }

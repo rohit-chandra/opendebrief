@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; font-src 'self' file:" />
+    <title>OpenDebrief recorder</title>
+    <link rel="stylesheet" href="colors.css" />
+    <link rel="stylesheet" href="font.css" />
+    <link rel="stylesheet" href="bar.css" />
+  </head>
+  <body>
+    <div id="bar" data-phase="recording">
+      <button id="stop" title="Stop and save the transcript"><span class="square"></span>Stop</button>
+      <div id="grip" title="Drag to move">
+        <span id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span id="time"></span>
+        <span id="note" role="status"></span>
+      </div>
+      <button id="window" class="icon" title="Open OpenDebrief" aria-label="Open OpenDebrief"><svg viewBox="0 0 16 16"><path d="M6.5 3.5h-3v9h9v-3M9.5 3h3.5v3.5M13 3 7.5 8.5" /></svg></button>
+      <button id="close" class="icon" title="Hide this, keep recording" aria-label="Hide this, keep recording"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" /></svg></button>
+    </div>
+    <script src="../dist/bar.js"></script>
+  </body>
+</html>
