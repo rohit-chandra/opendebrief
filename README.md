@@ -1,51 +1,152 @@
-# OpenDebrief
+<p align="center">
+  <img src="docs/media/hero.png" alt="OpenDebrief: live meeting transcripts with speaker names. No bot in the call, and nothing leaves your computer" />
+</p>
 
-An open source meeting assistant for Microsoft Teams, Zoom and Google Meet that keeps everything on your computer. No bot
-joins the call.
+<p align="center">
+  <img src="https://img.shields.io/badge/license-MIT-38e8d4?style=flat-square&labelColor=0d1020" alt="MIT license" />
+  <img src="https://img.shields.io/badge/runs%20on-Windows-36b5ff?style=flat-square&labelColor=0d1020" alt="Runs on Windows" />
+  <img src="https://img.shields.io/badge/calls-Teams%20%C2%B7%20Zoom%20%C2%B7%20Meet-8b8cff?style=flat-square&labelColor=0d1020" alt="Teams, Zoom and Google Meet" />
+  <img src="https://img.shields.io/badge/status-test%20app-b05cff?style=flat-square&labelColor=0d1020" alt="Status: test app" />
+</p>
 
-This is the **phase 0 test app** for Windows. It checks two things on real calls: is the live transcript readable, and
-are the speaker names right? Minutes, tasks and Jira tickets come later.
+<p align="center">
+  <a href="#recently-shipped">Recently shipped</a> ·
+  <a href="#try-it">Try it</a> ·
+  <a href="docs/features.md">All features</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+
+OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
+down what is said while people talk, and puts names on the lines. No bot joins the call.
+
+> [!NOTE]
+> This is an early test app for Windows. It checks two things on real calls: is the live transcript readable, and are the
+> speaker names right? Minutes, tasks for each person and Jira tickets are planned, not built.
+
+## Recently shipped
+
+The five newest features, newest first. [All features](docs/features.md) are explained in full.
+
+<table><tr><td width="42%" valign="top">
+
+### 1. Voices told apart
+
+**Shipped December 24, 2026**
+
+No name in the call window? Each person still gets their own label, live, by the sound of their voice: Speaker 1, Speaker 2, up to
+eight people. [More](docs/features.md#voices-told-apart)
+
+</td><td>
+
+<img src="docs/media/voices.gif" width="460" alt="Two people take turns, and their lines are labelled Speaker 1 and Speaker 2" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Floating recorder
+
+**Shipped December 24, 2026**
+
+A few dots at the bottom of your screen show that OpenDebrief is recording and who is being heard. Rest the pointer on them for Stop
+and close. Quick clicks go straight through to the app below. [More](docs/features.md#floating-recorder)
+
+</td><td>
+
+<img src="docs/media/floating.gif" width="460" alt="Dots at the bottom of the screen move with the voices, and open into a small bar with a Stop button" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. A live view that moves with the voices
+
+**Shipped December 24, 2026**
+
+Teal ribbons for you, violet for the call. They swell as each side talks, and the text appears below them.
+[More](docs/features.md#live-view)
+
+</td><td>
+
+<img src="docs/media/live.gif" width="460" alt="Coloured ribbons swell as people talk, and the transcript appears below" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 4. Saves even when Windows blocks Documents
+
+**Shipped December 24, 2026**
+
+Some security settings stop new apps from saving in Documents. OpenDebrief then uses another folder and tells you where.
+[More](docs/features.md#a-folder-for-each-meeting)
+
+</td><td>
+
+<img src="docs/media/fallback.png" width="460" alt="A message says that the meeting is saved in another folder" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 5. Names on the lines
+
+**Shipped December 24, 2026**
+
+OpenDebrief reads who is talking from the call window. When it can't tell, it goes by the voice. It never guesses a name.
+[More](docs/features.md#speaker-names)
+
+</td><td>
+
+<img src="docs/media/names.gif" width="460" alt="Finished lines get the names Priya Shah and Tom Berg" />
+
+</td></tr></table>
 
 ## Try it
 
-1. Unzip `OpenDebrief-win-x64` and run `OpenDebrief.exe`. It isn't signed yet, so Windows may warn you.
-2. Press **Download** for the speech and voice models (544 MB, once).
-3. Join your call, then press **Start listening**. Headphones give the best result.
-4. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
-5. Press **Stop**, then **Open folder**.
+1. Get `OpenDebrief-win-x64` from the newest green run of
+   [Windows app](https://github.com/rohit-chandra/opendebrief/actions/workflows/windows.yml?query=branch%3Amain). You need to be signed
+   in to GitHub, and downloads are kept for 30 days.
+2. Unzip it and run `OpenDebrief.exe`. It isn't signed yet, so Windows may warn you.
+3. Press **Download** to get the speech and voice models (544 MB, once).
+4. Type your name as Teams or Zoom shows it, join your call, then press **Start listening**. Headphones give the best result.
+5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
+   Without names, people are told apart by voice.
+6. Press **Stop**, then **Open folder**.
 
-People the call window doesn't name are told apart by their voices, live: **Speaker 1**, **Speaker 2** and so on, up to
-eight people. The label can come a second or two after the words. When the window names someone for a few seconds, their voice
-keeps that name for the rest of the call, even while the window is minimised. Voices are forgotten when the call ends.
-
-While it records, a few dots at the bottom middle of the screen show who is being heard: one pair of colours for you, another for the call. Rest the pointer on them for
-**Stop** and a close button (closing only hides them; the recording goes on). Quick clicks go through to the app below.
-Drag them anywhere; dropped near the bottom middle, they go back there. If you share your whole screen, others see them.
-
-Each call gets a folder in `Documents\OpenDebrief` (or in `OpenDebrief` in your user folder, if Windows blocks the app from
-Documents): the transcript, both sound tracks, who was talking when, and `log.txt`,
-which describes the shape of the call window with names blanked out. If names are missing, `log.txt` shows why.
-
-Other people on the call are not told that you are recording. Check your company's rules and the law where you are.
+> [!IMPORTANT]
+> Other people on the call are not told that you are recording. Check your company's rules and the law where you are.
 
 ## How it works
 
-| Part | What it does |
-| --- | --- |
-| `native/audio-win` | Records the microphone (you) and the computer's sound (everyone else) as two tracks |
-| `native/call-window` | Finds the call app on the microphone and reads its window through Windows UI Automation |
-| `src/engine` | Turns both tracks into text with Nemotron 3.5 Streaming, in a separate process |
-| `src/voices` | Tells the voices on the other side apart with Nemotron 3 Diarization, in a process of its own (about 300 MB of memory) |
-| `src/audio` | Takes the other side's voice out of the microphone when you use speakers |
-| `src/main/bar.ts` | The floating recorder: where it sits, and when it takes clicks |
-| `src/names`, `src/transcript.ts` | Puts names on lines. A line nobody was marked for gets its voice's number; names are never guessed |
+```mermaid
+flowchart LR
+  mic([Your microphone]) --> rec[Recorder]
+  sound([Call sound]) --> rec
+  win([Call window]) --> names[Speaker names]
+  rec --> echo[Echo removal] --> stt[Speech to text]
+  rec --> voices[Voices told apart]
+  stt --> lines[Lines with names]
+  voices --> lines
+  names --> lines
+  lines --> view[Live view]
+  lines --> files[(Meeting folder)]
+  rec --> files
+```
 
-The only network request is the model download, from GitHub.
+Everything in this picture runs on your computer. [The architecture page](docs/architecture.md) explains each part.
 
 ## Develop
 
-`npm ci`, then `npm test`, `npm run check` and `npm run e2e` (a made-up call, on any system; with
-`E2E_CALL=test/voices`, two real voices without names). `npm run package:win` makes
-the Windows app; on Linux it needs `mingw-w64`, CMake, `unzip` and Rust.
+`npm ci`, then `npm test`, `npm run check` and `npm run e2e` (a made-up call, on any system). [CONTRIBUTING.md](CONTRIBUTING.md) has the
+rest, including how to update these pages and GIFs with each pull request.
 
-Parts come from [Yogurt](https://github.com/frigadehq/yogurt) and OpenHub Voice, both MIT. See `THIRD_PARTY_NOTICES.md`.
+## Credits
+
+Parts come from [Yogurt](https://github.com/frigadehq/yogurt) and OpenHub Voice, both MIT. See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). OpenDebrief is under the [MIT License](LICENSE).
+
+<sub>The pictures show the real app and models on a made-up call with computer voices, and for the voices on two real people
+reading ([LibriSpeech](https://www.openslr.org/12), CC BY 4.0). The text is what the model wrote,
+mistakes included. In the floating recorder's GIF, the screen behind it is drawn.</sub>

@@ -1,0 +1,208 @@
+// Films the real app for README.md and docs/: the same made-up call and stand-in helpers as `npm run e2e`, with the
+// real speech model. Needs ffmpeg, and a screen (on a server: xvfb-run -a -s "-screen 0 3200x2000x24").
+//   npm run docs:media                       everything
+//   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
+// Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (544 MB), which also films `setup`.
+import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
+import electron from 'electron';
+import { _electron } from 'playwright-core';
+
+const NAMES = ['hero', 'setup', 'home', 'live', 'names', 'floating', 'saved', 'fallback', 'voices'];
+const only = process.argv.slice(2);
+const wrong = only.filter((n) => !NAMES.includes(n));
+if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
+const wanted = (name) => !only.length || only.includes(name);
+
+const root = path.resolve(import.meta.dirname, '../..');
+const media = path.join(root, 'docs/media');
+mkdirSync(media, { recursive: true });
+const work = mkdtempSync(path.join(tmpdir(), 'opendebrief-'));
+const home = path.join(work, 'sam');
+const data = path.join(work, 'data');
+mkdirSync(path.join(home, 'Documents'), { recursive: true });
+mkdirSync(data);
+mkdirSync(path.join(home, '.config'));
+writeFileSync(path.join(home, '.config/user-dirs.dirs'), 'XDG_DOCUMENTS_DIR="$HOME/Documents"\n');
+// certificates that this computer's owner added, such as a company proxy's
+if (existsSync(path.join(homedir(), '.pki'))) symlinkSync(path.join(homedir(), '.pki'), path.join(home, '.pki'));
+writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ name: 'Sam Lee', bar: null }));
+
+const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), FAKE_MIC: 'Headset' };
+delete env.OPENDEBRIEF_MEETINGS;
+const app = await _electron.launch({ executablePath: electron, args: ['--no-sandbox', '--force-device-scale-factor=2', root], env });
+const page = await app.firstWindow();
+const main = page.locator('#main');
+const says = (text, timeout = 90_000) => main.filter({ hasText: text }).waitFor({ timeout });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const jobs = [];
+
+/** Takes pictures as fast as they come until `stop`, each with the moment it was taken. */
+function film(target, options = {}) {
+  const dir = mkdtempSync(path.join(work, 'film-'));
+  const frames = [];
+  const from = Date.now();
+  let on = true;
+  const ext = options.omitBackground ? 'png' : 'jpeg';
+  const done = (async () => {
+    while (on) {
+      const file = path.join(dir, `${String(frames.length).padStart(5, '0')}.${ext}`);
+      const at = Date.now();
+      await target.screenshot({ path: file, type: ext, ...(ext === 'jpeg' ? { quality: 95 } : {}), ...options });
+      frames.push({ file, at: (at - from) / 1000 });
+      await wait(Math.max(0, 70 - (Date.now() - at)));
+    }
+  })();
+  return {
+    since: () => (Date.now() - from) / 1000,
+    async stop() {
+      on = false;
+      await done;
+      const end = (Date.now() - from) / 1000;
+      const list = path.join(dir, 'list.txt');
+      const line = (f, i) => `file '${f.file}'\nduration ${((frames[i + 1]?.at ?? end) - f.at).toFixed(3)}`;
+      writeFileSync(list, `${frames.map(line).join('\n')}\nfile '${frames.at(-1).file}'\n`);
+      return { list, end };
+    },
+  };
+}
+
+const ffmpeg = (args) => promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
+const PALETTE = 'split[a][b];[a]palettegen=max_colors=200:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle';
+/** a film of the main window, [from, to] in seconds */
+function gif(name, { list }, from, to, speed = 1) {
+  if (!wanted(name)) return;
+  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed},fps=${speed > 2 ? 8 : 12},scale=760:-1:flags=lanczos,${PALETTE}`;
+  jobs.push(ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-filter_complex', filter, path.join(media, `${name}.gif`)]));
+}
+const still = (name, height = 720) => wanted(name) && page.screenshot({ path: path.join(media, `${name}.png`), clip: { x: 0, y: 0, width: 760, height } });
+
+/** one of the pages beside this script, as a picture at twice its size */
+async function draw(name, width, height, file, query = {}) {
+  const opened = app.waitForEvent('window');
+  const url = `${pathToFileURL(path.join(import.meta.dirname, `${name}.html`))}?${new URLSearchParams(query)}`;
+  await app.evaluate(({ BrowserWindow }, o) => void new BrowserWindow({ width: o.width, height: o.height, useContentSize: true, frame: false, transparent: true, title: 'docs' }).loadURL(o.url), { width, height, url });
+  const p = await opened;
+  await p.waitForLoadState('load');
+  await p.evaluate(() => document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode()))));
+  await p.screenshot({ path: file, omitBackground: true, clip: { x: 0, y: 0, width, height } });
+  await p.close();
+  return file;
+}
+
+// the speech model
+await page.waitForFunction(() => document.getElementById('main').textContent);
+if ((await main.textContent()).startsWith('Download')) {
+  const models = process.env.OPENDEBRIEF_MODELS;
+  if (models) throw new Error(`There is no speech model in ${models}`);
+  await wait(500);
+  const f = film(page);
+  await wait(1500);
+  await main.click();
+  await Promise.race([says('Start listening', 540_000), page.locator('#error:visible').waitFor({ timeout: 540_000 })]);
+  if (await page.locator('#error').isVisible()) throw new Error(await page.locator('#error').innerText());
+  await wait(1500);
+  const { list, end } = await f.stop();
+  gif('setup', { list }, 0, end, Math.max(1, end / 9));
+}
+await wait(600);
+await still('home');
+const finish = async () => {
+  await app.close();
+  await Promise.all(jobs);
+  rmSync(work, { recursive: true, force: true });
+  process.exit(0);
+};
+if (!NAMES.some((n) => wanted(n) && n !== 'setup' && n !== 'home')) await finish();
+
+// the meeting: from the button to the saved transcript
+const film1 = film(page);
+await wait(700);
+await main.click();
+await says('Stop');
+const began = film1.since();
+await wait(300);
+
+// the floating recorder, filmed on its own and laid over a drawn screen, because a virtual screen can't show see-through windows
+let floating;
+if (wanted('floating')) {
+  const bar = app.windows().find((w) => w.url().endsWith('bar.html'));
+  const at = await app.evaluate(({ BrowserWindow, screen }) => {
+    const b = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'OpenDebrief recorder').getBounds();
+    globalThis.pointer = { x: 0, y: 0 };
+    screen.getCursorScreenPoint = () => globalThis.pointer;
+    return b;
+  });
+  const point = (x, y) => app.evaluate((_e, p) => void (globalThis.pointer = p), { x, y });
+  const f = film(bar, { omitBackground: true });
+  await wait(2900);
+  await point(at.x + at.width / 2 + 20, at.y + at.height - 12);
+  const onDots = f.since();
+  await wait(3600);
+  await point(0, 0);
+  const left = f.since();
+  await wait(1300);
+  const { list, end } = await f.stop();
+  floating = { list, end, onDots, left };
+}
+const until = (sec) => wait(Math.max(0, (began + sec - film1.since()) * 1000));
+if (wanted('hero')) {
+  await until(22.5);
+  await page.screenshot({ path: path.join(work, 'shot.png') });
+}
+await until(27.5);
+await still('names');
+const pressed = film1.since();
+await main.click();
+await says('Start listening', 150_000);
+await wait(2500);
+const meeting = await film1.stop();
+gif('live', meeting, began - 1.2, began + 13);
+gif('names', meeting, began + 9.5, began + 20.5);
+gif('saved', meeting, pressed - 1.2, meeting.end);
+
+// drawn only now, so that the films above run smoothly
+if (wanted('hero')) await draw('hero', 1200, 560, path.join(media, 'hero.png'), { shot: pathToFileURL(path.join(work, 'shot.png')).href });
+if (floating) {
+  const { list, end, onDots, left } = floating;
+  const screenPng = await draw('screen', 760, 428, path.join(work, 'screen.png'));
+  const pointerPng = await draw('pointer', 18, 26, path.join(work, 'pointer.png'));
+  // the pointer glides in, rests on the dots, and leaves again
+  const glide = (a, b, from, len) => `(${a}+(${b}-${a})*(1-pow(1-clip((t-${from})/${len},0,1),3)))`;
+  const x = `if(lt(t,${left}),${glide(620, 400, onDots - 0.9, 0.9)},${glide(400, 640, left, 0.9)})`;
+  const y = `if(lt(t,${left}),${glide(250, 412, onDots - 0.9, 0.9)},${glide(412, 230, left, 0.9)})`;
+  const filter =
+    `[0]scale=760:428:flags=lanczos,fps=15[s];[1]fps=15,scale=328:-1:flags=lanczos,format=rgba[b];[2]scale=18:26:flags=lanczos,format=rgba[c];` +
+    `[s][b]overlay=(W-w)/2:H-h:eof_action=repeat[o];[o][c]overlay=x='${x}':y='${y}':eval=frame,trim=0:${end},${PALETTE}`;
+  jobs.push(ffmpeg(['-loop', '1', '-t', String(end), '-i', screenPng, '-f', 'concat', '-safe', '0', '-i', list, '-loop', '1', '-t', String(end), '-i', pointerPng, '-filter_complex', filter, path.join(media, 'floating.gif')]));
+}
+
+// a computer that refuses the Documents folder: a file is in its place
+if (wanted('fallback')) {
+  const documents = path.join(home, 'Documents/OpenDebrief');
+  if (existsSync(documents)) renameSync(documents, path.join(work, 'first-meeting'));
+  writeFileSync(documents, '');
+  await main.click();
+  await says('Stop');
+  await wait(6500);
+  await still('fallback', 420);
+  await main.click();
+  await says('Start listening', 150_000);
+}
+
+// two real people and no call window: told apart by voice
+if (wanted('voices')) {
+  await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '1' }), path.join(root, 'test/voices'));
+  await main.click();
+  await says('Stop');
+  const f = film(page);
+  await wait(17_500);
+  gif('voices', await f.stop(), 5, 17.5);
+  await main.click();
+  await says('Start listening', 150_000);
+}
+await finish();

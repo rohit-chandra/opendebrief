@@ -10,7 +10,7 @@ const tracks = { me: wav('me'), them: wav('them') };
 const out = process.argv[process.argv.indexOf('--dir') + 1];
 for (const n in tracks) fs.copyFileSync(`${dir}/${n}.wav`, `${out}/${n}.wav`);
 fs.writeFileSync(started, String(Date.now()));
-process.stdout.write('{"t":"mic","uid":null,"name":"Fake microphone"}\n');
+process.stdout.write(`${JSON.stringify({ t: 'mic', uid: null, name: process.env.FAKE_MIC ?? 'Fake microphone' })}\n`);
 const t0 = Date.now();
 let at = 0;
 const timer = setInterval(() => {
