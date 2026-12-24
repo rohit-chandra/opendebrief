@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>docs hero</title>
+<!-- The picture at the top of README.md, 1200 x 560. The app's window in it is a real screenshot, passed as ?shot= -->
+<link rel="stylesheet" href="../../ui/colors.css" />
+<link rel="stylesheet" href="../../ui/font.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: transparent; }
+  body { width: 1200px; height: 560px; font: 21px/1.45 "Schibsted Grotesk", system-ui, sans-serif; color: #eef0fa; -webkit-font-smoothing: antialiased; }
+  main { position: relative; height: 100%; border-radius: 28px; overflow: hidden; background: radial-gradient(60% 90% at 78% 110%, rgb(109 123 255 / 0.34), transparent), radial-gradient(45% 70% at 100% 0, rgb(176 92 255 / 0.26), transparent), radial-gradient(50% 80% at 0 100%, rgb(56 232 212 / 0.2), transparent), #0d1020; }
+  div { position: absolute; left: 64px; top: 50%; translate: 0 -50%; width: 480px; }
+  svg { display: block; margin-bottom: 26px; }
+  h1 { font-size: 66px; line-height: 1.05; font-weight: 680; letter-spacing: -0.03em; }
+  p { margin-top: 20px; color: #b9c0dc; text-wrap: pretty; }
+  img { position: absolute; left: 596px; top: 58px; width: 660px; border-radius: 16px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 30px 80px rgb(0 0 0 / 0.55); }
+</style>
+<main>
+  <div>
+    <svg width="64" height="64" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="#8b8cff" stroke-width="3.4" stroke-dasharray="50 13" stroke-linecap="round" /><path d="M9 11h8M9 15.5h5" stroke="#eef0fa" stroke-width="2" stroke-linecap="round" /></svg>
+    <h1>OpenDebrief</h1>
+    <p>Live meeting transcripts with speaker names. No bot in the call, and nothing leaves your computer.</p>
+  </div>
+  <img alt="" />
+</main>
+<script>document.querySelector('img').src = new URLSearchParams(location.search).get('shot');</script>

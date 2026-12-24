@@ -13,7 +13,9 @@
     "start": "npm run build && electron .",
     "package:win": "npm run build && npm run helpers && node scripts/package-win.mjs",
     "helpers": "node scripts/build-helpers.mjs",
-    "e2e": "npm run build && node scripts/e2e.mjs"
+    "e2e": "npm run build && node scripts/e2e.mjs",
+    "docs:media": "npm run build && node scripts/docs/media.mjs",
+    "docs:check": "node scripts/docs/check.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
