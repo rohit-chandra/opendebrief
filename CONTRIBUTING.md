@@ -27,8 +27,11 @@ Each pull request that changes the app updates the docs in the same pull request
 2. **`README.md`**: if it is a new feature, put it first under "Recently shipped" and delete the last one, so there are always
    five. Its full section stays in `docs/features.md`. If another pull request merged first, keep both and drop the oldest.
 3. **`docs/architecture.md`**: update it when a process, a file, a message, a download or a saved file changes. Most new features
-   do at least one of these.
-4. Run `npm run docs:check`. It finds broken links, missing pictures and a wrong number of recent features.
+   do at least one of these. Change its "Last updated" date too.
+4. **Dates**: under the feature's heading in `README.md` and `docs/features.md`, write the day it ships, in New York time:
+   `**Shipped December 24, 2026**`. If the pull request merges on a later day, correct the date before merging. When a
+   shipped feature changes, keep its date and add the new one: `**Shipped December 24, 2026 · Updated January 8, 2027**`.
+5. Run `npm run docs:check`. It finds broken links, missing pictures, missing or wrong dates, and a wrong number of recent features.
 
 CI runs the same check on each pull request, and fails if `src/`, `ui/` or `native/` changed and the docs did not. For a change
 nobody would read about, such as a refactoring, write `Docs not needed: why` in the pull request's description.

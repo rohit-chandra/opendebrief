@@ -18,6 +18,8 @@ mistakes included.
 
 ## Floating recorder
 
+**Shipped December 24, 2026**
+
 <img src="media/floating.gif" width="760" alt="Dots at the bottom of the screen move with the voices, and open into a small bar with a Stop button" />
 
 While a meeting is recorded, seven dots sit at the bottom middle of the screen, above every app. They grow into bars with the voice and
@@ -37,6 +39,8 @@ If you share your whole screen, others see it too.
 
 ## Live view
 
+**Shipped December 24, 2026**
+
 <img src="media/live.gif" width="760" alt="Coloured ribbons swell as people talk, and the transcript appears below" />
 
 The main window changes with the meeting:
@@ -51,6 +55,8 @@ The main window changes with the meeting:
 If your system is set to reduce motion, the ribbons hold still.
 
 ## Speaker names
+
+**Shipped December 24, 2026**
 
 <img src="media/names.gif" width="760" alt="Finished lines get the names Priya Shah and Tom Berg" />
 
@@ -80,6 +86,8 @@ meeting's folder shows why.
 
 ## Live transcript
 
+**Shipped December 24, 2026**
+
 <img src="media/names.png" width="760" alt="A transcript with a name and a time on each line" />
 
 Text appears a second or two after someone speaks. Grey text is still being heard and can change; white text is final. Each line shows
@@ -92,6 +100,8 @@ If the computer can't keep up, the window says how many seconds behind it is. No
 **Stop**.
 
 ## Two sound tracks and echo removal
+
+**Shipped December 24, 2026**
 
 ```mermaid
 flowchart LR
@@ -109,6 +119,8 @@ The computer's sound means all of it: music or a video that you play during the 
 
 ## Speech model on your computer
 
+**Shipped December 24, 2026**
+
 <img src="media/setup.gif" width="760" alt="The speech model is downloaded once, and then the app is ready" />
 
 The first time, press **Download speech model**. It is 475 MB, and it needs about two minutes to unpack. This is the only time that
@@ -124,6 +136,8 @@ graphics card is needed.
 *This GIF is sped up.*
 
 ## A folder for each meeting
+
+**Shipped December 24, 2026**
 
 <img src="media/saved.gif" width="760" alt="After Stop, the window says Transcript saved and shows the folder" />
 
@@ -145,6 +159,8 @@ Windows' Controlled folder access and some security software stop new apps from 
 *These GIFs were made on Linux, so their paths look different from yours.*
 
 ## Keeps going when something breaks
+
+**Shipped December 24, 2026**
 
 ```mermaid
 flowchart LR

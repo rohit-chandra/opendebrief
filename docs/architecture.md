@@ -1,5 +1,7 @@
 # Architecture
 
+**Last updated December 24, 2026**
+
 How OpenDebrief is built, for people who want to change it. For what it does, see [features.md](features.md).
 
 ## The idea

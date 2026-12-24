@@ -13,3 +13,4 @@
 - [ ] `docs/features.md` explains the feature, with a GIF
 - [ ] `README.md` shows it first under "Recently shipped", and the sixth is gone
 - [ ] `docs/architecture.md` matches the code
+- [ ] The dates are the day this merges, in New York time

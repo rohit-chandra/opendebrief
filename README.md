@@ -32,6 +32,8 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 ### 1. Floating recorder
 
+**Shipped December 24, 2026**
+
 A few dots at the bottom of your screen show that OpenDebrief is recording and who is being heard. Rest the pointer on them for Stop
 and close. Quick clicks go straight through to the app below. [More](docs/features.md#floating-recorder)
 
@@ -44,6 +46,8 @@ and close. Quick clicks go straight through to the app below. [More](docs/featur
 <table><tr><td width="42%" valign="top">
 
 ### 2. A live view that moves with the voices
+
+**Shipped December 24, 2026**
 
 Teal ribbons for you, violet for the call. They swell as each side talks, and the text appears below them.
 [More](docs/features.md#live-view)
@@ -58,6 +62,8 @@ Teal ribbons for you, violet for the call. They swell as each side talks, and th
 
 ### 3. Saves even when Windows blocks Documents
 
+**Shipped December 24, 2026**
+
 Some security settings stop new apps from saving in Documents. OpenDebrief then uses another folder and tells you where.
 [More](docs/features.md#a-folder-for-each-meeting)
 
@@ -71,6 +77,8 @@ Some security settings stop new apps from saving in Documents. OpenDebrief then 
 
 ### 4. Names on the lines
 
+**Shipped December 24, 2026**
+
 OpenDebrief reads who is talking from the call window. When it can't tell, the line says "Other side". It never guesses.
 [More](docs/features.md#speaker-names)
 
@@ -83,6 +91,8 @@ OpenDebrief reads who is talking from the call window. When it can't tell, the l
 <table><tr><td width="42%" valign="top">
 
 ### 5. Speech to text on your own computer
+
+**Shipped December 24, 2026**
 
 A free, open speech model is downloaded once. After that, nothing about your meetings leaves the computer.
 [More](docs/features.md#speech-model-on-your-computer)
