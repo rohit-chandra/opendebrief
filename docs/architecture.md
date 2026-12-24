@@ -15,30 +15,7 @@ How OpenDebrief is built, for people who want to change it. For what it does, se
 
 ## Processes
 
-```mermaid
-flowchart TB
-  subgraph electron [Electron app]
-    main["Main process<br/>src/main"]
-    window["Main window<br/>ui/index.html, src/ui/window.ts"]
-    bar["Floating recorder<br/>ui/bar.html, src/ui/bar.ts"]
-  end
-  audio["opendebrief-audio<br/>native/audio-win, Rust"]
-  reader["opendebrief-callwindow<br/>native/call-window, Rust"]
-  engine["Speech engine<br/>src/engine, Node.js"]
-  voices["Voice model<br/>src/voices, Node.js"]
-  files[("Meeting folder")]
-
-  audio -- "sound at 16 kHz, levels, warnings (stdout)" --> main
-  reader -- "window contents as JSON lines (stdout)" --> main
-  main -- "sound without echo" --> engine
-  engine -- "words with times" --> main
-  main -- "the call's sound" --> voices
-  voices -- "who speaks, every 10 ms" --> main
-  main -- "state, at most 10 times a second" --> window
-  main -- state --> bar
-  main -- "transcript, log" --> files
-  audio -- "me.ogg, them.ogg" --> files
-```
+<img src="media/processes.svg" width="100%" alt="The recorder and the window reader send to the main process. The main process exchanges sound for words with the speech engine, and for voices with the voice model. It sends its state to the main window and the floating dots, and writes the meeting folder" />
 
 | Process | Lives | Why it is separate |
 | --- | --- | --- |
@@ -51,37 +28,18 @@ flowchart TB
 
 ## From sound to a line with a name
 
-```mermaid
-sequenceDiagram
-  participant A as opendebrief-audio
-  participant C as opendebrief-callwindow
-  participant M as Main process
-  participant E as Speech engine
-  participant V as Voice model
-  participant U as On screen
+<img src="media/line-journey.svg" width="100%" alt="Four steps: hear, understand, match, then show and save" />
 
-  M->>A: record
-  M->>C: call-watch, every 400 ms
-  loop while the meeting lasts
-    A->>M: sound of me and them
-    M->>M: take the call's sound out of the microphone
-    M->>E: audio
-    M->>V: audio of them
-    C->>M: what the call window shows
-    M->>M: who is in the call, who is marked as talking
-    E->>M: partial text
-    M->>U: grey line
-    E->>M: final words, each with its time
-    M->>M: match words with marks and voices, cut where the speaker changes
-    M->>U: finished line
-    V->>M: voices of the last 1.4 seconds
-    M->>U: the same lines, with speakers
-    M->>M: write transcript.md and transcript.json
-  end
-  M->>A: stop
-  M->>E: end, then wait for the last words
-  M->>V: end, then wait for the last voices
-```
+1. **Hear.** The main process starts both helpers. `opendebrief-audio` sends the sound of `me` and `them`. `opendebrief-callwindow` sends
+   what the call window shows every 400 ms, and the main process reads from it who is in the call and who is marked as talking. The
+   call's sound is taken out of the microphone.
+2. **Understand.** Both tracks go to the speech engine, which answers with partial text, and with final words that each have a time. The
+   call's track also goes to the voice model, which answers with the voices of the last 1.4 seconds.
+3. **Match.** The main process matches the words with the marks and the voices, and cuts a line where the speaker changes.
+4. **Show and save.** Partial text is a grey line. A finished line is white, and gets its speaker again when the voice model has caught
+   up. `transcript.md` and `transcript.json` are written after every line.
+
+After **Stop**, the main process waits for the last words and the last voices, and then writes the files once more.
 
 **Meeting time.** Every sample, word and window reading is put on one clock, in milliseconds since the recording began. Gaps in the sound
 are written as silence, so file time is meeting time as well. Call apps mark a speaker late, so 750 ms are taken off each reading.
@@ -127,7 +85,7 @@ seconds passes the name on to its other lines.
 | `native/call-window` | The Windows call window reader |
 | `test/fake` | Stand-ins for the two helpers |
 | `test/call`, `test/voices` | The calls that they play: a made-up one with names, and two real people without names |
-| `scripts` | Build, package, whole-app test, and the pictures in these docs |
+| `scripts` | Build, package, whole-app test, and the pictures in these docs. `scripts/docs/diagrams.mjs` draws the diagrams |
 
 ## Contracts between the parts
 
@@ -170,14 +128,12 @@ The transcript is written to a second file that then replaces the first, so a cr
 
 ## Tests and builds
 
-```mermaid
-flowchart LR
-  push[Push] --> build["Linux: types, unit tests,<br/>build the Windows app"] --> win["Windows: the packaged app hears a<br/>played call on a virtual sound card"]
-  pr[Pull request] --> docs["Docs check"]
-```
+<img src="media/builds.svg" width="100%" alt="A push is built and tested on a real system, and main becomes the downloads. A pull request also gets a docs check" />
 
 - `npm test` covers the pure parts: names, lines, pauses, unpacking, and where the floating recorder sits.
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
+- `.github/workflows/release.yml` runs after a build of `main` has passed. It puts that build on the releases page under the same file
+  name each time, and the download buttons in the README point there.
 - `.github/workflows/docs.yml` fails a pull request that changes the app but not the docs. See
   [CONTRIBUTING.md](../CONTRIBUTING.md#keep-the-docs-current).

@@ -1,0 +1,63 @@
+# Puts the newest tested builds from main on the releases page, where the download buttons in README.md point. Files keep their
+# names, so the links never change. Each system's file is replaced only when that system's own build and tests have passed.
+name: Downloads
+
+on:
+  workflow_run:
+    workflows: [Windows app, Mac and Linux apps]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: downloads
+
+jobs:
+  publish:
+    # only builds of this repository's own main branch, never a pull request's
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      TAG: test-build
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: OpenDebrief-*, path: got, run-id: '${{ env.RUN }}', github-token: '${{ github.token }}' }
+      - name: One file for each system
+        run: |
+          mkdir files
+          find got -type f \( -name 'OpenDebrief-*.dmg' -o -name 'OpenDebrief-*.deb' -o -name 'OpenDebrief-*.tar.gz' \) -exec mv -t files {} +
+          windows=$(find got -name OpenDebrief.exe -printf '%h' -quit)
+          if [ -n "$windows" ]; then
+            mv "$windows" OpenDebrief-win-x64
+            zip -qr files/OpenDebrief-win-x64.zip OpenDebrief-win-x64
+          fi
+          ls -l files
+          [ -n "$(ls files)" ]
+      - name: Publish
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$SHA" -F force=true > /dev/null
+          else
+            gh release create "$TAG" --target "$SHA" --title OpenDebrief --notes ''
+          fi
+          gh release upload "$TAG" files/* --clobber
+          {
+            echo "The newest tested build of OpenDebrief for each system. These are early test builds and aren't signed yet, so your system may warn you."
+            echo
+            echo "| File | Built |"
+            echo "| --- | --- |"
+            gh release view "$TAG" --json assets --jq '.assets[] | [.name, .updatedAt] | @tsv' | while IFS=$'\t' read -r name at; do
+              echo "| \`$name\` | $(TZ=America/New_York date -d "$at" '+%B %-d, %Y') |"
+            done
+            echo
+            echo "[What's new](https://github.com/$GH_REPO#recently-shipped) · [How to try it](https://github.com/$GH_REPO#try-it)"
+          } > notes.md
+          gh release edit "$TAG" --title "OpenDebrief test build, $(TZ=America/New_York date '+%B %-d, %Y')" --notes-file notes.md --latest
