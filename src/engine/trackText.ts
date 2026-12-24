@@ -53,7 +53,7 @@ export class TrackText {
     private readonly track: Track,
     private readonly vad: VadLike,
     private readonly stream: StreamLike,
-    private readonly out: { partial(track: Track, text: string): void; final(h: Heard): void },
+    private readonly out: { /** the line being said, so far; no words when there is none */ partial(h: Heard): void; final(h: Heard): void },
   ) {}
 
   /** seconds of audio the model was given by this call */
@@ -155,7 +155,7 @@ export class TrackText {
     }
     if (text !== this.partial) {
       this.partial = text;
-      this.out.partial(this.track, text);
+      this.out.partial({ track: this.track, startMs: words[0]?.ms ?? this.at!, endMs: this.at!, words });
     }
   }
 
@@ -163,7 +163,7 @@ export class TrackText {
     this.sent = this.stream.result().tokens.length;
     const endMs = Math.max(words.at(-1)!.ms + 200, Math.min(this.lastSpeech, this.at!));
     this.partial = '';
-    this.out.partial(this.track, '');
+    this.out.partial({ track: this.track, startMs: endMs, endMs, words: [] });
     this.out.final({ track: this.track, startMs: words[0].ms, endMs, words });
   }
 

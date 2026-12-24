@@ -55,7 +55,7 @@ function load(m: Extract<ToEngine, { t: 'load' }>): void {
       { sileroVad: { model: m.vad, threshold: 0.4, minSpeechDuration: 0.25, minSilenceDuration: 0.3, maxSpeechDuration: 20, windowSize: 512 }, sampleRate: RATE, debug: false, numThreads: 1 },
       60,
     );
-    return new TrackText(track, vad, stream, { partial: (t, text) => send({ t: 'partial', track: t, text }), final: (heard) => send({ t: 'final', heard }) });
+    return new TrackText(track, vad, stream, { partial: (heard) => send({ t: 'partial', heard }), final: (heard) => send({ t: 'final', heard }) });
   };
   tracks = { me: make('me'), them: make('them') };
 }

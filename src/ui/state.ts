@@ -4,6 +4,8 @@ import type { Track } from '../types';
 export interface AppState {
   phase: 'setup' | 'idle' | 'starting' | 'recording' | 'stopping';
   progress: { step: 'download' | 'unpack'; part: number } | null;
+  /** bytes of the models still to be downloaded */
+  download: number;
   error: string | null;
   name: string;
   folder: string | null;

@@ -11,7 +11,7 @@ const name = $<HTMLInputElement>('name');
 const voices = new Voices($<HTMLCanvasElement>('voices'));
 let state: AppState | undefined;
 
-const LABEL: Record<AppState['phase'], string> = { setup: 'Download speech model (475 MB)', idle: 'Start listening', starting: 'Loading the speech model', recording: 'Stop', stopping: 'Finishing the transcript' };
+const LABEL: Record<AppState['phase'], string> = { setup: 'Download', idle: 'Start listening', starting: 'Loading the speech model', recording: 'Stop', stopping: 'Finishing the transcript' };
 
 function callText(s: AppState): string {
   const c = s.meeting?.call;
@@ -42,7 +42,7 @@ function render(s: AppState): void {
   const on = s.phase === 'recording';
   const view = document.body.dataset.view as View;
   document.body.dataset.phase = s.phase;
-  text('label', s.progress ? (s.progress.step === 'unpack' ? 'Unpacking, about 2 minutes' : `Downloading ${Math.floor(s.progress.part * 100)}%`) : LABEL[s.phase]);
+  text('label', s.progress ? (s.progress.step === 'unpack' ? 'Unpacking, about 2 minutes' : `Downloading ${Math.floor(s.progress.part * 100)}%`) : s.phase === 'setup' ? `${LABEL.setup} (${Math.round(s.download / 1e6)} MB)` : LABEL[s.phase]);
   $('fill').style.setProperty('--part', String(s.progress?.part ?? 0));
   button.classList.toggle('busy', !!s.progress);
   button.disabled = !!s.progress || s.phase === 'starting' || s.phase === 'stopping';
@@ -56,11 +56,11 @@ function render(s: AppState): void {
   $('call').hidden = !on;
   $('tracks').hidden = view !== 'live';
 
-  const heard = !!m && (m.lines.length > 0 || !!m.partial.me || !!m.partial.them);
-  const title = { home: s.phase === 'setup' ? 'First, get the speech model' : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: heard ? 'Transcript saved' : 'Nothing was heard' }[view];
+  const heard = !!m && (m.lines.length > 0 || m.live.me.length > 0 || m.live.them.length > 0);
+  const title = { home: s.phase === 'setup' ? 'First, get the speech and voice models' : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: heard ? 'Transcript saved' : 'Nothing was heard' }[view];
   if (s.phase !== 'stopping') ticks($('title'), title);
   text('empty', {
-    home: s.phase === 'setup' ? 'It runs on this computer. It is downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
+    home: s.phase === 'setup' ? 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
     live: 'Listening. Text appears here a second or two after someone speaks.',
     done: s.folder ?? '',
   }[view]);
@@ -76,7 +76,7 @@ function render(s: AppState): void {
   transcript(m);
 }
 
-type Row = { line: Pick<Line, 'track' | 'speaker' | 'text'>; at: string; live: boolean };
+type Row = { line: Line; at: string; live: boolean };
 const hues = new Map<string, number>();
 let meeting = 0;
 
@@ -90,14 +90,14 @@ function transcript(m: AppState['meeting']): void {
   }
   if (!m) return;
   const rows: Row[] = m.lines.map((l) => ({ line: l, at: clock(l.startMs), live: false }));
-  for (const track of ['them', 'me'] as const) if (m.partial[track]) rows.push({ line: { track, speaker: null, text: m.partial[track] }, at: '', live: true });
+  for (const l of [...m.live.them, ...m.live.me]) rows.push({ line: l, at: '', live: true });
 
   const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
   let before = '';
   rows.forEach((r, i) => {
     const li = (list.children[i] as HTMLElement | undefined) ?? list.appendChild(blank());
-    const who = speakerLabel(r.line as Line);
-    if (r.line.speaker && !hues.has(who)) hues.set(who, hues.size % 4);
+    const who = speakerLabel(r.line);
+    if ((r.line.speaker || r.line.voice) && !hues.has(who)) hues.set(who, hues.size % 4);
     const key = [who, r.at, r.line.text, r.live, before === who].join('\n');
     before = who;
     if (li.dataset.key === key) return;
@@ -105,7 +105,7 @@ function transcript(m: AppState['meeting']): void {
     li.className = `${r.line.track}${r.live ? ' live' : ''}${key.endsWith('true') ? ' same' : ''}`;
     li.dataset.hue = String(hues.get(who) ?? 0);
     const [face, head, p] = li.children;
-    face.textContent = r.line.track === 'them' && !r.line.speaker ? '?' : initials(who);
+    face.textContent = r.line.track === 'them' && !r.line.speaker ? String(r.line.voice ?? '?') : initials(who);
     head.children[0].textContent = who;
     head.children[1].textContent = r.at;
     p.textContent = r.line.text;

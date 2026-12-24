@@ -1,7 +1,7 @@
 # Third-party notices
 
 OpenDebrief's own code is under the MIT License (see LICENSE). It includes or is distributed with the software below.
-The speech model is not included: the app downloads it from its publisher's release.
+The speech and voice models are not included: the app downloads them from sherpa-onnx's releases.
 
 ## Yogurt
 
@@ -259,6 +259,15 @@ IN THE SOFTWARE.
 https://github.com/k2-fsa/sherpa-onnx, Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0. The Windows
 package contains ONNX Runtime, https://github.com/microsoft/onnxruntime, MIT License, Copyright (c) Microsoft Corporation.
 
+`src/voices/diarizer.ts` is a changed TypeScript version of sherpa-onnx's `nemotron-diarization.cc`, Apache License 2.0,
+Copyright (c) 2026 Xiaomi Corporation, Copyright (c) 2026 Pingfeng Luo.
+
+## onnxruntime-node and onnxruntime-common 1.31.1
+
+https://github.com/microsoft/onnxruntime, MIT License, Copyright (c) Microsoft Corporation. Beside it are files of the
+Microsoft Visual C++ Runtime 14.51 (`msvcp140*.dll`, `vcruntime140*.dll`), which Microsoft allows to be distributed with
+an app: https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files.
+
 ## Electron 45.8.2
 
 MIT License, Copyright (c) Electron contributors, Copyright (c) 2013-2020 GitHub Inc. Its licence and Chromium's are in
@@ -372,7 +381,8 @@ Terriberry, CSIRO, Gregory Maxwell, Mark Borgerding, Erik de Castro Lopo).
 
 ## Downloaded by the app
 
-Nemotron 3.5 ASR Streaming 0.6B by NVIDIA, OpenMDW License Agreement 1.1, https://github.com/OpenMDW/openmdw.
+Nemotron 3.5 ASR Streaming 0.6B and Nemotron 3 Diarization by NVIDIA, OpenMDW License Agreement 1.1,
+https://github.com/OpenMDW/openmdw.
 Silero VAD, MIT License, https://github.com/snakers4/silero-vad.
 
 ## Test speech

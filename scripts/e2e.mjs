@@ -1,5 +1,6 @@
 // Runs the real app on a made-up call (test/call) and checks the transcript.
 //   node scripts/e2e.mjs            fake recorder and call window, any system. Set OPENDEBRIEF_MODELS to skip the model download
+//                                   Set FAKE_NO_CALL=1 for a call without a call window: people are told apart by voice
 //   node scripts/e2e.mjs APP.exe    the packaged Windows app with its own recorder: the call is played on the sound card,
 //                                   and the model is downloaded with the app's own button
 import { execFile, spawn } from 'node:child_process';
@@ -118,10 +119,14 @@ const words = (s) => s.toLowerCase().replace(/[^a-z' ]/g, '').split(/\s+/).filte
 const share = (want, got) => want.filter((w) => got.includes(w)).length / want.length;
 const them = words(lines.filter((l) => l.track === 'them').map((l) => l.text).join(' '));
 check(share(truth.filter((l) => l.track === 'them').flatMap((l) => words(l.text)), them) > 0.85, 'the other side was written down');
-if (!packaged) {
+// the made-up voices are alike, so only that there are two is checked here; test/voices.test.ts has the rest
+const unnamed = new Set(lines.filter((l) => l.track === 'them' && !l.speaker).map((l) => l.voice));
+if (packaged || process.env.FAKE_NO_CALL) check(unnamed.size >= 2 && !unnamed.has(undefined), `without names, voices are told apart: ${lines.map((l) => (l.track === 'me' ? 'You' : `Speaker ${l.voice}`)).join(', ')}`);
+if (!packaged && !process.env.FAKE_NO_CALL) {
   const said = lines.map((l) => (l.track === 'me' ? 'Sam Lee' : l.speaker));
   check(JSON.stringify(said) === JSON.stringify(truth.map((l) => l.name)), `every line has the right speaker: ${said.join(', ')}`);
-} else {
+}
+if (packaged) {
   const files = readdirSync(dir);
   check(files.includes('them.ogg') && files.includes('me.ogg'), 'both sound tracks were saved');
   check(warnings.includes('is saved in'), `the window says where the meeting went: ${warnings.trim()}`);

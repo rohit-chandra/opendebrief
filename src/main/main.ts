@@ -1,11 +1,12 @@
 import { app, BrowserWindow, ipcMain, nativeTheme, net, shell } from 'electron';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpus } from 'node:os';
 import * as path from 'node:path';
-import { DOWNLOAD_BYTES, install, isInstalled, modelPaths, type Fetch } from '../model/install';
+import { hasSpeech, hasVoices, install, missingBytes, modelPaths, type Fetch } from '../model/install';
 import type { AppState } from '../ui/state';
 import { Bar } from './bar';
 import type { Spot } from './barPlace';
-import { Engine } from './engineProcess';
+import { ModelProcess, type Engine, type VoicesProcess } from './engineProcess';
 import { Session } from './session';
 
 const root = path.join(__dirname, '..');
@@ -45,8 +46,9 @@ function saveSettings(): void {
 let win: BrowserWindow | undefined;
 let session: Session | undefined;
 let engine: Engine | undefined;
+let voices: VoicesProcess | undefined;
 let bar: Bar | undefined;
-const state: AppState = { phase: isInstalled(models) ? 'idle' : 'setup', progress: null, error: null, name: settings.name, folder: null, meeting: null, bar: false };
+const state: AppState = { phase: hasSpeech(models) && hasVoices(models) ? 'idle' : 'setup', download: missingBytes(models), progress: null, error: null, name: settings.name, folder: null, meeting: null, bar: false };
 
 let queued = false;
 /** at most ten updates a second reach the window */
@@ -81,6 +83,7 @@ const words = (e: unknown) => {
 async function setup(): Promise<void> {
   if (state.phase !== 'setup' || state.progress) return;
   state.error = null;
+  const bytes = missingBytes(models);
   state.progress = { step: 'download', part: 0 };
   show();
   try {
@@ -89,14 +92,20 @@ async function setup(): Promise<void> {
       fetch: ((url, init) => net.fetch(url, init)) as Fetch,
       extractScript: path.join(__dirname, 'extract.js'),
       onProgress: (p) => {
-        state.progress = p.step === 'download' ? { step: 'download', part: p.bytes / DOWNLOAD_BYTES } : { step: 'unpack', part: 1 };
+        state.progress = p.step === 'download' ? { step: 'download', part: p.bytes / bytes } : { step: 'unpack', part: 1 };
         show();
       },
     });
     state.phase = 'idle';
   } catch (e) {
     state.error = words(e);
+    // without the voice model the app still writes down what is said; it is offered again at the next start
+    if (hasSpeech(models)) {
+      state.phase = 'idle';
+      state.error += ' You can record, but voices are not told apart until this download works.';
+    }
   }
+  state.download = missingBytes(models);
   state.progress = null;
   show();
 }
@@ -108,12 +117,17 @@ async function start(): Promise<void> {
   show();
   try {
     for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Unzip the app again.`);
-    engine ??= new Engine(path.join(__dirname, 'engine.js'), modelPaths(models));
-    await engine.load();
-    session = new Session(places(), { audio: exe('opendebrief-audio'), callWindow: exe('opendebrief-callwindow') }, engine, settings.name ? [settings.name] : [], show, (why) => {
+    const files = modelPaths(models);
+    const cores = cpus().length;
+    // half the cores at most, so the call itself stays smooth
+    engine ??= new ModelProcess(path.join(__dirname, 'engine.js'), { t: 'load', ...files, threads: Math.min(4, Math.max(1, Math.floor(cores / 4))) });
+    if (hasVoices(models)) voices ??= new ModelProcess(path.join(__dirname, 'voices.js'), { t: 'load', model: files.voices, threads: cores >= 8 ? 2 : 1 });
+    const [, noVoices] = await Promise.all([engine.load(), voices?.load().then(() => null, (e: Error) => e)]);
+    session = new Session(places(), { audio: exe('opendebrief-audio'), callWindow: exe('opendebrief-callwindow') }, engine, noVoices ? null : (voices ?? null), settings.name ? [settings.name] : [], show, (why) => {
       state.error = why;
       void stop();
     });
+    if (noVoices) session.noVoices(noVoices.message);
     await session.start();
     state.phase = 'recording';
     ending = null;
@@ -207,5 +221,6 @@ app.whenReady().then(() => {
 });
 app.on('window-all-closed', () => {
   engine?.close();
+  voices?.close();
   app.quit();
 });

@@ -15,12 +15,19 @@ export interface Heard {
   words: Word[];
 }
 
-/** One line of the transcript. speaker is null while nobody could be named. */
+/** Which voices the other side's sound had from meeting time ms on: one byte per 10 ms, bit i set while voice i speaks */
+export interface VoiceBlock {
+  ms: number;
+  voices: Uint8Array;
+}
+
+/** One line of the transcript. speaker is null while nobody could be named; voice then numbers whose voice it was, from 1. */
 export interface Line {
   track: Track;
   startMs: number;
   endMs: number;
   speaker: string | null;
+  voice?: number;
   text: string;
 }
 
@@ -32,8 +39,18 @@ export type ToEngine =
 
 export type FromEngine =
   | { t: 'loaded'; ms: number }
-  | { t: 'partial'; track: Track; text: string }
+  | { t: 'partial'; heard: Heard }
   | { t: 'final'; heard: Heard }
   | { t: 'speed'; audioSec: number; decodeSec: number; behindMs: number }
   | { t: 'ended' }
   | { t: 'error'; message: string };
+
+export type ToVoices =
+  | { t: 'load'; model: string; threads: number }
+  | { t: 'begin' }
+  | { t: 'audio'; ms: number; samples: Float32Array }
+  /** the call has reached this time, whether or not the computer plays anything */
+  | { t: 'idle'; ms: number }
+  | { t: 'end' };
+
+export type FromVoices = { t: 'loaded' } | { t: 'voices'; block: VoiceBlock } | { t: 'ended' } | { t: 'error'; message: string };
