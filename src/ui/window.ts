@@ -26,8 +26,9 @@ function callText(s: AppState): string {
   if (c.error === 'no-accessibility') return "This desktop has no accessibility service (AT-SPI), so names can't be read";
   if (c.error === 'not-running' && s.os === 'linux') return 'To get names, close the call app or browser once and open it again, then rejoin';
   if (c.error) return "The call window isn't visible. In a browser, keep the Meet tab in front";
-  if (!c.people) return `${c.app}: no names visible yet`;
-  return `${c.app}: ${c.people} ${c.people === 1 ? 'person' : 'people'}${c.talking.length ? `, ${c.talking.join(' and ')} talking` : ''}`;
+  const where = s.meeting?.title ? `${s.meeting.title}, in ${c.app}` : c.app;
+  if (!c.people) return `${where}: no names visible yet`;
+  return `${where}: ${c.people} ${c.people === 1 ? 'person' : 'people'}${c.talking.length ? `, ${c.talking.join(' and ')} talking` : ''}`;
 }
 
 /** home: before a meeting. live: while one is recorded. done: its transcript. past: the list of old ones. */
@@ -43,6 +44,15 @@ function update(s: AppState): void {
     document.body.dataset.view = viewOf(state!);
     render(state!);
   });
+}
+
+type Meeting = NonNullable<AppState['meeting']>;
+const when = (m: Meeting) => `${day(m.startedAt)}, ${time(m.startedAt)}`;
+/** below the title of a finished meeting: when it was, unless that is the title, how long, and where it is */
+function saved(s: AppState, m: Meeting, heard: boolean): string {
+  if (!s.old) return !m.title ? (s.folder ?? '') : `${heard ? 'Transcript saved' : 'Nothing was heard. Saved'} in ${s.folder}`;
+  const facts = [...(m.title ? [when(m)] : []), ...(heard ? [length(m.lines.at(-1)!.endMs).replace('Under', m.title ? 'under' : 'Under')] : [])];
+  return facts.length ? `${facts.join(', ')}, saved in ${s.folder}` : (s.folder ?? '');
 }
 
 function render(s: AppState): void {
@@ -71,12 +81,12 @@ function render(s: AppState): void {
   $('tracks').hidden = view !== 'live';
 
   const heard = !!m && (m.lines.length > 0 || m.live.me.length > 0 || m.live.them.length > 0);
-  const title = { home: s.phase === 'setup' ? 'First, get the speech and voice models' : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: s.old ? `${day(m!.startedAt)}, ${time(m!.startedAt)}` : heard ? 'Transcript saved' : 'Nothing was heard', past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
+  const title = { home: s.phase === 'setup' ? 'First, get the speech and voice models' : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: m?.title ?? (s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
   if (s.phase !== 'stopping') ticks($('title'), title);
   text('empty', {
     home: s.phase === 'setup' ? 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
     live: 'Listening. Text appears here a second or two after someone speaks.',
-    done: s.old && heard ? `${length(m!.lines.at(-1)!.endMs)}, saved in ${s.folder}` : (s.folder ?? ''),
+    done: view === 'done' ? saved(s, m!, heard) : '',
     past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read its transcript.',
   }[view]);
   $('empty').hidden = view === 'live' && (heard || !on);

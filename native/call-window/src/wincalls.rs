@@ -16,7 +16,7 @@ use windows::Win32::UI::Accessibility::{
     UIA_HelpTextPropertyId, UIA_NamePropertyId,
 };
 
-use crate::call::{browser_teams, call_window, is_call_tree, kind, look, now_ms, to_read, Kind, Look};
+use crate::call::{browser_teams, call_window, zoom_meeting_class, is_call_tree, kind, look, now_ms, to_read, Kind, Look};
 use crate::parse;
 
 /// at most this many call windows of the app per reading
@@ -173,13 +173,14 @@ fn read_once(u: &Uia, ids: &[String], last: &mut Option<u64>) -> Value {
     let procs = crate::win::processes();
     let mut seen = false;
     let mut mine = Vec::new();
-    for (hwnd, pid, title) in crate::win::top_windows() {
-        let Some(p) = procs.get(&pid) else { continue };
+    for w in crate::win::top_windows() {
+        let Some(p) = procs.get(&w.pid) else { continue };
         let exe = parse::exe_id(&p.exe);
         let Some(id) = ids.iter().find(|id| **id == exe) else { continue };
         seen = true;
-        if call_window(kind(id), &title) {
-            mine.push((hwnd, (id.clone(), title)));
+        let k = kind(id);
+        if call_window(k, &w.title) || (k == Kind::Zoom && zoom_meeting_class(&w.class)) {
+            mine.push((w.hwnd, (id.clone(), w.title)));
         }
     }
     let (first, alone) = to_read(mine.clone(), *last);

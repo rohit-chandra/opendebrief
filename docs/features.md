@@ -5,7 +5,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | Feature | In short |
 | --- | --- |
 | [Windows, macOS and Linux](#windows-macos-and-linux) | The same app on all three |
-| [Past meetings](#past-meetings) | Every recording with its date and time, and its transcript |
+| [Past meetings](#past-meetings) | Every recording with its title, date and time, and its transcript |
 | [Floating recorder](#floating-recorder) | Dots at the bottom of the screen while you record |
 | [Live view](#live-view) | A window that moves with the voices, with the text below |
 | [Voices told apart](#voices-told-apart) | Speaker 1, Speaker 2 and so on, live, when there is no name |
@@ -72,22 +72,34 @@ Wayland, a quick click right on the floating recorder's dots does not reach the 
 
 ## Past meetings
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 24, 2026**
 
 <img src="media/history.gif" width="760" alt="A list of past meetings, grouped by day. One is opened and shows its transcript with a time on each line" />
 
 **Past meetings**, in the main window, lists everything you have recorded, newest first and grouped by day.
 
-- **Each row** shows when the recording started, how long it is up to the last word, how the talk began, and who was heard.
+- **Each row** shows the meeting's title, when the recording started, how long it is up to the last word, and who was heard. Without a
+  title it shows how the talk began.
 - **Open one** to read its transcript. The time beside each name counts from the start of the recording. **Open folder** takes you to its
   files, with the sound.
 - **Older recordings are there too.** The list is read from the meetings' folders, so it also has those from before this feature. Delete
   or move a folder, and the meeting leaves the list. Rename it, and it stays.
 - **Recordings that broke off** are listed as well, so that you can find their sound.
 
+**The title is the scheduled one**, read from the call window while you record, so no calendar sign-in is needed. It also heads the
+transcript and is saved in it.
+
+| Call app | When there is a title |
+| --- | --- |
+| Microsoft Teams | Scheduled meetings. A call with one person is titled with their name, so it goes by its date and time |
+| Google Meet | Calls from a calendar event, or that were given a name. Otherwise the tab shows only a code like `abc-defg-hij` |
+| Zoom | Only when Zoom shows the title in its window. Often it shows just "Zoom Meeting" |
+
+Recordings made before titles were added don't get one. The folder on your computer keeps its date and time as its name.
+
 The list isn't available while a meeting is being recorded.
 
-**Limits today:** there is no search, and the sound can't be played in the app. Meetings that you move out of OpenDebrief's folders
+**Limits today:** titles have been tested on made-up call windows, not yet on real calls. There is no search, and the sound can't be played in the app. Meetings that you move out of OpenDebrief's folders
 aren't found.
 
 *The first meeting in this GIF was recorded in the app. The earlier ones are made up.*

@@ -15,7 +15,9 @@ export interface PastMeeting {
   lengthMs: number;
   /** who was heard, first come first; an unnamed other side is left out */
   people: string[];
-  /** what it was about: the first real sentence, or the title that minutes gave it */
+  /** the meeting's title in the call app, or else the one that minutes gave it */
+  title: string | null;
+  /** how it began: the first real sentence */
   about: string;
   /** missing: the recording broke off before anything was written down */
   text: 'some' | 'none' | 'missing';
@@ -66,7 +68,8 @@ export async function readMeeting(dir: string): Promise<OldMeeting | null> {
     startedAt,
     lengthMs: lines.reduce((ms, l) => Math.max(ms, l.endMs), 0),
     people: [...new Set(lines.map(speakerLabel))].filter((p) => p !== 'Other side'),
-    about: typeof minutes?.title === 'string' && minutes.title ? minutes.title : firstWords(lines),
+    title: [ours?.callTitle, minutes?.title].find((t): t is string => typeof t === 'string' && t !== '') ?? null,
+    about: firstWords(lines),
     text: !ours ? 'missing' : lines.length ? 'some' : 'none',
     lines,
   };
