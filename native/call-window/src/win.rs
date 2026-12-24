@@ -13,7 +13,7 @@ use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, 
 use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
 use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
-use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible};
+use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetClassNameW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible};
 use winreg::enums::HKEY_CURRENT_USER;
 use winreg::RegKey;
 
@@ -143,23 +143,37 @@ pub fn mic_apps() -> Vec<MicApp> {
     parse::merge(sessions, fallback)
 }
 
+pub struct TopWindow {
+    pub hwnd: u64,
+    pub pid: u32,
+    pub title: String,
+    pub class: String,
+}
+
 unsafe extern "system" fn each_window(hwnd: HWND, data: LPARAM) -> BOOL {
-    let found = &mut *(data.0 as *mut Vec<(u64, u32, String)>);
+    let found = &mut *(data.0 as *mut Vec<TopWindow>);
     if IsWindowVisible(hwnd).as_bool() {
         let mut pid = 0u32;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
         let mut buf = [0u16; 512];
         let n = GetWindowTextW(hwnd, &mut buf);
         if n > 0 {
-            found.push((hwnd.0 as usize as u64, pid, String::from_utf16_lossy(&buf[..n as usize])));
+            let mut class = [0u16; 128];
+            let c = GetClassNameW(hwnd, &mut class).max(0) as usize;
+            found.push(TopWindow {
+                hwnd: hwnd.0 as usize as u64,
+                pid,
+                title: String::from_utf16_lossy(&buf[..n as usize]),
+                class: String::from_utf16_lossy(&class[..c]),
+            });
         }
     }
     BOOL(1)
 }
 
-/** Every visible top-level window with a title: (handle, process id, title), top first */
-pub fn top_windows() -> Vec<(u64, u32, String)> {
-    let mut found: Vec<(u64, u32, String)> = Vec::new();
+/** Every visible top-level window with a title, top first */
+pub fn top_windows() -> Vec<TopWindow> {
+    let mut found: Vec<TopWindow> = Vec::new();
     unsafe {
         let _ = EnumWindows(Some(each_window), LPARAM(&mut found as *mut _ as isize));
     }
