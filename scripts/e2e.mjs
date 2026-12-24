@@ -143,7 +143,7 @@ if (summed) {
 }
 await page.locator('#tab-lines').click();
 await page.locator('#lines li').first().waitFor({ timeout: 10_000 });
-check((await page.locator(packaged || !named ? '#title' : '#empty').innerText()).startsWith('Today, ') && JSON.stringify(await page.locator('#lines li').allInnerTexts()) === JSON.stringify(written), 'opened again, it has the same lines with the same times');
+check((await page.locator((packaged || !named) && !summed ? '#title' : '#empty').innerText()).startsWith('Today, ') && JSON.stringify(await page.locator('#lines li').allInnerTexts()) === JSON.stringify(written), 'opened again, it has the same lines with the same times');
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(work, 'old.png') });
 await page.locator('#history').click();
@@ -180,7 +180,9 @@ if (summed) {
   console.log(readFileSync(path.join(dir, 'minutes.md'), 'utf8'));
   const { tasks } = JSON.parse(readFileSync(path.join(dir, 'minutes.json'), 'utf8'));
   const has = (owner, word) => tasks.some((t) => (!owner || t.owner === owner) && t.text.toLowerCase().includes(word));
-  check(has('You', 'payment') && has('You', 'log'), 'the summary gives you your two tasks');
+  // the packaged app hears only the call's side, so nothing in it is yours
+  if (packaged) check(has(null, 'backup'), 'the summary has the task that nobody took');
+  else check(has('You', 'payment') && has('You', 'log'), 'the summary gives you your two tasks');
   check(has(packaged ? null : 'Priya Shah', 'notes'), 'and the release notes to the person who took them');
 }
 process.exit(failed ? 1 : 0);
