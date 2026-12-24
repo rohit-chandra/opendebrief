@@ -97,7 +97,7 @@ function transcript(m: AppState['meeting']): void {
   rows.forEach((r, i) => {
     const li = (list.children[i] as HTMLElement | undefined) ?? list.appendChild(blank());
     const who = speakerLabel(r.line as Line);
-    if (r.line.speaker && !hues.has(who)) hues.set(who, hues.size % 5);
+    if (r.line.speaker && !hues.has(who)) hues.set(who, hues.size % 4);
     const key = [who, r.at, r.line.text, r.live, before === who].join('\n');
     before = who;
     if (li.dataset.key === key) return;

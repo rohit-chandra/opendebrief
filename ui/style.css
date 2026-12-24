@@ -1,14 +1,14 @@
 :root {
   color-scheme: dark;
   --ink: #0d1020; --raised: #181d35; --hover: #222847; --fg: #eef0fa; --soft: #aab1cf;
-  --me: #ffe23a; --them: #3fc3ff; --stop: #ff6b5e;
+  --stop: #ff6078;
   --out: cubic-bezier(0.23, 1, 0.32, 1); --move: cubic-bezier(0.77, 0, 0.175, 1);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--ink); color: var(--fg); font: 15px/1.5 "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 header { flex: none; height: 40px; display: flex; align-items: center; gap: 9px; padding: 0 16px; font-size: 14px; font-weight: 600; -webkit-app-region: drag; user-select: none; }
-:focus-visible { outline: 2px solid var(--me); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* the two voices, and what the app has to say, on top of each other */
 #stage { position: relative; flex: none; height: 196px; display: flex; flex-direction: column; view-transition-name: stage; }
@@ -19,8 +19,8 @@ body[data-view="live"] h1 { font-variant-numeric: tabular-nums; }
 #words p { margin: 4px 0 0; color: var(--soft); text-wrap: pretty; }
 #tracks { position: relative; margin-top: auto; padding: 0 28px 8px; display: flex; justify-content: space-between; gap: 24px; font-size: 13px; color: var(--soft); }
 .track { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
-.track::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, #2cf4a0, #12ceff, #9848ff); }
-.track.me::before { background: linear-gradient(135deg, #ffe23a, #ff8a1e, #ff3470); }
+.track::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, var(--them), var(--them-2)); }
+.track.me::before { background: linear-gradient(135deg, var(--me), var(--me-2)); }
 #mic { overflow: hidden; text-overflow: ellipsis; opacity: 0.8; }
 
 body[data-view="home"] #stage { flex: 1; height: auto; min-height: 0; }
@@ -31,16 +31,15 @@ body[data-view="done"] #stage { height: 96px; }
 body[data-view="done"] #voices { display: none; }
 
 #error, #warnings p { flex: none; margin: 0 20px 8px; padding: 10px 14px; border-radius: 10px; background: var(--raised); color: var(--soft); font-size: 14px; }
-#error { background: rgb(255 107 94 / 0.16); color: #ffc4bd; }
+#error { background: rgb(255 96 120 / 0.16); color: #ffc6d0; }
 
 #lines { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 12px 28px 28px; mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 28px), transparent); scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }
 body[data-view="home"] #lines { display: none; }
-li { --who: var(--them); display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; padding-top: 18px; animation: rise 0.36s var(--out) backwards; }
+li { --who: var(--p1); display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; padding-top: 18px; animation: rise 0.36s var(--out) backwards; }
 li.me { --who: var(--me); }
-li[data-hue="1"] { --who: #2cf4a0; }
-li[data-hue="2"] { --who: #ff8f4a; }
-li[data-hue="3"] { --who: #b794ff; }
-li[data-hue="4"] { --who: #ff7ac8; }
+li[data-hue="1"] { --who: var(--p2); }
+li[data-hue="2"] { --who: var(--p3); }
+li[data-hue="3"] { --who: var(--p4); }
 li:first-child { padding-top: 8px; }
 li.same { padding-top: 4px; }
 li.same .face, li.same .head { display: none; }
@@ -56,17 +55,17 @@ button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 20px; bor
 button:not(:disabled):active { scale: 0.97; }
 button:disabled { cursor: default; }
 button.quiet:hover { background: var(--hover); }
-#main { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 10px; background: var(--me); color: #15182a; view-transition-name: main; }
-#main:not(:disabled):hover { background: #ffea70; }
+#main { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 10px; background: var(--accent); color: #0d1020; view-transition-name: main; }
+#main:not(:disabled):hover { background: var(--accent-hover); }
 #main:disabled { background: var(--raised); color: var(--fg); }
 #main > * { position: relative; }
-#main #fill { position: absolute; inset: 0; background: rgb(255 226 58 / 0.3); transform-origin: left; scale: var(--part, 0) 1; transition: scale 0.3s ease-out; }
+#main #fill { position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 40%, transparent); transform-origin: left; scale: var(--part, 0) 1; transition: scale 0.3s ease-out; }
 #label { font-variant-numeric: tabular-nums; }
 #glyph { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
 body[data-phase="recording"] #main { background: var(--stop); color: #22070a; }
-body[data-phase="recording"] #main:hover { background: #ff8a7f; }
+body[data-phase="recording"] #main:hover { background: #ff7f93; }
 body[data-phase="recording"] #glyph { border-radius: 2.5px; }
-body[data-phase="starting"] #glyph, body[data-phase="stopping"] #glyph, #main.busy #glyph { background: none; border: 2px solid var(--me); border-right-color: transparent; width: 14px; height: 14px; animation: turn 0.8s linear infinite; }
+body[data-phase="starting"] #glyph, body[data-phase="stopping"] #glyph, #main.busy #glyph { background: none; border: 2px solid var(--accent); border-right-color: transparent; width: 14px; height: 14px; animation: turn 0.8s linear infinite; }
 #who { margin-left: auto; color: var(--soft); font-size: 13px; }
 input { font: inherit; font-size: 14px; width: 210px; min-height: 40px; padding: 0 14px; margin-left: 8px; color: var(--fg); background: var(--raised); border: 0; border-radius: 20px; }
 input::placeholder { color: #8f97b8; }
@@ -80,3 +79,4 @@ body[data-view="live"] #who { display: none; }
 ::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: var(--move); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.25s; }
 @media (prefers-reduced-motion: reduce) { li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
+header circle { stroke: var(--accent); }

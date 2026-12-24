@@ -14,7 +14,7 @@ are the speaker names right? Minutes, tasks and Jira tickets come later.
 4. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
 5. Press **Stop**, then **Open folder**.
 
-While it records, a few dots at the bottom middle of the screen show who is being heard: warm colours for you, cool ones for the call. Rest the pointer on them for
+While it records, a few dots at the bottom middle of the screen show who is being heard: one pair of colours for you, another for the call. Rest the pointer on them for
 **Stop** and a close button (closing only hides them; the recording goes on). Quick clicks go through to the app below.
 Drag them anywhere; dropped near the bottom middle, they go back there. If you share your whole screen, others see them.
 

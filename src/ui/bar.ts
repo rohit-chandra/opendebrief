@@ -8,11 +8,6 @@ const bar = $('bar');
 const grip = $('grip');
 const dots = [...$('dots').children] as HTMLElement[];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-/** one per dot, the same hues as the waves in the main window */
-const HUES = {
-  me: ['#ffe23a', '#ffc331', '#ffa426', '#ff8a1e', '#ff6a3c', '#ff4f58', '#ff3f7c'],
-  them: ['#2cf4a0', '#22e4c8', '#12ceff', '#2ba6ff', '#4a8bff', '#7a78ff', '#a465ff'],
-};
 const NOTE: Record<BarState['phase'], string> = { recording: '', saving: 'Finishing the transcript', saved: 'Transcript saved', failed: 'Recording stopped' };
 
 app.onBar((s) => {
@@ -23,7 +18,7 @@ app.onBar((s) => {
   if ($('close').title !== close) $('close').ariaLabel = $('close').title = close;
   ticks($('time'), clock(Date.now() - s.startedAt));
   // the dots take the colour of whoever is louder, and grow into bars with the voice
-  const mine = s.level.me > s.level.them;
+  const side = s.level.me > s.level.them ? 'me' : 'them';
   const loud = s.phase === 'recording' ? Math.min(1, Math.max(s.level.me, s.level.them) * 2.4) : 0;
   const most = s.open ? 19 : 8;
   const t = performance.now() / 1000;
@@ -31,7 +26,7 @@ app.onBar((s) => {
     const middle = 1 - Math.abs(i - 3) / 4.5;
     const sway = still.matches ? 0.8 : 0.62 + 0.38 * Math.sin(t * 9 + i * 1.9);
     d.style.height = `${3 + most * loud * middle * sway}px`;
-    d.style.backgroundColor = s.phase !== 'recording' ? '' : loud > 0.06 ? HUES[mine ? 'me' : 'them'][i] : '';
+    d.style.backgroundColor = s.phase !== 'recording' ? '' : loud > 0.06 ? `color-mix(in oklab, var(--${side}), var(--${side}-2) ${(i / 6) * 100}%)` : '';
   });
 });
 

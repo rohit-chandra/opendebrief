@@ -1,5 +1,5 @@
 /* The sizes of #bar, at rest and open, are the ones in src/main/barPlace.ts, which decides where clicks land. */
-:root { --ink: #0d1020; --fg: #eef0fa; --soft: #aab1cf; --me: #ffe23a; --stop: #ff6b5e; --spring: cubic-bezier(0.22, 1.2, 0.36, 1); --out: cubic-bezier(0.23, 1, 0.32, 1); }
+:root { --ink: #0d1020; --fg: #eef0fa; --soft: #aab1cf; --stop: #ff6078; --spring: cubic-bezier(0.22, 1.2, 0.36, 1); --out: cubic-bezier(0.23, 1, 0.32, 1); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
 body { font: 500 13px/1 "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif; color: var(--fg); }
@@ -23,8 +23,8 @@ body { font: 500 13px/1 "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif; 
 button { position: absolute; display: none; align-items: center; justify-content: center; gap: 7px; height: 36px; top: 6px; margin: 0; padding: 0; border: 0; border-radius: 18px; background: none; color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; transition: background-color 0.15s ease-out, scale 0.12s ease-out; }
 #bar.open button { display: flex; animation: in 0.25s 0.05s var(--out) backwards; }
 button:active { scale: 0.95; }
-#stop { left: 6px; width: 76px; background: rgb(255 107 94 / 0.18); color: #ffb0a8; }
-#stop:hover { background: rgb(255 107 94 / 0.32); }
+#stop { left: 6px; width: 76px; background: rgb(255 96 120 / 0.18); color: #ffb3c0; }
+#stop:hover { background: rgb(255 96 120 / 0.32); }
 .square { width: 9px; height: 9px; border-radius: 2.5px; background: var(--stop); }
 .icon { width: 36px; color: var(--soft); }
 .icon:hover { background: rgb(255 255 255 / 0.1); color: var(--fg); }
@@ -46,5 +46,5 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 #bar[data-phase="failed"] #dots i { background: var(--stop); }
 
 @keyframes in { from { opacity: 0; filter: blur(3px); } }
-@keyframes wave { 50% { background: var(--me); translate: 0 -3px; } }
+@keyframes wave { 50% { background: var(--accent); translate: 0 -3px; } }
 @media (prefers-reduced-motion: reduce) { #bar, #bar.open { transition: none; } #bar.open button, #bar.open #time, #bar[data-phase="saving"] #dots i { animation: none; } }

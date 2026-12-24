@@ -1,0 +1,8 @@
+/* One family of neighbouring hues for the whole app. Each side of the call has two of them, which its waves run between. */
+:root {
+  --me: #38e8d4; --me-2: #36b5ff;
+  --them: #6d7bff; --them-2: #b05cff;
+  --accent: #8b8cff; --accent-hover: #a3a4ff;
+  /* more people on the call */
+  --p1: #a99bff; --p2: #6fc3ff; --p3: #d59bff; --p4: #7fe0f0;
+}

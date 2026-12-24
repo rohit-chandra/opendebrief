@@ -1,28 +1,24 @@
-// The moving picture of the call: two bundles of fine lines, warm colours for you and cool ones for the other side, that swell with
-// each voice. Drawn 30 times a second and only while it can be seen, because the speech engine needs the processor.
+// The moving picture of the call: soft ribbons for each side that swell with its voice, in the colours of ui/colors.css.
+// Drawn 30 times a second and only while it can be seen, because the speech engine needs the processor.
 
-const STRANDS = 16;
 const STEP = 8;
-type Rgb = readonly [number, number, number];
-/** each voice runs through its own hues, along its lines and across them */
-const COLOR: Record<'me' | 'them', readonly Rgb[]> = {
-  me: [[255, 226, 58], [255, 138, 30], [255, 52, 112], [236, 60, 214]],
-  them: [[44, 244, 160], [18, 206, 255], [52, 112, 255], [152, 72, 255]],
-};
-type Voice = keyof typeof COLOR;
-
-/** the colour at `at` (0 to 1) along a row of hues */
-function hue(row: readonly Rgb[], at: number): string {
-  const x = Math.max(0, Math.min(0.9999, at)) * (row.length - 1);
-  const [a, b] = [row[Math.floor(x)], row[Math.floor(x) + 1]];
-  return a.map((n, i) => Math.round(n + (b[i] - n) * (x % 1))).join(', ');
-}
+type Voice = 'me' | 'them';
+/** back to front: how far each ribbon of a voice is from the first, how tall it is and how solid */
+const RIBBONS = [
+  { shift: 1.9, tall: 1, solid: 0.42 },
+  { shift: 0.9, tall: 0.78, solid: 0.62 },
+  { shift: 0, tall: 0.55, solid: 0.92 },
+];
+const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+/** a colour written as #rrggbb, see-through by alpha */
+const fade = (hex: string, alpha: number) => `${hex}${Math.round(255 * Math.max(0, Math.min(1, alpha))).toString(16).padStart(2, '0')}`;
 
 export class Voices {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly want: Record<Voice, number> = { me: 0, them: 0 };
   private readonly now: Record<Voice, number> = { me: 0, them: 0 };
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
+  private readonly colors: Record<Voice, readonly [string, string]> = { me: [css('--me'), css('--me-2')], them: [css('--them'), css('--them-2')] };
   private last = 0;
   private t = 0;
 
@@ -62,45 +58,54 @@ export class Voices {
     }
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.globalCompositeOperation = 'lighter';
-    this.bundle('them', w, h, 0);
-    this.bundle('me', w, h, 2.4);
+    ctx.globalCompositeOperation = 'screen';
+    this.ribbons('them', w, h, 0);
+    this.ribbons('me', w, h, 2.4);
   }
 
-  private bundle(v: Voice, w: number, h: number, phase: number): void {
+  private ribbons(v: Voice, w: number, h: number, phase: number): void {
     const { ctx, t } = this;
     const loud = this.now[v];
-    const reach = h * (0.2 + 0.28 * loud);
-    const mid = h * 0.56;
-    const side = v === 'me' ? 0.36 : 0.64;
-    const bright = 0.72 + 0.28 * loud;
-    ctx.lineWidth = 1.5;
-    const drift = 0.14 * Math.sin(t * 0.6 + phase);
-    const paint = (s: number, alpha: number) => {
+    const [from, to] = this.colors[v];
+    const reach = h * (0.23 + 0.22 * loud);
+    const mid = h * 0.54;
+    const side = v === 'me' ? 0.37 : 0.63;
+    const paint = (alpha: number) => {
       const g = ctx.createLinearGradient(0, 0, w, 0);
-      for (const u of [0, 0.2, 0.4, 0.6, 0.8, 1]) g.addColorStop(u, `rgba(${hue(COLOR[v], u * 0.75 + 0.12 + s * 0.6 + drift)}, ${alpha * Math.sin(Math.PI * u) ** 0.8 * Math.exp(-(((u - side) / 0.62) ** 2))})`);
+      g.addColorStop(0, fade(from, 0));
+      g.addColorStop(side - 0.2, fade(from, alpha));
+      g.addColorStop(side + 0.2, fade(to, alpha));
+      g.addColorStop(1, fade(to, 0));
       return g;
     };
-    /** the height of strand s (-0.5 to 0.5) at x */
-    const y = (s: number, x: number) => {
-      const u = x / w;
-      const swell = Math.exp(-(((u - side) / 0.3) ** 2));
-      const wave = Math.sin(u * 6.2 + t * 1.3 + phase + s * 1.7) * 0.62 + Math.sin(u * 11.5 - t * 1.9 + phase * 2 + s * 3.1) * 0.38;
-      return mid + reach * (0.25 + 0.75 * swell) * (wave + s * 0.9 * Math.sin(u * 3.4 + t * 0.7 + phase));
-    };
-    // a glowing body in two halves, then the lines over it
-    for (const [from, to] of [[-0.5, 0], [0, 0.5]]) {
-      ctx.fillStyle = paint((from + to) / 2, 0.2 + 0.2 * loud);
+    for (const { shift, tall, solid } of RIBBONS) {
+      const p = phase + shift;
+      const line = (x: number) => {
+        const u = x / w;
+        return Math.sin(u * 5.4 + t * 1.1 + p) * 0.68 + Math.sin(u * 9.2 - t * 1.5 + p * 1.7) * 0.32;
+      };
+      const y = (x: number, edge: number) => {
+        const u = x / w;
+        // full in the middle of its side, thin at both ends
+        const swell = Math.exp(-(((u - side) / 0.27) ** 2));
+        const body = 0.55 + 0.45 * Math.sin(u * 4.1 - t * 0.8 + p);
+        return mid + reach * tall * swell * (line(x) + edge * body);
+      };
+      const path = (edge: number, back = false) => {
+        for (let i = 0; i <= Math.ceil(w / STEP); i++) {
+          const x = Math.min(w, (back ? Math.ceil(w / STEP) - i : i) * STEP);
+          ctx.lineTo(x, y(x, edge));
+        }
+      };
       ctx.beginPath();
-      for (let x = 0; x <= w + STEP; x += STEP) ctx.lineTo(x, y(from, x));
-      for (let x = w + STEP - ((w + STEP) % STEP); x >= 0; x -= STEP) ctx.lineTo(x, y(to, x));
+      path(-0.5);
+      path(0.5, true);
+      ctx.fillStyle = paint(solid * (0.75 + 0.25 * loud));
       ctx.fill();
-    }
-    for (let i = 0; i < STRANDS; i++) {
-      const s = i / (STRANDS - 1) - 0.5;
-      ctx.strokeStyle = paint(s, bright);
       ctx.beginPath();
-      for (let x = 0; x <= w + STEP; x += STEP) ctx.lineTo(x, y(s, x));
+      path(-0.5);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = paint(1);
       ctx.stroke();
     }
   }
