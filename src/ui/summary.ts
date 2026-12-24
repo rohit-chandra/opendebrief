@@ -24,23 +24,25 @@ export class Summary {
     private readonly ways: Ways,
   ) {}
 
-  show(s: SummaryState, lines: readonly Line[]): void {
+  /** titled: the window's own title is taken, so the meeting's goes on top of the summary */
+  show(s: SummaryState, lines: readonly Line[], titled: boolean): void {
     const m = s.meeting;
-    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.length]);
+    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.length, titled]);
     if (key === this.key) return;
     this.key = key;
-    this.box.replaceChildren(...this.content(s, m, lines));
+    this.box.replaceChildren(...this.content(s, m, lines, titled));
   }
 
-  private content(s: SummaryState, m: SummaryState['meeting'], lines: readonly Line[]): Node[] {
-    if (m?.step === 'done') return this.minutes(m.minutes, lines);
+  private content(s: SummaryState, m: SummaryState['meeting'], lines: readonly Line[], titled: boolean): Node[] {
+    if (m?.step === 'done') return [...(titled ? [el('h2', '', m.minutes.title)] : []), ...this.minutes(m.minutes, lines)];
     if (m?.step === 'short') return [this.note('Too little was said to sum up.')];
     if (m?.step === 'failed') return [this.note('The summary could not be written.', m.why), this.button('Try again', this.ways.again)];
     if (!s.using) {
-      const about = this.note('Get a summary and the tasks for each person', 'A language model writes them on this computer, so nothing from the meeting leaves it. It is downloaded once, and then this meeting is summed up too.');
+      const about = this.note('Get a summary and the tasks for each person', 'A language model writes them on this computer, so nothing from the meeting leaves it. It is downloaded once.');
       if (s.download) return [about, this.progress(progress(s)!, s.download.part)];
       return [about, ...(s.error ? [el('p', 'wrong', s.error)] : []), this.button('Choose a summary model', this.ways.choose)];
     }
+    if (m?.step === 'none') return [this.note('No summary yet', 'It takes a few minutes, on this computer.'), this.button('Write the summary', this.ways.again)];
     const at = m?.step === 'writing' ? m : { part: 1, of: 1 };
     return [
       this.note('Writing the summary', 'This can take a few minutes. You can start another call: this waits until it is over.'),

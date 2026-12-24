@@ -123,6 +123,7 @@ flowchart LR
 | `src/main/engineProcess.ts` | Starts the speech engine |
 | `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
 | `src/minutes` | The summary: models, prompts, checks, and the process that writes it |
+| `src/main/history.ts` | Lists past meetings from their folders, and reads one again |
 | `src/main/folder.ts` | Finds a folder that can be written to |
 | `src/main/bar.ts`, `barPlace.ts` | The floating recorder: where it sits, and when it takes clicks |
 | `src/engine` | Speech to text, with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) |
@@ -160,6 +161,10 @@ Change one of these and both sides have to change.
 | Settings (your name, the floating recorder's place, the summary model, meetings waiting for a summary) | `%APPDATA%\OpenDebrief\settings.json` |
 | Speech and summary models | `%APPDATA%\OpenDebrief\models` |
 
+There is no index of meetings. `src/main/history.ts` looks through all three meeting places each time the list is opened, and reads again
+only the transcripts that changed. A folder counts as a meeting if it has a `transcript.json` or a date and time as its name. So
+`transcript.json` is read by later versions too: keep `startedAt` and `lines` readable when you change it.
+
 The transcript is written to a second file that then replaces the first, so a crash never leaves half a transcript.
 
 ## Privacy and security
@@ -169,6 +174,7 @@ The transcript is written to a second file that then replaces the first, so a cr
 - The transcript goes to the summary model as material to sum up. If somebody in a meeting says something that sounds like an instruction
   to it, the worst result is a wrong summary: the model can't do anything but answer.
 - Both windows are sandboxed, have a strict content security policy, and can't open other pages.
+- The window can only open meetings that the main process has just listed, not any folder.
 - The call window reader never reads what someone types in a field, and reads only the call app that is using the microphone.
 - In `log.txt`, names and titles from the call window are replaced by their length, so it can be shared to report a problem.
 - Transcripts and sound files are not encrypted. They are as safe as the folder they are in.

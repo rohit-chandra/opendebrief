@@ -12,7 +12,8 @@ import type { Fetch } from '../model/install';
 import { othersIn, type CallSample } from '../names/attribute';
 import type { Line } from '../types';
 
-export type MinutesState = { step: 'waiting' } | { step: 'writing'; part: number; of: number } | { step: 'short' } | { step: 'failed'; why: string } | { step: 'done'; minutes: Minutes };
+/** none: nobody has asked for this meeting's summary yet */
+export type MinutesState = { step: 'none' } | { step: 'waiting' } | { step: 'writing'; part: number; of: number } | { step: 'short' } | { step: 'failed'; why: string } | { step: 'done'; minutes: Minutes };
 export interface SummaryState {
   models: { tier: Tier; name: string; about: string; bytes: number; memory: number; ready: boolean; fits: boolean; recommended: boolean }[];
   /** the model that writes, once it is here */
@@ -48,6 +49,7 @@ export class MinutesWriter {
 
   /** the state for the window, with the meeting it shows */
   show(dir: string | undefined): SummaryState {
+    if (dir && !this.states.has(dir)) this.states.set(dir, this.o.waiting.includes(dir) ? { step: 'waiting' } : saved(dir));
     this.state.meeting = (dir && this.states.get(dir)) || null;
     return this.state;
   }
@@ -194,6 +196,17 @@ export class MinutesWriter {
     this.save();
     this.next();
   }
+}
+
+/** what an earlier run of the app wrote */
+function saved(dir: string): MinutesState {
+  try {
+    const m = JSON.parse(readFileSync(path.join(dir, 'minutes.json'), 'utf8')) as Partial<Minutes>;
+    if (typeof m.title === 'string' && typeof m.summary === 'string' && Array.isArray(m.tasks) && Array.isArray(m.decisions)) return { step: 'done', minutes: m as Minutes };
+  } catch {
+    /* there is none, or it can't be read */
+  }
+  return { step: 'none' };
 }
 
 function read(dir: string, myName: string): Meeting {

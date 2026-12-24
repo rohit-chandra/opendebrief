@@ -92,6 +92,10 @@ describe('the queue', () => {
     await vi.waitFor(() => expect([step(a), step(b), step(short)]).toEqual(['done', 'done', 'short']), 5000);
     expect(saved()).toEqual([]);
     expect(readFileSync(join(a, 'minutes.md'), 'utf8')).toContain('# Ttrue');
+    // after the app was closed: a summary is found again, and a meeting without one says so
+    const later = setup(good).w;
+    expect(later.show(a).meeting).toEqual({ step: 'done', minutes: { title: 'Ttrue', summary: 'S', tasks: [], decisions: [] } });
+    expect(later.show(dir('c', talk)).meeting).toEqual({ step: 'none' });
   });
 
   it('tries again without the graphics card, then says why it failed', async () => {

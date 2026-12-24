@@ -122,6 +122,31 @@ if (summed) {
   console.log(`summary ready ${Math.round((Date.now() - t3) / 1000)} s after the model was chosen`);
   await page.screenshot({ path: path.join(work, 'summary.png') });
 }
+
+// the meeting is in the list of past ones, and opens again
+await page.locator('#tab-lines').click();
+const written = await page.locator('#lines li').allInnerTexts();
+await page.locator('#history').click();
+const row = page.locator('#past .meeting');
+await row.first().waitFor({ timeout: 10_000 });
+const listed = await row.allInnerTexts();
+check(listed.length === 1 && /\d:\d\d/.test(listed[0]) && (await page.locator('#past h2').innerText()) === 'Today', `it is in the list of past meetings: ${listed.join(' | ').replaceAll('\n', ', ')}`);
+await page.waitForTimeout(600);
+await page.screenshot({ path: path.join(work, 'past.png') });
+await row.click();
+if (summed) {
+  await page.locator('#summary .person').first().waitFor({ timeout: 10_000 });
+  check(true, 'opened again, it has its summary');
+}
+await page.locator('#tab-lines').click();
+await page.locator('#lines li').first().waitFor({ timeout: 10_000 });
+check((await page.locator('#title').innerText()).startsWith('Today, ') && JSON.stringify(await page.locator('#lines li').allInnerTexts()) === JSON.stringify(written), 'opened again, it has the same lines with the same times');
+await page.waitForTimeout(600);
+await page.screenshot({ path: path.join(work, 'old.png') });
+await page.locator('#history').click();
+await row.first().waitFor({ timeout: 10_000 });
+await page.locator('#history').click();
+await page.locator('body[data-view="home"]').waitFor({ timeout: 10_000 });
 await app.close();
 
 const dir = path.join(meetings, readdirSync(meetings)[0]);
