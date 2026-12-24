@@ -1,41 +1,77 @@
-// The speech model: downloaded once from its publisher's release, checked against a fixed SHA-256, unpacked.
+// The speech and voice models: downloaded once from sherpa-onnx's releases, checked against a fixed SHA-256, unpacked.
 
 import { fork, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream, existsSync, promises as fs } from 'node:fs';
 import * as path from 'node:path';
 
-const RELEASE = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/';
-const ARCHIVE = { file: 'sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11.tar.bz2', bytes: 475_271_763, sha256: 'c6bf5e0df765f9d5b43bc9e0536d4b4b3e7d40bdf5ecf13e45f134c51c05ae3a' };
-const VAD = { file: 'silero_vad.onnx', bytes: 643_854, sha256: '9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6' };
-const FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt'];
+const RELEASES = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/';
+const VAD = { url: `${RELEASES}asr-models/silero_vad.onnx`, bytes: 643_854, sha256: '9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6' };
+/** what is downloaded as an archive: its folder, and the files that must be in it */
+const ARCHIVES = [
+  {
+    name: 'speech',
+    folder: 'nemotron-3.5',
+    url: `${RELEASES}asr-models/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11.tar.bz2`,
+    bytes: 475_271_763,
+    sha256: 'c6bf5e0df765f9d5b43bc9e0536d4b4b3e7d40bdf5ecf13e45f134c51c05ae3a',
+    files: ['encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt'],
+  },
+  {
+    name: 'voice',
+    folder: 'nemotron-3-diarization',
+    url: `${RELEASES}speaker-segmentation-models/sherpa-onnx-nemotron-3-diarization-int8-2026-12-21.tar.bz2`,
+    bytes: 67_813_246,
+    sha256: 'cbc655c4bead88b20d4b229b84db6084631a1699170d3c8c5ea38bfa3e5ccf53',
+    files: ['nemotron-3-diarization.int8.onnx'],
+  },
+];
+type Archive = (typeof ARCHIVES)[number];
 
-export const DOWNLOAD_BYTES = ARCHIVE.bytes + VAD.bytes;
-export const modelPaths = (root: string) => ({ modelDir: path.join(root, 'nemotron-3.5'), vad: path.join(root, VAD.file) });
+export const modelPaths = (root: string) => ({
+  modelDir: path.join(root, 'nemotron-3.5'),
+  vad: path.join(root, 'silero_vad.onnx'),
+  voices: path.join(root, 'nemotron-3-diarization', 'nemotron-3-diarization.int8.onnx'),
+});
 /** the marker is written last, so a folder without it is an unfinished install */
-const marker = (root: string) => path.join(modelPaths(root).modelDir, '.installed');
-export const isInstalled = (root: string): boolean => existsSync(marker(root)) && existsSync(modelPaths(root).vad);
+const marker = (root: string, a: Archive) => path.join(root, a.folder, '.installed');
+const installed = (root: string, a: Archive) => existsSync(marker(root, a));
+/** enough to write down what is said */
+export const hasSpeech = (root: string): boolean => installed(root, ARCHIVES[0]) && existsSync(modelPaths(root).vad);
+/** and to tell voices apart */
+export const hasVoices = (root: string): boolean => installed(root, ARCHIVES[1]);
+/** what is still to be downloaded; someone who has the speech model from before only needs the voices */
+export const missingBytes = (root: string): number => ARCHIVES.filter((a) => !installed(root, a)).reduce((n, a) => n + a.bytes, existsSync(modelPaths(root).vad) ? 0 : VAD.bytes);
 
+/** bytes: downloaded so far, of what was missing at the start */
 export type Progress = { step: 'download'; bytes: number } | { step: 'unpack' };
 export type Fetch = (url: string, init: { headers: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
 
 export async function install(root: string, o: { fetch: Fetch; extractScript: string; onProgress(p: Progress): void; signal?: AbortSignal }): Promise<void> {
-  if (isInstalled(root)) return;
   await fs.mkdir(root, { recursive: true });
-  const { modelDir, vad } = modelPaths(root);
-  if (!existsSync(vad)) await download(RELEASE + VAD.file, vad, VAD, o.fetch, () => {}, o.signal);
-  const archive = path.join(root, ARCHIVE.file);
-  if (!existsSync(archive)) await download(RELEASE + ARCHIVE.file, archive, ARCHIVE, o.fetch, (bytes) => o.onProgress({ step: 'download', bytes }), o.signal);
-  o.onProgress({ step: 'unpack' });
-  await fs.rm(modelDir, { recursive: true, force: true });
-  await fs.mkdir(modelDir, { recursive: true });
-  if (!(await unpackWithTar(archive, modelDir))) {
-    await fs.rm(modelDir, { recursive: true, force: true });
-    await unpackWithScript(o.extractScript, archive, modelDir);
+  const { vad } = modelPaths(root);
+  let before = 0;
+  if (!existsSync(vad)) {
+    await download(VAD.url, vad, VAD, o.fetch, () => {}, o.signal);
+    before += VAD.bytes;
   }
-  for (const f of FILES) if (!existsSync(path.join(modelDir, f))) throw new Error(`The speech model is missing ${f} after unpacking. Try again.`);
-  await fs.writeFile(marker(root), ARCHIVE.sha256);
-  await fs.rm(archive, { force: true });
+  for (const a of ARCHIVES) {
+    if (installed(root, a)) continue;
+    const dir = path.join(root, a.folder);
+    const archive = path.join(root, path.basename(a.url));
+    if (!existsSync(archive)) await download(a.url, archive, a, o.fetch, (bytes) => o.onProgress({ step: 'download', bytes: before + bytes }), o.signal);
+    before += a.bytes;
+    o.onProgress({ step: 'unpack' });
+    await fs.rm(dir, { recursive: true, force: true });
+    await fs.mkdir(dir, { recursive: true });
+    if (!(await unpackWithTar(archive, dir))) {
+      await fs.rm(dir, { recursive: true, force: true });
+      await unpackWithScript(o.extractScript, archive, dir);
+    }
+    for (const f of a.files) if (!existsSync(path.join(dir, f))) throw new Error(`The ${a.name} model is missing ${f} after unpacking. Try again.`);
+    await fs.writeFile(marker(root, a), a.sha256);
+    await fs.rm(archive, { force: true });
+  }
 }
 
 /** Resumes a download that broke off, and accepts the file only when its size and checksum are right. */
@@ -95,6 +131,6 @@ function unpackWithScript(script: string, archive: string, dest: string): Promis
     const p = fork(script, [archive, dest], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
     p.stderr!.on('data', (d) => (err += d));
     p.on('error', reject);
-    p.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`The speech model could not be unpacked: ${err.trim() || `code ${code}`}`))));
+    p.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`The model could not be unpacked: ${err.trim() || `code ${code}`}`))));
   });
 }

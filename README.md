@@ -31,7 +31,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Past meetings
+### 1. Voices told apart
+
+**Shipped December 24, 2026**
+
+No name in the call window? Each person still gets their own label, live, by the sound of their voice: Speaker 1, Speaker 2, up to
+eight people. [More](docs/features.md#voices-told-apart)
+
+</td><td>
+
+<img src="docs/media/voices.gif" width="460" alt="Two people take turns, and their lines are labelled Speaker 1 and Speaker 2" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Past meetings
 
 **Shipped December 24, 2026 · Updated December 24, 2026**
 
@@ -46,7 +61,7 @@ Every recording in one list, with the title from Teams, Meet or Zoom when it sho
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Floating recorder
+### 3. Floating recorder
 
 **Shipped December 24, 2026**
 
@@ -61,7 +76,7 @@ and close. Quick clicks go straight through to the app below. [More](docs/featur
 
 <table><tr><td width="42%" valign="top">
 
-### 3. A live view that moves with the voices
+### 4. A live view that moves with the voices
 
 **Shipped December 24, 2026**
 
@@ -76,7 +91,7 @@ A small wave beside the time: teal for you, violet for the call. It swells as ea
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Saves even when Windows blocks Documents
+### 5. Saves even when Windows blocks Documents
 
 **Shipped December 24, 2026**
 
@@ -89,30 +104,16 @@ Some security settings stop new apps from saving in Documents. OpenDebrief then 
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Names on the lines
-
-**Shipped December 24, 2026**
-
-OpenDebrief reads who is talking from the call window. When it can't tell, the line says "Other side". It never guesses.
-[More](docs/features.md#speaker-names)
-
-</td><td>
-
-<img src="docs/media/names.gif" width="460" alt="Finished lines get the names Priya Shah and Tom Berg" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Get `OpenDebrief-win-x64` from the newest green run of
    [Windows app](https://github.com/rohit-chandra/opendebrief/actions/workflows/windows.yml?query=branch%3Amain). You need to be signed
    in to GitHub, and downloads are kept for 30 days.
 2. Unzip it and run `OpenDebrief.exe`. It isn't signed yet, so Windows may warn you.
-3. Press **Download speech model** (475 MB, once).
-4. Type your name as Teams or Zoom shows it, join your call, then press **Start listening**. Headphones give the best result.
+3. Press **Download** to get the speech and voice models (544 MB, once).
+4. Type your name as Teams or Zoom shows it, check the spoken language, join your call, then press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
+   Without names, people are told apart by voice.
 6. Press **Stop**. The transcript is saved, and **Past meetings** lists it with your earlier ones.
 
 > [!IMPORTANT]
@@ -126,7 +127,9 @@ flowchart LR
   sound([Call sound]) --> rec
   win([Call window]) --> names[Speaker names]
   rec --> echo[Echo removal] --> stt[Speech to text]
+  rec --> voices[Voices told apart]
   stt --> lines[Lines with names]
+  voices --> lines
   names --> lines
   lines --> view[Live view]
   lines --> files[(Meeting folder)]
@@ -143,8 +146,10 @@ Every model runs on your own computer's processor. No graphics card or account i
 | --- | --- | --- | --- |
 | Speech to text, live | [NVIDIA Nemotron 3.5 ASR Streaming 0.6B](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b), in a [compact 8-bit version](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | 475 MB, once | [OpenMDW 1.1](https://github.com/OpenMDW/openmdw) |
 | Hearing when someone talks and pauses | [Silero VAD](https://github.com/snakers4/silero-vad) | 0.6 MB, in the same download | MIT |
+| Telling voices apart, live | [NVIDIA Nemotron 3 Diarization](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models), compact 8-bit version | 68 MB, once | [OpenMDW 1.1](https://github.com/OpenMDW/openmdw) |
 
-Both run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Speaker names use no model: they are read from the call window.
+The first two run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), the third with [ONNX Runtime](https://github.com/microsoft/onnxruntime).
+Names use no model: they are read from the call window.
 
 ## Develop
 
@@ -156,5 +161,6 @@ rest, including how to update these pages and GIFs with each pull request.
 Parts come from [Yogurt](https://github.com/frigadehq/yogurt) and OpenHub Voice, both MIT. See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). OpenDebrief is under the [MIT License](LICENSE).
 
-<sub>The pictures show the real app and speech model on a made-up call with computer voices. The text is what the model wrote,
+<sub>The pictures show the real app and models on a made-up call with computer voices, and for the voices on two real people
+reading ([LibriSpeech](https://www.openslr.org/12), CC BY 4.0). The text is what the model wrote,
 mistakes included. In the floating recorder's GIF, the screen behind it is drawn.</sub>

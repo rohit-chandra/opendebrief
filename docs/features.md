@@ -7,6 +7,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | [Past meetings](#past-meetings) | Every recording with its title, date and time, and its transcript |
 | [Floating recorder](#floating-recorder) | Dots at the bottom of the screen while you record |
 | [Live view](#live-view) | A window that moves with the voices, with the text below |
+| [Voices told apart](#voices-told-apart) | Speaker 1, Speaker 2 and so on, live, when there is no name |
 | [Speaker names](#speaker-names) | Names read from the call window, never guessed |
 | [Live transcript](#live-transcript) | Text a second or two after someone speaks |
 | [Two sound tracks and echo removal](#two-sound-tracks-and-echo-removal) | You and the call are kept apart, with or without headphones |
@@ -14,7 +15,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | [A folder for each meeting](#a-folder-for-each-meeting) | Transcript, sound and log, saved as you go |
 | [Keeps going when something breaks](#keeps-going-when-something-breaks) | Crashes, unplugged microphones and slow computers |
 
-The pictures show the real app and speech model on a made-up Teams call with computer voices. The text is what the model wrote,
+The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
 
 ## Past meetings
@@ -89,6 +90,37 @@ The main window changes with the meeting:
 
 If your system is set to reduce motion, the wave stops flowing and only grows and shrinks with the voices.
 
+## Voices told apart
+
+**Shipped December 24, 2026**
+
+<img src="media/voices.gif" width="760" alt="Two people take turns, and their lines are labelled Speaker 1 and Speaker 2" />
+
+When the call window gives no name, OpenDebrief goes by the sound of each voice. People on the other side become **Speaker 1**,
+**Speaker 2** and so on, in the order they first speak, and keep their number for the whole call.
+
+- **Live:** the label can come a second or two after the words. Until then the line says "Other side".
+- **Mid-sentence:** a line is cut at the word where the voice changes, even without a pause.
+- **With names:** a name from the call window always wins. Once someone has been named for about four seconds, their voice keeps that
+  name, also while the window is minimised, and their earlier lines get it too.
+- **Long calls:** the voice model's memory has a fixed size, so it needs no more after an hour than at the start.
+- **Private:** it runs on your computer, and voices are forgotten when the recording ends. The same person can have another number
+  in the next call.
+
+It uses about 300 MB of memory and, on a 2.3 GHz server processor, about a fifth of one core.
+
+**Limits today:**
+
+- Up to eight people on the other side.
+- Two people talking at once, or two very similar voices, can get the wrong label.
+- When someone speaks for the first time, their first second can go to the person before them.
+- People who share your microphone are all "You".
+
+In a 62-minute test call put together from recordings of seven real people, 984 of 988 turns got the right voice. Nobody talked over
+anyone there, so expect more mistakes in real calls.
+
+*The two people in this GIF are real, reading for [LibriSpeech](https://www.openslr.org/12) (CC BY 4.0).*
+
 ## Speaker names
 
 **Shipped December 24, 2026**
@@ -99,9 +131,9 @@ Your lines say "You", because your microphone is a track of its own. For everyon
 Windows' accessibility features, the same ones a screen reader uses, and sees whom the call app marks as talking.
 
 - **Never a guess:** a line gets a name only when one person was marked for most of it, or when the call has just one other person.
-  Otherwise it says "Other side".
+  Otherwise it goes by the [voice](#voices-told-apart).
 - **Two people without a pause:** the line is cut where the speaker changes.
-- **While a line is being spoken** it says "Other side". The name comes when the line ends.
+- **While a line is being spoken** the name can still be missing. It comes when the line ends at the latest.
 - **Only your call is read:** the app looks only at the call app that is using the microphone.
 
 For names to work:
@@ -115,9 +147,8 @@ For names to work:
 | Zoom | The desktop app |
 | Google Meet | Chrome, Edge, Brave or Firefox |
 
-**Limits today:** this has been tested automatically only on a made-up Teams window, not yet confirmed on real calls. Voices are not
-told apart by how they sound, so when the window shows no names, everyone else is "Other side". If names are missing, `log.txt` in the
-meeting's folder shows why.
+**Limits today:** this has been tested automatically only on a made-up Teams window, not yet confirmed on real calls. If
+names are missing, `log.txt` in the meeting's folder shows why.
 
 ## Live transcript
 
@@ -126,10 +157,17 @@ meeting's folder shows why.
 <img src="media/names.png" width="760" alt="A transcript with a name and a time on each line" />
 
 Text appears a second or two after someone speaks. Grey text is still being heard and can change; white text is final. Each line shows
-who spoke and when. The language is detected by the model.
+who spoke and when.
+
+**Spoken language:** choose what your calls are in, before you start. Your choice is remembered. On an English computer it starts as
+English, on any other as **Detect it**. Choosing is safer: left to detect it, the model can take accented English for another language
+and lose most of the words. For a call in several languages, use **Detect it**.
+
+Quiet voices are written down too, and a short break in the sound no longer costs the words around it. Very quiet or unclear words can
+still be missed or misheard.
 
 A line ends after a pause of about a second. Someone who never pauses still gets a new line at the end of a sentence after 12 seconds,
-or after 25 seconds at the latest.
+or after 25 seconds at the latest, always between two words.
 
 If the computer can't keep up, the window says how many seconds behind it is. Nothing is lost: the rest is written after you press
 **Stop**.
@@ -156,17 +194,20 @@ The computer's sound means all of it: music or a video that you play during the 
 
 **Shipped December 24, 2026**
 
-<img src="media/setup.gif" width="760" alt="The speech model is downloaded once, and then the app is ready" />
+<img src="media/setup.gif" width="760" alt="The speech and voice models are downloaded once, and then the app is ready" />
 
-The first time, press **Download speech model**. It is 475 MB, and it needs about two minutes to unpack. This is the only time that
-OpenDebrief uses the network, and it goes only to GitHub, where the model's publisher keeps it.
+The first time, press **Download**. You get two models, one for speech and one for voices: 544 MB together, and about two minutes to
+unpack. If you have the speech model from an earlier version, only the voice model (68 MB) is downloaded. This is the only time that
+OpenDebrief uses the network, and it goes only to GitHub.
 
 - If the download breaks off, press the button again and it carries on from there.
-- The file is checked before it is used. One that isn't exactly the expected file is deleted.
+- Each file is checked before it is used. One that isn't exactly the expected file is deleted.
 - Your company's proxy settings apply. If the download is blocked, the app names the addresses that IT needs to allow.
 
-The model is NVIDIA's Nemotron 3.5 streaming model with 0.6 billion parameters, in a compact version that runs on the processor. No
-graphics card is needed.
+- If only the voice model can't be downloaded, you can still record. The app offers it again at the next start.
+
+The speech model is NVIDIA's Nemotron 3.5 streaming model with 0.6 billion parameters, and the voice model is NVIDIA's Nemotron 3
+Diarization. Both are compact versions that run on the processor. No graphics card is needed.
 
 *This GIF is sped up.*
 
@@ -201,6 +242,7 @@ Windows' Controlled folder access and some security software stop new apps from 
 flowchart LR
   a[Recorder crashes] --> b[Starts again and joins the parts]
   c[Speech engine crashes] --> d[Sound is still recorded]
+  i[Voice model crashes] --> j[The text goes on]
   e[Microphone unplugged] --> f[Another one is used]
   g[Window closed while recording] --> h[Meeting is saved first]
 ```

@@ -2,6 +2,7 @@
 //   node scripts/e2e.mjs            fake recorder and call window, any system. Set OPENDEBRIEF_MODELS to skip the model download
 //   node scripts/e2e.mjs APP.exe    the packaged Windows app with its own recorder: the call is played on the sound card,
 //                                   and the model is downloaded with the app's own button
+// Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
 import { execFile, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,7 +17,8 @@ mkdirSync(work, { recursive: true });
 // the packaged run gets a place it can't write to (inside a file), so it must save in the next one and say so
 const blocked = path.join(work, 'not-a-folder');
 const meetings = path.join(work, packaged ? 'data/meetings' : 'meetings');
-const call = path.join(root, 'test/call');
+const call = path.resolve(root, process.env.E2E_CALL ?? 'test/call');
+const named = path.basename(call) === 'call';
 const truth = JSON.parse(readFileSync(path.join(call, 'truth.json'), 'utf8'));
 let failed = 0;
 const check = (ok, what) => {
@@ -26,7 +28,7 @@ const check = (ok, what) => {
 
 const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: packaged ? path.join(blocked, 'meetings') : meetings };
 if (packaged) writeFileSync(blocked, '');
-if (!packaged) env.OPENDEBRIEF_BIN = path.join(root, 'test/fake');
+if (!packaged) Object.assign(env, { OPENDEBRIEF_BIN: path.join(root, 'test/fake'), FAKE_CALL: call }, named ? {} : { FAKE_NO_CALL: '1' });
 const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? [] : ['--no-sandbox', root], env });
 const page = await app.firstWindow();
 page.on('console', (m) => console.log('window:', m.text()));
@@ -113,13 +115,13 @@ await page.locator('#history').click();
 const row = page.locator('#past .meeting');
 await row.first().waitFor({ timeout: 10_000 });
 const listed = await row.allInnerTexts();
-if (!packaged) check((await page.locator('#past .title').innerText()) === 'Release', "it goes by the title in the call window");
+if (named && !packaged) check((await page.locator('#past .title').innerText()) === 'Release', "it goes by the title in the call window");
 check(listed.length === 1 && /\d:\d\d/.test(listed[0]) && (await page.locator('#past h2').innerText()) === 'Today', `it is in the list of past meetings: ${listed.join(' | ').replaceAll('\n', ', ')}`);
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(work, 'past.png') });
 await row.click();
 await page.locator('#lines li').first().waitFor({ timeout: 10_000 });
-check((await page.locator(packaged ? '#title' : '#empty').innerText()).startsWith('Today, ') && JSON.stringify(await page.locator('#lines li').allInnerTexts()) === JSON.stringify(written), 'opened again, it has the same lines with the same times');
+check((await page.locator(packaged || !named ? '#title' : '#empty').innerText()).startsWith('Today, ') && JSON.stringify(await page.locator('#lines li').allInnerTexts()) === JSON.stringify(written), 'opened again, it has the same lines with the same times');
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(work, 'old.png') });
 await page.locator('#history').click();
@@ -138,10 +140,16 @@ const words = (s) => s.toLowerCase().replace(/[^a-z' ]/g, '').split(/\s+/).filte
 const share = (want, got) => want.filter((w) => got.includes(w)).length / want.length;
 const them = words(lines.filter((l) => l.track === 'them').map((l) => l.text).join(' '));
 check(share(truth.filter((l) => l.track === 'them').flatMap((l) => words(l.text)), them) > 0.85, 'the other side was written down');
-if (!packaged) {
+if (!named) {
+  const people = [...new Set(truth.map((l) => l.name))];
+  const said = lines.map((l) => l.voice).filter((v, i, all) => v !== all[i - 1]);
+  check(JSON.stringify(said) === JSON.stringify(truth.map((l) => people.indexOf(l.name) + 1)), `each voice has a number of its own: ${said.join(', ')}`);
+}
+if (!packaged && named) {
   const said = lines.map((l) => (l.track === 'me' ? 'Sam Lee' : l.speaker));
   check(JSON.stringify(said) === JSON.stringify(truth.map((l) => l.name)), `every line has the right speaker: ${said.join(', ')}`);
-} else {
+}
+if (packaged) {
   const files = readdirSync(dir);
   check(files.includes('them.ogg') && files.includes('me.ogg'), 'both sound tracks were saved');
   check(warnings.includes('is saved in'), `the window says where the meeting went: ${warnings.trim()}`);

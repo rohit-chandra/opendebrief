@@ -2,7 +2,7 @@
 // real speech model. Needs ffmpeg, and a screen (on a server: xvfb-run -a -s "-screen 0 3200x2000x24").
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
-// Set OPENDEBRIEF_MODELS to a folder that has the speech model, or it is downloaded (475 MB), which also films `setup`.
+// Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (544 MB), which also films `setup`.
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -12,7 +12,7 @@ import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
 
-const NAMES = ['hero', 'setup', 'home', 'live', 'names', 'floating', 'saved', 'fallback', 'history'];
+const NAMES = ['hero', 'setup', 'home', 'live', 'names', 'floating', 'saved', 'fallback', 'history', 'voices'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -226,6 +226,18 @@ if (wanted('fallback')) {
   await says('Stop');
   await wait(6500);
   await still('fallback', 420);
+  await main.click();
+  await says('Start listening', 150_000);
+}
+
+// two real people and no call window: told apart by voice
+if (wanted('voices')) {
+  await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '1' }), path.join(root, 'test/voices'));
+  await main.click();
+  await says('Stop');
+  const f = film(page);
+  await wait(17_500);
+  gif('voices', await f.stop(), 5, 17.5);
   await main.click();
   await says('Start listening', 150_000);
 }

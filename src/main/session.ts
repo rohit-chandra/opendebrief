@@ -6,9 +6,10 @@ import * as path from 'node:path';
 import { aec3, loadAec3 } from '../audio/aec3';
 import { createEchoCancel } from '../audio/aec';
 import { CALL_APPS, NameTracker, type CallState, type WatchLine } from '../names/tracker';
-import { markdown, transcript } from '../transcript';
-import type { FromEngine, Heard, Line, Track } from '../types';
-import type { Engine } from './engineProcess';
+import { markdown, Transcript } from '../transcript';
+import type { Language } from '../languages';
+import type { FromEngine, FromVoices, Line, Track } from '../types';
+import type { Engine, VoicesProcess } from './engineProcess';
 import { meetingFolder } from './folder';
 import { micApps, startRecorder, watchCall, type Recorder } from './helpers';
 
@@ -16,7 +17,8 @@ export interface SessionState {
   /** the meeting's title in the call app */
   title: string | null;
   lines: Line[];
-  partial: Record<Track, string>;
+  /** what is being said now, cut where the speaker changes */
+  live: Record<Track, Line[]>;
   level: Record<Track, number>;
   call: CallState;
   mic: string | null;
@@ -29,7 +31,7 @@ export interface SessionState {
 export const finished = (startedAt: number, title: string | null, lines: Line[], warnings: string[]): SessionState => ({
   title,
   lines,
-  partial: { me: '', them: '' },
+  live: { me: [], them: [] },
   level: { me: 0, them: 0 },
   call: { app: null, people: 0, talking: [], error: null },
   mic: null,
@@ -52,13 +54,13 @@ const stamp = (d: Date) => {
 export class Session {
   readonly dir: string;
   readonly state: SessionState;
-  private readonly heard: Heard[] = [];
+  private readonly text: Transcript;
   private readonly names: NameTracker;
   private recorder?: Recorder;
   private watch?: { ids: string; stop(): void };
   private poll?: NodeJS.Timeout;
   private stopped = false;
-  private ended?: () => void;
+  private readonly ended: Partial<Record<'engine' | 'voices', () => void>> = {};
   private readonly date: string;
   private readonly echo;
 
@@ -66,7 +68,10 @@ export class Session {
     places: readonly string[],
     private readonly bin: { audio: string; callWindow: string },
     private readonly engine: Engine,
-    private readonly myNames: string[],
+    /** null: the voice model could not be loaded, and unnamed people stay together */
+    private readonly voices: VoicesProcess | null,
+    myNames: string[],
+    private readonly language: Language,
     private readonly changed: () => void,
     private readonly died: (why: string) => void,
   ) {
@@ -74,13 +79,17 @@ export class Session {
     this.date = stamp(now);
     const { dir, blocked } = meetingFolder(places, stamp(now));
     this.dir = dir;
-    this.names = new NameTracker(() => this.myNames, (s) => this.log(s));
-    this.state = { title: null, lines: [], partial: { me: '', them: '' }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, behindMs: 0, warnings: [], startedAt: now.getTime() };
+    this.text = new Transcript(myNames);
+    this.names = new NameTracker(() => myNames, (s) => this.log(s));
+    this.state = { title: null, lines: [], live: { me: [], them: [] }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, behindMs: 0, warnings: [], startedAt: now.getTime() };
     if (blocked) {
       this.log(`could not save in ${blocked}`);
       this.warn(`Windows didn't let OpenDebrief save in ${blocked}, so this meeting is saved in ${dir}.`);
     }
-    this.echo = createEchoCancel({ make: aec3, out: (track, ms, samples) => this.engine.send({ t: 'audio', track, ms, samples }) });
+    this.echo = createEchoCancel({ make: aec3, out: (track, ms, samples) => {
+      this.engine.send({ t: 'audio', track, ms, samples });
+      this.voices?.send(track === 'them' ? { t: 'audio', ms, samples } : { t: 'idle', ms: ms + samples.length / 16 });
+    } });
   }
 
   async start(): Promise<void> {
@@ -88,9 +97,18 @@ export class Session {
     this.engine.onMessage = (m) => this.fromEngine(m);
     this.engine.onExit = () => {
       this.warn('The speech engine stopped. The sound is still being recorded, but there is no more live text.');
-      this.ended?.();
+      this.ended.engine?.();
     };
-    this.engine.send({ t: 'begin' });
+    this.log(`spoken language: ${this.language}`);
+    this.engine.send({ t: 'begin', language: this.language });
+    if (this.voices) {
+      this.voices.onMessage = (m) => this.fromVoices(m);
+      this.voices.onExit = () => {
+        this.noVoices('it stopped');
+        this.ended.voices?.();
+      };
+      this.voices.send({ t: 'begin' });
+    }
     this.recorder = startRecorder(this.bin.audio, this.dir, {
       event: (e) => {
         if (e.t === 'pcm') {
@@ -140,17 +158,32 @@ export class Session {
   }
 
   private fromEngine(m: FromEngine): void {
-    if (m.t === 'partial') this.state.partial[m.track] = m.text;
+    if (m.t === 'partial') this.state.live[m.heard.track] = this.text.live(m.heard, this.names.timeline());
     else if (m.t === 'final') {
-      this.heard.push(m.heard);
+      this.text.add(m.heard);
       this.write();
     } else if (m.t === 'speed') {
       this.state.behindMs = m.behindMs;
     } else if (m.t === 'error') {
       this.log(`speech engine: ${m.message}`);
       this.warn(`The speech engine had a problem: ${m.message}`);
-    } else if (m.t === 'ended') this.ended?.();
+    } else if (m.t === 'ended') this.ended.engine?.();
     this.changed();
+  }
+
+  private fromVoices(m: FromVoices): void {
+    if (m.t === 'voices') {
+      this.text.voices.add(m.block);
+      // the text usually comes first: its lines get their speaker now. The files follow with the next line
+      this.state.lines = this.text.lines(this.names.timeline());
+      this.changed();
+    } else if (m.t === 'error') this.noVoices(m.message);
+    else if (m.t === 'ended') this.ended.voices?.();
+  }
+
+  noVoices(why: string): void {
+    this.log(`voice model: ${why}`);
+    this.warn("Voices can't be told apart in this meeting from here on. The text goes on.");
   }
 
   async stop(): Promise<void> {
@@ -161,27 +194,38 @@ export class Session {
     this.watch?.stop();
     this.echo.close();
     // what the engine still has queued; a computer that can't keep up gets two minutes
-    await new Promise<void>((resolve) => {
-      const late = setTimeout(resolve, 120_000);
-      this.ended = () => {
+    await Promise.all([this.finish('engine', this.engine), this.voices && this.finish('voices', this.voices)]);
+    this.write(true);
+    const them = this.state.lines.filter((l) => l.track === 'them');
+    this.log(`done: ${this.state.lines.length} lines, ${them.filter((l) => l.speaker).length} of ${them.length} from the other side named, ${new Set(them.map((l) => l.voice).filter(Boolean)).size} other voices told apart`);
+    this.engine.onMessage = () => {};
+    this.engine.onExit = () => {};
+    if (this.voices) {
+      this.voices.onMessage = () => {};
+      this.voices.onExit = () => {};
+    }
+    this.changed();
+  }
+
+  private finish(which: 'engine' | 'voices', model: Engine | VoicesProcess): Promise<void> {
+    return new Promise((resolve) => {
+      const late = setTimeout(() => {
+        this.log(`${which}: not finished two minutes after the end`);
+        resolve();
+      }, 120_000);
+      this.ended[which] = () => {
         clearTimeout(late);
         resolve();
       };
-      this.engine.send({ t: 'end' });
-      if (!this.engine.running) this.ended();
+      model.send({ t: 'end' });
+      if (!model.running) this.ended[which]!();
     });
-    this.write(true);
-    const them = this.state.lines.filter((l) => l.track === 'them');
-    this.log(`done: ${this.state.lines.length} lines, ${them.filter((l) => l.speaker).length} of ${them.length} from the other side named`);
-    this.engine.onMessage = () => {};
-    this.engine.onExit = () => {};
-    this.changed();
   }
 
   /** The files are written again after each line, through a second file, so a crash never leaves half of one. */
   private write(done = false): void {
     const samples = this.names.timeline();
-    this.state.lines = transcript(this.heard, samples, this.myNames, done);
+    this.state.lines = this.text.lines(samples, done);
     const called = this.state.title;
     this.save('transcript.md', markdown(called ? `${called} (${this.date})` : `Meeting ${this.date}`, this.state.lines));
     this.save('transcript.json', JSON.stringify({ callTitle: called, startedAt: new Date(this.state.startedAt).toISOString(), lines: this.state.lines }, null, 2));
