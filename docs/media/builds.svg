@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 290" width="1000" height="290" role="img" aria-label="A push is built and tested on a real system, and main becomes the downloads. A pull request also gets a docs check" font-family="'Schibsted Grotesk','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif">
+<title>A push is built and tested on a real system, and main becomes the downloads. A pull request also gets a docs check</title>
+<style>.flow{stroke-dasharray:0 44;animation:flow 1.8s linear infinite}@keyframes flow{to{stroke-dashoffset:-44}}@media(prefers-reduced-motion:reduce){.flow{animation:none;opacity:0}}</style>
+<defs><linearGradient id="me" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38e8d4"/><stop offset="1" stop-color="#36b5ff"/></linearGradient><linearGradient id="them" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7f8bff"/><stop offset="1" stop-color="#b86bff"/></linearGradient><linearGradient id="app" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8b8cff"/><stop offset="1" stop-color="#a99bff"/></linearGradient><linearGradient id="calm" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d95b8"/><stop offset="1" stop-color="#aab1cf"/></linearGradient><linearGradient id="stop" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff6078"/><stop offset="1" stop-color="#ff8a6b"/></linearGradient>
+<radialGradient id="g1" cx="0" cy="0" r="1" gradientTransform="translate(40 290) scale(520 261)" gradientUnits="userSpaceOnUse"><stop stop-color="#38e8d4" stop-opacity=".17"/><stop offset="1" stop-color="#38e8d4" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx="0" cy="0" r="1" gradientTransform="translate(960 0) scale(560 290)" gradientUnits="userSpaceOnUse"><stop stop-color="#b05cff" stop-opacity=".2"/><stop offset="1" stop-color="#b05cff" stop-opacity="0"/></radialGradient></defs>
+<rect width="1000" height="290" rx="28" fill="#0d1020"/><rect width="1000" height="290" rx="28" fill="url(#g1)"/><rect width="1000" height="290" rx="28" fill="url(#g2)"/>
+
+<path d="M210,97C238,97 248,97 276,97" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.00s" d="M210,97C238,97 248,97 276,97" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="276" cy="97" r="4.5" fill="#8b8cff"/>
+<path d="M472,97C500,97 510,97 538,97" fill="none" stroke="#7f8bff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.37s" d="M472,97C500,97 510,97 538,97" fill="none" stroke="#7f8bff" stroke-width="5" stroke-linecap="round"/><circle cx="538" cy="97" r="4.5" fill="#7f8bff"/>
+<path d="M734,97C762,97 772,97 800,97" fill="none" stroke="#38e8d4" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.74s" d="M734,97C762,97 772,97 800,97" fill="none" stroke="#38e8d4" stroke-width="5" stroke-linecap="round"/><circle cx="800" cy="97" r="4.5" fill="#38e8d4"/>
+<path d="M210,209C238,209 248,209 276,209" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-1.11s" d="M210,209C238,209 248,209 276,209" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="276" cy="209" r="4.5" fill="#8b8cff"/>
+<g>
+<rect x="30" y="60" width="180" height="74" rx="18" fill="#171c35"/>
+<rect x="30" y="60" width="180" height="74" rx="18" fill="url(#calm)" fill-opacity=".09"/>
+<rect x="30.75" y="60.75" width="178.5" height="72.5" rx="17.25" fill="none" stroke="url(#calm)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="44" y="77" width="40" height="40" rx="12" fill="url(#calm)"/>
+<path transform="translate(52 85)" d="M7 8.5v7M7 8.5a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6zM7 20.1a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6zM17 11.1a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6zM17 11.1c0 4-6 2.4-9.2 5" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="96" y="94" font-size="16" font-weight="650" fill="#eef0fa">Push</text>
+<text x="96" y="113" font-size="12.5" fill="#aab1cf">Any branch</text>
+</g>
+<g>
+<rect x="276" y="60" width="196" height="74" rx="18" fill="#171c35"/>
+<rect x="276" y="60" width="196" height="74" rx="18" fill="url(#app)" fill-opacity=".09"/>
+<rect x="276.75" y="60.75" width="194.5" height="72.5" rx="17.25" fill="none" stroke="url(#app)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="290" y="77" width="40" height="40" rx="12" fill="url(#app)"/>
+<path transform="translate(298 85)" d="M4 8l8-4.5L20 8v8.5l-8 4-8-4zM4 8l8 4.2L20 8M12 12.2v8.3" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="342" y="94" font-size="16" font-weight="650" fill="#eef0fa">Build</text>
+<text x="342" y="113" font-size="12.5" fill="#aab1cf">Types, unit tests</text>
+</g>
+<g>
+<rect x="538" y="60" width="196" height="74" rx="18" fill="#171c35"/>
+<rect x="538" y="60" width="196" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
+<rect x="538.75" y="60.75" width="194.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="552" y="77" width="40" height="40" rx="12" fill="url(#them)"/>
+<path transform="translate(560 85)" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="604" y="94" font-size="16" font-weight="650" fill="#eef0fa">Real test</text>
+<text x="604" y="113" font-size="12.5" fill="#aab1cf">Plays it a call</text>
+</g>
+<g>
+<rect x="800" y="60" width="170" height="74" rx="18" fill="#171c35"/>
+<rect x="800" y="60" width="170" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
+<rect x="800.75" y="60.75" width="168.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="814" y="77" width="40" height="40" rx="12" fill="url(#me)"/>
+<path transform="translate(822 85)" d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="866" y="94" font-size="16" font-weight="650" fill="#eef0fa">Downloads</text>
+<text x="866" y="113" font-size="12.5" fill="#aab1cf">From main</text>
+</g>
+<g>
+<rect x="30" y="172" width="180" height="74" rx="18" fill="#171c35"/>
+<rect x="30" y="172" width="180" height="74" rx="18" fill="url(#calm)" fill-opacity=".09"/>
+<rect x="30.75" y="172.75" width="178.5" height="72.5" rx="17.25" fill="none" stroke="url(#calm)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="44" y="189" width="40" height="40" rx="12" fill="url(#calm)"/>
+<path transform="translate(52 197)" d="M7 8.5v7M7 8.5a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6zM7 20.1a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6zM17 11.1a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6zM17 11.1c0 4-6 2.4-9.2 5" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="96" y="206" font-size="16" font-weight="650" fill="#eef0fa">Pull request</text>
+<text x="96" y="225" font-size="12.5" fill="#aab1cf">Each change</text>
+</g>
+<g>
+<rect x="276" y="172" width="196" height="74" rx="18" fill="#171c35"/>
+<rect x="276" y="172" width="196" height="74" rx="18" fill="url(#app)" fill-opacity=".09"/>
+<rect x="276.75" y="172.75" width="194.5" height="72.5" rx="17.25" fill="none" stroke="url(#app)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="290" y="189" width="40" height="40" rx="12" fill="url(#app)"/>
+<path transform="translate(298 197)" d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="342" y="206" font-size="16" font-weight="650" fill="#eef0fa">Docs check</text>
+<text x="342" y="225" font-size="12.5" fill="#aab1cf">Text, dates, links</text>
+</g>
+
+
+</svg>

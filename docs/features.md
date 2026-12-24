@@ -208,12 +208,7 @@ If the computer can't keep up, the window says how many seconds behind it is. No
 
 **Shipped December 24, 2026**
 
-```mermaid
-flowchart LR
-  mic([Microphone]) --> aec[Echo removal] --> you[Lines that say You]
-  speakers([Computer's sound]) --> others[Lines from the call]
-  speakers -. what to take out .-> aec
-```
+<img src="media/echo.svg" width="100%" alt="The call sound is taken out of the microphone. What is left is you, and the call sound itself is everyone else" />
 
 The microphone and the computer's sound are recorded apart, so your words never mix with the call's.
 
@@ -272,14 +267,7 @@ Windows' Controlled folder access and some security software stop new apps from 
 
 **Shipped December 24, 2026**
 
-```mermaid
-flowchart LR
-  a[Recorder crashes] --> b[Starts again and joins the parts]
-  c[Speech engine crashes] --> d[Sound is still recorded]
-  i[Voice model crashes] --> j[The text goes on]
-  e[Microphone unplugged] --> f[Another one is used]
-  g[Window closed while recording] --> h[Meeting is saved first]
-```
+<img src="media/resilience.svg" width="100%" alt="If the recorder crashes it starts again, if the speech engine crashes the sound is still recorded, if the voice model crashes the text goes on, if the microphone is unplugged another one is used, and if the app is closed the meeting is saved first" />
 
 - The transcript is written again after every line and the sound about every second, so a crash costs very little.
 - The recorder starts again by itself, up to three times, and the parts become one file.
