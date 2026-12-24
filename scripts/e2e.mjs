@@ -6,7 +6,7 @@
 // (scripts/call.html). Linux needs PulseAudio with the outputs "speakers" and "micfeed", the second one heard by the microphone.
 // Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -50,6 +50,9 @@ if ((await main.textContent()).startsWith('Download')) {
   });
   console.log(`model installed in ${Math.round((Date.now() - t0) / 1000)} s`);
 }
+const mouseTool = { win32: ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/mouse.ps1')], linux: [process.execPath, path.join(root, 'scripts/mouse-linux.mjs')], darwin: [path.join(work, 'mouse')] }[os];
+// built before the recording, because it takes all of a small Mac
+if (packaged && os === 'darwin') execFileSync('xcrun', ['swiftc', path.join(root, 'scripts/mouse.swift'), '-o', mouseTool[0]], { stdio: 'inherit' });
 let callPage;
 if (packaged && named) {
   const browser = await chromium.launch({ executablePath: process.env.E2E_CHROME, headless: false, args: ['--use-fake-ui-for-media-stream', ...(process.env.E2E_ARGS?.split(' ') ?? [])] });
@@ -64,6 +67,18 @@ await says('Stop', 90_000).catch(async (e) => {
   throw e;
 });
 console.log(`model loaded in ${Date.now() - t1} ms`);
+// On a Mac the browser makes its page readable only once the app asks, which takes some seconds. People in a real call are
+// there before they are recorded; here nobody talks until the app sees them.
+if (callPage) {
+  const logs = () => readdirSync(meetings).map((d) => path.join(meetings, d, 'log.txt')).filter((f) => existsSync(f));
+  const seen = () => logs().some((f) => /call window: teams, [1-9]/.test(readFileSync(f, 'utf8')));
+  const t = Date.now();
+  while (!seen()) {
+    if (Date.now() - t > 30_000) throw new Error('the app never saw who is in the call window');
+    await page.waitForTimeout(200);
+  }
+  console.log(`people in the call window seen after ${Date.now() - t} ms`);
+}
 const sound = (cmd, ...args) => spawn(cmd, args, { stdio: 'ignore' });
 if (packaged && os === 'linux') for (const [track, device] of [['them', 'speakers'], ['me', 'micfeed']]) sound('paplay', '--latency-msec=50', `--device=${device}`, path.join(call, `${track}.wav`));
 if (packaged && os === 'darwin' && !callPage) sound('afplay', path.join(call, 'them.wav'));
@@ -90,8 +105,6 @@ const middle = home.x + home.width / 2;
 const floor = home.y + home.height;
 check(home.shown && home.onTop && !home.focused, 'the floating recorder is on top of other windows and leaves the keyboard alone');
 check(Math.abs(middle - (home.area.x + home.area.width / 2)) <= 1 && floor === home.area.y + home.area.height, 'it is at the bottom middle, above the taskbar');
-const mouseTool = { win32: ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/mouse.ps1')], linux: [process.execPath, path.join(root, 'scripts/mouse-linux.mjs')], darwin: [path.join(work, 'mouse')] }[os];
-if (packaged && os === 'darwin') execFileSync('xcrun', ['swiftc', path.join(root, 'scripts/mouse.swift'), '-o', mouseTool[0]], { stdio: 'inherit' });
 const mouse = async (steps, shot) => {
   const { stdout } = await promisify(execFile)(mouseTool[0], [...mouseTool.slice(1), '-Steps', steps, ...(shot ? ['-Shot', path.join(work, shot)] : [])]);
   return JSON.stringify([JSON.parse(stdout)].flat());

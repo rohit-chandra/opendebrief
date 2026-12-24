@@ -66,7 +66,8 @@ when it opens. So after you open OpenDebrief for the first time, close and reope
 that keep their settings with dconf remember it after a restart. On any other desktop, open OpenDebrief before your browser.
 
 **Limits today:** tested automatically on made-up calls on each system, not yet confirmed on real calls. On Linux desktops that use
-Wayland, a quick click right on the floating recorder's dots does not reach the app below; clicks around them do.
+Wayland, a quick click right on the floating recorder's dots does not reach the app below; clicks around them do. On a Mac,
+a browser shows OpenDebrief its page only a few seconds after you start listening, so the first line can get a wrong name.
 
 *The GIF is the packaged Linux app on a virtual desktop. Names are missing because no call window was open.*
 
