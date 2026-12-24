@@ -222,7 +222,9 @@ if (summed && !byVoice) {
   const { tasks } = JSON.parse(readFileSync(path.join(dir, 'minutes.json'), 'utf8'));
   const has = (owner, word) => tasks.some((t) => (!owner || t.owner === owner) && t.text.toLowerCase().includes(word));
   // on Windows and a Mac the packaged app hears only the call's side, so nothing in it is yours
-  if (packaged) check(has(null, 'backup'), 'the summary has the task about the backup');
+  // found by the sentence it came from: the speech model doesn't always hear "backup" in played sound
+  const backup = (t) => /failed twice|let me check/i.test(lines[t.line].text) && !/notes/i.test(t.text);
+  if (packaged) check(tasks.some(backup), 'the summary has the task about the backup');
   else check(has('You', 'payment') && has('You', 'log'), 'the summary gives you your two tasks');
   check(has(packaged ? null : 'Priya Shah', 'notes'), 'and the release notes to the person who took them');
 }
