@@ -35,14 +35,12 @@ Everything on this page works on all three systems, except where it says otherwi
 
 ### Install on Windows
 
-1. Get `OpenDebrief-win-x64` from the newest green run of
-   [Windows app](https://github.com/rohit-chandra/opendebrief/actions/workflows/windows.yml?query=branch%3Amain).
+1. Download [OpenDebrief-win-x64.zip](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip).
 2. Unzip it and run `OpenDebrief.exe`. It isn't signed yet, so Windows may warn you.
 
 ### Install on macOS
 
-1. Get `OpenDebrief-mac-arm64.dmg` from the newest green run of
-   [Mac and Linux apps](https://github.com/rohit-chandra/opendebrief/actions/workflows/mac-linux.yml?query=branch%3Amain).
+1. Download [OpenDebrief-mac-arm64.dmg](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg).
 2. Open it and drag OpenDebrief to Applications.
 3. Open OpenDebrief. It isn't signed with an Apple developer certificate yet, so macOS stops it the first time. Go to System Settings,
    Privacy & Security, and press **Open Anyway**.
@@ -54,12 +52,9 @@ add it again.
 
 ### Install on Linux
 
-Get one of these from the newest green run of
-[Mac and Linux apps](https://github.com/rohit-chandra/opendebrief/actions/workflows/mac-linux.yml?query=branch%3Amain):
-
-- **Ubuntu and Debian:** `OpenDebrief-linux-x64.deb`. Install it with `sudo apt install ./OpenDebrief-linux-x64.deb`, then open
+- **Ubuntu and Debian:** [OpenDebrief-linux-x64.deb](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.deb). Install it with `sudo apt install ./OpenDebrief-linux-x64.deb`, then open
   OpenDebrief from your apps.
-- **Others:** `OpenDebrief-linux-x64.tar.gz`. Unpack it and run `opendebrief`.
+- **Others:** [OpenDebrief-linux-x64.tar.gz](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.tar.gz). Unpack it and run `opendebrief`.
 
 Browsers and call apps show their names only if the desktop's accessibility setting was on when they started. OpenDebrief turns it on
 when it opens. So after you open OpenDebrief for the first time, close and reopen your browser or call app once. Ubuntu and other desktops
@@ -229,12 +224,7 @@ If the computer can't keep up, the window says how many seconds behind it is. No
 
 **Shipped December 24, 2026**
 
-```mermaid
-flowchart LR
-  mic([Microphone]) --> aec[Echo removal] --> you[Lines that say You]
-  speakers([Computer's sound]) --> others[Lines from the call]
-  speakers -. what to take out .-> aec
-```
+<img src="media/echo.svg" width="100%" alt="The call sound is taken out of the microphone. What is left is you, and the call sound itself is everyone else" />
 
 The microphone and the computer's sound are recorded apart, so your words never mix with the call's.
 
@@ -291,14 +281,7 @@ Windows' Controlled folder access, a Mac's privacy settings and some security so
 
 **Shipped December 24, 2026**
 
-```mermaid
-flowchart LR
-  a[Recorder crashes] --> b[Starts again and joins the parts]
-  c[Speech engine crashes] --> d[Sound is still recorded]
-  i[Voice model crashes] --> j[The text goes on]
-  e[Microphone unplugged] --> f[Another one is used]
-  g[Window closed while recording] --> h[Meeting is saved first]
-```
+<img src="media/resilience.svg" width="100%" alt="If the recorder crashes it starts again, if the speech engine crashes the sound is still recorded, if the voice model crashes the text goes on, if the microphone is unplugged another one is used, and if the app is closed the meeting is saved first" />
 
 - The transcript is written again after every line and the sound about every second, so a crash costs very little.
 - The recorder starts again by itself, up to three times, and the parts become one file.

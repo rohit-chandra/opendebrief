@@ -3,6 +3,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip"><img src="docs/media/download-windows.svg" width="250" alt="Download for Windows" /></a>
+  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg"><img src="docs/media/download-macos.svg" width="250" alt="Download for macOS" /></a>
+  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.deb"><img src="docs/media/download-linux.svg" width="250" alt="Download for Linux" /></a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/license-MIT-38e8d4?style=flat-square&labelColor=0d1020" alt="MIT license" />
   <img src="https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-36b5ff?style=flat-square&labelColor=0d1020" alt="Runs on Windows, macOS and Linux" />
   <img src="https://img.shields.io/badge/calls-Teams%20%C2%B7%20Zoom%20%C2%B7%20Meet-8b8cff?style=flat-square&labelColor=0d1020" alt="Teams, Zoom and Google Meet" />
@@ -106,9 +112,11 @@ A small wave beside the time: teal for you, violet for the call. It swells as ea
 
 ## Try it
 
-1. Install it on [Windows](docs/features.md#install-on-windows), [macOS](docs/features.md#install-on-macos) or
-   [Linux](docs/features.md#install-on-linux). You need to be signed in to GitHub, and downloads are kept for 30 days.
-2. Open it. It isn't signed yet, so Windows and macOS warn you; the install steps say what to press.
+1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), [macOS](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
+   [Linux](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.deb). It is the newest build that passed its tests. The
+   [releases page](https://github.com/rohit-chandra/opendebrief/releases/latest) shows its date.
+2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
+   [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
 3. Press **Download** to get the speech and voice models (544 MB, once).
 4. Type your name as Teams or Zoom shows it, check the spoken language, join your call, then press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
@@ -120,20 +128,7 @@ A small wave beside the time: teal for you, violet for the call. It swells as ea
 
 ## How it works
 
-```mermaid
-flowchart LR
-  mic([Your microphone]) --> rec[Recorder]
-  sound([Call sound]) --> rec
-  win([Call window]) --> names[Speaker names]
-  rec --> echo[Echo removal] --> stt[Speech to text]
-  rec --> voices[Voices told apart]
-  stt --> lines[Lines with names]
-  voices --> lines
-  names --> lines
-  lines --> view[Live view]
-  lines --> files[(Meeting folder)]
-  rec --> files
-```
+<img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder" />
 
 Everything in this picture runs on your computer. [The architecture page](docs/architecture.md) explains each part.
 

@@ -4,6 +4,7 @@
 //                                              changes the docs too, or PR_BODY says "Docs not needed: why"
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { drawings } from './diagrams.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const read = (file) => readFileSync(path.join(root, file), 'utf8');
@@ -28,9 +29,12 @@ for (const page of pages) {
 }
 for (const f of readdirSync(path.join(root, 'docs/media'))) if (!used.has(`docs/media/${f}`)) problems.push(`docs/media/${f} is not shown anywhere. Use it or delete it`);
 
+for (const [f, svg] of Object.entries(drawings)) if (!existsSync(path.join(root, 'docs/media', f)) || read(`docs/media/${f}`) !== svg) problems.push(`docs/media/${f} is not what scripts/docs/diagrams.mjs draws. Run npm run docs:diagrams`);
+for (const page of pages) if (/^```mermaid/m.test(read(page))) problems.push(`${page} has a Mermaid diagram. Draw it in scripts/docs/diagrams.mjs, so that all diagrams look alike`);
+
 /** [heading, text] for each heading of this level */
 const sections = (text, level) => text.split(new RegExp(`^${'#'.repeat(level)} `, 'm')).slice(1).map((s) => [s.split('\n')[0], s]);
-const picture = /<img |!\[|```mermaid/;
+const picture = /<img |!\[/;
 const recent = sections(read('README.md'), 2).find(([h]) => h === 'Recently shipped');
 const five = recent ? sections(recent[1], 3) : [];
 if (five.length !== 5) problems.push(`README.md needs 5 features under "Recently shipped", newest first. It has ${five.length}`);

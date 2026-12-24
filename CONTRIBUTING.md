@@ -41,9 +41,14 @@ Each pull request that changes the app updates the docs in the same pull request
 CI runs the same check on each pull request, and fails if `src/`, `ui/` or `native/` changed and the docs did not. For a change
 nobody would read about, such as a refactoring, write `Docs not needed: why` in the pull request's description.
 
+### Draw the diagrams
+
+The diagrams and the download buttons are drawn by `scripts/docs/diagrams.mjs`, so that they all share one style. Don't use Mermaid.
+Change the drawing at the end of that file, run `npm run docs:diagrams`, and look at the SVG files in a browser.
+
 ### Make the GIFs
 
-The pictures in `docs/media` are of the real app with the real models, on the same calls as `npm run e2e`. Don't draw
+The GIFs and screenshots in `docs/media` are of the real app with the real models, on the same calls as `npm run e2e`. Don't draw
 or edit them. The script needs `ffmpeg`:
 
 ```sh

@@ -16,6 +16,7 @@
     "package:linux": "npm run build && node scripts/build-helpers.mjs linux-x64 && node scripts/package.mjs linux-x64",
     "e2e": "npm run build && node scripts/e2e.mjs",
     "docs:media": "npm run build && node scripts/docs/media.mjs",
+    "docs:diagrams": "node scripts/docs/diagrams.mjs",
     "docs:check": "node scripts/docs/check.mjs"
   },
   "devDependencies": {
