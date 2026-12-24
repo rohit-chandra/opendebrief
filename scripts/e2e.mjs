@@ -119,9 +119,14 @@ const words = (s) => s.toLowerCase().replace(/[^a-z' ]/g, '').split(/\s+/).filte
 const share = (want, got) => want.filter((w) => got.includes(w)).length / want.length;
 const them = words(lines.filter((l) => l.track === 'them').map((l) => l.text).join(' '));
 check(share(truth.filter((l) => l.track === 'them').flatMap((l) => words(l.text)), them) > 0.85, 'the other side was written down');
-// the made-up voices are alike, so only that there are two is checked here; test/voices.test.ts has the rest
-const unnamed = new Set(lines.filter((l) => l.track === 'them' && !l.speaker).map((l) => l.voice));
-if (packaged || process.env.FAKE_NO_CALL) check(unnamed.size >= 2 && !unnamed.has(undefined), `without names, voices are told apart: ${lines.map((l) => (l.track === 'me' ? 'You' : `Speaker ${l.voice}`)).join(', ')}`);
+if (packaged || process.env.FAKE_NO_CALL) {
+  // nobody is named, so each person must have a number of their own. Played on a sound card, only the other side is heard
+  const turns = (all) => all.filter((x, i) => x !== all[i - 1]).join(', ');
+  const people = [...new Set(truth.filter((l) => l.track === 'them').map((l) => l.name))];
+  const said = turns(lines.map((l) => (l.track === 'me' ? 'You' : (l.speaker ?? `Speaker ${l.voice}`))));
+  const want = turns(truth.filter((l) => !packaged || l.track === 'them').map((l) => (l.track === 'me' ? 'You' : `Speaker ${people.indexOf(l.name) + 1}`)));
+  check(said === want, `without names, voices are told apart: ${said}`);
+}
 if (!packaged && !process.env.FAKE_NO_CALL) {
   const said = lines.map((l) => (l.track === 'me' ? 'Sam Lee' : l.speaker));
   check(JSON.stringify(said) === JSON.stringify(truth.map((l) => l.name)), `every line has the right speaker: ${said.join(', ')}`);
