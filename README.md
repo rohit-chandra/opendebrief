@@ -30,7 +30,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Floating recorder
+### 1. Past meetings
+
+**Shipped December 24, 2026**
+
+Every recording in one list, with its date, time, length and people. Open one to read its transcript, with a time on each line.
+[More](docs/features.md#past-meetings)
+
+</td><td>
+
+<img src="docs/media/history.gif" width="460" alt="A list of past meetings, grouped by day. One is opened and shows its transcript" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Floating recorder
 
 **Shipped December 24, 2026**
 
@@ -45,7 +60,7 @@ and close. Quick clicks go straight through to the app below. [More](docs/featur
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A live view that moves with the voices
+### 3. A live view that moves with the voices
 
 **Shipped December 24, 2026**
 
@@ -60,7 +75,7 @@ Teal ribbons for you, violet for the call. They swell as each side talks, and th
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Saves even when Windows blocks Documents
+### 4. Saves even when Windows blocks Documents
 
 **Shipped December 24, 2026**
 
@@ -75,7 +90,7 @@ Some security settings stop new apps from saving in Documents. OpenDebrief then 
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Names on the lines
+### 5. Names on the lines
 
 **Shipped December 24, 2026**
 
@@ -88,21 +103,6 @@ OpenDebrief reads who is talking from the call window. When it can't tell, the l
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Speech to text on your own computer
-
-**Shipped December 24, 2026**
-
-A free, open speech model is downloaded once. After that, nothing about your meetings leaves the computer.
-[More](docs/features.md#speech-model-on-your-computer)
-
-</td><td>
-
-<img src="docs/media/setup.gif" width="460" alt="The speech model is downloaded once, and then the app is ready" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Get `OpenDebrief-win-x64` from the newest green run of
@@ -112,7 +112,7 @@ A free, open speech model is downloaded once. After that, nothing about your mee
 3. Press **Download speech model** (475 MB, once).
 4. Type your name as Teams or Zoom shows it, join your call, then press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
-6. Press **Stop**, then **Open folder**.
+6. Press **Stop**. The transcript is saved, and **Past meetings** lists it with your earlier ones.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording. Check your company's rules and the law where you are.
