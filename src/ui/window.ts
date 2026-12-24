@@ -1,10 +1,14 @@
 import { clock, speakerLabel } from '../transcript';
+import type { Line } from '../types';
 import type { AppState, Bridge } from './state';
+import { ticks } from './ticks';
+import { Voices } from './voices';
 
 const app = (window as unknown as { opendebrief: Bridge }).opendebrief;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const button = $<HTMLButtonElement>('main');
 const name = $<HTMLInputElement>('name');
+const voices = new Voices($<HTMLCanvasElement>('voices'));
 let state: AppState | undefined;
 
 const LABEL: Record<AppState['phase'], string> = { setup: 'Download speech model (475 MB)', idle: 'Start listening', starting: 'Loading the speech model', recording: 'Stop', stopping: 'Finishing the transcript' };
@@ -18,55 +22,126 @@ function callText(s: AppState): string {
   return `${c.app}: ${c.people} ${c.people === 1 ? 'person' : 'people'}${c.talking.length ? `, ${c.talking.join(' and ')} talking` : ''}`;
 }
 
-function render(s: AppState): void {
+/** home: before a meeting. live: while one is recorded. done: its transcript. */
+type View = 'home' | 'live' | 'done';
+const viewOf = (s: AppState): View => (s.phase === 'recording' || s.phase === 'stopping' ? 'live' : s.meeting && s.phase === 'idle' ? 'done' : 'home');
+
+function update(s: AppState): void {
   state = s;
+  const view = viewOf(s);
+  if (document.body.dataset.view === view) return render(s);
+  // from one view to the next, the parts they share move to their new places
+  document.startViewTransition(() => {
+    document.body.dataset.view = viewOf(state!);
+    render(state!);
+  });
+}
+
+function render(s: AppState): void {
+  const m = s.meeting;
   const on = s.phase === 'recording';
+  const view = document.body.dataset.view as View;
   document.body.dataset.phase = s.phase;
-  button.textContent = s.progress ? (s.progress.step === 'unpack' ? 'Unpacking, about 2 minutes' : `Downloading ${Math.floor(s.progress.part * 100)}%`) : LABEL[s.phase];
+  text('label', s.progress ? (s.progress.step === 'unpack' ? 'Unpacking, about 2 minutes' : `Downloading ${Math.floor(s.progress.part * 100)}%`) : LABEL[s.phase]);
+  $('fill').style.setProperty('--part', String(s.progress?.part ?? 0));
+  button.classList.toggle('busy', !!s.progress);
   button.disabled = !!s.progress || s.phase === 'starting' || s.phase === 'stopping';
-  $('error').textContent = s.error ?? '';
+  text('error', s.error ?? '');
   $('error').hidden = !s.error;
   if (document.activeElement !== name) name.value = s.name;
   name.disabled = s.phase !== 'idle' && s.phase !== 'setup';
-  const m = s.meeting;
-  $('status').hidden = !on || !m;
-  $('open').hidden = !m || on;
-  $('empty').hidden = !!m?.lines.length || !!m?.partial.me || !!m?.partial.them;
-  $('empty').textContent = s.phase === 'setup' ? 'The speech model runs on this computer. It is downloaded once; after that nothing about your meetings leaves the computer.' : on ? 'Listening. Text appears here a second or two after someone speaks.' : m ? 'Nothing was heard.' : 'Join your call, then press Start listening. Headphones give the best result.';
-  if (!m) return;
-  if (on) {
-    ($('me') as unknown as HTMLMeterElement).value = m.level.me;
-    ($('them') as unknown as HTMLMeterElement).value = m.level.them;
-    $('mic').textContent = m.mic ?? 'Microphone';
-    $('call').textContent = callText(s);
-    $('time').textContent = clock(Date.now() - m.startedAt);
-  }
-  const warnings = [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : [])];
-  $('warnings').replaceChildren(...warnings.map((w) => el('p', '', w)));
+  $('open').hidden = view !== 'done';
+  $('float').hidden = !on;
+  text('float', s.bar ? 'Hide floating recorder' : 'Show floating recorder');
+  $('call').hidden = !on;
+  $('tracks').hidden = view !== 'live';
 
+  const heard = !!m && (m.lines.length > 0 || !!m.partial.me || !!m.partial.them);
+  const title = { home: s.phase === 'setup' ? 'First, get the speech model' : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: heard ? 'Transcript saved' : 'Nothing was heard' }[view];
+  if (s.phase !== 'stopping') ticks($('title'), title);
+  text('empty', {
+    home: s.phase === 'setup' ? 'It runs on this computer. It is downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
+    live: 'Listening. Text appears here a second or two after someone speaks.',
+    done: s.folder ?? '',
+  }[view]);
+  $('empty').hidden = view === 'live' && (heard || !on);
+
+  voices.set(on && m ? m.level : { me: 0, them: 0 });
+  if (on && m) {
+    text('mic', m.mic ?? 'Microphone');
+    text('call', callText(s));
+  }
+  const warnings = !m || view === 'home' ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : [])];
+  if (warnings.join('\n') !== [...$('warnings').children].map((p) => p.textContent).join('\n')) $('warnings').replaceChildren(...warnings.map((w) => el('p', '', w)));
+  transcript(m);
+}
+
+type Row = { line: Pick<Line, 'track' | 'speaker' | 'text'>; at: string; live: boolean };
+const hues = new Map<string, number>();
+let meeting = 0;
+
+/** Rows are kept and changed in place, so text can be selected and only new lines move. */
+function transcript(m: AppState['meeting']): void {
   const list = $('lines');
+  if (meeting !== (m?.startedAt ?? 0)) {
+    meeting = m?.startedAt ?? 0;
+    hues.clear();
+    list.replaceChildren();
+  }
+  if (!m) return;
+  const rows: Row[] = m.lines.map((l) => ({ line: l, at: clock(l.startMs), live: false }));
+  for (const track of ['them', 'me'] as const) if (m.partial[track]) rows.push({ line: { track, speaker: null, text: m.partial[track] }, at: '', live: true });
+
   const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-  const rows = m.lines.map((l) => row(speakerLabel(l), clock(l.startMs), l.text, l.track));
-  if (m.partial.them) rows.push(row('Other side', '', m.partial.them, 'them live'));
-  if (m.partial.me) rows.push(row('You', '', m.partial.me, 'me live'));
-  list.replaceChildren(...rows);
+  let before = '';
+  rows.forEach((r, i) => {
+    const li = (list.children[i] as HTMLElement | undefined) ?? list.appendChild(blank());
+    const who = speakerLabel(r.line as Line);
+    if (r.line.speaker && !hues.has(who)) hues.set(who, hues.size % 5);
+    const key = [who, r.at, r.line.text, r.live, before === who].join('\n');
+    before = who;
+    if (li.dataset.key === key) return;
+    li.dataset.key = key;
+    li.className = `${r.line.track}${r.live ? ' live' : ''}${key.endsWith('true') ? ' same' : ''}`;
+    li.dataset.hue = String(hues.get(who) ?? 0);
+    const [face, head, p] = li.children;
+    face.textContent = r.line.track === 'them' && !r.line.speaker ? '?' : initials(who);
+    head.children[0].textContent = who;
+    head.children[1].textContent = r.at;
+    p.textContent = r.line.text;
+  });
+  while (list.children.length > rows.length) list.lastChild!.remove();
   if (atEnd) list.scrollTop = list.scrollHeight;
 }
 
-function el(tag: string, cls: string, text: string): HTMLElement {
+const initials = (who: string) => {
+  const w = who.split(/\s+/).filter((x) => /^\p{L}/u.test(x));
+  return who === 'You' ? 'You' : ([...(w[0] ?? '?')][0] + (w.length > 1 ? [...w.at(-1)!][0] : '')).toUpperCase();
+};
+
+function blank(): HTMLElement {
+  const li = el('li', '', '');
+  const face = el('span', 'face', '');
+  face.ariaHidden = 'true';
+  const head = el('div', 'head', '');
+  head.append(el('span', 'who', ''), el('span', 'at', ''));
+  li.append(face, head, el('p', '', ''));
+  return li;
+}
+function el(tag: string, cls: string, content: string): HTMLElement {
   const e = document.createElement(tag);
   e.className = cls;
-  e.textContent = text;
+  e.textContent = content;
   return e;
 }
-function row(who: string, at: string, text: string, cls: string): HTMLElement {
-  const r = el('li', cls, '');
-  r.append(el('span', 'who', who), el('span', 'at', at), el('p', '', text));
-  return r;
+function text(id: string, value: string): void {
+  const e = $(id);
+  if (e.textContent !== value) e.textContent = value;
 }
 
 button.onclick = () => void app.call(state?.phase === 'setup' ? 'setup' : state?.phase === 'recording' ? 'stop' : 'start');
 $('open').onclick = () => void app.call('open');
+$('float').onclick = () => void app.call('bar');
 name.onchange = () => void app.setName(name.value);
-app.onState(render);
+app.onState(update);
 void app.call('ready');

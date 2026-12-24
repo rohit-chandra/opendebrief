@@ -1,0 +1,50 @@
+/* The sizes of #bar, at rest and open, are the ones in src/main/barPlace.ts, which decides where clicks land. */
+:root { --ink: #0d1020; --fg: #eef0fa; --soft: #aab1cf; --me: #f5d547; --them: #7cc4ff; --stop: #ff6b5e; --spring: cubic-bezier(0.22, 1.2, 0.36, 1); --out: cubic-bezier(0.23, 1, 0.32, 1); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+body { font: 500 13px/1 "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif; color: var(--fg); }
+#bar {
+  position: absolute; left: 50%; bottom: 4px; width: 64px; height: 16px; translate: -50% 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; border-radius: 24px; background: var(--ink);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: width 0.24s var(--out), height 0.24s var(--out), bottom 0.24s var(--out), box-shadow 0.24s var(--out);
+}
+#bar.open { width: 296px; height: 48px; bottom: 10px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 2px 5px rgb(0 0 0 / 0.35), 0 5px 10px rgb(0 0 0 / 0.25); transition-duration: 0.34s; transition-timing-function: var(--spring); }
+
+#grip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; }
+#bar.open #grip { left: 88px; right: 88px; cursor: grab; }
+#bar.open #grip.held { cursor: grabbing; }
+#dots { display: flex; align-items: center; gap: 4px; height: 100%; }
+#dots i { width: 3px; height: 3px; border-radius: 2px; background: var(--soft); transition: height 0.13s ease-out, background-color 0.3s ease-out; }
+#bar.open #dots i { width: 3px; }
+#time, #note { display: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#bar.open #time { display: block; animation: in 0.25s 0.06s var(--out) backwards; }
+
+button { position: absolute; display: none; align-items: center; justify-content: center; gap: 7px; height: 36px; top: 6px; margin: 0; padding: 0; border: 0; border-radius: 18px; background: none; color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; transition: background-color 0.15s ease-out, scale 0.12s ease-out; }
+#bar.open button { display: flex; animation: in 0.25s 0.05s var(--out) backwards; }
+button:active { scale: 0.95; }
+#stop { left: 6px; width: 76px; background: rgb(255 107 94 / 0.18); color: #ffb0a8; }
+#stop:hover { background: rgb(255 107 94 / 0.32); }
+.square { width: 9px; height: 9px; border-radius: 2.5px; background: var(--stop); }
+.icon { width: 36px; color: var(--soft); }
+.icon:hover { background: rgb(255 255 255 / 0.1); color: var(--fg); }
+#window { right: 42px; }
+#close { right: 6px; }
+svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+#bar[data-phase="saving"] #dots i { animation: wave 1s ease-in-out infinite; }
+#bar[data-phase="saving"] #dots i:nth-child(2) { animation-delay: 0.08s; }
+#bar[data-phase="saving"] #dots i:nth-child(3) { animation-delay: 0.16s; }
+#bar[data-phase="saving"] #dots i:nth-child(4) { animation-delay: 0.24s; }
+#bar[data-phase="saving"] #dots i:nth-child(5) { animation-delay: 0.32s; }
+#bar[data-phase="saving"] #dots i:nth-child(6) { animation-delay: 0.4s; }
+#bar[data-phase="saving"] #dots i:nth-child(7) { animation-delay: 0.48s; }
+#bar[data-phase="saved"] #dots i { background: #6fe3b2; }
+#bar:not([data-phase="recording"]) #stop, #bar:not([data-phase="recording"]) #time { display: none; }
+#bar.open:not([data-phase="recording"]) #grip { left: 18px; justify-content: flex-start; }
+#bar.open:not([data-phase="recording"]) #note { display: block; }
+#bar[data-phase="failed"] #dots i { background: var(--stop); }
+
+@keyframes in { from { opacity: 0; filter: blur(3px); } }
+@keyframes wave { 50% { background: var(--me); translate: 0 -3px; } }
+@media (prefers-reduced-motion: reduce) { #bar, #bar.open { transition: none; } #bar.open button, #bar.open #time, #bar[data-phase="saving"] #dots i { animation: none; } }

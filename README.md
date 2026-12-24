@@ -14,6 +14,10 @@ are the speaker names right? Minutes, tasks and Jira tickets come later.
 4. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
 5. Press **Stop**, then **Open folder**.
 
+While it records, a few dots at the bottom middle of the screen show who is being heard. Rest the pointer on them for
+**Stop** and a close button (closing only hides them; the recording goes on). Quick clicks go through to the app below.
+Drag them anywhere; dropped near the bottom middle, they go back there. If you share your whole screen, others see them.
+
 Each call gets a folder in `Documents\OpenDebrief` (or in `OpenDebrief` in your user folder, if Windows blocks the app from
 Documents): the transcript, both sound tracks, who was talking when, and `log.txt`,
 which describes the shape of the call window with names blanked out. If names are missing, `log.txt` shows why.
@@ -28,6 +32,7 @@ Other people on the call are not told that you are recording. Check your company
 | `native/call-window` | Finds the call app on the microphone and reads its window through Windows UI Automation |
 | `src/engine` | Turns both tracks into text with Nemotron 3.5 Streaming, in a separate process |
 | `src/audio` | Takes the other side's voice out of the microphone when you use speakers |
+| `src/main/bar.ts` | The floating recorder: where it sits, and when it takes clicks |
 | `src/names`, `src/transcript.ts` | Puts names on lines. A line nobody was marked for says "Other side"; names are never guessed |
 
 The only network request is the model download, from GitHub.
