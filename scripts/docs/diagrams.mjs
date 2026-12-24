@@ -59,6 +59,32 @@ ${sub ? `<text x="${x + 66}" y="${y + h / 2 + 16}" font-size="12.5" fill="#aab1c
 </g>`;
 }
 
+/** a taller box for a service. uses: what does its work, as [kind, name, detail], where kind is 'AI model' or 'Built with' */
+const service = (x, y, w, icon, title, sub, tone, uses = []) => ({ x, y, w, h: HEIGHT + uses.length * 56, icon, title, sub, tone, uses });
+function serviceCard(s) {
+  const { x, y, w, h, icon, title, sub, tone, uses } = s;
+  const frame = card({ ...s, title: '', sub: '', h }).replace(/<rect [^>]*width="40"[\s\S]*$/, '');
+  fits(title, 16, w - 74, title);
+  fits(sub, 12.5, w - 74, title);
+  const rows = uses.map(([kind, name, detail], i) => {
+    const top = y + HEIGHT - 4 + i * 56;
+    const tag = kind.length * 6.4 + 14;
+    fits(name, 13, w - 52 - tag, title);
+    fits(detail, 11.5, w - 52, title);
+    const ai = kind === 'AI model';
+    return `<rect x="${x + 14}" y="${top}" width="${w - 28}" height="48" rx="12" fill="#0d1020" fill-opacity=".75"/>
+<text x="${x + 26}" y="${top + 20}" font-size="13" font-weight="650" fill="#eef0fa">${xml(name)}</text>
+<text x="${x + 26}" y="${top + 37}" font-size="11.5" fill="#aab1cf">${xml(detail)}</text>
+<rect x="${x + w - 22 - tag}" y="${top + 7}" width="${tag}" height="18" rx="9" fill="${ai ? `url(#${tone})` : '#2a3154'}"/><text x="${x + w - 22 - tag / 2}" y="${top + 19.8}" font-size="10.5" font-weight="650" text-anchor="middle" fill="${ai ? '#0d1020' : '#cfd4ea'}">${kind}</text>`;
+  });
+  return `${frame}<rect x="${x + 14}" y="${y + 15}" width="40" height="40" rx="12" fill="url(#${tone})"/>
+<path transform="translate(${x + 22} ${y + 23})" d="${ICON[icon]}" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="${x + 66}" y="${y + 32}" font-size="16" font-weight="650" fill="#eef0fa">${xml(title)}</text>
+<text x="${x + 66}" y="${y + 51}" font-size="12.5" fill="#aab1cf">${xml(sub)}</text>
+${rows.join('\n')}
+</g>`;
+}
+
 const SIDE = { right: [1, 0], left: [-1, 0], top: [0, -1], bottom: [0, 1] };
 /** the middle of a box's side; `by` moves it along that side */
 const port = (n, side, by = 0) => {
@@ -106,7 +132,7 @@ function picture(height, title, { back = '', flows = [], cards = [], front = '' 
 <rect width="1000" height="${height}" rx="28" fill="#0d1020"/><rect width="1000" height="${height}" rx="28" fill="url(#g1)"/><rect width="1000" height="${height}" rx="28" fill="url(#g2)"/>
 ${back}
 ${flows.map((f) => f.line).join('\n')}
-${cards.map(card).join('\n')}
+${cards.map((c) => (c.uses ? serviceCard(c) : card(c))).join('\n')}
 ${flows.map((f) => f.label).join('')}
 ${front}
 </svg>
@@ -133,8 +159,8 @@ function howItWorks() {
   const mic = node(36, 70, 214, 'mic', 'Your microphone', 'What you say', 'me');
   const sound = node(36, 184, 214, 'sound', 'Call sound', 'What they say', 'them');
   const win = node(36, 298, 214, 'window', 'Call window', 'Who is marked', 'app');
-  const text = node(322, 70, 214, 'text', 'Speech to text', 'Echo taken out', 'me');
-  const voices = node(322, 184, 214, 'people', 'Voices apart', 'By their sound', 'them');
+  const text = node(322, 70, 214, 'text', 'Speech to text', 'Nemotron ASR', 'me');
+  const voices = node(322, 184, 214, 'people', 'Voices apart', 'Nemotron Diarization', 'them');
   const names = node(322, 298, 214, 'name', 'Speaker names', 'Read, not guessed', 'app');
   const lines = node(608, 184, 160, 'lines', 'Lines', 'With names', 'app');
   const live = node(806, 112, 164, 'wave', 'Live view', 'As you talk', 'me');
@@ -146,37 +172,49 @@ function howItWorks() {
   });
 }
 
-function processes() {
-  const audio = node(30, 292, 232, 'mic', 'Recorder', 'opendebrief-audio', 'me');
-  const reader = node(30, 128, 232, 'window', 'Window reader', 'opendebrief-callwindow', 'app');
-  const window = node(312, 66, 184, 'lines', 'Main window', 'src/ui', 'app');
-  const bar = node(504, 66, 184, 'dots', 'Floating dots', 'src/ui/bar.ts', 'app');
-  const main = node(388, 244, 224, 'bolt', 'Main process', 'src/main', 'app');
-  const engine = node(738, 128, 232, 'text', 'Speech engine', 'src/engine', 'me');
-  const voices = node(738, 292, 232, 'people', 'Voice model', 'src/voices', 'them');
-  const files = node(388, 440, 224, 'folder', 'Meeting folder', 'Text, sound and log', 'calm');
-  return picture(548, 'The main process connects the recorder, the window reader, the speech engine, the voice model, the two windows and the meeting folder', {
-    back: `${group(300, 24, 400, 326, 'Electron app')}${label(30, 110, 'Native helpers, in Rust')}${label(738, 110, 'Models, in Node.js')}`,
+function services() {
+  const [left, mid, right, w] = [30, 350, 670, 300];
+  const mic = node(left, 56, w, 'mic', 'Your microphone', 'What you say', 'me');
+  const sound = node(mid, 56, w, 'sound', 'Call sound', 'What everyone else says', 'them');
+  const win = node(right, 56, w, 'window', 'Call window', 'Teams, Zoom or Google Meet', 'app');
+  const echo = service(left, 196, 250, 'echo', 'Echo removal', 'Leaves only your voice', 'me', [['Built with', 'WebRTC AEC3', 'As in web browsers']]);
+  const speech = service(left, 392, w, 'text', 'Speech to text', 'Writes the words while you talk', 'me', [
+    ['AI model', 'Nemotron 3.5 ASR', 'NVIDIA, 0.6B, 475 MB'],
+    ['AI model', 'Silero VAD', 'Finds the pauses, 0.6 MB'],
+  ]);
+  const voices = service(mid, 392, w, 'people', 'Voice separation', 'Tells up to 8 voices apart', 'them', [
+    ['AI model', 'Nemotron 3 Diarization', 'NVIDIA, 68 MB'],
+  ]);
+  const names = service(right, 392, w, 'name', 'Name reader', 'Who is talking, and the title', 'app', [['Built with', 'Windows accessibility', 'Reads the screen, so no AI model']]);
+  const builder = node(220, 652, 560, 'lines', 'Transcript builder', 'Joins the words, voices and names, with a line for each speaker', 'app');
+  const live = node(left, 796, w, 'wave', 'Live transcript', 'Lines appear as people talk', 'me');
+  const files = node(mid, 796, w, 'folder', 'Meeting folder', 'Text and sound, on your disk', 'them');
+  const past = node(right, 796, w, 'restart', 'Past meetings', 'Find and read an old one', 'app');
+  const down = { from: 'bottom', to: 'top' };
+  return picture(900, 'The services of OpenDebrief and the models they use, from the call to the saved transcript', {
+    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [776, 'What you get']].map(([y, t]) => label(left, y, t)).join(''),
     flows: [
-      flow(reader, main, 'app', { b: -18, label: 'what it shows' }),
-      flow(audio, main, 'me', { b: 16, label: 'sound' }),
-      flow(main, engine, 'me', { a: -24, b: -12 }),
-      flow(engine, main, 'me', { from: 'left', to: 'right', a: 12, b: -4, label: 'sound out, words back', at: 0.55 }),
-      flow(main, voices, 'them', { a: 14, b: -12 }),
-      flow(voices, main, 'them', { from: 'left', to: 'right', a: 12, b: 30, label: 'call out, who back', at: 0.64 }),
-      flow(main, window, 'app', { from: 'top', to: 'bottom', a: -36, label: 'state' }),
-      flow(main, bar, 'app', { from: 'top', to: 'bottom', a: 36, label: 'state' }),
-      flow(main, files, 'app', { from: 'bottom', to: 'top', label: 'transcript, log', at: 0.6 }),
-      flow(audio, files, 'me', { from: 'bottom', to: 'left', label: 'me.ogg, them.ogg', at: 0.5 }),
+      flow(mic, echo, 'me', { ...down, a: -25 }),
+      flow(sound, echo, 'them', { ...down, a: -110, b: 75 }),
+      flow(echo, speech, 'me', { ...down, a: 25 }),
+      flow(sound, speech, 'them', { ...down, a: -50, b: 125, label: 'the call', at: 0.5 }),
+      flow(sound, voices, 'them', { ...down, a: 20, b: 20, label: 'the call' }),
+      flow(win, names, 'app', { ...down, label: 'what it shows' }),
+      flow(speech, builder, 'me', { ...down, b: -190, label: 'words' }),
+      flow(voices, builder, 'them', { ...down, label: 'voices' }),
+      flow(names, builder, 'app', { ...down, b: 190, label: 'names' }),
+      flow(builder, live, 'me', { ...down, a: -190 }),
+      flow(builder, files, 'them', down),
+      flow(files, past, 'app'),
     ],
-    cards: [audio, reader, window, bar, main, engine, voices, files],
+    cards: [mic, sound, win, echo, speech, voices, names, builder, live, files, past],
   });
 }
 
 function lineJourney() {
   const steps = [
     ['1', 'Hear', 'me', [['mic', 'Two tracks', 'You, and the call'], ['echo', 'Echo removal', 'On your track'], ['window', 'Call window', 'Every 0.4 s']]],
-    ['2', 'Understand', 'them', [['wave', 'Pauses', 'Skip the silence'], ['text', 'Words', 'Each with a time'], ['people', 'Voices', 'Every 1.4 s']]],
+    ['2', 'Understand', 'them', [['wave', 'Pauses', 'Silero VAD'], ['text', 'Words', 'Nemotron 3.5 ASR'], ['people', 'Voices', 'Nemotron 3']]],
     ['3', 'Match', 'app', [['name', 'Name first', 'From the window'], ['people', 'Then voice', 'Speaker 1, 2, 3'], ['lines', 'Cut lines', 'At a new speaker']]],
     ['4', 'Show and save', 'me', [['bolt', 'Grey text', 'Still changing'], ['check', 'White text', 'Final, with a name'], ['folder', 'Files', 'After every line']]],
   ];
@@ -207,9 +245,9 @@ function echo() {
 
 function resilience() {
   const rows = [
-    ['mic', 'Recorder crashes', 'restart', 'It starts again', 'The parts become one file'],
-    ['text', 'Speech engine crashes', 'sound', 'The sound is still recorded', 'And the window tells you'],
-    ['people', 'Voice model crashes', 'lines', 'The text goes on', 'Without new voice labels'],
+    ['mic', 'Sound capture crashes', 'restart', 'It starts again', 'The parts become one file'],
+    ['text', 'Speech to text crashes', 'sound', 'The sound is still recorded', 'And the window tells you'],
+    ['people', 'Voice separation fails', 'lines', 'The text goes on', 'Without new voice labels'],
     ['sound', 'Microphone unplugged', 'mic', 'Another one is used', 'If there is one'],
     ['window', 'App closed too early', 'folder', 'The meeting is saved first', 'Then the app closes'],
   ];
@@ -242,7 +280,7 @@ function builds() {
 
 const make = {
   'how-it-works': howItWorks,
-  processes,
+  services,
   'line-journey': lineJourney,
   echo,
   resilience,

@@ -43,7 +43,7 @@
 <rect x="285" y="101" width="40" height="40" rx="12" fill="url(#them)"/>
 <path transform="translate(293 109)" d="M3 12h.01M6.5 9v6M10 5.5v13M13.5 8v8M17 10v4M20.5 12h.01" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="337" y="118" font-size="16" font-weight="650" fill="#eef0fa">Pauses</text>
-<text x="337" y="137" font-size="12.5" fill="#aab1cf">Skip the silence</text>
+<text x="337" y="137" font-size="12.5" fill="#aab1cf">Silero VAD</text>
 </g>
 <g>
 <rect x="271" y="176" width="217" height="74" rx="18" fill="#171c35"/>
@@ -52,7 +52,7 @@
 <rect x="285" y="193" width="40" height="40" rx="12" fill="url(#them)"/>
 <path transform="translate(293 201)" d="M4 6.5h16M4 11h11M4 15.5h14M4 20h7" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="337" y="210" font-size="16" font-weight="650" fill="#eef0fa">Words</text>
-<text x="337" y="229" font-size="12.5" fill="#aab1cf">Each with a time</text>
+<text x="337" y="229" font-size="12.5" fill="#aab1cf">Nemotron 3.5 ASR</text>
 </g>
 <g>
 <rect x="271" y="268" width="217" height="74" rx="18" fill="#171c35"/>
@@ -61,7 +61,7 @@
 <rect x="285" y="285" width="40" height="40" rx="12" fill="url(#them)"/>
 <path transform="translate(293 293)" d="M9 11.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3 19.5a6 6 0 0 1 12 0M16 5.2a3.2 3.2 0 0 1 0 5.8M18 14.6a6 6 0 0 1 3 4.9" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="337" y="302" font-size="16" font-weight="650" fill="#eef0fa">Voices</text>
-<text x="337" y="321" font-size="12.5" fill="#aab1cf">Every 1.4 s</text>
+<text x="337" y="321" font-size="12.5" fill="#aab1cf">Nemotron 3</text>
 </g>
 <g>
 <rect x="512" y="84" width="217" height="74" rx="18" fill="#171c35"/>
