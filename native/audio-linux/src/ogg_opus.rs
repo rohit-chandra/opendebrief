@@ -66,6 +66,7 @@ impl OpusWriter {
     }
 
     /// samples of audio in the file so far (48 kHz)
+    #[cfg(test)]
     pub fn samples(&self) -> u64 { self.total }
 
     pub fn write(&mut self, samples: &[f32]) -> io::Result<()> {
@@ -281,7 +282,7 @@ mod tests {
     use super::*;
 
     fn tmp(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("yogurt-ogg-{}-{}", std::process::id(), crate::random_u32()));
+        let d = std::env::temp_dir().join(format!("opendebrief-ogg-{}-{}", std::process::id(), crate::random_u32()));
         std::fs::create_dir_all(&d).unwrap();
         d.join(name)
     }

@@ -1,0 +1,103 @@
+# Builds the Mac and Linux apps, each on its own system, and runs what was built there: the whole app with a call played on
+# virtual sound devices, and the speakers' names read from a made-up Teams call in Chrome.
+name: Mac and Linux apps
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    # the oldest Ubuntu the app runs on: programs built here need its C library or a newer one
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1; git clone handles both
+      - name: Get the code
+        env: { TOKEN: '${{ github.token }}' }
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git log -1 --format=%H
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpulse-dev cmake pkg-config pulseaudio pulseaudio-utils at-spi2-core dbus-x11 xvfb openbox picom xdotool x11-utils imagemagick
+      - run: npm ci
+      - run: npm run package:linux
+      - name: Helpers
+        run: |
+          (cd native/audio-linux && cargo test --locked --release)
+          (cd native/call-window && cargo test --locked)
+          sh native/audio-linux/smoke/smoke.sh release/bin/linux-x64/opendebrief-audio
+      - name: Install the .deb
+        run: sudo apt-get install -y ./release/OpenDebrief-linux-x64.deb
+      - name: The whole app, from the model download to the transcript
+        env: { E2E_OUT: e2e, E2E_CHROME: /opt/google/chrome/chrome }
+        run: scripts/linux-desktop.sh node scripts/e2e.mjs /opt/OpenDebrief/opendebrief
+      - name: Again, the way it works on Wayland desktops
+        env: { E2E_OUT: e2e-wayland, E2E_CHROME: /opt/google/chrome/chrome, E2E_ARGS: --ozone-platform=x11, XDG_SESSION_TYPE: wayland }
+        run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" scripts/linux-desktop.sh node scripts/e2e.mjs /opt/OpenDebrief/opendebrief
+      - uses: actions/upload-artifact@v7
+        with: { path: release/OpenDebrief-linux-x64.deb, archive: false, retention-days: 30 }
+      - uses: actions/upload-artifact@v7
+        with: { path: release/OpenDebrief-linux-x64.tar.gz, archive: false, retention-days: 30 }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: linux-test-result
+          path: |
+            e2e*/*.png
+            e2e*/data/meetings
+
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1; git clone handles both
+      - name: Get the code
+        env: { TOKEN: '${{ github.token }}' }
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git log -1 --format=%H
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run package:mac
+      - uses: actions/upload-artifact@v7
+        with: { path: release/OpenDebrief-mac-arm64.dmg, archive: false, retention-days: 30 }
+      - name: Virtual sound card, and the permissions a person would give
+        run: |
+          brew install --cask blackhole-2ch
+          sudo killall coreaudiod || true
+          sleep 3
+          system_profiler SPAudioDataType
+          # nobody can press Allow here, so the answers are written where macOS keeps them (possible only on these machines)
+          user="$HOME/Library/Application Support/com.apple.TCC/TCC.db"; system="/Library/Application Support/com.apple.TCC/TCC.db"
+          sudo sqlite3 "$system" '.schema access'
+          app=io.github.rohit-chandra.opendebrief
+          allow() { sudo sqlite3 "$1" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('$2', '$3', $4, 2, 4, 1, 'UNUSED', 0);"; }
+          for service in kTCCServiceMicrophone kTCCServiceAudioCapture kTCCServiceSystemPolicyDocumentsFolder; do allow "$user" $service $app 0; done
+          allow "$user" kTCCServiceMicrophone com.google.Chrome 0
+          allow "$system" kTCCServiceAccessibility $app 0
+          allow "$system" kTCCServiceScreenCapture $app 0
+          sudo killall tccd || true
+      - name: The whole app, from the model download to the transcript
+        env: { E2E_OUT: e2e, E2E_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome }
+        run: node scripts/e2e.mjs release/OpenDebrief-mac-arm64/OpenDebrief.app/Contents/MacOS/OpenDebrief
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mac-test-result
+          path: |
+            e2e/*.png
+            e2e/data/meetings

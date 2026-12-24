@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Stands in for a Teams call in a browser, for scripts/e2e.mjs on a Mac and Linux: it holds the microphone like a call
+     does, and its tiles mark the speakers of test/call/truth.json, late as the real apps are. -->
+<title>Release | Microsoft Teams</title>
+<style>body { font: 20px system-ui; display: flex; flex-wrap: wrap; gap: 12px; } [role='menuitem'] { padding: 40px; background: #ddd; }</style>
+<button id="hangup-button" aria-label="Leave">Leave</button>
+<div id="tiles" role="menu" aria-label="Meeting stage"></div>
+<script>
+  const label = (name, on) => `${name}${name === 'Sam Lee' ? ' (You)' : ''}, ${on ? 'speaking, ' : ''}Context menu is available`;
+  async function join(people) {
+    for (const p of people) {
+      const tile = document.createElement('div');
+      tile.role = 'menuitem';
+      tile.dataset.name = p;
+      tile.ariaLabel = label(p, false);
+      tile.textContent = p;
+      document.getElementById('tiles').append(tile);
+    }
+    window.mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+  }
+  function play(lines, t0) {
+    setInterval(() => {
+      const at = Date.now() - t0 - 750;
+      for (const t of document.querySelectorAll('[role=menuitem]')) {
+        const next = label(t.dataset.name, lines.some((l) => l.name === t.dataset.name && at >= l.start && at < l.end));
+        if (t.ariaLabel !== next) t.ariaLabel = next;
+      }
+    }, 50);
+  }
+</script>

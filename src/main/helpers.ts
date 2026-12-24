@@ -1,4 +1,4 @@
-// The two Windows helper programs: the recorder (both tracks) and the reader of the call window.
+// The two helper programs, which each system has its own of: the recorder (both tracks) and the reader of the call window.
 
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { createInterface } from 'node:readline';

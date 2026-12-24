@@ -1,5 +1,5 @@
-//! `yogurt-system call-watch MS ID...`: who is in a call and who is talking, as the call app shows it through
-//! AT-SPI, one JSON line per reading (the same shape as yogurt-mac's call-watch). Linux only.
+//! `opendebrief-callwindow call-watch MS ID...`: who is in a call and who is talking, as the call app shows it through
+//! AT-SPI, one JSON line per reading (the same shape as call-window-mac's). Linux only.
 
 use std::fs;
 use std::io::Read;
@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 use crate::atspi::{window_role, A11y, App};
 use crate::call::{call_window, is_call_tree, kind, now_ms, Kind};
 
-/// The watch: read the apps asked about every `every_ms`, until Yogurt closes stdin (or dies, which closes it too)
+/// The watch: read the apps asked about every `every_ms`, until the app closes stdin (or dies, which closes it too)
 pub fn watch(every_ms: u64, ids: &[String]) -> ! {
     std::thread::spawn(|| {
         let mut sink = Vec::new();
@@ -91,7 +91,7 @@ fn read_once(a11y: &A11y, ids: &[String]) -> Result<Value, String> {
     })
 }
 
-/// The call windows of one app, in the shape src/main/callNames/parse.ts reads
+/// The call windows of one app, in the shape src/names/parse.ts reads
 fn windows(a11y: &A11y, app: &App, kind: Kind, deadline: Instant) -> Vec<Value> {
     let mut budget: i32 = if kind == Kind::Zoom { 1500 } else { 4000 };
     let max_depth = if kind == Kind::Zoom { 14 } else { 40 };

@@ -1,4 +1,4 @@
-//! The accessibility tree of a call app, read through AT-SPI on Linux: what yogurt-mac copies with AX on a Mac.
+//! The accessibility tree of a call app, read through AT-SPI on Linux: what call-window-mac copies with AX on a Mac.
 //! Read-only: nothing is clicked or changed in the app. The tree is cut at a depth and a node budget, like the Mac's.
 
 use std::collections::HashMap;
@@ -6,10 +6,11 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Map, Value};
 use zbus::blocking::{connection::Builder, Connection};
-use zbus::zvariant::{DynamicDeserialize, OwnedObjectPath, OwnedValue};
+use zbus::zvariant::{DynamicDeserialize, OwnedObjectPath, OwnedValue, Value as Variant};
 
 const ACCESSIBLE: &str = "org.a11y.atspi.Accessible";
 const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
+const STATUS: &str = "org.a11y.Status";
 const TEXT: &str = "org.a11y.atspi.Text";
 /// how long one call may wait for an app that stopped answering, like the Mac's AX messaging timeout
 const TIMEOUT: Duration = Duration::from_millis(300);
@@ -48,6 +49,7 @@ impl A11y {
             .body()
             .deserialize()
             .map_err(|e| format!("bad accessibility address: {e}"))?;
+        turn_on(&session);
         let conn = Builder::address(addr.as_str())
             .map_err(|e| format!("bad accessibility address: {e}"))?
             .method_timeout(TIMEOUT)
@@ -85,7 +87,7 @@ impl A11y {
         self.call(bus, path.as_str(), ACCESSIBLE, "GetChildren", &()).unwrap_or_default()
     }
 
-    /// One element and what is under it, in the shape src/main/callNames/parse.ts reads (AxNode). Stops at `deadline`,
+    /// One element and what is under it, in the shape src/names/parse.ts reads (AxNode). Stops at `deadline`,
     /// so an app that stopped answering cannot hold the watch for minutes.
     pub fn node(&self, bus: &str, path: &OwnedObjectPath, depth: usize, max_depth: usize, budget: &mut i32, deadline: Instant) -> Value {
         if Instant::now() >= deadline {
@@ -164,6 +166,24 @@ impl A11y {
             .call_method(Some(dest), path, Some(iface), method, body)
             .map_err(|e| e.to_string())?;
         reply.body().deserialize().map_err(|e| e.to_string())
+    }
+}
+
+/// Browsers and call apps show their windows' content on the accessibility bus only when the desktop says accessibility
+/// is on, and most look once, when they start. So it is turned on, and stays on: an app opened after that can be read.
+fn turn_on(session: &Connection) {
+    let on = session
+        .call_method(Some("org.a11y.Bus"), "/org/a11y/bus", Some(PROPERTIES), "Get", &(STATUS, "IsEnabled"))
+        .ok()
+        .and_then(|r| r.body().deserialize::<OwnedValue>().ok())
+        .and_then(|v| bool::try_from(v).ok());
+    if on != Some(false) {
+        return;
+    }
+    let set = session.call_method(Some("org.a11y.Bus"), "/org/a11y/bus", Some(PROPERTIES), "Set", &(STATUS, "IsEnabled", Variant::from(true)));
+    match set {
+        Ok(_) => eprintln!("call-watch: turned on the desktop's accessibility support; apps already open must be opened again to be read"),
+        Err(e) => eprintln!("call-watch: could not turn on the desktop's accessibility support: {e}"),
     }
 }
 

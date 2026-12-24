@@ -5,7 +5,7 @@ The speech model is not included: the app downloads it from its publisher's rele
 
 ## Yogurt
 
-https://github.com/frigadehq/yogurt. `native/audio-win`, `native/call-window`, `src/names` and `src/audio` are taken or
+https://github.com/frigadehq/yogurt. Everything in `native`, `src/names` and `src/audio` is taken or
 adapted from it, and so are the tests `test/callParse.test.ts` and `test/callAttribute.test.ts`. OpenDebrief is not
 affiliated with or endorsed by Yogurt or Frigade.
 
@@ -254,15 +254,15 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 ```
 
-## sherpa-onnx-node and sherpa-onnx-win-x64 2.0.4
+## sherpa-onnx-node, sherpa-onnx-win-x64, sherpa-onnx-darwin-arm64 and sherpa-onnx-linux-x64 2.0.4
 
-https://github.com/k2-fsa/sherpa-onnx, Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0. The Windows
-package contains ONNX Runtime, https://github.com/microsoft/onnxruntime, MIT License, Copyright (c) Microsoft Corporation.
+https://github.com/k2-fsa/sherpa-onnx, Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0. Each
+system's package contains ONNX Runtime, https://github.com/microsoft/onnxruntime, MIT License, Copyright (c) Microsoft Corporation.
 
 ## Electron 45.8.2
 
 MIT License, Copyright (c) Electron contributors, Copyright (c) 2013-2020 GitHub Inc. Its licence and Chromium's are in
-`LICENSE` and `LICENSES.chromium.html` beside the app.
+`LICENSE` and `LICENSES.chromium.html` beside the app (on a Mac, inside it, in `Contents/Resources`).
 
 ## Schibsted Grotesk (dist/schibsted-*.woff2)
 
@@ -366,9 +366,50 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ## Rust crates in the helpers
 
-`windows`, `windows-core`, `winreg`, `serde_json` and what they depend on (MIT or Apache-2.0), `audiopus_sys` (ISC), and
-libopus 1.3.1 (BSD-3-Clause, Copyright 2001-2011 Xiph.Org, Skype Limited, Octasic, Jean-Marc Valin, Timothy B.
+`windows`, `windows-core`, `winreg`, `serde`, `serde_json`, `zbus`, `libpulse-binding`, `libpulse-simple-binding`, `opus` and
+what they depend on (MIT or Apache-2.0; `unicode-ident` also Unicode-3.0), `audiopus_sys` (ISC), and libopus 1.3.1 (BSD-3-Clause, Copyright 2001-2011 Xiph.Org, Skype Limited, Octasic, Jean-Marc Valin, Timothy B.
 Terriberry, CSIRO, Gregory Maxwell, Mark Borgerding, Erik de Castro Lopo).
+
+### ogg 0.9.2 (Linux)
+
+```
+NOTE:
+The full list of contributors can be obtained by looking
+at the VCS log (originally, this crate was git versioned,
+there you can do "git shortlog -sn" for this task).
+
+License text
+------------
+Copyright (c) 2016-2017 est31 <MTest31@outlook.com> and contributors
+Copyright (c) 2002-2015 Xiph.org Foundation
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+- Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+- Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+- Neither the name of the Xiph.org Foundation nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 ## Downloaded by the app
 

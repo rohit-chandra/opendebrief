@@ -1,0 +1,131 @@
+// Makes the app for one system in release/: Electron, the app and its two helpers (scripts/build-helpers.mjs first).
+//   node scripts/package.mjs win-x64     a folder, on any system
+//   node scripts/package.mjs linux-x64   a folder, a .tar.gz of it, and a .deb where dpkg-deb is (Debian, Ubuntu)
+//   node scripts/package.mjs mac-arm64   OpenDebrief.app and a .dmg, on a Mac
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+const target = process.argv[2];
+const [electronName, sherpaName] = { 'win-x64': ['win32-x64', 'win-x64'], 'mac-arm64': ['darwin-arm64', 'darwin-arm64'], 'linux-x64': ['linux-x64', 'linux-x64'] }[target] ?? [];
+if (!electronName) throw new Error('Say which system: win-x64, mac-arm64 or linux-x64');
+const mac = target === 'mac-arm64';
+
+const root = path.resolve(import.meta.dirname, '..');
+const json = (p) => JSON.parse(readFileSync(path.join(root, p), 'utf8'));
+const run = (cmd, ...args) => execFileSync(cmd, args, { stdio: 'inherit' });
+const version = json('node_modules/electron/package.json').version;
+const cache = path.join(root, 'release', 'cache');
+const out = path.join(root, 'release', `OpenDebrief-${target}`);
+mkdirSync(cache, { recursive: true });
+
+const zip = path.join(cache, `electron-v${version}-${electronName}.zip`);
+if (!existsSync(zip)) {
+  const res = await fetch(`https://github.com/electron/electron/releases/download/v${version}/${path.basename(zip)}`);
+  if (!res.ok) throw new Error(`Electron download: HTTP ${res.status}`);
+  writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
+}
+const want = json('node_modules/electron/checksums.json')[path.basename(zip)];
+const got = createHash('sha256').update(readFileSync(zip)).digest('hex');
+if (!want || got !== want) {
+  rmSync(zip);
+  throw new Error('The Electron download does not match its checksum.');
+}
+
+// the lockfile's hash is checked by npm; --force because this can be another system's package
+const sherpa = `sherpa-onnx-${sherpaName}`;
+const engine = path.join(cache, target);
+mkdirSync(engine, { recursive: true });
+writeFileSync(path.join(engine, 'package.json'), '{"private":true}');
+execFileSync('npm', ['install', '--no-save', '--force', '--ignore-scripts', `${sherpa}@${json('node_modules/sherpa-onnx-node/package.json').version}`], { cwd: engine, stdio: 'inherit', shell: process.platform === 'win32' });
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+run('unzip', '-q', zip, '-d', out);
+const bundle = path.join(out, 'OpenDebrief.app');
+if (mac) renameSync(path.join(out, 'Electron.app'), bundle);
+const resources = mac ? path.join(bundle, 'Contents', 'Resources') : path.join(out, 'resources');
+if (target === 'win-x64') renameSync(path.join(out, 'electron.exe'), path.join(out, 'OpenDebrief.exe'));
+if (target === 'linux-x64') renameSync(path.join(out, 'electron'), path.join(out, 'opendebrief'));
+rmSync(path.join(resources, 'default_app.asar'), { force: true });
+
+const app = path.join(resources, 'app');
+const { name, productName, version: appVersion, description, license, main } = json('package.json');
+mkdirSync(app, { recursive: true });
+writeFileSync(path.join(app, 'package.json'), JSON.stringify({ name, productName, version: appVersion, license, main }, null, 2));
+cpSync(path.join(root, 'dist'), path.join(app, 'dist'), { recursive: true, filter: (f) => !f.endsWith('.map') });
+cpSync(path.join(root, 'ui'), path.join(app, 'ui'), { recursive: true });
+for (const m of ['sherpa-onnx-node', '@ennuicastr/webrtcaec3.js']) cpSync(path.join(root, 'node_modules', m), path.join(app, 'node_modules', m), { recursive: true });
+cpSync(path.join(engine, 'node_modules', sherpa), path.join(app, 'node_modules', sherpa), { recursive: true });
+cpSync(path.join(root, 'release', 'bin', target), path.join(app, 'bin'), { recursive: true });
+const notices = mac ? resources : out;
+for (const f of ['THIRD_PARTY_NOTICES.md', 'LICENSE']) cpSync(path.join(root, f), path.join(notices, f === 'LICENSE' ? 'LICENSE.OpenDebrief.txt' : f));
+
+// on Windows and Linux Electron's own licenses are already beside the program
+if (mac) for (const f of ['LICENSE', 'LICENSES.chromium.html']) cpSync(path.join(out, f), path.join(resources, f === 'LICENSE' ? 'LICENSE.electron.txt' : f));
+
+if (mac) macApp();
+if (target === 'linux-x64') linuxFiles();
+console.log(`made ${out}`);
+
+function macApp() {
+  renameSync(path.join(bundle, 'Contents', 'MacOS', 'Electron'), path.join(bundle, 'Contents', 'MacOS', 'OpenDebrief'));
+  const icons = path.join(cache, 'icon.iconset');
+  rmSync(icons, { recursive: true, force: true });
+  mkdirSync(icons);
+  for (const size of [16, 32, 128, 256, 512])
+    for (const scale of [1, 2]) run('sips', '-z', `${size * scale}`, `${size * scale}`, path.join(root, 'ui', 'icon.png'), '--out', path.join(icons, `icon_${size}x${size}${scale === 2 ? '@2x' : ''}.png`));
+  run('iconutil', '-c', 'icns', icons, '-o', path.join(resources, 'icon.icns'));
+  rmSync(path.join(resources, 'electron.icns'), { force: true });
+  const info = {
+    CFBundleName: productName,
+    CFBundleDisplayName: productName,
+    CFBundleExecutable: productName,
+    CFBundleIdentifier: 'io.github.rohit-chandra.opendebrief',
+    CFBundleIconFile: 'icon.icns',
+    CFBundleShortVersionString: appVersion,
+    CFBundleVersion: appVersion,
+    LSMinimumSystemVersion: '14.4',
+    // the words in the Mac's own prompts
+    NSMicrophoneUsageDescription: 'OpenDebrief writes down what you say in meetings. Nothing leaves your Mac.',
+    NSAudioCaptureUsageDescription: 'OpenDebrief writes down what the others say in your calls. Nothing leaves your Mac.',
+    NSDocumentsFolderUsageDescription: 'OpenDebrief saves your transcripts in Documents.',
+  };
+  for (const [key, value] of Object.entries(info)) run('plutil', '-replace', key, '-string', value, path.join(bundle, 'Contents', 'Info.plist'));
+  // no Apple developer certificate yet: signed for this one build only, which Apple silicon needs to run it at all
+  run('codesign', '--force', '--deep', '--sign', '-', bundle);
+  run('codesign', '--verify', '--deep', '--strict', bundle);
+  const disk = path.join(cache, 'dmg');
+  rmSync(disk, { recursive: true, force: true });
+  mkdirSync(disk);
+  run('ditto', bundle, path.join(disk, 'OpenDebrief.app'));
+  symlinkSync('/Applications', path.join(disk, 'Applications'));
+  run('hdiutil', 'create', '-quiet', '-volname', productName, '-srcfolder', disk, '-ov', '-format', 'UDZO', `${out}.dmg`);
+}
+
+function linuxFiles() {
+  run('tar', '-C', path.dirname(out), '--owner=0', '--group=0', '-czf', `${out}.tar.gz`, path.basename(out));
+  try {
+    execFileSync('dpkg-deb', ['--version'], { stdio: 'ignore' });
+  } catch {
+    return console.log('no dpkg-deb here, so no .deb');
+  }
+  const deb = path.join(cache, 'deb');
+  rmSync(deb, { recursive: true, force: true });
+  const put = (file, text, mode = 0o644) => {
+    const at = path.join(deb, file);
+    mkdirSync(path.dirname(at), { recursive: true });
+    writeFileSync(at, text);
+    chmodSync(at, mode);
+  };
+  cpSync(out, path.join(deb, 'opt', 'OpenDebrief'), { recursive: true, verbatimSymlinks: true });
+  // Ubuntu 24.04 and later let Electron's sandbox start only through this helper, owned by root
+  chmodSync(path.join(deb, 'opt', 'OpenDebrief', 'chrome-sandbox'), 0o4755);
+  mkdirSync(path.join(deb, 'usr', 'bin'), { recursive: true });
+  symlinkSync('/opt/OpenDebrief/opendebrief', path.join(deb, 'usr', 'bin', 'opendebrief'));
+  put('usr/share/pixmaps/opendebrief.png', readFileSync(path.join(root, 'ui', 'icon.png')));
+  put('usr/share/applications/opendebrief.desktop', `[Desktop Entry]\nType=Application\nName=${productName}\nComment=Live meeting transcripts, kept on your computer\nExec=/opt/OpenDebrief/opendebrief\nIcon=opendebrief\nStartupWMClass=${name}\nCategories=Office;AudioVideo;\n`);
+  put('DEBIAN/control', `Package: ${name}\nVersion: ${appVersion}\nArchitecture: amd64\nMaintainer: OpenDebrief <noreply@github.com>\nHomepage: https://github.com/rohit-chandra/opendebrief\nDepends: libgtk-3-0, libnss3, libasound2, libgbm1, libxss1, libxtst6, libnotify4, libatspi2.0-0, libpulse0, xdg-utils\nRecommends: at-spi2-core\nSection: utils\nPriority: optional\nDescription: ${description}\n`);
+  run('dpkg-deb', '--root-owner-group', '-Zxz', '-z6', '--build', deb, `${out}.deb`);
+}

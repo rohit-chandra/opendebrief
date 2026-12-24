@@ -7,6 +7,7 @@ import { Bar } from './bar';
 import type { Spot } from './barPlace';
 import { Engine } from './engineProcess';
 import { Session } from './session';
+import { askPermissions, os, restartedForX11, wayland } from './system';
 
 const root = path.join(__dirname, '..');
 // tests point these somewhere else
@@ -20,7 +21,7 @@ function places(): string[] {
   try {
     first ??= path.join(app.getPath('documents'), 'OpenDebrief');
   } catch {
-    /* Windows has no Documents folder on record */
+    /* the system has no Documents folder on record */
   }
   return [...(first ? [first] : []), ...(set ? [] : [path.join(app.getPath('home'), 'OpenDebrief')]), path.join(data, 'meetings')];
 }
@@ -28,13 +29,13 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string; bar: Spot } = (() => {
+const settings: { name: string; bar: Spot; asked: boolean } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; bar?: { x?: unknown; y?: unknown } | null };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; bar?: { x?: unknown; y?: unknown } | null; asked?: unknown };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, asked: s.asked === true };
   } catch {
-    return { name: '', bar: null };
+    return { name: '', bar: null, asked: false };
   }
 })();
 function saveSettings(): void {
@@ -46,7 +47,7 @@ let win: BrowserWindow | undefined;
 let session: Session | undefined;
 let engine: Engine | undefined;
 let bar: Bar | undefined;
-const state: AppState = { phase: isInstalled(models) ? 'idle' : 'setup', progress: null, error: null, name: settings.name, folder: null, meeting: null, bar: false };
+const state: AppState = { os, phase: isInstalled(models) ? 'idle' : 'setup', progress: null, error: null, name: settings.name, folder: null, meeting: null, bar: false };
 
 let queued = false;
 /** at most ten updates a second reach the window */
@@ -71,6 +72,7 @@ const raise = () => {
   win?.show();
   if (win?.isMinimized()) win.restore();
   win?.focus();
+  if (os === 'mac') app.focus({ steal: true });
 };
 
 const words = (e: unknown) => {
@@ -107,9 +109,14 @@ async function start(): Promise<void> {
   state.error = null;
   show();
   try {
-    for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Unzip the app again.`);
+    for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Install the app again.`);
     engine ??= new Engine(path.join(__dirname, 'engine.js'), modelPaths(models));
     await engine.load();
+    await askPermissions(!settings.asked);
+    if (!settings.asked) {
+      settings.asked = true;
+      saveSettings();
+    }
     session = new Session(places(), { audio: exe('opendebrief-audio'), callWindow: exe('opendebrief-callwindow') }, engine, settings.name ? [settings.name] : [], show, (why) => {
       state.error = why;
       void stop();
@@ -170,26 +177,35 @@ ipcMain.handle('bar', () => {
 });
 ipcMain.handle('drag', () => bar?.drag());
 ipcMain.handle('drop', () => bar?.drop());
+ipcMain.handle('over', () => bar?.pointer(true));
+ipcMain.handle('out', () => bar?.pointer(false));
 
-if (!app.requestSingleInstanceLock()) app.quit();
+if (!restartedForX11() && !app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => {
   raise();
 });
 app.whenReady().then(() => {
   nativeTheme.themeSource = 'dark';
-  bar = new Bar(root, settings.bar, (spot) => {
-    settings.bar = spot;
-    saveSettings();
-  });
+  bar = new Bar(
+    root,
+    settings.bar,
+    (spot) => {
+      settings.bar = spot;
+      saveSettings();
+    },
+    wayland,
+  );
   win = new BrowserWindow({
     width: 760,
     height: 720,
     minWidth: 480,
     minHeight: 420,
     title: 'OpenDebrief',
+    ...(os === 'linux' ? { icon: path.join(root, 'ui', 'icon.png') } : {}),
     autoHideMenuBar: true,
     backgroundColor: '#0d1020',
     titleBarStyle: 'hidden',
+    trafficLightPosition: { x: 14, y: 13 },
     titleBarOverlay: { color: '#0d1020', symbolColor: '#aab1cf', height: 40 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });

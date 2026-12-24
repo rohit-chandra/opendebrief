@@ -1,16 +1,22 @@
 // Runs the real app on a made-up call (test/call) and checks the transcript.
 //   node scripts/e2e.mjs            fake recorder and call window, any system. Set OPENDEBRIEF_MODELS to skip the model download
-//   node scripts/e2e.mjs APP.exe    the packaged Windows app with its own recorder: the call is played on the sound card,
-//                                   and the model is downloaded with the app's own button
-import { execFile, spawn } from 'node:child_process';
+//   node scripts/e2e.mjs APP        the packaged app with its own recorder: the call is played on the sound card, and the
+//                                   model is downloaded with the app's own button
+// On a Mac and Linux, with E2E_CHROME set to a Chrome, the packaged app also reads the names from a made-up Teams call in it
+// (scripts/call.html). Linux needs PulseAudio with the outputs "speakers" and "micfeed", the second one heard by the microphone.
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { _electron } from 'playwright-core';
+import { _electron, chromium } from 'playwright-core';
 
 const root = path.resolve(import.meta.dirname, '..');
 const packaged = process.argv[2] && path.resolve(process.argv[2]);
+const os = process.platform;
+const named = !packaged || (os !== 'win32' && !!process.env.E2E_CHROME);
+/** a Wayland desktop, where the dots keep the clicks on them */
+const wayland = os === 'linux' && process.env.XDG_SESSION_TYPE === 'wayland';
 const work = process.env.E2E_OUT ? path.resolve(process.env.E2E_OUT) : mkdtempSync(path.join(tmpdir(), 'od-e2e-'));
 mkdirSync(work, { recursive: true });
 // the packaged run gets a place it can't write to (inside a file), so it must save in the next one and say so
@@ -27,7 +33,7 @@ const check = (ok, what) => {
 const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: packaged ? path.join(blocked, 'meetings') : meetings };
 if (packaged) writeFileSync(blocked, '');
 if (!packaged) env.OPENDEBRIEF_BIN = path.join(root, 'test/fake');
-const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? [] : ['--no-sandbox', root], env });
+const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? (process.env.E2E_ARGS?.split(' ') ?? []) : ['--no-sandbox', root], env });
 const page = await app.firstWindow();
 page.on('console', (m) => console.log('window:', m.text()));
 const main = page.locator('#main');
@@ -42,6 +48,13 @@ if ((await main.textContent()).startsWith('Download')) {
   });
   console.log(`model installed in ${Math.round((Date.now() - t0) / 1000)} s`);
 }
+let callPage;
+if (packaged && named) {
+  const browser = await chromium.launch({ executablePath: process.env.E2E_CHROME, headless: false, args: ['--use-fake-ui-for-media-stream', ...(process.env.E2E_ARGS?.split(' ') ?? [])] });
+  callPage = await browser.newPage();
+  await callPage.goto(`file://${root}/scripts/call.html`);
+  await callPage.evaluate((people) => join(people), [...new Set(truth.map((l) => l.name))]);
+}
 const t1 = Date.now();
 await main.click();
 await says('Stop', 90_000).catch(async (e) => {
@@ -49,8 +62,12 @@ await says('Stop', 90_000).catch(async (e) => {
   throw e;
 });
 console.log(`model loaded in ${Date.now() - t1} ms`);
-if (packaged) spawn('powershell', ['-NoProfile', '-Command', `(New-Object Media.SoundPlayer '${path.join(call, 'them.wav')}').PlaySync()`], { stdio: 'ignore' });
+const sound = (cmd, ...args) => spawn(cmd, args, { stdio: 'ignore' });
+if (packaged && os === 'linux') for (const [track, device] of [['them', 'speakers'], ['me', 'micfeed']]) sound('paplay', `--device=${device}`, path.join(call, `${track}.wav`));
+if (packaged && os === 'darwin') sound('afplay', path.join(call, 'them.wav'));
+if (packaged && os === 'win32') spawn('powershell', ['-NoProfile', '-Command', `(New-Object Media.SoundPlayer '${path.join(call, 'them.wav')}').PlaySync()`], { stdio: 'ignore' });
 const heardFrom = Date.now();
+await callPage?.evaluate(([lines, t0]) => play(lines, t0), [truth, heardFrom]);
 const until = (ms) => page.waitForTimeout(Math.max(0, heardFrom + ms - Date.now()));
 
 // the floating recorder
@@ -67,15 +84,17 @@ const middle = home.x + home.width / 2;
 const floor = home.y + home.height;
 check(home.shown && home.onTop && !home.focused, 'the floating recorder is on top of other windows and leaves the keyboard alone');
 check(Math.abs(middle - (home.area.x + home.area.width / 2)) <= 1 && floor === home.area.y + home.area.height, 'it is at the bottom middle, above the taskbar');
+const mouseTool = { win32: ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/mouse.ps1')], linux: [process.execPath, path.join(root, 'scripts/mouse-linux.mjs')], darwin: [path.join(work, 'mouse')] }[os];
+if (packaged && os === 'darwin') execFileSync('xcrun', ['swiftc', path.join(root, 'scripts/mouse.swift'), '-o', mouseTool[0]], { stdio: 'inherit' });
 const mouse = async (steps, shot) => {
-  const { stdout } = await promisify(execFile)('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/mouse.ps1'), '-Steps', steps, ...(shot ? ['-Shot', path.join(work, shot)] : [])]);
+  const { stdout } = await promisify(execFile)(mouseTool[0], [...mouseTool.slice(1), '-Steps', steps, ...(shot ? ['-Shot', path.join(work, shot)] : [])]);
   return JSON.stringify([JSON.parse(stdout)].flat());
 };
 if (packaged) {
   await bar.screenshot({ path: path.join(work, 'floating.png') });
   // on the dots, then on the empty parts of its window
   const past = await mouse(`tap:${middle},${floor - 12} tap:${home.x + 8},${floor - 12} tap:${middle},${home.y + 8} rest:200,200`, 'desktop.png');
-  check(past === '[1,1,1,0]', `quick clicks on and around the dots reach the app below: ${past}`);
+  check(past === (wayland ? '[0,1,1,0]' : '[1,1,1,0]'), `quick clicks ${wayland ? 'around' : 'on and around'} the dots reach the app below: ${past}`);
   const drag = await mouse(`drag:${middle},${floor - 12},${middle - 250},${floor - 212}`);
   const moved = await where();
   check(drag === '[0]' && Math.abs(moved.x - (home.x - 250)) < 12 && Math.abs(moved.y - (home.y - 200)) < 12, `it can be dragged: ${drag} ${moved.x - home.x},${moved.y - home.y}`);
@@ -107,6 +126,7 @@ if (packaged) check(true, 'its Stop button ends the recording');
 console.log(`finished ${Date.now() - t2} ms after Stop`);
 await page.screenshot({ path: path.join(work, 'done.png') });
 await app.close();
+await callPage?.context().browser().close();
 
 const dir = path.join(meetings, readdirSync(meetings)[0]);
 const { lines } = JSON.parse(readFileSync(path.join(dir, 'transcript.json'), 'utf8'));
@@ -118,12 +138,15 @@ const words = (s) => s.toLowerCase().replace(/[^a-z' ]/g, '').split(/\s+/).filte
 const share = (want, got) => want.filter((w) => got.includes(w)).length / want.length;
 const them = words(lines.filter((l) => l.track === 'them').map((l) => l.text).join(' '));
 check(share(truth.filter((l) => l.track === 'them').flatMap((l) => words(l.text)), them) > 0.85, 'the other side was written down');
-if (!packaged) {
+if (named) {
+  // a Mac records every app's sound, so the test can't play anything into its microphone alone
+  const heard = truth.filter((l) => os === 'linux' || l.track === 'them' || !packaged);
   const said = lines.map((l) => (l.track === 'me' ? 'Sam Lee' : l.speaker));
-  check(JSON.stringify(said) === JSON.stringify(truth.map((l) => l.name)), `every line has the right speaker: ${said.join(', ')}`);
-} else {
-  const files = readdirSync(dir);
-  check(files.includes('them.ogg') && files.includes('me.ogg'), 'both sound tracks were saved');
+  check(JSON.stringify(said) === JSON.stringify(heard.map((l) => l.name)), `every line has the right speaker: ${said.join(', ')}`);
+}
+if (packaged) {
+  const files = readdirSync(dir).join(' ');
+  check(/\bthem\.(ogg|m4a)/.test(files) && /\bme\.(ogg|m4a)/.test(files), 'both sound tracks were saved');
   check(warnings.includes('is saved in'), `the window says where the meeting went: ${warnings.trim()}`);
 }
 process.exit(failed ? 1 : 0);

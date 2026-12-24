@@ -53,6 +53,7 @@ impl Track {
             Err(e) => { eprintln!("can't write {}: {e}", self.path.display()); false }
         }
     }
+    #[cfg(test)]
     pub fn has_writer(&self) -> bool { self.writer.is_some() }
 
     /// A new run of audio (start, resume, a rebuilt device): times follow the meeting clock again

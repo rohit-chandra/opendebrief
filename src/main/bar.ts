@@ -17,6 +17,8 @@ export class Bar {
   private through?: boolean;
   private grab: { x: number; y: number } | null = null;
   private pinned = false;
+  private over = false;
+  private cut?: { open: boolean; at: number };
   private last: BarState | null = null;
   shown = false;
 
@@ -24,6 +26,8 @@ export class Bar {
     private readonly root: string,
     private spot: Spot,
     private readonly moved: (spot: Spot) => void,
+    /** the system won't say where the pointer is (Wayland), so the page says when it is on the dots */
+    private readonly blind: boolean,
   ) {
     const again = () => this.shown && !this.grab && this.settle();
     screen.on('display-metrics-changed', again);
@@ -40,7 +44,10 @@ export class Bar {
     this.hover.reset();
     const win = this.win ?? this.make();
     this.settle();
-    this.passClicks(true);
+    this.over = false;
+    this.cut = undefined;
+    if (this.blind) this.cutOut();
+    else this.passClicks(true);
     win.showInactive();
     win.setAlwaysOnTop(true, 'screen-saver');
     this.fast = false;
@@ -65,6 +72,11 @@ export class Bar {
   update(s: Omit<BarState, 'open'>): void {
     this.last = { ...s, open: this.hover.open };
     if (this.shown) this.send();
+  }
+
+  /** from the page, see `blind` */
+  pointer(on: boolean): void {
+    this.over = on;
   }
 
   /** the pointer is pressed on it: it follows until `drop` */
@@ -110,9 +122,13 @@ export class Bar {
       skipTaskbar: true,
       focusable: false,
       alwaysOnTop: true,
+      // a Mac panel doesn't bring the app forward when it is clicked; a Linux notification never gets the keyboard
+      ...(process.platform === 'darwin' ? { type: 'panel' } : process.platform === 'linux' ? { type: 'notification' } : {}),
       title: 'OpenDebrief recorder',
       webPreferences: { preload: path.join(this.root, 'dist', 'preload.js'), contextIsolation: true, sandbox: true },
     });
+    // above apps in full screen too, and on every desktop
+    if (process.platform !== 'win32') win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', (e) => e.preventDefault());
     win.webContents.on('did-finish-load', () => this.send());
@@ -143,14 +159,29 @@ export class Bar {
     }
     const at = this.win.getBounds();
     const was = this.hover.open;
-    const open = this.pinned || this.hover.update(inside(shape(at, was), p), Date.now());
+    const open = this.pinned || this.hover.update(this.blind ? this.over : inside(shape(at, was), p), Date.now());
     if (open !== was) this.send();
     // the corners and the shadow around the buttons are never in the way
-    this.passClicks(!(open && inside(shape(at, true), p)));
+    if (this.blind) this.cutOut();
+    else this.passClicks(!(open && inside(shape(at, true), p)));
     if (open !== this.fast) {
       this.fast = open;
       this.watch();
     }
+  }
+
+  /**
+   * Without the pointer's position, clicks can't be let through the dots: the window is cut down to what it shows
+   * instead, so everything around the dots or the buttons stays free.
+   */
+  private cutOut(): void {
+    const open = this.hover.open;
+    if (this.cut?.open !== open) this.cut = { open, at: this.cut ? Date.now() : 0 };
+    // it closes with a movement, which is let finish first
+    if (!open && Date.now() - this.cut.at < 260) return;
+    if (this.cut.at < 0) return;
+    this.cut.at = -1;
+    this.win?.setShape([shape({ x: 0, y: 0, ...BAR }, open)]);
   }
 
   private passClicks(through: boolean): void {
