@@ -14,6 +14,8 @@ import { meetingFolder } from './folder';
 import { micApps, startRecorder, watchCall, type Recorder } from './helpers';
 
 export interface SessionState {
+  /** the meeting's title in the call app */
+  title: string | null;
   lines: Line[];
   /** what is being said now, cut where the speaker changes */
   live: Record<Track, Line[]>;
@@ -26,7 +28,8 @@ export interface SessionState {
 }
 
 /** An old meeting, as the window shows a finished one */
-export const finished = (startedAt: number, lines: Line[], warnings: string[]): SessionState => ({
+export const finished = (startedAt: number, title: string | null, lines: Line[], warnings: string[]): SessionState => ({
+  title,
   lines,
   live: { me: [], them: [] },
   level: { me: 0, them: 0 },
@@ -58,7 +61,7 @@ export class Session {
   private poll?: NodeJS.Timeout;
   private stopped = false;
   private readonly ended: Partial<Record<'engine' | 'voices', () => void>> = {};
-  private readonly title: string;
+  private readonly date: string;
   private readonly echo;
 
   constructor(
@@ -73,12 +76,12 @@ export class Session {
     private readonly died: (why: string) => void,
   ) {
     const now = new Date();
-    this.title = `Meeting ${stamp(now)}`;
+    this.date = stamp(now);
     const { dir, blocked } = meetingFolder(places, stamp(now));
     this.dir = dir;
     this.text = new Transcript(myNames);
     this.names = new NameTracker(() => myNames, (s) => this.log(s));
-    this.state = { lines: [], live: { me: [], them: [] }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, behindMs: 0, warnings: [], startedAt: now.getTime() };
+    this.state = { title: null, lines: [], live: { me: [], them: [] }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, behindMs: 0, warnings: [], startedAt: now.getTime() };
     if (blocked) {
       this.log(`could not save in ${blocked}`);
       this.warn(`Windows didn't let OpenDebrief save in ${blocked}, so this meeting is saved in ${dir}.`);
@@ -146,6 +149,7 @@ export class Session {
         reading: (l: WatchLine) => {
           this.names.reading(l);
           this.state.call = this.names.state;
+          this.state.title = this.names.title;
           this.changed();
         },
         log: (s) => this.log(s),
@@ -222,8 +226,9 @@ export class Session {
   private write(done = false): void {
     const samples = this.names.timeline();
     this.state.lines = this.text.lines(samples, done);
-    this.save('transcript.md', markdown(this.title, this.state.lines));
-    this.save('transcript.json', JSON.stringify({ title: this.title, startedAt: new Date(this.state.startedAt).toISOString(), lines: this.state.lines }, null, 2));
+    const called = this.state.title;
+    this.save('transcript.md', markdown(called ? `${called} (${this.date})` : `Meeting ${this.date}`, this.state.lines));
+    this.save('transcript.json', JSON.stringify({ callTitle: called, startedAt: new Date(this.state.startedAt).toISOString(), lines: this.state.lines }, null, 2));
     if (done) this.save('call-window.json', JSON.stringify(samples));
   }
 

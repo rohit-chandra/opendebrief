@@ -48,9 +48,9 @@ eight people. [More](docs/features.md#voices-told-apart)
 
 ### 2. Past meetings
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 24, 2026**
 
-Every recording in one list, with its date, time, length and people. Open one to read its transcript, with a time on each line.
+Every recording in one list, with the title from Teams, Meet or Zoom when it shows one, and the date, time, length and people. Open one to read its transcript, with a time on each line.
 [More](docs/features.md#past-meetings)
 
 </td><td>

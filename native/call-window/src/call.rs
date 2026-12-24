@@ -69,6 +69,13 @@ pub fn call_window(kind: Kind, title: &str) -> bool {
     }
 }
 
+/// Zoom's meeting window by its window class. Its title can be the meeting's topic (Zoom Workplace 7), so the title
+/// alone misses it, and with it everyone's names.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn zoom_meeting_class(class: &str) -> bool {
+    matches!(class, "ConfMultiTabContentWndClass" | "ZPContentViewWndClass" | "ZPMeetingMainWndClass")
+}
+
 /// Teams in a browser tab. Its chat and calendar tabs are titled the same way, so is_call_tree decides for these.
 pub fn browser_teams(title: &str) -> bool {
     title.contains("Microsoft Teams")
@@ -148,6 +155,14 @@ mod tests {
         assert!(call_window(Kind::Zoom, "Meeting"));
         assert!(call_window(Kind::Zoom, "Zoom Webinar - 123"));
         assert!(!call_window(Kind::Zoom, "Zoom Workplace"));
+    }
+
+    #[test]
+    fn a_zoom_meeting_titled_with_its_topic_is_known_by_its_class() {
+        assert!(!call_window(Kind::Zoom, "Design review"));
+        assert!(zoom_meeting_class("ConfMultiTabContentWndClass"));
+        // the home window
+        assert!(!zoom_meeting_class("ZPPTMainFrmWndClassEx"));
     }
 
     #[test]

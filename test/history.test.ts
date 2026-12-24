@@ -26,7 +26,7 @@ describe('past meetings', () => {
     writeFileSync(join(a, 'notes.txt'), '');
     const list = await new History().list([a, join(a, 'gone'), b, a]);
     expect(list.map((m) => m.dir)).toEqual([renamed, first]);
-    expect(list[1]).toEqual({ dir: first, startedAt: Date.parse('2026-12-22T14:30:00Z'), lengthMs: 65_000, people: ['Priya Shah', 'You'], about: 'Shall we start with the login page?', text: 'some' });
+    expect(list[1]).toEqual({ dir: first, startedAt: Date.parse('2026-12-22T14:30:00Z'), lengthMs: 65_000, people: ['Priya Shah', 'You'], title: null, about: 'Shall we start with the login page?', text: 'some' });
   });
 
   it('keeps a recording that broke off, and one with a damaged transcript', async () => {
@@ -44,13 +44,21 @@ describe('past meetings', () => {
     expect((await readMeeting(dir))!.lines).toEqual([line(0, null, 'Hello there')]);
   });
 
+  it("has the call app's title, and the minutes' one only without it", async () => {
+    const root = work();
+    const read = async (name: string, callTitle: unknown) => (await readMeeting(save(root, name, { 'transcript.json': { callTitle, lines: [] }, 'minutes.json': { title: 'Login page' } })))!.title;
+    expect(await read('2026-12-22 09.30.00', 'Weekly sync')).toBe('Weekly sync');
+    expect(await read('2026-12-22 10.30.00', null)).toBe('Login page');
+    expect(await read('2026-12-22 11.30.00', 5)).toBe('Login page');
+  });
+
   it('notices new minutes and deleted folders', async () => {
     const root = work();
     const dir = save(root, '2026-12-22 09.30.00', { 'transcript.json': { lines: [line(0, null, 'Hello there')] } });
     const history = new History();
-    expect((await history.list([root]))[0].about).toBe('Hello there');
+    expect((await history.list([root]))[0]).toMatchObject({ title: null, about: 'Hello there' });
     save(root, '2026-12-22 09.30.00', { 'minutes.json': { title: 'Login page' } });
-    expect((await history.list([root]))[0].about).toBe('Login page');
+    expect((await history.list([root]))[0].title).toBe('Login page');
     rmSync(dir, { recursive: true });
     expect(await history.list([root])).toEqual([]);
     expect(await readMeeting(dir)).toBeNull();
