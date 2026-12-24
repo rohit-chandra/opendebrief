@@ -388,4 +388,6 @@ Silero VAD, MIT License, https://github.com/snakers4/silero-vad.
 ## Test speech
 
 `test/call` was made with the Piper voice `en_US-libritts_r-medium`, trained on LibriTTS-R (CC BY 4.0). Nobody real is
-heard in it.
+heard in it. `test/voices` was put together from two recordings (1089-134686-0001 and 1221-135766-0001) of
+LibriSpeech, http://www.openslr.org/12, CC BY 4.0, V. Panayotov, G. Chen, D. Povey and S. Khudanpur: cut, repeated and
+changed in level.

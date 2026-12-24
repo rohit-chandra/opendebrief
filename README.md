@@ -45,7 +45,7 @@ The only network request is the model download, from GitHub.
 ## Develop
 
 `npm ci`, then `npm test`, `npm run check` and `npm run e2e` (a made-up call, on any system; with
-`FAKE_NO_CALL=1`, one without names). `npm run package:win` makes
+`E2E_CALL=test/voices`, two real voices without names). `npm run package:win` makes
 the Windows app; on Linux it needs `mingw-w64`, CMake, `unzip` and Rust.
 
 Parts come from [Yogurt](https://github.com/frigadehq/yogurt) and OpenHub Voice, both MIT. See `THIRD_PARTY_NOTICES.md`.

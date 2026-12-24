@@ -2,7 +2,7 @@
 // Stands in for the Windows recorder: plays FAKE_CALL/me.wav and them.wav (16 kHz, 16-bit) in real time, same protocol.
 const fs = require('node:fs');
 const os = require('node:os');
-const dir = `${__dirname}/../call`;
+const dir = process.env.FAKE_CALL ?? `${__dirname}/../call`;
 const started = `${os.tmpdir()}/opendebrief-fake-call-started`;
 if (process.argv[2] !== 'record') process.exit(0);
 const wav = (n) => { const b = fs.readFileSync(`${dir}/${n}.wav`); const at = b.indexOf('data') + 8; return new Int16Array(b.buffer.slice(b.byteOffset + at, b.byteOffset + at + ((b.length - at) & ~1))); };
