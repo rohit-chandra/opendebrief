@@ -2,7 +2,7 @@
 
 import { setPriority } from 'node:os';
 import { getLlama, LlamaChatSession, resolveChatWrapper, type LlamaGrammar } from 'node-llama-cpp';
-import { DECISION_LABELS, DECISIONS_GRAMMAR, DECISIONS_PROMPT, kept, labelled, MISSED_PROMPT, once, parts, readDecisions, readSummary, readTasks, REVIEWED_AT_ONCE, reviewGrammar, reviewPrompt, SUMMARY_GRAMMAR, SUMMARY_PROMPT, SYSTEM, tasksGrammar, tasksPrompt, weighPrompt, wholePrompt, type Meeting, type Minutes, type PartAnswer } from './minutes';
+import { DECISION_LABELS, DECISIONS_GRAMMAR, DECISIONS_PROMPT, kept, labelled, MISSED_PROMPT, MOST_DECISIONS, once, parts, PICK_GRAMMAR, picked, pickPrompt, readDecisions, readSummary, readTasks, REVIEWED_AT_ONCE, reviewGrammar, reviewPrompt, SUMMARY_GRAMMAR, SUMMARY_PROMPT, SYSTEM, tasksGrammar, tasksPrompt, weighPrompt, wholePrompt, type Meeting, type Minutes, type PartAnswer } from './minutes';
 
 export type ToWriter = { model: string; gpu: boolean; threads: number; meeting: Meeting };
 export type FromWriter = { t: 'loaded'; gpu: string; layers: number; ms: number } | { t: 'part'; part: number; of: number } | { t: 'alive' } | { t: 'done'; minutes: Minutes; ms: number } | { t: 'error'; message: string };
@@ -75,7 +75,12 @@ async function write({ model: modelPath, gpu, threads, meeting }: ToWriter): Pro
     return out;
   };
   const tasks = await judged(once(found.tasks), (some) => reviewPrompt(some, meeting.lines), 'task');
-  const decisions = await judged(once(found.decisions), (some) => weighPrompt(some, meeting.lines), 'decided', DECISION_LABELS);
+  let decisions = await judged(once(found.decisions), (some) => weighPrompt(some, meeting.lines), 'decided', DECISION_LABELS);
+  if (decisions.length > MOST_DECISIONS) {
+    const ask = await chat();
+    const yes = picked(await ask(pickPrompt(decisions), await grammar(PICK_GRAMMAR), 60));
+    decisions = decisions.filter((_, i) => yes.has(i));
+  }
   let { title, summary } = answers[0];
   if (cut.length > 1) {
     await tell({ t: 'part', part: of, of });

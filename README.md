@@ -18,11 +18,12 @@
 </p>
 
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
-down what is said while people talk, and puts names on the lines. No bot joins the call.
+down what is said while people talk, and puts names on the lines. When the meeting ends, it writes a summary with the tasks for each
+person. No bot joins the call.
 
 > [!NOTE]
 > This is an early test app for Windows. It checks two things on real calls: is the live transcript readable, and are the
-> speaker names right? Minutes, tasks for each person and Jira tickets are planned, not built.
+> speaker names right? Jira tickets are planned, not built.
 
 ## Recently shipped
 
@@ -30,7 +31,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Floating recorder
+### 1. A summary, and tasks for each person
+
+**Shipped December 24, 2026**
+
+When the meeting ends, a model on your own computer writes what was discussed and decided, and who has to do what. Each task shows
+the words it came from. [More](docs/features.md#summary-and-tasks)
+
+</td><td>
+
+<img src="docs/media/summary.gif" width="460" alt="The summary of a meeting with tasks under each person. Pressing a quote shows it in the transcript" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Floating recorder
 
 **Shipped December 24, 2026**
 
@@ -45,7 +61,7 @@ and close. Quick clicks go straight through to the app below. [More](docs/featur
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A live view that moves with the voices
+### 3. A live view that moves with the voices
 
 **Shipped December 24, 2026**
 
@@ -60,7 +76,7 @@ Teal ribbons for you, violet for the call. They swell as each side talks, and th
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Saves even when Windows blocks Documents
+### 4. Saves even when Windows blocks Documents
 
 **Shipped December 24, 2026**
 
@@ -75,7 +91,7 @@ Some security settings stop new apps from saving in Documents. OpenDebrief then 
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Names on the lines
+### 5. Names on the lines
 
 **Shipped December 24, 2026**
 
@@ -88,21 +104,6 @@ OpenDebrief reads who is talking from the call window. When it can't tell, the l
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Speech to text on your own computer
-
-**Shipped December 24, 2026**
-
-A free, open speech model is downloaded once. After that, nothing about your meetings leaves the computer.
-[More](docs/features.md#speech-model-on-your-computer)
-
-</td><td>
-
-<img src="docs/media/setup.gif" width="460" alt="The speech model is downloaded once, and then the app is ready" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Get `OpenDebrief-win-x64` from the newest green run of
@@ -112,7 +113,7 @@ A free, open speech model is downloaded once. After that, nothing about your mee
 3. Press **Download speech model** (475 MB, once).
 4. Type your name as Teams or Zoom shows it, join your call, then press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
-6. Press **Stop**, then **Open folder**.
+6. Press **Stop**. The first time, choose a summary model for your computer: low, medium or high.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording. Check your company's rules and the law where you are.
@@ -129,6 +130,7 @@ flowchart LR
   names --> lines
   lines --> view[Live view]
   lines --> files[(Meeting folder)]
+  lines --> sum[Summary and tasks, after the call] --> files
   rec --> files
 ```
 

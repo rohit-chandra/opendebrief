@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Summary and tasks](#summary-and-tasks) | What was decided, and who has to do what, when the meeting ends |
 | [Floating recorder](#floating-recorder) | Dots at the bottom of the screen while you record |
 | [Live view](#live-view) | A window that moves with the voices, with the text below |
 | [Speaker names](#speaker-names) | Names read from the call window, never guessed |
@@ -15,6 +16,30 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and speech model on a made-up Teams call with computer voices. The text is what the model wrote,
 mistakes included.
+
+## Summary and tasks
+
+**Shipped December 24, 2026**
+
+<img src="media/summary.gif" width="760" alt="The Summary tab shows the tasks of each person and what was decided. Pressing a quote shows it in the transcript" />
+
+When the meeting ends, OpenDebrief writes what it was about, what was decided, and who has to do what. Tasks stand under the person who
+has to do them, with yours first.
+
+- **Every task shows its source:** press the quote under a task to see that line in the transcript.
+- **Never a guessed owner:** if the call doesn't make clear who does it, the task stands under "No owner yet".
+- **Dates** are kept as they were said, such as "by Friday".
+- **Long meetings** are read in parts of about ten minutes, so a call of an hour or more works too.
+- **It never slows a call down:** the summary waits while you record, and carries on after you closed the app and opened it again.
+
+It is written by a language model on your own computer, so nothing from the meeting leaves it. You choose the model the first time, and
+can change it later:
+
+<img src="media/models.png" width="500" alt="The three summary models, low, medium and high, with the one that fits this computer best marked" />
+
+@@TIERS@@
+
+A small model makes mistakes: it can miss a task or list a remark as one. Check the tasks before you send them to anyone.
 
 ## Floating recorder
 
@@ -48,7 +73,7 @@ The main window changes with the meeting:
 1. **Before:** a large **Start listening** button, and a field for your name.
 2. **During:** the time, the call app, how many people are in the call and who is talking. Teal ribbons swell with your voice and violet
    ones with the call's sound, so you can see at once that both are heard.
-3. **After:** the whole transcript, where it is saved, and **Open folder**.
+3. **After:** the summary, the whole transcript, where they are saved, and **Open folder**.
 
 <img src="media/home.png" width="500" alt="The window before a meeting: Ready for your next call, and a Start listening button" />
 
@@ -123,8 +148,8 @@ The computer's sound means all of it: music or a video that you play during the 
 
 <img src="media/setup.gif" width="760" alt="The speech model is downloaded once, and then the app is ready" />
 
-The first time, press **Download speech model**. It is 475 MB, and it needs about two minutes to unpack. This is the only time that
-OpenDebrief uses the network, and it goes only to GitHub, where the model's publisher keeps it.
+The first time, press **Download speech model**. It is 475 MB, and it needs about two minutes to unpack. OpenDebrief
+uses the network only to download models: this one from GitHub, and a [summary model](#summary-and-tasks) from Hugging Face if you choose one.
 
 - If the download breaks off, press the button again and it carries on from there.
 - The file is checked before it is used. One that isn't exactly the expected file is deleted.
@@ -147,6 +172,7 @@ Each meeting gets a folder in `Documents\OpenDebrief`, named after the date and 
 | --- | --- |
 | `transcript.md` | The transcript, to read or paste |
 | `transcript.json` | The same, with exact times, for other programs |
+| `minutes.md`, `minutes.json` | The summary, decisions and tasks, to read or for other programs |
 | `me.ogg`, `them.ogg` | Your microphone, and the computer's sound |
 | `call-window.json` | Who was in the call and who was talking, moment by moment |
 | `log.txt` | What happened, and the shape of the call window with names blanked out |

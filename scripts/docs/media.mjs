@@ -3,6 +3,7 @@
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
 // Set OPENDEBRIEF_MODELS to a folder that has the speech model, or it is downloaded (475 MB), which also films `setup`.
+// `summary` needs the medium summary model too, and downloads it if it isn't there (3.3 GB).
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -12,7 +13,7 @@ import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
 
-const NAMES = ['hero', 'setup', 'home', 'live', 'names', 'floating', 'saved', 'fallback'];
+const NAMES = ['hero', 'setup', 'home', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -160,10 +161,40 @@ const pressed = film1.since();
 await main.click();
 await says('Start listening', 150_000);
 await wait(2500);
+if (wanted('models')) {
+  await main.evaluate(() => document.getElementById('models').showModal());
+  await wait(300);
+  await still('models');
+  await page.keyboard.press('Escape');
+}
 const meeting = await film1.stop();
 gif('live', meeting, began - 1.2, began + 13);
 gif('names', meeting, began + 9.5, began + 20.5);
 gif('saved', meeting, pressed - 1.2, meeting.end);
+
+// the summary: filmed when it is nearly there, then a quote is pressed
+if (wanted('summary')) {
+  const panel = page.locator('#summary');
+  const choose = panel.getByRole('button', { name: 'Choose a summary model' });
+  if (await choose.isVisible()) {
+    await choose.click();
+    await page.locator('button[data-tier="medium"]').click();
+    await page.keyboard.press('Escape');
+  }
+  await panel.getByRole('heading', { name: 'Tasks' }).waitFor({ timeout: 900_000 });
+  const f = film(page);
+  await wait(3500);
+  await panel.evaluate((e) => e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' }));
+  await wait(3000);
+  await panel.evaluate((e) => e.scrollTo({ top: 0, behavior: 'smooth' }));
+  await wait(1200);
+  await panel.locator('.source').first().hover();
+  await wait(900);
+  await panel.locator('.source').first().click();
+  await wait(2800);
+  const { list, end } = await f.stop();
+  gif('summary', { list }, 0, end);
+}
 
 // drawn only now, so that the films above run smoothly
 if (wanted('hero')) await draw('hero', 1200, 560, path.join(media, 'hero.png'), { shot: pathToFileURL(path.join(work, 'shot.png')).href });

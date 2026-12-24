@@ -193,7 +193,7 @@ function copied(t: Task, lines: readonly Line[]): boolean {
 }
 
 /** One word for each item, because a small model judges one thing well and a list badly. It doesn't see the transcript, only the words each item came from. */
-const LABELS = ['task', 'idea', 'remark', 'unclear'] as const;
+const LABELS = ['task', 'now', 'idea', 'remark', 'unclear'] as const;
 export function reviewPrompt(tasks: readonly Task[], lines: readonly Line[]): string {
   return `These notes were taken in a meeting as possible tasks. After each is what was said.
 
@@ -202,10 +202,11 @@ ${tasks.map((t, i) => `${i + 1}. ${t.owner ?? NOBODY}: ${t.text}\n   ${speakerLa
 Put one word after each number:
 - task: a person will do this work after the meeting, for example write, send, fix, book, ask or test something
 - idea: an opinion or wish about what a product should be like, for example its colour, shape, buttons or parts
-- remark: small talk, an explanation, or a step of the meeting itself such as moving on or showing slides
+- now: done on the spot during the meeting, for example giving a rating, writing something on the board, adding up numbers or showing slides
+- remark: small talk, an explanation or moving on to the next subject
 - unclear: the note makes no sense`;
 }
-export const DECISION_LABELS = ['decided', 'idea', 'unclear'] as const;
+export const DECISION_LABELS = ['decided', 'step', 'idea', 'unclear'] as const;
 export function weighPrompt(decisions: readonly Decision[], lines: readonly Line[]): string {
   return `These notes were taken in a meeting as possible decisions. After each is what was said.
 
@@ -213,6 +214,7 @@ ${decisions.map((d, i) => `${i + 1}. ${d.text}\n   ${speakerLabel(lines[d.line])
 
 Put one word after each number:
 - decided: the group settled this for good, and somebody who missed the meeting must know it
+- step: how the meeting itself goes, for example giving a rating or a score, adding up, who speaks next
 - idea: a suggestion, an opinion or a question that was still open
 - unclear: the note is vague or makes no sense`;
 }
@@ -229,6 +231,19 @@ export const labelled = (answer: string, label: string): Set<number> =>
       return m?.[2] === label ? [Number(m[1]) - 1] : [];
     }),
   );
+
+/** A long meeting gives a small model too much to call a decision, so it then says which ones count. */
+export const MOST_DECISIONS = 8;
+export const pickPrompt = (decisions: readonly Decision[]): string => `These are possible decisions from one meeting:
+
+${decisions.map((d, i) => `${i + 1}. ${d.text}`).join('\n')}
+
+Somebody missed this meeting and has time to read only a few of them. Which ones matter to their work afterwards? Leave out how the meeting itself went, such as ratings, scores and who spoke. Give at most ${MOST_DECISIONS} numbers, the most important first.`;
+export const PICK_GRAMMAR = `root ::= num (", " num){0,${MOST_DECISIONS - 1}}
+num ::= [1-9] [0-9]?
+`;
+/** which items, counted from 0, were picked */
+export const picked = (answer: string): Set<number> => new Set((answer.match(/\d+/g) ?? []).map((n) => Number(n) - 1));
 
 /** The same thing from the lines two parts share, or said twice by the model, goes in once. Asked for in one line and taken in the next, it belongs to who took it. */
 export function once<T extends { text: string; line: number; owner?: string | null }>(items: readonly T[]): T[] {

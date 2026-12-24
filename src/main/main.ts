@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, nativeTheme, net, shell } from 'electron';
 import { isTier, type Tier } from '../minutes/model';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { totalmem } from 'node:os';
 import * as path from 'node:path';
 import { DOWNLOAD_BYTES, install, isInstalled, modelPaths, type Fetch } from '../model/install';
 import type { AppState } from '../ui/state';
@@ -62,6 +63,8 @@ const minutes = new MinutesWriter({
 
 let win: BrowserWindow | undefined;
 let session: Session | undefined;
+/** below this, the speech and summary models don't stay loaded side by side */
+const SMALL_MEMORY = 12 * 2 ** 30;
 let engine: Engine | undefined;
 let bar: Bar | undefined;
 const state: AppState = { phase: isInstalled(models) ? 'idle' : 'setup', progress: null, error: null, name: settings.name, folder: null, meeting: null, bar: false, summary: minutes.show(undefined) };
@@ -153,6 +156,11 @@ async function stop(): Promise<void> {
   show();
   await session?.stop();
   state.phase = 'idle';
+  if (totalmem() < SMALL_MEMORY) {
+    // the summary model needs the room, and the speech model is back in a few seconds
+    engine?.close();
+    engine = undefined;
+  }
   if (session) minutes.add(session.dir);
   minutes.release();
   if (state.error) {

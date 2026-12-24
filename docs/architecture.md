@@ -25,6 +25,7 @@ flowchart TB
   audio["opendebrief-audio<br/>native/audio-win, Rust"]
   reader["opendebrief-callwindow<br/>native/call-window, Rust"]
   engine["Speech engine<br/>src/engine, Node.js"]
+  writer["Minutes writer<br/>src/minutes, Node.js, after the meeting"]
   files[("Meeting folder")]
 
   audio -- "sound at 16 kHz, levels, warnings (stdout)" --> main
@@ -33,7 +34,9 @@ flowchart TB
   engine -- "words with times" --> main
   main -- "state, at most 10 times a second" --> window
   main -- state --> bar
-  main -- "transcript, log" --> files
+  main -- "lines and people" --> writer
+  writer -- "summary, decisions, tasks" --> main
+  main -- "transcript, minutes, log" --> files
   audio -- "me.ogg, them.ogg" --> files
 ```
 
@@ -44,6 +47,7 @@ flowchart TB
 | `opendebrief-audio` | One recording | Native Windows sound (WASAPI). Started again after a crash, up to 3 times |
 | `opendebrief-callwindow` | One recording, plus a short check every 3 seconds for the app on the microphone | Windows UI Automation can be slow when the call app is busy |
 | Speech engine | From the first recording until the app closes | Decoding blocks its thread. The model takes a few seconds to load, so it stays loaded |
+| Minutes writer | One summary, after a recording | A language model needs gigabytes of memory. Ending the process gives them back, and a graphics driver that crashes takes only this process with it |
 
 ## From sound to a line with a name
 
@@ -87,6 +91,28 @@ the model as much as speech. One loaded model serves both tracks, each with its 
 **Names.** `src/names/parse.ts` knows how each call app builds its window. `src/names/attribute.ts` decides whose line it is, and
 `src/transcript.ts` cuts and sorts the lines. Every rule fails towards "Other side".
 
+## From lines to tasks
+
+When a recording ends, `src/main/minutes.ts` puts its folder in a queue. The queue is kept in the settings, so it survives closing the
+app. It never runs during a recording: starting one ends the writer, and that meeting starts over afterwards.
+
+```mermaid
+flowchart LR
+  t[transcript.json] --> cut["Cut into parts of about<br/>10 minutes that overlap"]
+  cut --> q1["Which tasks?"] --> q2["Any missed?"] --> q3["What was decided?"] --> q4["Sum up this part"]
+  q4 -. next part .-> cut
+  q4 --> judge["Judge each task and decision,<br/>keep the 8 decisions that count"] --> whole["Sum up the whole"] --> f[(minutes.md, minutes.json)]
+```
+
+- **One question at a time.** Small models answer several questions at once badly. The questions share one chat, so the transcript is
+  read only once.
+- **Held to a form.** A grammar allows only lines such as `[12] Priya Shah | Write the notes | by friday`, and only people who were in the
+  call as owners. `src/minutes/minutes.ts` has the prompts, the grammars and the checks, without any model code.
+- **Traced back.** A task without a real line number is dropped. A date counts only if somebody said it near that line.
+- **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
+- **Graphics card.** [node-llama-cpp](https://github.com/withcatai/node-llama-cpp) uses one through Vulkan when it can. If that fails, the
+  writer runs once more on the processor alone.
+
 ## Where things are
 
 | Path | What it does |
@@ -95,6 +121,8 @@ the model as much as speech. One loaded model serves both tracks, each with its 
 | `src/main/session.ts` | One recording: connects all the parts and writes the files |
 | `src/main/helpers.ts` | Starts the two native helpers and reads their output |
 | `src/main/engineProcess.ts` | Starts the speech engine |
+| `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
+| `src/minutes` | The summary: models, prompts, checks, and the process that writes it |
 | `src/main/folder.ts` | Finds a folder that can be written to |
 | `src/main/bar.ts`, `barPlace.ts` | The floating recorder: where it sits, and when it takes clicks |
 | `src/engine` | Speech to text, with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) |
@@ -115,6 +143,8 @@ Change one of these and both sides have to change.
 | Between | Defined in |
 | --- | --- |
 | Main process and speech engine | `ToEngine` and `FromEngine` in `src/types.ts` |
+| Main process and minutes writer | `ToWriter` and `FromWriter` in `src/minutes/writer.ts` |
+| `minutes.json` | `Minutes` in `src/minutes/minutes.ts` |
 | Main process and windows | `AppState`, `BarState` and `Bridge` in `src/ui/state.ts` |
 | Recorder's output | The comment at the top of `native/audio-win/src/main.rs`; read by `FrameParser` in `src/main/helpers.ts` |
 | Call window reader's output | `WatchLine` in `src/names/tracker.ts` and `AxNode` in `src/names/parse.ts` |
@@ -127,14 +157,17 @@ Change one of these and both sides have to change.
 | What | Where |
 | --- | --- |
 | Meetings | `Documents\OpenDebrief`, else `OpenDebrief` in the user folder, else `%APPDATA%\OpenDebrief\meetings` |
-| Settings (your name, the floating recorder's place) | `%APPDATA%\OpenDebrief\settings.json` |
-| Speech model | `%APPDATA%\OpenDebrief\models` |
+| Settings (your name, the floating recorder's place, the summary model, meetings waiting for a summary) | `%APPDATA%\OpenDebrief\settings.json` |
+| Speech and summary models | `%APPDATA%\OpenDebrief\models` |
 
 The transcript is written to a second file that then replaces the first, so a crash never leaves half a transcript.
 
 ## Privacy and security
 
-- The only network request that the app makes itself is the model download from GitHub, checked against a fixed SHA-256.
+- The only network requests that the app makes itself are the model downloads, from GitHub and Hugging Face, checked against a fixed
+  SHA-256. The summary is written on the computer.
+- The transcript goes to the summary model as material to sum up. If somebody in a meeting says something that sounds like an instruction
+  to it, the worst result is a wrong summary: the model can't do anything but answer.
 - Both windows are sandboxed, have a strict content security policy, and can't open other pages.
 - The call window reader never reads what someone types in a field, and reads only the call app that is using the microphone.
 - In `log.txt`, names and titles from the call window are replaced by their length, so it can be shared to report a problem.
@@ -148,7 +181,8 @@ flowchart LR
   pr[Pull request] --> docs["Docs check"]
 ```
 
-- `npm test` covers the pure parts: names, lines, pauses, unpacking, and where the floating recorder sits.
+- `npm test` covers the pure parts: names, lines, pauses, unpacking, and where the floating recorder sits, and what is kept
+  of the summary model's answers.
 - `npm run e2e` runs the whole app with the real speech model and the stand-in helpers.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/docs.yml` fails a pull request that changes the app but not the docs. See
