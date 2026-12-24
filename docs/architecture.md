@@ -84,6 +84,9 @@ sound files are not changed. `isEcho` in `src/transcript.ts` drops lines that go
 the model as much as speech. One loaded model serves both tracks, each with its own stream. It uses a quarter of the processor's threads,
 4 at most, so that the call stays smooth.
 
+**Title.** `src/names/title.ts` takes the meeting's title from the same readings: the window's or the page's title, or Zoom's information
+button. The one seen longest is saved as `callTitle` in `transcript.json`. Titles never go into `log.txt`.
+
 **Names.** `src/names/parse.ts` knows how each call app builds its window. `src/names/attribute.ts` decides whose line it is, and
 `src/transcript.ts` cuts and sorts the lines. Every rule fails towards "Other side".
 
@@ -133,7 +136,7 @@ Change one of these and both sides have to change.
 
 There is no index of meetings. `src/main/history.ts` looks through all three meeting places each time the list is opened, and reads again
 only the transcripts that changed. A folder counts as a meeting if it has a `transcript.json` or a date and time as its name. So
-`transcript.json` is read by later versions too: keep `startedAt` and `lines` readable when you change it.
+`transcript.json` is read by later versions too: keep `startedAt`, `callTitle` and `lines` readable when you change it.
 
 The transcript is written to a second file that then replaces the first, so a crash never leaves half a transcript.
 

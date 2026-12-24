@@ -47,6 +47,7 @@ body[data-view="past"] #past { display: block; flex: 1; min-height: 0; overflow-
 .meeting:focus-visible { outline-offset: -2px; }
 .meeting .time { font-weight: 650; }
 .meeting .about { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meeting .title { font-weight: 600; }
 .meeting .long, .meeting .people, .meeting .nothing { color: var(--soft); }
 .meeting .long, .meeting .people { font-size: 13px; }
 li { --who: var(--p1); display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; padding-top: 18px; animation: rise 0.36s var(--out) backwards; }

@@ -33,7 +33,7 @@ if (existsSync(path.join(homedir(), '.pki'))) symlinkSync(path.join(homedir(), '
 writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ name: 'Sam Lee', bar: null }));
 
 // earlier meetings for the list of past ones, so that it has more than one row
-const earlier = (days, hour, minute, minutes, ...said) => {
+const earlier = (callTitle, days, hour, minute, minutes, ...said) => {
   const at = new Date();
   at.setDate(at.getDate() - days);
   at.setHours(hour, minute, 0, 0);
@@ -42,12 +42,12 @@ const earlier = (days, hour, minute, minutes, ...said) => {
   const step = (minutes * 60_000) / said.length;
   const lines = said.map(([speaker, text], i) => ({ track: speaker ? 'them' : 'me', startMs: Math.round(i * step + 2000), endMs: Math.round((i + 1) * step), speaker, text }));
   mkdirSync(dir, { recursive: true });
-  writeFileSync(path.join(dir, 'transcript.json'), JSON.stringify({ startedAt: at.toISOString(), lines }));
+  writeFileSync(path.join(dir, 'transcript.json'), JSON.stringify({ callTitle, startedAt: at.toISOString(), lines }));
 };
 if (wanted('history')) {
-  earlier(1, 15, 30, 47, ['Maria Lopez', 'Let us go through the numbers for the spring release.'], [null, 'I have the first draft here.'], ['Tom Berg', 'Support tickets are down by a third.']);
-  earlier(1, 10, 0, 28, ['Priya Shah', 'The new sign-in page is ready to try out.'], [null, 'Great, I will test it today.']);
-  earlier(3, 14, 0, 65, ['Ken Ito', 'Thanks for making time to talk about the contract.'], [null, 'Of course, where should we begin?'], ['Ana Ruiz', 'With the delivery dates, please.']);
+  earlier('Spring numbers', 1, 15, 30, 47, ['Maria Lopez', 'Let us go through the numbers for the spring release.'], [null, 'I have the first draft here.'], ['Tom Berg', 'Support tickets are down by a third.']);
+  earlier(null, 1, 10, 0, 28, ['Priya Shah', 'The new sign-in page is ready to try out.'], [null, 'Great, I will test it today.']);
+  earlier('Contract with Ana Ruiz', 3, 14, 0, 65, ['Ken Ito', 'Thanks for making time to talk about the contract.'], [null, 'Of course, where should we begin?'], ['Ana Ruiz', 'With the delivery dates, please.']);
 }
 
 const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), FAKE_MIC: 'Headset' };
