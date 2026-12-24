@@ -1,5 +1,5 @@
 /* The sizes of #bar, at rest and open, are the ones in src/main/barPlace.ts, which decides where clicks land. */
-:root { --ink: #0d1020; --fg: #eef0fa; --soft: #aab1cf; --me: #f5d547; --them: #7cc4ff; --stop: #ff6b5e; --spring: cubic-bezier(0.22, 1.2, 0.36, 1); --out: cubic-bezier(0.23, 1, 0.32, 1); }
+:root { --ink: #0d1020; --fg: #eef0fa; --soft: #aab1cf; --me: #ffe23a; --stop: #ff6b5e; --spring: cubic-bezier(0.22, 1.2, 0.36, 1); --out: cubic-bezier(0.23, 1, 0.32, 1); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
 body { font: 500 13px/1 "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif; color: var(--fg); }
