@@ -33,6 +33,9 @@ app.onBar((s) => {
 $('stop').onclick = () => void app.call('stop');
 $('window').onclick = () => void app.call('window');
 $('close').onclick = () => void app.call('bar');
+// only used where the system won't say where the pointer is
+bar.onpointerenter = () => void app.call('over');
+bar.onpointerleave = () => void app.call('out');
 const drop = () => {
   if (!grip.classList.contains('held')) return;
   grip.classList.remove('held');

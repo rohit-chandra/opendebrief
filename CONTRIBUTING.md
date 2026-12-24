@@ -10,11 +10,13 @@ npm test              # unit tests
 npm run check         # types
 npm run e2e           # the real app on a made-up call, on any system
 E2E_CALL=test/voices npm run e2e   # the same on two real people, told apart by voice
-npm run package:win   # the Windows app; on Linux it needs mingw-w64, CMake, unzip and Rust
+npm run package:win   # the Windows app, made on Linux: needs Rust, CMake, unzip and mingw-w64
+npm run package:linux # the Linux app: needs Rust, CMake, unzip, libpulse-dev, and dpkg-deb for the .deb
+npm run package:mac   # the Mac app, on a Mac with Apple silicon: needs Xcode's command line tools
 ```
 
 `npm run e2e` downloads the models (544 MB) each time. Set `OPENDEBRIEF_MODELS` to a folder that already has them to skip that:
-the app keeps its own in `%APPDATA%\OpenDebrief\models`.
+the app keeps its own in `models` in [its data folder](docs/architecture.md#what-is-stored-and-where).
 
 The repository uses git's SHA-256 object format, so clone it with git 2.42 or later, and in CI use `git clone` instead of
 `actions/checkout`.
@@ -56,6 +58,8 @@ npm run docs:media                      # all of them
 
 On a machine with no screen, put `xvfb-run -a -s "-screen 0 3200x2000x24"` in front. Make only the pictures your change affects,
 because each one adds to the repository's size. Keep a GIF under 3 MB.
+
+`linux.gif` shows the packaged Linux app on a virtual desktop. `scripts/docs/linux.mjs` makes it, and says how.
 
 For a new feature, add its name to `NAMES` in `scripts/docs/media.mjs` and film it there: `film()` records a window and `gif()`
 cuts a piece out. Then the next person can make it again.

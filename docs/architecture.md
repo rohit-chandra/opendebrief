@@ -21,17 +21,37 @@ Everything in this picture runs on the user's computer. Only the AI models are d
 
 | Service | What it does | Model or technology |
 | --- | --- | --- |
-| Sound capture | Records the microphone and the call as two separate tracks | Windows sound (WASAPI) |
+| Sound capture | Records the microphone and the call as two separate tracks | WASAPI on Windows, Core Audio process taps on a Mac, PulseAudio or PipeWire on Linux |
 | Echo removal | Takes the call out of the microphone, so that loudspeakers don't put others' words in your mouth | WebRTC AEC3 |
 | Speech to text | Finds where someone talks, and writes the words while they do | [Nemotron 3.5 ASR Streaming 0.6B](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) and [Silero VAD](https://github.com/snakers4/silero-vad), run by sherpa-onnx |
 | Voice separation | Tells up to eight voices in the call apart | [Nemotron 3 Diarization](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models), run by ONNX Runtime |
-| Name reader | Reads who is in the call, who is talking, and the meeting's title | Windows UI Automation, no AI model |
+| Name reader | Reads who is in the call, who is talking, and the meeting's title | What screen readers use, no AI model: UI Automation on Windows, the Accessibility API on a Mac, AT-SPI on Linux |
 | Transcript builder | Joins words, voices and names into lines | Rules, no AI model |
 | Live transcript and floating recorder | Show the lines, and the dots at the bottom of the screen | Electron windows |
 | Meeting folder and past meetings | Keep the text and sound, and list old recordings | Plain files, no database |
 | Model download | Fetches the models at the first start and checks them | GitHub releases, SHA-256 |
 
 The sizes and licenses of the models are in the [README](../README.md#models).
+
+## Three systems, one app
+
+Everything in `src` and `ui` is shared. Each system has its own two helpers, which speak the same protocol, so the rest of the app does
+not know which system it is on. The few other differences are in `src/main/system.ts` and `src/main/bar.ts`:
+
+| | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| Recorder | `native/audio-win`, Rust | `native/audio-mac`, Swift | `native/audio-linux`, Rust |
+| Call window reader | `native/call-window`, Rust | `native/call-window-mac`, Swift | `native/call-window`, Rust |
+| Sound files | Ogg Opus | AAC in `.m4a` | Ogg Opus |
+| Asks for permission | No | Microphone, system audio, Accessibility | No, but turns on the desktop's accessibility setting |
+| Package | A folder | `.dmg`, signed ad hoc | `.deb` and `.tar.gz` |
+
+**Chrome and Teams build a page's accessibility tree only when asked.** The Mac reader asks the way a screen reader does. On Linux the
+browser looks at the desktop's setting when it starts, which is why it has to be reopened once. `allow-names`
+turns the setting on when OpenDebrief opens. The desktop keeps it in dconf, so it is still on after a restart.
+
+**Wayland** lets an app neither place its windows nor keep them on top, so the app starts itself again with X11 (XWayland). It can't ask
+where the pointer is there, so the floating recorder's window is cut to the shape of the dots instead of letting clicks through.
 
 ## From sound to a line with a name
 
@@ -81,8 +101,8 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 | --- | --- | --- | --- |
 | Main process | Echo removal, transcript builder, past meetings, model download | As long as the app | Owns the state, the files and the other processes |
 | Main window, floating recorder | Live transcript | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
-| `opendebrief-audio` | Sound capture | One recording | Native Windows sound (WASAPI). Started again after a crash, up to 3 times |
-| `opendebrief-callwindow` | Name reader | One recording, plus a short check every 3 seconds for the app on the microphone | Windows UI Automation can be slow when the call app is busy |
+| `opendebrief-audio` | Sound capture | One recording | Native sound, different on each system. Started again after a crash, up to 3 times |
+| `opendebrief-callwindow` | Name reader | One recording, plus a short check every 3 seconds for the app on the microphone | Reading a window can be slow when the call app is busy |
 | Speech engine | Speech to text | From the first recording until the app closes | Decoding blocks its thread. The model takes a few seconds to load, so it stays loaded |
 | Voice model | Voice separation | From the first recording until the app closes | It must never hold up the text. Its ONNX Runtime is another version than the speech engine's, and Windows can't load both into one process |
 
@@ -94,6 +114,7 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 | `src/main/session.ts` | One recording: connects all the parts and writes the files |
 | `src/main/helpers.ts` | Starts the two native helpers and reads their output |
 | `src/main/engineProcess.ts` | Starts the speech engine and the voice model |
+| `src/main/system.ts` | What differs between the systems: permissions, X11 on Wayland, wording |
 | `src/main/history.ts` | Lists past meetings from their folders, and reads one again |
 | `src/main/folder.ts` | Finds a folder that can be written to |
 | `src/main/bar.ts`, `barPlace.ts` | The floating recorder: where it sits, and when it takes clicks |
@@ -104,8 +125,9 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 | `src/transcript.ts` | From words, marks and voices to lines, and to Markdown |
 | `src/model` | Downloads, checks and unpacks the speech and voice models |
 | `src/ui`, `ui` | What the two windows show. All the colours of the voices are in `ui/colors.css` |
-| `native/audio-win` | The Windows recorder |
-| `native/call-window` | The Windows call window reader |
+| `native/audio-win`, `audio-mac`, `audio-linux` | The recorder for each system |
+| `native/call-window` | The call window reader for Windows and Linux |
+| `native/call-window-mac` | The call window reader for a Mac |
 | `test/fake` | Stand-ins for the two helpers |
 | `test/call`, `test/voices` | The calls that they play: a made-up one with names, and two real people without names |
 | `scripts` | Build, package, whole-app test, and the pictures in these docs. `scripts/docs/diagrams.mjs` draws the diagrams |
@@ -119,19 +141,22 @@ Change one of these and both sides have to change.
 | Main process and speech engine | `ToEngine` and `FromEngine` in `src/types.ts` |
 | Main process and voice model | `ToVoices` and `FromVoices` in `src/types.ts` |
 | Main process and windows | `AppState`, `BarState` and `Bridge` in `src/ui/state.ts` |
-| Recorder's output | The comment at the top of `native/audio-win/src/main.rs`; read by `FrameParser` in `src/main/helpers.ts` |
+| Recorder's output | The comment at the top of `native/audio-win/src/main.rs`, the same on all systems; read by `FrameParser` in `src/main/helpers.ts` |
 | Call window reader's output | `WatchLine` in `src/names/tracker.ts` and `AxNode` in `src/names/parse.ts` |
 | The size of the floating recorder | `src/main/barPlace.ts` and `ui/bar.css` |
 
-`test/fake` speaks the same two helper protocols, which is how the whole app runs on systems other than Windows for tests.
+`test/fake` speaks the same two helper protocols, which is how the whole app runs in tests without a call or a sound card.
 
 ## What is stored, and where
 
 | What | Where |
 | --- | --- |
-| Meetings | `Documents\OpenDebrief`, else `OpenDebrief` in the user folder, else `%APPDATA%\OpenDebrief\meetings` |
-| Settings (your name, the spoken language, the floating recorder's place) | `%APPDATA%\OpenDebrief\settings.json` |
-| Speech and voice models | `%APPDATA%\OpenDebrief\models` |
+| Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
+| Settings (your name, the spoken language, the floating recorder's place) | `settings.json` in the app's data folder |
+| Speech and voice models | `models` in the app's data folder |
+
+The app's data folder is `%APPDATA%\OpenDebrief` on Windows, `~/Library/Application Support/OpenDebrief` on a Mac and
+`~/.config/OpenDebrief` on Linux.
 
 There is no index of meetings. `src/main/history.ts` looks through all three meeting places each time the list is opened, and reads again
 only the transcripts that changed. A folder counts as a meeting if it has a `transcript.json` or a date and time as its name. So
@@ -156,6 +181,8 @@ The transcript is written to a second file that then replaces the first, so a cr
 - `npm test` covers the pure parts: names, lines, pauses, unpacking, and where the floating recorder sits.
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
+- `.github/workflows/mac-linux.yml` does the same on a Mac and on Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also
+  stands in for a Teams call. Ubuntu runs it twice, the second time the way it works on Wayland.
 - `.github/workflows/release.yml` runs after a build of `main` has passed. It puts that build on the releases page under the same file
   name each time, and the download buttons in the README point there.
 - `.github/workflows/docs.yml` fails a pull request that changes the app but not the docs. See

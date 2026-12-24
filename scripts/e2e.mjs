@@ -1,24 +1,30 @@
 // Runs the real app on a made-up call (test/call) and checks the transcript.
 //   node scripts/e2e.mjs            fake recorder and call window, any system. Set OPENDEBRIEF_MODELS to skip the model download
-//   node scripts/e2e.mjs APP.exe    the packaged Windows app with its own recorder: the call is played on the sound card,
-//                                   and the model is downloaded with the app's own button
+//   node scripts/e2e.mjs APP        the packaged app with its own recorder: the call is played on the sound card, and the
+//                                   model is downloaded with the app's own button
+// On a Mac and Linux, with E2E_CHROME set to a Chrome, the packaged app also reads the names from a made-up Teams call in it
+// (scripts/call.html). Linux needs PulseAudio with the outputs "speakers" and "micfeed", the second one heard by the microphone.
 // Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
-import { execFile, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFile, execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { _electron } from 'playwright-core';
+import { _electron, chromium } from 'playwright-core';
 
 const root = path.resolve(import.meta.dirname, '..');
 const packaged = process.argv[2] && path.resolve(process.argv[2]);
+const os = process.platform;
+/** a Wayland desktop, where the dots keep the clicks on them */
+const wayland = os === 'linux' && process.env.XDG_SESSION_TYPE === 'wayland';
 const work = process.env.E2E_OUT ? path.resolve(process.env.E2E_OUT) : mkdtempSync(path.join(tmpdir(), 'od-e2e-'));
 mkdirSync(work, { recursive: true });
 // the packaged run gets a place it can't write to (inside a file), so it must save in the next one and say so
 const blocked = path.join(work, 'not-a-folder');
 const meetings = path.join(work, packaged ? 'data/meetings' : 'meetings');
 const call = path.resolve(root, process.env.E2E_CALL ?? 'test/call');
-const named = path.basename(call) === 'call';
+const byVoice = path.basename(call) !== 'call';
+const named = !byVoice && (!packaged || (os !== 'win32' && !!process.env.E2E_CHROME));
 const truth = JSON.parse(readFileSync(path.join(call, 'truth.json'), 'utf8'));
 let failed = 0;
 const check = (ok, what) => {
@@ -28,8 +34,8 @@ const check = (ok, what) => {
 
 const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: packaged ? path.join(blocked, 'meetings') : meetings };
 if (packaged) writeFileSync(blocked, '');
-if (!packaged) Object.assign(env, { OPENDEBRIEF_BIN: path.join(root, 'test/fake'), FAKE_CALL: call }, named ? {} : { FAKE_NO_CALL: '1' });
-const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? [] : ['--no-sandbox', root], env });
+if (!packaged) Object.assign(env, { OPENDEBRIEF_BIN: path.join(root, 'test/fake'), FAKE_CALL: call }, byVoice ? { FAKE_NO_CALL: '1' } : {});
+const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? (process.env.E2E_ARGS?.split(' ') ?? []) : ['--no-sandbox', root], env });
 const page = await app.firstWindow();
 page.on('console', (m) => console.log('window:', m.text()));
 const main = page.locator('#main');
@@ -44,6 +50,16 @@ if ((await main.textContent()).startsWith('Download')) {
   });
   console.log(`model installed in ${Math.round((Date.now() - t0) / 1000)} s`);
 }
+const mouseTool = { win32: ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/mouse.ps1')], linux: [process.execPath, path.join(root, 'scripts/mouse-linux.mjs')], darwin: [path.join(work, 'mouse')] }[os];
+// built before the recording, because it takes all of a small Mac
+if (packaged && os === 'darwin') execFileSync('xcrun', ['swiftc', path.join(root, 'scripts/mouse.swift'), '-o', mouseTool[0]], { stdio: 'inherit' });
+let callPage;
+if (packaged && named) {
+  const browser = await chromium.launch({ executablePath: process.env.E2E_CHROME, headless: false, args: ['--use-fake-ui-for-media-stream', ...(process.env.E2E_ARGS?.split(' ') ?? [])] });
+  callPage = await browser.newPage();
+  await callPage.goto(`file://${root}/scripts/call.html`);
+  await callPage.evaluate((people) => join(people), [...new Set(truth.map((l) => l.name))]);
+}
 const t1 = Date.now();
 await main.click();
 await says('Stop', 90_000).catch(async (e) => {
@@ -51,14 +67,34 @@ await says('Stop', 90_000).catch(async (e) => {
   throw e;
 });
 console.log(`model loaded in ${Date.now() - t1} ms`);
-if (packaged) spawn('powershell', ['-NoProfile', '-Command', `(New-Object Media.SoundPlayer '${path.join(call, 'them.wav')}').PlaySync()`], { stdio: 'ignore' });
+// On a Mac the browser makes its page readable only once the app asks, which takes some seconds. People in a real call are
+// there before they are recorded; here nobody talks until the app sees the call.
+if (callPage) {
+  const logs = () => readdirSync(meetings).map((d) => path.join(meetings, d, 'log.txt')).filter((f) => existsSync(f));
+  const seen = () => logs().some((f) => /call window: teams, \d/.test(readFileSync(f, 'utf8')));
+  const t = Date.now();
+  while (!seen()) {
+    if (Date.now() - t > 30_000) throw new Error('the app never saw the call window');
+    await page.waitForTimeout(200);
+  }
+  console.log(`call window seen after ${Date.now() - t} ms`);
+}
+const sound = (cmd, ...args) => spawn(cmd, args, { stdio: 'ignore' });
+if (packaged && os === 'linux') for (const [track, device] of [['them', 'speakers'], ['me', 'micfeed']]) sound('paplay', '--latency-msec=50', `--device=${device}`, path.join(call, `${track}.wav`));
+if (packaged && os === 'darwin' && !callPage) sound('afplay', path.join(call, 'them.wav'));
+if (packaged && os === 'win32') spawn('powershell', ['-NoProfile', '-Command', `(New-Object Media.SoundPlayer '${path.join(call, 'them.wav')}').PlaySync()`], { stdio: 'ignore' });
 const heardFrom = Date.now();
+// on a Mac the call's page plays the sound: a player started here begins at a moment nobody knows
+await callPage?.evaluate((a) => play(...a), [truth, heardFrom, os === 'darwin' ? `file://${path.join(call, 'them.wav')}` : null]);
 const until = (ms) => page.waitForTimeout(Math.max(0, heardFrom + ms - Date.now()));
 
 // the floating recorder
 const float = page.locator('#float');
 await float.filter({ hasText: 'Hide' }).waitFor({ timeout: 10_000 });
-const bar = app.windows().find((w) => w.url().endsWith('bar.html'));
+const isBar = (w) => w.url().endsWith('bar.html');
+let bar;
+for (let i = 0; i < 50 && !(bar = app.windows().find(isBar)); i++) await page.waitForTimeout(200);
+if (!bar) throw new Error(`no floating recorder among ${app.windows().map((w) => w.url())}`);
 const where = () =>
   app.evaluate(({ BrowserWindow, screen }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'OpenDebrief recorder');
@@ -70,20 +106,21 @@ const floor = home.y + home.height;
 check(home.shown && home.onTop && !home.focused, 'the floating recorder is on top of other windows and leaves the keyboard alone');
 check(Math.abs(middle - (home.area.x + home.area.width / 2)) <= 1 && floor === home.area.y + home.area.height, 'it is at the bottom middle, above the taskbar');
 const mouse = async (steps, shot) => {
-  const { stdout } = await promisify(execFile)('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/mouse.ps1'), '-Steps', steps, ...(shot ? ['-Shot', path.join(work, shot)] : [])]);
+  const { stdout } = await promisify(execFile)(mouseTool[0], [...mouseTool.slice(1), '-Steps', steps, ...(shot ? ['-Shot', path.join(work, shot)] : [])]);
   return JSON.stringify([JSON.parse(stdout)].flat());
 };
 if (packaged) {
   await bar.screenshot({ path: path.join(work, 'floating.png') });
   // on the dots, then on the empty parts of its window
   const past = await mouse(`tap:${middle},${floor - 12} tap:${home.x + 8},${floor - 12} tap:${middle},${home.y + 8} rest:200,200`, 'desktop.png');
-  check(past === '[1,1,1,0]', `quick clicks on and around the dots reach the app below: ${past}`);
+  check(past === (wayland ? '[0,1,1,0]' : '[1,1,1,0]'), `quick clicks ${wayland ? 'around' : 'on and around'} the dots reach the app below: ${past}`);
   const drag = await mouse(`drag:${middle},${floor - 12},${middle - 250},${floor - 212}`);
   const moved = await where();
   check(drag === '[0]' && Math.abs(moved.x - (home.x - 250)) < 12 && Math.abs(moved.y - (home.y - 200)) < 12, `it can be dragged: ${drag} ${moved.x - home.x},${moved.y - home.y}`);
   await mouse(`drag:${moved.x + home.width / 2},${moved.y + home.height - 12},${middle + 6},${floor - 20}`);
   const back = await where();
-  check(back.x === home.x && back.y === home.y, 'dropped near the bottom middle, it goes back there');
+  // the work area can change meanwhile: a Mac's Dock gets smaller when it shows one more app
+  check(back.x === home.x && back.y + back.height === back.area.y + back.area.height, `dropped near the bottom middle, it goes back there: ${back.x - home.x},${back.y + back.height - back.area.y - back.area.height}`);
   const close = await mouse(`rest:${middle},${floor - 12} tap:${middle + 124},${floor - 34}`, 'desktop-open.png');
   check(close === '[0,0]' && !(await where()).shown, `its close button hides it: ${close}`);
   // the test's window covered this one
@@ -115,13 +152,13 @@ await page.locator('#history').click();
 const row = page.locator('#past .meeting');
 await row.first().waitFor({ timeout: 10_000 });
 const listed = await row.allInnerTexts();
-if (named && !packaged) check((await page.locator('#past .title').innerText()) === 'Release', "it goes by the title in the call window");
+if (named) check((await page.locator('#past .title').innerText()) === 'Release', "it goes by the title in the call window");
 check(listed.length === 1 && /\d:\d\d/.test(listed[0]) && (await page.locator('#past h2').innerText()) === 'Today', `it is in the list of past meetings: ${listed.join(' | ').replaceAll('\n', ', ')}`);
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(work, 'past.png') });
 await row.click();
 await page.locator('#lines li').first().waitFor({ timeout: 10_000 });
-check((await page.locator(packaged || !named ? '#title' : '#empty').innerText()).startsWith('Today, ') && JSON.stringify(await page.locator('#lines li').allInnerTexts()) === JSON.stringify(written), 'opened again, it has the same lines with the same times');
+check((await page.locator(named ? '#empty' : '#title').innerText()).startsWith('Today, ') && JSON.stringify(await page.locator('#lines li').allInnerTexts()) === JSON.stringify(written), 'opened again, it has the same lines with the same times');
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(work, 'old.png') });
 await page.locator('#history').click();
@@ -129,6 +166,7 @@ await row.first().waitFor({ timeout: 10_000 });
 await page.locator('#history').click();
 await page.locator('body[data-view="home"]').waitFor({ timeout: 10_000 });
 await app.close();
+await callPage?.context().browser().close();
 
 const dir = path.join(meetings, readdirSync(meetings)[0]);
 const { lines } = JSON.parse(readFileSync(path.join(dir, 'transcript.json'), 'utf8'));
@@ -140,18 +178,20 @@ const words = (s) => s.toLowerCase().replace(/[^a-z' ]/g, '').split(/\s+/).filte
 const share = (want, got) => want.filter((w) => got.includes(w)).length / want.length;
 const them = words(lines.filter((l) => l.track === 'them').map((l) => l.text).join(' '));
 check(share(truth.filter((l) => l.track === 'them').flatMap((l) => words(l.text)), them) > 0.85, 'the other side was written down');
-if (!named) {
+if (byVoice) {
   const people = [...new Set(truth.map((l) => l.name))];
   const said = lines.map((l) => l.voice).filter((v, i, all) => v !== all[i - 1]);
   check(JSON.stringify(said) === JSON.stringify(truth.map((l) => people.indexOf(l.name) + 1)), `each voice has a number of its own: ${said.join(', ')}`);
 }
-if (!packaged && named) {
+if (named) {
+  // a Mac records every app's sound, so the test can't play anything into its microphone alone
+  const heard = truth.filter((l) => os === 'linux' || l.track === 'them' || !packaged);
   const said = lines.map((l) => (l.track === 'me' ? 'Sam Lee' : l.speaker));
-  check(JSON.stringify(said) === JSON.stringify(truth.map((l) => l.name)), `every line has the right speaker: ${said.join(', ')}`);
+  check(JSON.stringify(said) === JSON.stringify(heard.map((l) => l.name)), `every line has the right speaker: ${said.join(', ')}`);
 }
 if (packaged) {
-  const files = readdirSync(dir);
-  check(files.includes('them.ogg') && files.includes('me.ogg'), 'both sound tracks were saved');
+  const files = readdirSync(dir).join(' ');
+  check(/\bthem\.(ogg|m4a)/.test(files) && /\bme\.(ogg|m4a)/.test(files), 'both sound tracks were saved');
   check(warnings.includes('is saved in'), `the window says where the meeting went: ${warnings.trim()}`);
 }
 process.exit(failed ? 1 : 0);

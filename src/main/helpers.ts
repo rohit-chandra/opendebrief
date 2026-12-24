@@ -1,4 +1,4 @@
-// The two Windows helper programs: the recorder (both tracks) and the reader of the call window.
+// The two helper programs, which each system has its own of: the recorder (both tracks) and the reader of the call window.
 
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { createInterface } from 'node:readline';
@@ -103,6 +103,14 @@ export function startRecorder(exe: string, dir: string, on: { event(e: RecorderE
       if (part) await new Promise<void>((r) => execFile(exe, ['join', '--dir', dir], { windowsHide: true }, () => r()));
     },
   };
+}
+
+/**
+ * Browsers and call apps on Linux can be read only if the desktop's accessibility setting was on when they started, so it is
+ * turned on as soon as this app opens, not when a recording starts.
+ */
+export function allowNames(exe: string): void {
+  execFile(exe, ['allow-names'], { timeout: 5000 }, (e) => e && console.error(`names can't be read: ${e.message}`));
 }
 
 /** The call app on the microphone now, or null */

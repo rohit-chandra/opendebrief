@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Windows, macOS and Linux](#windows-macos-and-linux) | The same app on all three |
 | [Past meetings](#past-meetings) | Every recording with its title, date and time, and its transcript |
 | [Floating recorder](#floating-recorder) | Dots at the bottom of the screen while you record |
 | [Live view](#live-view) | A window that moves with the voices, with the text below |
@@ -17,6 +18,53 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Windows, macOS and Linux
+
+**Shipped December 24, 2026**
+
+<img src="media/linux.gif" width="760" alt="OpenDebrief on a Linux desktop writes down a call, with the floating recorder at the bottom of the screen" />
+
+Everything on this page works on all three systems, except where it says otherwise.
+
+| | Needs |
+| --- | --- |
+| Windows | 64-bit Intel or AMD |
+| macOS | Apple silicon (M1 or newer), macOS 14.4 or newer |
+| Linux | 64-bit Intel or AMD, PulseAudio or PipeWire, and Ubuntu 22.04, Debian 12 or newer |
+
+### Install on Windows
+
+1. Download [OpenDebrief-win-x64.zip](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip).
+2. Unzip it and run `OpenDebrief.exe`. It isn't signed yet, so Windows may warn you.
+
+### Install on macOS
+
+1. Download [OpenDebrief-mac-arm64.dmg](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg).
+2. Open it and drag OpenDebrief to Applications.
+3. Open OpenDebrief. It isn't signed with an Apple developer certificate yet, so macOS stops it the first time. Go to System Settings,
+   Privacy & Security, and press **Open Anyway**.
+4. The first time you press **Start listening**, macOS asks for three things: the **microphone** (you), **system audio recording**
+   (everyone else) and **Accessibility** (the names in the call window).
+
+After you replace the app with a newer build, macOS no longer trusts the old Accessibility entry. Remove OpenDebrief from that list and
+add it again.
+
+### Install on Linux
+
+- **Ubuntu and Debian:** [OpenDebrief-linux-x64.deb](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.deb). Install it with `sudo apt install ./OpenDebrief-linux-x64.deb`, then open
+  OpenDebrief from your apps.
+- **Others:** [OpenDebrief-linux-x64.tar.gz](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.tar.gz). Unpack it and run `opendebrief`.
+
+Browsers and call apps show their names only if the desktop's accessibility setting was on when they started. OpenDebrief turns it on
+when it opens. So after you open OpenDebrief for the first time, close and reopen your browser or call app once. Ubuntu and other desktops
+that keep their settings with dconf remember it after a restart. On any other desktop, open OpenDebrief before your browser.
+
+**Limits today:** tested automatically on made-up calls on each system, not yet confirmed on real calls. On Linux desktops that use
+Wayland, a quick click right on the floating recorder's dots does not reach the app below; clicks around them do. On a Mac,
+a browser shows OpenDebrief its page only a few seconds after you start listening, so the first line can get a wrong name.
+
+*The GIF is the packaged Linux app on a virtual desktop. Names are missing because no call window was open.*
 
 ## Past meetings
 
@@ -123,12 +171,12 @@ anyone there, so expect more mistakes in real calls.
 
 ## Speaker names
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 24, 2026**
 
 <img src="media/names.gif" width="760" alt="Finished lines get the names Priya Shah and Tom Berg" />
 
 Your lines say "You", because your microphone is a track of its own. For everyone else, OpenDebrief reads the call window through
-Windows' accessibility features, the same ones a screen reader uses, and sees whom the call app marks as talking.
+the system's accessibility features, the same ones a screen reader uses, and sees whom the call app marks as talking.
 
 - **Never a guess:** a line gets a name only when one person was marked for most of it, or when the call has just one other person.
   Otherwise it goes by the [voice](#voices-told-apart).
@@ -143,11 +191,11 @@ For names to work:
 
 | Call app | Where |
 | --- | --- |
-| Microsoft Teams | The desktop app, or Chrome, Edge, Brave or Firefox |
+| Microsoft Teams | The desktop app (Windows, macOS), or Chrome, Edge, Brave or Firefox |
 | Zoom | The desktop app |
 | Google Meet | Chrome, Edge, Brave or Firefox |
 
-**Limits today:** this has been tested automatically only on a made-up Teams window, not yet confirmed on real calls. If
+**Limits today:** this has been tested automatically only on made-up Teams windows, not yet confirmed on real calls. If
 names are missing, `log.txt` in the meeting's folder shows why.
 
 ## Live transcript
@@ -208,23 +256,23 @@ Diarization. Both are compact versions that run on the processor. No graphics ca
 
 ## A folder for each meeting
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 24, 2026**
 
 <img src="media/saved.gif" width="760" alt="After Stop, the window says Transcript saved and shows the folder" />
 
-Each meeting gets a folder in `Documents\OpenDebrief`, named after the date and time. **Open folder** takes you there.
+Each meeting gets a folder in `OpenDebrief` in your Documents, named after the date and time. **Open folder** takes you there.
 
 | File | What is in it |
 | --- | --- |
 | `transcript.md` | The transcript, to read or paste |
 | `transcript.json` | The same, with exact times, for other programs |
-| `me.ogg`, `them.ogg` | Your microphone, and the computer's sound |
+| `me.ogg`, `them.ogg` | Your microphone, and the computer's sound (`.m4a` on a Mac) |
 | `call-window.json` | Who was in the call and who was talking, moment by moment |
 | `log.txt` | What happened, and the shape of the call window with names blanked out |
 
 <img src="media/fallback.png" width="760" alt="A message says that the meeting is saved in another folder" />
 
-Windows' Controlled folder access and some security software stop new apps from saving in Documents. Then the meeting goes to
+Windows' Controlled folder access, a Mac's privacy settings and some security software can stop new apps from saving in Documents. Then the meeting goes to
 `OpenDebrief` in your user folder, or to the app's own data folder if that is blocked too, and the window says where.
 
 *These GIFs were made on Linux, so their paths look different from yours.*

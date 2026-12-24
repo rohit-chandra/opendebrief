@@ -7,7 +7,7 @@ import { meetingTitle, Titles } from './title';
 
 export type WatchLine = { t: number; app?: string; windows?: AxWindow[]; error?: string; hidden?: boolean };
 
-/** the call apps whose window can be read, by program name */
+/** the call apps whose window can be read: by program name on Windows, bundle ID on a Mac, program name or Flatpak ID on Linux */
 export const CALL_APPS: Record<string, { name: string; kind: CallKind }> = {
   'ms-teams.exe': { name: 'Teams', kind: 'teams' },
   'teams.exe': { name: 'Teams', kind: 'teams' },
@@ -16,6 +16,32 @@ export const CALL_APPS: Record<string, { name: string; kind: CallKind }> = {
   'msedge.exe': { name: 'Edge', kind: 'meet' },
   'brave.exe': { name: 'Brave', kind: 'meet' },
   'firefox.exe': { name: 'Firefox', kind: 'meet' },
+
+  'com.microsoft.teams2': { name: 'Teams', kind: 'teams' },
+  'com.microsoft.teams': { name: 'Teams', kind: 'teams' },
+  'us.zoom.xos': { name: 'Zoom', kind: 'zoom' },
+  'com.google.Chrome': { name: 'Chrome', kind: 'meet' },
+  'com.microsoft.edgemac': { name: 'Edge', kind: 'meet' },
+  'com.brave.Browser': { name: 'Brave', kind: 'meet' },
+  'org.mozilla.firefox': { name: 'Firefox', kind: 'meet' },
+  'com.apple.Safari': { name: 'Safari', kind: 'meet' },
+  'company.thebrowser.Browser': { name: 'Arc', kind: 'meet' },
+  'company.thebrowser.dia': { name: 'Dia', kind: 'meet' },
+
+  'teams-for-linux': { name: 'Teams', kind: 'teams' },
+  'com.github.IsmaelMartinez.teams_for_linux': { name: 'Teams', kind: 'teams' },
+  zoom: { name: 'Zoom', kind: 'zoom' },
+  'us.zoom.Zoom': { name: 'Zoom', kind: 'zoom' },
+  chrome: { name: 'Chrome', kind: 'meet' },
+  'google-chrome': { name: 'Chrome', kind: 'meet' },
+  chromium: { name: 'Chromium', kind: 'meet' },
+  'chromium-browser': { name: 'Chromium', kind: 'meet' },
+  'org.chromium.Chromium': { name: 'Chromium', kind: 'meet' },
+  msedge: { name: 'Edge', kind: 'meet' },
+  'com.microsoft.Edge': { name: 'Edge', kind: 'meet' },
+  brave: { name: 'Brave', kind: 'meet' },
+  firefox: { name: 'Firefox', kind: 'meet' },
+  'firefox-bin': { name: 'Firefox', kind: 'meet' },
 };
 /** the call apps mark who is talking about this late */
 const APP_LAG_MS = 750;

@@ -185,7 +185,7 @@ function services() {
   const voices = service(mid, 392, w, 'people', 'Voice separation', 'Tells up to 8 voices apart', 'them', [
     ['AI model', 'Nemotron 3 Diarization', 'NVIDIA, 68 MB'],
   ]);
-  const names = service(right, 392, w, 'name', 'Name reader', 'Who is talking, and the title', 'app', [['Built with', 'Windows accessibility', 'Reads the screen, so no AI model']]);
+  const names = service(right, 392, w, 'name', 'Name reader', 'Who is talking, and the title', 'app', [['Built with', 'System accessibility', 'UI Automation, AX or AT-SPI']]);
   const builder = node(220, 652, 560, 'lines', 'Transcript builder', 'Joins the words, voices and names, with a line for each speaker', 'app');
   const live = node(left, 796, w, 'wave', 'Live transcript', 'Lines appear as people talk', 'me');
   const files = node(mid, 796, w, 'folder', 'Meeting folder', 'Text and sound, on your disk', 'them');
@@ -286,8 +286,8 @@ const make = {
   resilience,
   builds,
   'download-windows': () => button('Windows', '64-bit, zip', WINDOWS, 'me', false),
-  'download-macos': () => button('macOS', 'Apple silicon, dmg', APPLE, 'app', true),
-  'download-linux': () => button('Linux', '64-bit, deb', LINUX, 'them', true),
+  'download-macos': () => button('macOS', 'Apple silicon, dmg', APPLE, 'app', false),
+  'download-linux': () => button('Linux', '64-bit, deb', LINUX, 'them', false),
 };
 /** file name to its content; the docs check compares these with what is in docs/media */
 export const drawings = Object.fromEntries(

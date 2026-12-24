@@ -1,9 +1,11 @@
 import type { PastMeeting } from '../main/history';
 import type { SessionState } from '../main/session';
+import type { Os } from '../main/system';
 import type { Language } from '../languages';
 import type { Track } from '../types';
 
 export interface AppState {
+  os: Os;
   phase: 'setup' | 'idle' | 'starting' | 'recording' | 'stopping';
   progress: { step: 'download' | 'unpack'; part: number } | null;
   /** bytes of the models still to be downloaded */
@@ -33,8 +35,8 @@ export interface BarState {
 export interface Bridge {
   onState(fn: (s: AppState) => void): void;
   onBar(fn: (s: BarState) => void): void;
-  /** past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drag, drop: move it with the pointer. */
-  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'past' | 'home' | 'window' | 'bar' | 'drag' | 'drop'): Promise<void>;
+  /** past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drag, drop: move it with the pointer. over, out: the pointer is on it. */
+  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'past' | 'home' | 'window' | 'bar' | 'drag' | 'drop' | 'over' | 'out'): Promise<void>;
   setName(name: string): Promise<void>;
   setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */

@@ -96,3 +96,4 @@ body:not([data-view="home"]) #settings { display: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.25s; }
 @media (prefers-reduced-motion: reduce) { li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 header circle { stroke: var(--accent); }
+body[data-os="mac"] header { padding-left: 84px; }
