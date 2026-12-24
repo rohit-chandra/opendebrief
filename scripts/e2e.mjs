@@ -4,6 +4,7 @@
 //                                   model is downloaded with the app's own button
 // On a Mac and Linux, with E2E_CHROME set to a Chrome, the packaged app also reads the names from a made-up Teams call in it
 // (scripts/call.html). Linux needs PulseAudio with the outputs "speakers" and "micfeed", the second one heard by the microphone.
+// Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,7 +15,6 @@ import { _electron, chromium } from 'playwright-core';
 const root = path.resolve(import.meta.dirname, '..');
 const packaged = process.argv[2] && path.resolve(process.argv[2]);
 const os = process.platform;
-const named = !packaged || (os !== 'win32' && !!process.env.E2E_CHROME);
 /** a Wayland desktop, where the dots keep the clicks on them */
 const wayland = os === 'linux' && process.env.XDG_SESSION_TYPE === 'wayland';
 const work = process.env.E2E_OUT ? path.resolve(process.env.E2E_OUT) : mkdtempSync(path.join(tmpdir(), 'od-e2e-'));
@@ -22,7 +22,9 @@ mkdirSync(work, { recursive: true });
 // the packaged run gets a place it can't write to (inside a file), so it must save in the next one and say so
 const blocked = path.join(work, 'not-a-folder');
 const meetings = path.join(work, packaged ? 'data/meetings' : 'meetings');
-const call = path.join(root, 'test/call');
+const call = path.resolve(root, process.env.E2E_CALL ?? 'test/call');
+const byVoice = path.basename(call) !== 'call';
+const named = !byVoice && (!packaged || (os !== 'win32' && !!process.env.E2E_CHROME));
 const truth = JSON.parse(readFileSync(path.join(call, 'truth.json'), 'utf8'));
 let failed = 0;
 const check = (ok, what) => {
@@ -32,7 +34,7 @@ const check = (ok, what) => {
 
 const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: packaged ? path.join(blocked, 'meetings') : meetings };
 if (packaged) writeFileSync(blocked, '');
-if (!packaged) env.OPENDEBRIEF_BIN = path.join(root, 'test/fake');
+if (!packaged) Object.assign(env, { OPENDEBRIEF_BIN: path.join(root, 'test/fake'), FAKE_CALL: call }, byVoice ? { FAKE_NO_CALL: '1' } : {});
 const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? (process.env.E2E_ARGS?.split(' ') ?? []) : ['--no-sandbox', root], env });
 const page = await app.firstWindow();
 page.on('console', (m) => console.log('window:', m.text()));
@@ -162,6 +164,11 @@ const words = (s) => s.toLowerCase().replace(/[^a-z' ]/g, '').split(/\s+/).filte
 const share = (want, got) => want.filter((w) => got.includes(w)).length / want.length;
 const them = words(lines.filter((l) => l.track === 'them').map((l) => l.text).join(' '));
 check(share(truth.filter((l) => l.track === 'them').flatMap((l) => words(l.text)), them) > 0.85, 'the other side was written down');
+if (byVoice) {
+  const people = [...new Set(truth.map((l) => l.name))];
+  const said = lines.map((l) => l.voice).filter((v, i, all) => v !== all[i - 1]);
+  check(JSON.stringify(said) === JSON.stringify(truth.map((l) => people.indexOf(l.name) + 1)), `each voice has a number of its own: ${said.join(', ')}`);
+}
 if (named) {
   // a Mac records every app's sound, so the test can't play anything into its microphone alone
   const heard = truth.filter((l) => os === 'linux' || l.track === 'them' || !packaged);

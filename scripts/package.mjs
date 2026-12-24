@@ -58,6 +58,17 @@ cpSync(path.join(root, 'dist'), path.join(app, 'dist'), { recursive: true, filte
 cpSync(path.join(root, 'ui'), path.join(app, 'ui'), { recursive: true });
 for (const m of ['sherpa-onnx-node', '@ennuicastr/webrtcaec3.js']) cpSync(path.join(root, 'node_modules', m), path.join(app, 'node_modules', m), { recursive: true });
 cpSync(path.join(engine, 'node_modules', sherpa), path.join(app, 'node_modules', sherpa), { recursive: true });
+// of onnxruntime only what its CPU part loads
+const ort = path.join('node_modules', 'onnxruntime-node');
+const [ortDir, ...ortFiles] = {
+  'win-x64': ['win32/x64', 'onnxruntime.dll'],
+  'mac-arm64': ['darwin/arm64', 'libonnxruntime.1.dylib'],
+  'linux-x64': ['linux/x64', 'libonnxruntime.so.1'],
+}[target];
+const noMaps = { recursive: true, filter: (p) => !p.endsWith('.map') };
+for (const f of ['package.json', 'dist', ...['onnxruntime_binding.node', ...ortFiles].map((n) => `bin/napi-v6/${ortDir}/${n}`)]) cpSync(path.join(root, ort, f), path.join(app, ort, f), noMaps);
+cpSync(path.join(root, 'node_modules/onnxruntime-common'), path.join(app, 'node_modules/onnxruntime-common'), noMaps);
+if (target === 'win-x64') await cppRuntime(path.join(app, ort, 'bin/napi-v6', ortDir));
 cpSync(path.join(root, 'release', 'bin', target), path.join(app, 'bin'), { recursive: true });
 const notices = mac ? resources : out;
 for (const f of ['THIRD_PARTY_NOTICES.md', 'LICENSE']) cpSync(path.join(root, f), path.join(notices, f === 'LICENSE' ? 'LICENSE.OpenDebrief.txt' : f));
@@ -68,6 +79,22 @@ if (mac) for (const f of ['LICENSE', 'LICENSES.chromium.html']) cpSync(path.join
 if (mac) macApp();
 if (target === 'linux-x64') linuxFiles();
 console.log(`made ${out}`);
+
+/** onnxruntime needs Microsoft's C++ runtime, which not every computer has: these files go beside it */
+async function cppRuntime(dir) {
+  const crt = path.join(cache, 'msvc_runtime-14.51.36231-cp313-cp313-win_amd64.whl');
+  if (!existsSync(crt)) {
+    const res = await fetch(`https://files.pythonhosted.org/packages/c2/6e/7ba5696e9d8c1bcb01352f06e441497c308e84f75aba598400646ab31ca7/${path.basename(crt)}`);
+    if (!res.ok) throw new Error(`C++ runtime download: HTTP ${res.status}`);
+    writeFileSync(crt, Buffer.from(await res.arrayBuffer()));
+  }
+  if (createHash('sha256').update(readFileSync(crt)).digest('hex') !== 'f3c3ac4f733a774f6ae209567e533bfde6f72dc1c10977733bfe09ce01e5b624') {
+    rmSync(crt);
+    throw new Error('The C++ runtime download does not match its checksum.');
+  }
+  const dlls = ['msvcp140', 'msvcp140_1', 'msvcp140_atomic_wait', 'vcruntime140', 'vcruntime140_1'];
+  run('unzip', '-q', '-j', '-o', crt, ...dlls.map((d) => `*/Scripts/${d}.dll`), '-d', dir);
+}
 
 function macApp() {
   renameSync(path.join(bundle, 'Contents', 'MacOS', 'Electron'), path.join(bundle, 'Contents', 'MacOS', 'OpenDebrief'));

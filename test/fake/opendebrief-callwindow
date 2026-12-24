@@ -2,8 +2,9 @@
 // Stands in for the call window reader: a Teams call whose tiles mark the speakers of FAKE_CALL/truth.json, 0.75 s late.
 const fs = require('node:fs');
 const os = require('node:os');
-const dir = `${__dirname}/../call`;
+const dir = process.env.FAKE_CALL ?? `${__dirname}/../call`;
 const started = `${os.tmpdir()}/opendebrief-fake-call-started`;
+if (process.argv[2] === 'mic-apps' && process.env.FAKE_NO_CALL) { console.log('[]'); process.exit(0); }
 if (process.argv[2] === 'mic-apps') { console.log('[{"bundleId":"ms-teams.exe","name":"Teams","pid":1}]'); process.exit(0); }
 if (process.argv[2] === 'allow-names') process.exit(0);
 const truth = JSON.parse(fs.readFileSync(`${dir}/truth.json`, 'utf8'));

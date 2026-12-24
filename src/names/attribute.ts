@@ -117,8 +117,20 @@ function whoAt(s: CallSample, o: Opts, steady: Set<string> = new Set()): string 
 export function nameFor(span: { startMs: number; endMs: number }, samples: CallSample[], o: Opts = {}): string | null {
   if (!samples.length) return null
   const sorted = [...samples].sort((a, b) => a.ms - b.ms)
+  return nameIn(span, sorted, steadyMarks(sorted, (span.startMs + span.endMs) / 2, o), o)
+}
+
+/** nameFor for the words of one line and the line itself (OpenDebrief's own): what they share is worked out once. samples are in order of time. */
+export function namesFor(line: { startMs: number; endMs: number }, words: { startMs: number; endMs: number }[], samples: CallSample[], o: Opts = {}): { line: string | null; words: (string | null)[] } {
+  if (!samples.length) return { line: null, words: words.map(() => null) }
+  const steady = steadyMarks(samples, (line.startMs + line.endMs) / 2, o)
+  // the last reading before the line can still stand when it starts
+  const close = samples.filter((s) => s.ms > line.startMs - HOLD_MS && s.ms < line.endMs + HOLD_MS)
+  return { line: nameIn(line, close, steady, o), words: words.map((w) => nameIn(w, close, steady, o)) }
+}
+
+function nameIn(span: { startMs: number; endMs: number }, sorted: CallSample[], steady: Set<string>, o: Opts): string | null {
   const at = (i: number) => [sorted[i].ms, Math.min(sorted[i + 1]?.ms ?? Infinity, sorted[i].ms + HOLD_MS)] as const
-  const steady = steadyMarks(sorted, (span.startMs + span.endMs) / 2, o)
   // a line too short to measure: whoever it was the moment it started
   if (span.endMs <= span.startMs) {
     for (let i = sorted.length - 1; i >= 0; i--) { const [a, b] = at(i); if (a <= span.startMs) return span.startMs < b ? whoAt(sorted[i], o, steady) : null }

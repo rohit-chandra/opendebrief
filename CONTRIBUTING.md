@@ -9,12 +9,13 @@ npm ci
 npm test              # unit tests
 npm run check         # types
 npm run e2e           # the real app on a made-up call, on any system
+E2E_CALL=test/voices npm run e2e   # the same on two real people, told apart by voice
 npm run package:win   # the Windows app, made on Linux: needs Rust, CMake, unzip and mingw-w64
 npm run package:linux # the Linux app: needs Rust, CMake, unzip, libpulse-dev, and dpkg-deb for the .deb
 npm run package:mac   # the Mac app, on a Mac with Apple silicon: needs Xcode's command line tools
 ```
 
-`npm run e2e` downloads the speech model (475 MB) each time. Set `OPENDEBRIEF_MODELS` to a folder that already has it to skip that:
+`npm run e2e` downloads the models (544 MB) each time. Set `OPENDEBRIEF_MODELS` to a folder that already has them to skip that:
 the app keeps its own in `models` in [its data folder](docs/architecture.md#what-is-stored-and-where).
 
 The repository uses git's SHA-256 object format, so clone it with git 2.42 or later, and in CI use `git clone` instead of
@@ -42,7 +43,7 @@ nobody would read about, such as a refactoring, write `Docs not needed: why` in 
 
 ### Make the GIFs
 
-The pictures in `docs/media` are of the real app with the real speech model, on the same made-up call as `npm run e2e`. Don't draw
+The pictures in `docs/media` are of the real app with the real models, on the same calls as `npm run e2e`. Don't draw
 or edit them. The script needs `ffmpeg`:
 
 ```sh
