@@ -3,6 +3,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip"><img src="docs/media/download-windows.svg" width="250" alt="Download for Windows" /></a>
+  <img src="docs/media/download-macos.svg" width="250" alt="macOS: coming soon" />
+  <img src="docs/media/download-linux.svg" width="250" alt="Linux: coming soon" />
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/license-MIT-38e8d4?style=flat-square&labelColor=0d1020" alt="MIT license" />
   <img src="https://img.shields.io/badge/runs%20on-Windows-36b5ff?style=flat-square&labelColor=0d1020" alt="Runs on Windows" />
   <img src="https://img.shields.io/badge/calls-Teams%20%C2%B7%20Zoom%20%C2%B7%20Meet-8b8cff?style=flat-square&labelColor=0d1020" alt="Teams, Zoom and Google Meet" />
@@ -106,9 +112,8 @@ Some security settings stop new apps from saving in Documents. OpenDebrief then 
 
 ## Try it
 
-1. Get `OpenDebrief-win-x64` from the newest green run of
-   [Windows app](https://github.com/rohit-chandra/opendebrief/actions/workflows/windows.yml?query=branch%3Amain). You need to be signed
-   in to GitHub, and downloads are kept for 30 days.
+1. [Download it for Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip). It is the newest build that passed its tests. The
+   [releases page](https://github.com/rohit-chandra/opendebrief/releases/latest) shows its date.
 2. Unzip it and run `OpenDebrief.exe`. It isn't signed yet, so Windows may warn you.
 3. Press **Download** to get the speech and voice models (544 MB, once).
 4. Type your name as Teams or Zoom shows it, check the spoken language, join your call, then press **Start listening**. Headphones give the best result.
@@ -121,20 +126,7 @@ Some security settings stop new apps from saving in Documents. OpenDebrief then 
 
 ## How it works
 
-```mermaid
-flowchart LR
-  mic([Your microphone]) --> rec[Recorder]
-  sound([Call sound]) --> rec
-  win([Call window]) --> names[Speaker names]
-  rec --> echo[Echo removal] --> stt[Speech to text]
-  rec --> voices[Voices told apart]
-  stt --> lines[Lines with names]
-  voices --> lines
-  names --> lines
-  lines --> view[Live view]
-  lines --> files[(Meeting folder)]
-  rec --> files
-```
+<img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder" />
 
 Everything in this picture runs on your computer. [The architecture page](docs/architecture.md) explains each part.
 

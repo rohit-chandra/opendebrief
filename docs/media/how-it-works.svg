@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" width="1000" height="420" role="img" aria-label="Your microphone, the call sound and the call window become lines with names, in the live view and in a folder" font-family="'Schibsted Grotesk','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif">
+<title>Your microphone, the call sound and the call window become lines with names, in the live view and in a folder</title>
+<style>.flow{stroke-dasharray:0 44;animation:flow 1.8s linear infinite}@keyframes flow{to{stroke-dashoffset:-44}}@media(prefers-reduced-motion:reduce){.flow{animation:none;opacity:0}}</style>
+<defs><linearGradient id="me" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38e8d4"/><stop offset="1" stop-color="#36b5ff"/></linearGradient><linearGradient id="them" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7f8bff"/><stop offset="1" stop-color="#b86bff"/></linearGradient><linearGradient id="app" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8b8cff"/><stop offset="1" stop-color="#a99bff"/></linearGradient><linearGradient id="calm" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d95b8"/><stop offset="1" stop-color="#aab1cf"/></linearGradient><linearGradient id="stop" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff6078"/><stop offset="1" stop-color="#ff8a6b"/></linearGradient>
+<radialGradient id="g1" cx="0" cy="0" r="1" gradientTransform="translate(40 420) scale(520 378)" gradientUnits="userSpaceOnUse"><stop stop-color="#38e8d4" stop-opacity=".17"/><stop offset="1" stop-color="#38e8d4" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx="0" cy="0" r="1" gradientTransform="translate(960 0) scale(560 420)" gradientUnits="userSpaceOnUse"><stop stop-color="#b05cff" stop-opacity=".2"/><stop offset="1" stop-color="#b05cff" stop-opacity="0"/></radialGradient></defs>
+<rect width="1000" height="420" rx="28" fill="#0d1020"/><rect width="1000" height="420" rx="28" fill="url(#g1)"/><rect width="1000" height="420" rx="28" fill="url(#g2)"/>
+<text x="36" y="42" font-size="13" font-weight="600" fill="#8f97b8">Everything here runs on your computer</text>
+<path d="M250,107C280.65712315270304,107 291.34287684729696,95 322,95" fill="none" stroke="#38e8d4" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.00s" d="M250,107C280.65712315270304,107 291.34287684729696,95 322,95" fill="none" stroke="#38e8d4" stroke-width="5" stroke-linecap="round"/><circle cx="322" cy="95" r="4.5" fill="#38e8d4"/>
+<path d="M250,209C297.7545725559344,209 274.2454274440656,121 322,121" fill="none" stroke="#7f8bff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.37s" d="M250,209C297.7545725559344,209 274.2454274440656,121 322,121" fill="none" stroke="#7f8bff" stroke-width="5" stroke-linecap="round"/><circle cx="322" cy="121" r="4.5" fill="#7f8bff"/>
+<path d="M250,229C280.24,229 291.76,229 322,229" fill="none" stroke="#7f8bff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.74s" d="M250,229C280.24,229 291.76,229 322,229" fill="none" stroke="#7f8bff" stroke-width="5" stroke-linecap="round"/><circle cx="322" cy="229" r="4.5" fill="#7f8bff"/>
+<path d="M250,335C280.24,335 291.76,335 322,335" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-1.11s" d="M250,335C280.24,335 291.76,335 322,335" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="322" cy="335" r="4.5" fill="#8b8cff"/>
+<path d="M536,107C586.4,107 557.6,203 608,203" fill="none" stroke="#38e8d4" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-1.48s" d="M536,107C586.4,107 557.6,203 608,203" fill="none" stroke="#38e8d4" stroke-width="5" stroke-linecap="round"/><circle cx="608" cy="203" r="4.5" fill="#38e8d4"/>
+<path d="M536,221C566.24,221 577.76,221 608,221" fill="none" stroke="#7f8bff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.05s" d="M536,221C566.24,221 577.76,221 608,221" fill="none" stroke="#7f8bff" stroke-width="5" stroke-linecap="round"/><circle cx="608" cy="221" r="4.5" fill="#7f8bff"/>
+<path d="M536,335C586.4,335 557.6,239 608,239" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.42s" d="M536,335C586.4,335 557.6,239 608,239" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="608" cy="239" r="4.5" fill="#8b8cff"/>
+<path d="M768,209C797.8288719196687,209 776.1711280803313,149 806,149" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.79s" d="M768,209C797.8288719196687,209 776.1711280803313,149 806,149" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="806" cy="149" r="4.5" fill="#8b8cff"/>
+<path d="M768,233C797.8288719196687,233 776.1711280803313,293 806,293" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-1.16s" d="M768,233C797.8288719196687,233 776.1711280803313,293 806,293" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="806" cy="293" r="4.5" fill="#8b8cff"/>
+<g>
+<rect x="36" y="70" width="214" height="74" rx="18" fill="#171c35"/>
+<rect x="36" y="70" width="214" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
+<rect x="36.75" y="70.75" width="212.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="50" y="87" width="40" height="40" rx="12" fill="url(#me)"/>
+<path transform="translate(58 95)" d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="102" y="104" font-size="16" font-weight="650" fill="#eef0fa">Your microphone</text>
+<text x="102" y="123" font-size="12.5" fill="#aab1cf">What you say</text>
+</g>
+<g>
+<rect x="36" y="184" width="214" height="74" rx="18" fill="#171c35"/>
+<rect x="36" y="184" width="214" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
+<rect x="36.75" y="184.75" width="212.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="50" y="201" width="40" height="40" rx="12" fill="url(#them)"/>
+<path transform="translate(58 209)" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="102" y="218" font-size="16" font-weight="650" fill="#eef0fa">Call sound</text>
+<text x="102" y="237" font-size="12.5" fill="#aab1cf">What they say</text>
+</g>
+<g>
+<rect x="36" y="298" width="214" height="74" rx="18" fill="#171c35"/>
+<rect x="36" y="298" width="214" height="74" rx="18" fill="url(#app)" fill-opacity=".09"/>
+<rect x="36.75" y="298.75" width="212.5" height="72.5" rx="17.25" fill="none" stroke="url(#app)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="50" y="315" width="40" height="40" rx="12" fill="url(#app)"/>
+<path transform="translate(58 323)" d="M3.5 5.5h17v13h-17zM3.5 9.5h17M6.3 7.5h.01M8.8 7.5h.01" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="102" y="332" font-size="16" font-weight="650" fill="#eef0fa">Call window</text>
+<text x="102" y="351" font-size="12.5" fill="#aab1cf">Who is marked</text>
+</g>
+<g>
+<rect x="322" y="70" width="214" height="74" rx="18" fill="#171c35"/>
+<rect x="322" y="70" width="214" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
+<rect x="322.75" y="70.75" width="212.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="336" y="87" width="40" height="40" rx="12" fill="url(#me)"/>
+<path transform="translate(344 95)" d="M4 6.5h16M4 11h11M4 15.5h14M4 20h7" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="388" y="104" font-size="16" font-weight="650" fill="#eef0fa">Speech to text</text>
+<text x="388" y="123" font-size="12.5" fill="#aab1cf">Nemotron ASR</text>
+</g>
+<g>
+<rect x="322" y="184" width="214" height="74" rx="18" fill="#171c35"/>
+<rect x="322" y="184" width="214" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
+<rect x="322.75" y="184.75" width="212.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="336" y="201" width="40" height="40" rx="12" fill="url(#them)"/>
+<path transform="translate(344 209)" d="M9 11.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3 19.5a6 6 0 0 1 12 0M16 5.2a3.2 3.2 0 0 1 0 5.8M18 14.6a6 6 0 0 1 3 4.9" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="388" y="218" font-size="16" font-weight="650" fill="#eef0fa">Voices apart</text>
+<text x="388" y="237" font-size="12.5" fill="#aab1cf">Nemotron Diarization</text>
+</g>
+<g>
+<rect x="322" y="298" width="214" height="74" rx="18" fill="#171c35"/>
+<rect x="322" y="298" width="214" height="74" rx="18" fill="url(#app)" fill-opacity=".09"/>
+<rect x="322.75" y="298.75" width="212.5" height="72.5" rx="17.25" fill="none" stroke="url(#app)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="336" y="315" width="40" height="40" rx="12" fill="url(#app)"/>
+<path transform="translate(344 323)" d="M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20a7 7 0 0 1 14 0" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="388" y="332" font-size="16" font-weight="650" fill="#eef0fa">Speaker names</text>
+<text x="388" y="351" font-size="12.5" fill="#aab1cf">Read, not guessed</text>
+</g>
+<g>
+<rect x="608" y="184" width="160" height="74" rx="18" fill="#171c35"/>
+<rect x="608" y="184" width="160" height="74" rx="18" fill="url(#app)" fill-opacity=".09"/>
+<rect x="608.75" y="184.75" width="158.5" height="72.5" rx="17.25" fill="none" stroke="url(#app)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="622" y="201" width="40" height="40" rx="12" fill="url(#app)"/>
+<path transform="translate(630 209)" d="M4.5 6.5h.01M8.5 6.5h11M4.5 12h.01M8.5 12h11M4.5 17.5h.01M8.5 17.5h7" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="674" y="218" font-size="16" font-weight="650" fill="#eef0fa">Lines</text>
+<text x="674" y="237" font-size="12.5" fill="#aab1cf">With names</text>
+</g>
+<g>
+<rect x="806" y="112" width="164" height="74" rx="18" fill="#171c35"/>
+<rect x="806" y="112" width="164" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
+<rect x="806.75" y="112.75" width="162.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="820" y="129" width="40" height="40" rx="12" fill="url(#me)"/>
+<path transform="translate(828 137)" d="M3 12h.01M6.5 9v6M10 5.5v13M13.5 8v8M17 10v4M20.5 12h.01" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="872" y="146" font-size="16" font-weight="650" fill="#eef0fa">Live view</text>
+<text x="872" y="165" font-size="12.5" fill="#aab1cf">As you talk</text>
+</g>
+<g>
+<rect x="806" y="256" width="164" height="74" rx="18" fill="#171c35"/>
+<rect x="806" y="256" width="164" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
+<rect x="806.75" y="256.75" width="162.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="820" y="273" width="40" height="40" rx="12" fill="url(#them)"/>
+<path transform="translate(828 281)" d="M3.5 18.5v-12h6l2 2.5h9v9.5z" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="872" y="290" font-size="16" font-weight="650" fill="#eef0fa">Folder</text>
+<text x="872" y="309" font-size="12.5" fill="#aab1cf">Text, sound</text>
+</g>
+
+
+</svg>

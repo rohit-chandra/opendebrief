@@ -13,75 +13,40 @@ How OpenDebrief is built, for people who want to change it. For what it does, se
 - **Risky work runs in its own process.** Recording, reading windows and speech recognition are native code. If one of them crashes,
   the meeting goes on.
 
-## Processes
+## Services and models
 
-```mermaid
-flowchart TB
-  subgraph electron [Electron app]
-    main["Main process<br/>src/main"]
-    window["Main window<br/>ui/index.html, src/ui/window.ts"]
-    bar["Floating recorder<br/>ui/bar.html, src/ui/bar.ts"]
-  end
-  audio["opendebrief-audio<br/>native/audio-win, Rust"]
-  reader["opendebrief-callwindow<br/>native/call-window, Rust"]
-  engine["Speech engine<br/>src/engine, Node.js"]
-  voices["Voice model<br/>src/voices, Node.js"]
-  files[("Meeting folder")]
+<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads" />
 
-  audio -- "sound at 16 kHz, levels, warnings (stdout)" --> main
-  reader -- "window contents as JSON lines (stdout)" --> main
-  main -- "sound without echo" --> engine
-  engine -- "words with times" --> main
-  main -- "the call's sound" --> voices
-  voices -- "who speaks, every 10 ms" --> main
-  main -- "state, at most 10 times a second" --> window
-  main -- state --> bar
-  main -- "transcript, log" --> files
-  audio -- "me.ogg, them.ogg" --> files
-```
+Everything in this picture runs on the user's computer. Only the AI models are downloaded, once.
 
-| Process | Lives | Why it is separate |
+| Service | What it does | Model or technology |
 | --- | --- | --- |
-| Main process | As long as the app | Owns the state, the files and the other processes |
-| Main window, floating recorder | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
-| `opendebrief-audio` | One recording | Native Windows sound (WASAPI). Started again after a crash, up to 3 times |
-| `opendebrief-callwindow` | One recording, plus a short check every 3 seconds for the app on the microphone | Windows UI Automation can be slow when the call app is busy |
-| Speech engine | From the first recording until the app closes | Decoding blocks its thread. The model takes a few seconds to load, so it stays loaded |
-| Voice model | From the first recording until the app closes | It must never hold up the text. Its ONNX Runtime is another version than the speech engine's, and Windows can't load both into one process |
+| Sound capture | Records the microphone and the call as two separate tracks | Windows sound (WASAPI) |
+| Echo removal | Takes the call out of the microphone, so that loudspeakers don't put others' words in your mouth | WebRTC AEC3 |
+| Speech to text | Finds where someone talks, and writes the words while they do | [Nemotron 3.5 ASR Streaming 0.6B](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) and [Silero VAD](https://github.com/snakers4/silero-vad), run by sherpa-onnx |
+| Voice separation | Tells up to eight voices in the call apart | [Nemotron 3 Diarization](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models), run by ONNX Runtime |
+| Name reader | Reads who is in the call, who is talking, and the meeting's title | Windows UI Automation, no AI model |
+| Transcript builder | Joins words, voices and names into lines | Rules, no AI model |
+| Live transcript and floating recorder | Show the lines, and the dots at the bottom of the screen | Electron windows |
+| Meeting folder and past meetings | Keep the text and sound, and list old recordings | Plain files, no database |
+| Model download | Fetches the models at the first start and checks them | GitHub releases, SHA-256 |
+
+The sizes and licenses of the models are in the [README](../README.md#models).
 
 ## From sound to a line with a name
 
-```mermaid
-sequenceDiagram
-  participant A as opendebrief-audio
-  participant C as opendebrief-callwindow
-  participant M as Main process
-  participant E as Speech engine
-  participant V as Voice model
-  participant U as On screen
+<img src="media/line-journey.svg" width="100%" alt="Four steps: hear, understand, match, then show and save" />
 
-  M->>A: record
-  M->>C: call-watch, every 400 ms
-  loop while the meeting lasts
-    A->>M: sound of me and them
-    M->>M: take the call's sound out of the microphone
-    M->>E: audio
-    M->>V: audio of them
-    C->>M: what the call window shows
-    M->>M: who is in the call, who is marked as talking
-    E->>M: partial text
-    M->>U: grey line
-    E->>M: final words, each with its time
-    M->>M: match words with marks and voices, cut where the speaker changes
-    M->>U: finished line
-    V->>M: voices of the last 1.4 seconds
-    M->>U: the same lines, with speakers
-    M->>M: write transcript.md and transcript.json
-  end
-  M->>A: stop
-  M->>E: end, then wait for the last words
-  M->>V: end, then wait for the last voices
-```
+1. **Hear.** Sound capture sends two tracks, `me` and `them`. Every 400 ms the name reader sends what the call window shows: who is in the
+   call and who is marked as talking. Echo removal takes the call out of the microphone.
+2. **Understand.** Both tracks go to speech to text. Silero VAD finds the talking, and Nemotron 3.5 ASR answers with partial text, and with
+   final words that each have a time. The call's track also goes to voice separation, where Nemotron 3 Diarization answers with the voices
+   of the last 1.4 seconds.
+3. **Match.** The transcript builder matches the words with the marks and the voices, and cuts a line where the speaker changes.
+4. **Show and save.** Partial text is a grey line. A finished line is white, and gets its speaker again when voice separation has caught
+   up. `transcript.md` and `transcript.json` are written after every line.
+
+After **Stop**, the app waits for the last words and the last voices, and then writes the files once more.
 
 **Meeting time.** Every sample, word and window reading is put on one clock, in milliseconds since the recording began. Gaps in the sound
 are written as silence, so file time is meeting time as well. Call apps mark a speaker late, so 750 ms are taken off each reading.
@@ -108,6 +73,19 @@ fixed size. It is a TypeScript version of sherpa-onnx's code, because the npm re
 allowing for the 240 ms by which the speech model reports words late. A name wins over a voice, and a voice that was named for four
 seconds passes the name on to its other lines.
 
+## Processes
+
+The services run in separate processes, so that a crash or a slow part doesn't stop the others.
+
+| Process | Services in it | Lives | Why it is separate |
+| --- | --- | --- | --- |
+| Main process | Echo removal, transcript builder, past meetings, model download | As long as the app | Owns the state, the files and the other processes |
+| Main window, floating recorder | Live transcript | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
+| `opendebrief-audio` | Sound capture | One recording | Native Windows sound (WASAPI). Started again after a crash, up to 3 times |
+| `opendebrief-callwindow` | Name reader | One recording, plus a short check every 3 seconds for the app on the microphone | Windows UI Automation can be slow when the call app is busy |
+| Speech engine | Speech to text | From the first recording until the app closes | Decoding blocks its thread. The model takes a few seconds to load, so it stays loaded |
+| Voice model | Voice separation | From the first recording until the app closes | It must never hold up the text. Its ONNX Runtime is another version than the speech engine's, and Windows can't load both into one process |
+
 ## Where things are
 
 | Path | What it does |
@@ -130,7 +108,7 @@ seconds passes the name on to its other lines.
 | `native/call-window` | The Windows call window reader |
 | `test/fake` | Stand-ins for the two helpers |
 | `test/call`, `test/voices` | The calls that they play: a made-up one with names, and two real people without names |
-| `scripts` | Build, package, whole-app test, and the pictures in these docs |
+| `scripts` | Build, package, whole-app test, and the pictures in these docs. `scripts/docs/diagrams.mjs` draws the diagrams |
 
 ## Contracts between the parts
 
@@ -173,14 +151,12 @@ The transcript is written to a second file that then replaces the first, so a cr
 
 ## Tests and builds
 
-```mermaid
-flowchart LR
-  push[Push] --> build["Linux: types, unit tests,<br/>build the Windows app"] --> win["Windows: the packaged app hears a<br/>played call on a virtual sound card"]
-  pr[Pull request] --> docs["Docs check"]
-```
+<img src="media/builds.svg" width="100%" alt="A push is built and tested on a real system, and main becomes the downloads. A pull request also gets a docs check" />
 
 - `npm test` covers the pure parts: names, lines, pauses, unpacking, and where the floating recorder sits.
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
+- `.github/workflows/release.yml` runs after a build of `main` has passed. It puts that build on the releases page under the same file
+  name each time, and the download buttons in the README point there.
 - `.github/workflows/docs.yml` fails a pull request that changes the app but not the docs. See
   [CONTRIBUTING.md](../CONTRIBUTING.md#keep-the-docs-current).

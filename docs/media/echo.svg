@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 316" width="1000" height="316" role="img" aria-label="The call sound is taken out of the microphone, so your words and theirs stay apart" font-family="'Schibsted Grotesk','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif">
+<title>The call sound is taken out of the microphone, so your words and theirs stay apart</title>
+<style>.flow{stroke-dasharray:0 44;animation:flow 1.8s linear infinite}@keyframes flow{to{stroke-dashoffset:-44}}@media(prefers-reduced-motion:reduce){.flow{animation:none;opacity:0}}</style>
+<defs><linearGradient id="me" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38e8d4"/><stop offset="1" stop-color="#36b5ff"/></linearGradient><linearGradient id="them" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7f8bff"/><stop offset="1" stop-color="#b86bff"/></linearGradient><linearGradient id="app" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8b8cff"/><stop offset="1" stop-color="#a99bff"/></linearGradient><linearGradient id="calm" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d95b8"/><stop offset="1" stop-color="#aab1cf"/></linearGradient><linearGradient id="stop" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff6078"/><stop offset="1" stop-color="#ff8a6b"/></linearGradient>
+<radialGradient id="g1" cx="0" cy="0" r="1" gradientTransform="translate(40 316) scale(520 284.40000000000003)" gradientUnits="userSpaceOnUse"><stop stop-color="#38e8d4" stop-opacity=".17"/><stop offset="1" stop-color="#38e8d4" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx="0" cy="0" r="1" gradientTransform="translate(960 0) scale(560 316)" gradientUnits="userSpaceOnUse"><stop stop-color="#b05cff" stop-opacity=".2"/><stop offset="1" stop-color="#b05cff" stop-opacity="0"/></radialGradient></defs>
+<rect width="1000" height="316" rx="28" fill="#0d1020"/><rect width="1000" height="316" rx="28" fill="url(#g1)"/><rect width="1000" height="316" rx="28" fill="url(#g2)"/>
+
+<path d="M270,93C318.3,93 336.7,93 385,93" fill="none" stroke="#38e8d4" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.00s" d="M270,93C318.3,93 336.7,93 385,93" fill="none" stroke="#38e8d4" stroke-width="5" stroke-linecap="round"/><circle cx="385" cy="93" r="4.5" fill="#38e8d4"/>
+<path d="M615,93C663.3,93 681.7,93 730,93" fill="none" stroke="#38e8d4" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.37s" d="M615,93C663.3,93 681.7,93 730,93" fill="none" stroke="#38e8d4" stroke-width="5" stroke-linecap="round"/><circle cx="730" cy="93" r="4.5" fill="#38e8d4"/>
+<path d="M270,233C463.2,233 536.8,233 730,233" fill="none" stroke="#7f8bff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.74s" d="M270,233C463.2,233 536.8,233 730,233" fill="none" stroke="#7f8bff" stroke-width="5" stroke-linecap="round"/><circle cx="730" cy="233" r="4.5" fill="#7f8bff"/>
+<path d="M270,209C334.00695274733835,209 320.99304725266165,109 385,109" fill="none" stroke="#7f8bff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-1.11s" d="M270,209C334.00695274733835,209 320.99304725266165,109 385,109" fill="none" stroke="#7f8bff" stroke-width="5" stroke-linecap="round"/><circle cx="385" cy="109" r="4.5" fill="#7f8bff"/>
+<g>
+<rect x="40" y="56" width="230" height="74" rx="18" fill="#171c35"/>
+<rect x="40" y="56" width="230" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
+<rect x="40.75" y="56.75" width="228.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="54" y="73" width="40" height="40" rx="12" fill="url(#me)"/>
+<path transform="translate(62 81)" d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="106" y="90" font-size="16" font-weight="650" fill="#eef0fa">Microphone</text>
+<text x="106" y="109" font-size="12.5" fill="#aab1cf">You, and some echo</text>
+</g>
+<g>
+<rect x="40" y="186" width="230" height="74" rx="18" fill="#171c35"/>
+<rect x="40" y="186" width="230" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
+<rect x="40.75" y="186.75" width="228.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="54" y="203" width="40" height="40" rx="12" fill="url(#them)"/>
+<path transform="translate(62 211)" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="106" y="220" font-size="16" font-weight="650" fill="#eef0fa">Computer sound</text>
+<text x="106" y="239" font-size="12.5" fill="#aab1cf">The call</text>
+</g>
+<g>
+<rect x="385" y="56" width="230" height="74" rx="18" fill="#171c35"/>
+<rect x="385" y="56" width="230" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
+<rect x="385.75" y="56.75" width="228.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="399" y="73" width="40" height="40" rx="12" fill="url(#me)"/>
+<path transform="translate(407 81)" d="M4 9.5v5h3L11 18V6L7 9.5zM15 9.5l5 5M20 9.5l-5 5" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="451" y="90" font-size="16" font-weight="650" fill="#eef0fa">Echo removal</text>
+<text x="451" y="109" font-size="12.5" fill="#aab1cf">Takes the call out</text>
+</g>
+<g>
+<rect x="730" y="56" width="230" height="74" rx="18" fill="#171c35"/>
+<rect x="730" y="56" width="230" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
+<rect x="730.75" y="56.75" width="228.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="744" y="73" width="40" height="40" rx="12" fill="url(#me)"/>
+<path transform="translate(752 81)" d="M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20a7 7 0 0 1 14 0" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="796" y="90" font-size="16" font-weight="650" fill="#eef0fa">You</text>
+<text x="796" y="109" font-size="12.5" fill="#aab1cf">Your own words</text>
+</g>
+<g>
+<rect x="730" y="186" width="230" height="74" rx="18" fill="#171c35"/>
+<rect x="730" y="186" width="230" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
+<rect x="730.75" y="186.75" width="228.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="744" y="203" width="40" height="40" rx="12" fill="url(#them)"/>
+<path transform="translate(752 211)" d="M9 11.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3 19.5a6 6 0 0 1 12 0M16 5.2a3.2 3.2 0 0 1 0 5.8M18 14.6a6 6 0 0 1 3 4.9" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="796" y="220" font-size="16" font-weight="650" fill="#eef0fa">Everyone else</text>
+<text x="796" y="239" font-size="12.5" fill="#aab1cf">Their words</text>
+</g>
+<rect x="266.5" y="148.0" width="122" height="22" rx="11" fill="#0d1020" stroke="#7f8bff" stroke-opacity=".35"/><text x="327.5" y="163.0" font-size="11.5" text-anchor="middle" fill="#cfd4ea">what to take out</text>
+
+</svg>
