@@ -11,13 +11,13 @@ header { flex: none; height: 40px; display: flex; align-items: center; gap: 9px;
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* what the app has to say, and the two voices: large before a call, a small strip beside the time during one */
-#stage { position: relative; flex: none; height: 116px; display: flex; flex-direction: column; view-transition-name: stage; }
+#stage { position: relative; flex: none; min-height: 116px; display: flex; flex-direction: column; view-transition-name: stage; }
 #voices { position: absolute; top: 2px; right: 28px; width: min(300px, 100% - 200px); height: 52px; view-transition-name: voices; }
 #words { position: relative; padding: 6px 28px 0; }
 h1 { margin: 0; font-size: 34px; line-height: 1.15; font-weight: 650; letter-spacing: -0.02em; text-wrap: balance; }
 body[data-view="live"] h1 { font-variant-numeric: tabular-nums; }
 #words p { margin: 4px 0 0; color: var(--soft); text-wrap: pretty; }
-#tracks { position: relative; margin-top: auto; padding: 0 28px 8px; display: flex; justify-content: space-between; gap: 24px; font-size: 13px; color: var(--soft); }
+#tracks { position: relative; margin-top: auto; padding: 10px 28px 8px; display: flex; justify-content: space-between; gap: 24px; font-size: 13px; color: var(--soft); }
 .track { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .track::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, var(--them), var(--them-2)); }
 .track.me::before { background: linear-gradient(135deg, var(--me), var(--me-2)); }
@@ -27,7 +27,7 @@ body[data-view="home"] #stage { flex: 1; height: auto; min-height: 0; }
 body[data-view="home"] #words { margin: 0 auto; padding: 0 28px 20px; max-width: 540px; text-align: center; }
 body[data-view="home"] #voices { position: relative; inset: auto; flex: 0 1 170px; width: min(560px, 100%); height: 170px; min-height: 0; margin: auto; }
 body[data-view="home"] #empty { margin-top: 10px; }
-body[data-view="done"] #stage { height: 96px; }
+body[data-view="done"] #stage { min-height: 96px; }
 body[data-view="done"] #voices { display: none; }
 
 #error, #warnings p { flex: none; margin: 0 20px 8px; padding: 10px 14px; border-radius: 10px; background: var(--raised); color: var(--soft); font-size: 14px; }
