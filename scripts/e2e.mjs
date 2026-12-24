@@ -1,7 +1,8 @@
 // Runs the real app on a made-up call (test/call) and checks the transcript.
 //   node scripts/e2e.mjs            fake recorder and call window, any system. Set OPENDEBRIEF_MODELS to skip the model download
 //   node scripts/e2e.mjs APP.exe    the packaged Windows app with its own recorder: the call is played on the sound card,
-//                                   and the model is downloaded with the app's own button
+//                                   and the models are downloaded with the app's own buttons
+// E2E_SUMMARY=1 also writes the summary in the first way (3.3 GB, unless the model is in OPENDEBRIEF_MODELS)
 import { execFile, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -106,6 +107,21 @@ await says('Start listening', 150_000);
 if (packaged) check(true, 'its Stop button ends the recording');
 console.log(`finished ${Date.now() - t2} ms after Stop`);
 await page.screenshot({ path: path.join(work, 'done.png') });
+const summed = packaged || process.env.E2E_SUMMARY;
+if (summed) {
+  const panel = page.locator('#summary');
+  const start = panel.getByRole('button', { name: 'Choose a summary model' });
+  if (await start.isVisible()) {
+    await start.click();
+    await page.screenshot({ path: path.join(work, 'models.png') });
+    await page.locator('button[data-tier="medium"]').click();
+    await page.keyboard.press('Escape');
+  }
+  const t3 = Date.now();
+  await panel.getByRole('heading', { name: /Tasks|could not be written/ }).waitFor({ timeout: 900_000 });
+  console.log(`summary ready ${Math.round((Date.now() - t3) / 1000)} s after the model was chosen`);
+  await page.screenshot({ path: path.join(work, 'summary.png') });
+}
 await app.close();
 
 const dir = path.join(meetings, readdirSync(meetings)[0]);
@@ -125,5 +141,12 @@ if (!packaged) {
   const files = readdirSync(dir);
   check(files.includes('them.ogg') && files.includes('me.ogg'), 'both sound tracks were saved');
   check(warnings.includes('is saved in'), `the window says where the meeting went: ${warnings.trim()}`);
+}
+if (summed) {
+  console.log(readFileSync(path.join(dir, 'minutes.md'), 'utf8'));
+  const { tasks } = JSON.parse(readFileSync(path.join(dir, 'minutes.json'), 'utf8'));
+  const has = (owner, word) => tasks.some((t) => (!owner || t.owner === owner) && t.text.toLowerCase().includes(word));
+  check(has('You', 'payment') && has('You', 'log'), 'the summary gives you your two tasks');
+  check(has(packaged ? null : 'Priya Shah', 'notes'), 'and the release notes to the person who took them');
 }
 process.exit(failed ? 1 : 0);

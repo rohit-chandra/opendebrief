@@ -1,0 +1,93 @@
+// The Summary tab of a finished meeting: what was decided, who has to do what, and how far the writing is.
+
+import type { SummaryState } from '../main/minutes';
+import { byPerson, ownerLabel, type Minutes } from '../minutes/minutes';
+import { clock, speakerLabel } from '../transcript';
+import type { Line } from '../types';
+import { el } from './el';
+import { progress } from './models';
+
+interface Ways {
+  again(): void;
+  /** open the choice of models */
+  choose(): void;
+  face(who: string): { text: string; me: boolean; hue: number };
+  /** show this line of the transcript */
+  source(line: number): void;
+}
+
+export class Summary {
+  private key = '';
+
+  constructor(
+    private readonly box: HTMLElement,
+    private readonly ways: Ways,
+  ) {}
+
+  show(s: SummaryState, lines: readonly Line[]): void {
+    const m = s.meeting;
+    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.length]);
+    if (key === this.key) return;
+    this.key = key;
+    this.box.replaceChildren(...this.content(s, m, lines));
+  }
+
+  private content(s: SummaryState, m: SummaryState['meeting'], lines: readonly Line[]): Node[] {
+    if (m?.step === 'done') return this.minutes(m.minutes, lines);
+    if (m?.step === 'short') return [this.note('Too little was said to sum up.')];
+    if (m?.step === 'failed') return [this.note('The summary could not be written.', m.why), this.button('Try again', this.ways.again)];
+    if (!s.using) {
+      const about = this.note('Get a summary and the tasks for each person', 'A language model writes them on this computer, so nothing from the meeting leaves it. It is downloaded once, and then this meeting is summed up too.');
+      if (s.download) return [about, this.progress(progress(s)!, s.download.part)];
+      return [about, ...(s.error ? [el('p', 'wrong', s.error)] : []), this.button('Choose a summary model', this.ways.choose)];
+    }
+    const at = m?.step === 'writing' ? m : { part: 1, of: 1 };
+    return [
+      this.note('Writing the summary', 'This can take a few minutes. You can start another call: this waits until it is over.'),
+      this.progress(at.of > 1 ? `Part ${at.part} of ${at.of}` : 'Reading the transcript', at.of > 1 ? (at.part - 1) / at.of : null),
+    ];
+  }
+
+  private minutes(m: Minutes, lines: readonly Line[]): Node[] {
+    const out: Node[] = [el('p', 'gist', m.summary)];
+    out.push(el('h2', '', 'Tasks'));
+    if (!m.tasks.length) out.push(el('p', 'none', 'No tasks came up in this meeting.'));
+    for (const p of byPerson(m.tasks)) {
+      const f = p.owner ? this.ways.face(p.owner) : { text: '–', me: false, hue: -1 };
+      const face = el('span', 'face', f.text);
+      face.ariaHidden = 'true';
+      const list = el('ul', '', '', ...p.tasks.map((t) => el('li', '', '', el('p', 'what', t.text, ...(t.due ? [el('span', 'due', t.due)] : [])), this.source(t.line, lines))));
+      const person = el('section', `person${f.me ? ' me' : ''}`, '', face, el('h3', 'who', ownerLabel(p.owner)), list);
+      person.dataset.hue = String(f.hue);
+      out.push(person);
+    }
+    if (m.decisions.length) out.push(el('h2', '', 'Decisions'), el('ul', 'decisions', '', ...m.decisions.map((d) => el('li', '', '', el('p', 'what', d.text), this.source(d.line, lines)))));
+    out.push(el('p', 'fine', 'Written by a language model, which can be wrong. Press a quote to see where it was said.'));
+    return out;
+  }
+
+  private source(line: number, lines: readonly Line[]): HTMLElement {
+    const l = lines[line];
+    if (!l) return el('span', '', '');
+    const b = el('button', 'source', `“${l.text}”`, el('span', '', ` ${speakerLabel(l)}, ${clock(l.startMs)}`));
+    b.onclick = () => this.ways.source(line);
+    return b;
+  }
+
+  private note(title: string, more = ''): HTMLElement {
+    return el('div', 'note', '', el('h2', '', title), ...(more ? [el('p', '', more)] : []));
+  }
+
+  private button(label: string, act: () => void): HTMLElement {
+    const b = el('button', 'do', label);
+    b.onclick = act;
+    return b;
+  }
+
+  private progress(label: string, part: number | null): HTMLElement {
+    const bar = el('progress', '', '') as HTMLProgressElement;
+    if (part !== null) bar.value = part;
+    bar.ariaLabel = label;
+    return el('div', 'progress', '', el('p', '', label), bar);
+  }
+}

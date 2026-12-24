@@ -31,6 +31,13 @@ mkdirSync(win, { recursive: true });
 writeFileSync(path.join(win, 'package.json'), '{"private":true}');
 execFileSync('npm', ['install', '--no-save', '--force', '--ignore-scripts', `sherpa-onnx-win-x64@${sherpa}`], { cwd: win, stdio: 'inherit', shell: process.platform === 'win32' });
 
+// the summary model's runtime: its own folder, because npm would drop the package above. Vulkan is for graphics cards of any make
+const llama = require_('node_modules/node-llama-cpp/package.json').version;
+const winLlama = path.join(cache, 'win-llama');
+mkdirSync(winLlama, { recursive: true });
+writeFileSync(path.join(winLlama, 'package.json'), '{"private":true}');
+execFileSync('npm', ['install', '--no-save', '--force', '--ignore-scripts', '--omit=optional', `node-llama-cpp@${llama}`, `@node-llama-cpp/win-x64@${llama}`, `@node-llama-cpp/win-x64-vulkan@${llama}`], { cwd: winLlama, stdio: 'inherit', shell: process.platform === 'win32' });
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 execFileSync('unzip', ['-q', zip, '-d', out]);
@@ -44,6 +51,9 @@ cpSync(path.join(root, 'dist'), path.join(app, 'dist'), { recursive: true, filte
 cpSync(path.join(root, 'ui'), path.join(app, 'ui'), { recursive: true });
 for (const m of ['sherpa-onnx-node', '@ennuicastr/webrtcaec3.js']) cpSync(path.join(root, 'node_modules', m), path.join(app, 'node_modules', m), { recursive: true });
 cpSync(path.join(win, 'node_modules', 'sherpa-onnx-win-x64'), path.join(app, 'node_modules', 'sherpa-onnx-win-x64'), { recursive: true });
+// without the parts that only building llama.cpp from source needs
+const source = /node-llama-cpp[\\/]llama[\\/](gitRelease\.bundle|addon|cmake|toolchains|profiles|patches|xpack)|[\\/]\.bin([\\/]|$)|\.(d\.ts|map)$/;
+cpSync(path.join(winLlama, 'node_modules'), path.join(app, 'node_modules'), { recursive: true, filter: (f) => !source.test(f) });
 mkdirSync(path.join(app, 'bin'));
 for (const [dir, exe] of [['audio-win', 'opendebrief-audio.exe'], ['call-window', 'opendebrief-callwindow.exe']])
   cpSync(path.join(root, 'native', dir, 'target', 'x86_64-pc-windows-gnu', 'release', exe), path.join(app, 'bin', exe));

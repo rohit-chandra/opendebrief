@@ -259,6 +259,12 @@ IN THE SOFTWARE.
 https://github.com/k2-fsa/sherpa-onnx, Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0. The Windows
 package contains ONNX Runtime, https://github.com/microsoft/onnxruntime, MIT License, Copyright (c) Microsoft Corporation.
 
+## node-llama-cpp 3.22.5 and llama.cpp
+
+https://github.com/withcatai/node-llama-cpp, MIT License, Copyright (c) 2023 Gilad S. It contains
+[llama.cpp](https://github.com/ggml-org/llama.cpp), MIT License, Copyright (c) 2023-2026 The ggml authors. The licences of
+the packages they need are in their folders under `resources/app/node_modules`.
+
 ## Electron 45.8.2
 
 MIT License, Copyright (c) Electron contributors, Copyright (c) 2013-2020 GitHub Inc. Its licence and Chromium's are in
@@ -374,6 +380,7 @@ Terriberry, CSIRO, Gregory Maxwell, Mark Borgerding, Erik de Castro Lopo).
 
 Nemotron 3.5 ASR Streaming 0.6B by NVIDIA, OpenMDW License Agreement 1.1, https://github.com/OpenMDW/openmdw.
 Silero VAD, MIT License, https://github.com/snakers4/silero-vad.
+The summary models, when one is chosen: Gemma 4 E2B and E4B by Google, Apache License 2.0, https://huggingface.co/google.
 
 ## Test speech
 
