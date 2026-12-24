@@ -128,7 +128,16 @@ function macApp() {
   mkdirSync(disk);
   run('ditto', bundle, path.join(disk, 'OpenDebrief.app'));
   symlinkSync('/Applications', path.join(disk, 'Applications'));
-  run('hdiutil', 'create', '-quiet', '-volname', productName, '-srcfolder', disk, '-ov', '-format', 'UDZO', `${out}.dmg`);
+  // macOS can still be checking the files just copied, and then says "Resource busy": it works a little later
+  for (let tries = 1; ; tries++) {
+    try {
+      run('hdiutil', 'create', '-volname', productName, '-srcfolder', disk, '-ov', '-format', 'UDZO', `${out}.dmg`);
+      break;
+    } catch (e) {
+      if (tries === 5) throw e;
+      execFileSync('sleep', [String(5 * tries)]);
+    }
+  }
 }
 
 function linuxFiles() {
