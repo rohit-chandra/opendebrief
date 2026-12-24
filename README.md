@@ -14,7 +14,8 @@ are the speaker names right? Minutes, tasks and Jira tickets come later.
 4. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
 5. Press **Stop**, then **Open folder**.
 
-Each call gets a folder in `Documents\OpenDebrief`: the transcript, both sound tracks, who was talking when, and `log.txt`,
+Each call gets a folder in `Documents\OpenDebrief` (or in `OpenDebrief` in your user folder, if Windows blocks the app from
+Documents): the transcript, both sound tracks, who was talking when, and `log.txt`,
 which describes the shape of the call window with names blanked out. If names are missing, `log.txt` shows why.
 
 Other people on the call are not told that you are recording. Check your company's rules and the law where you are.

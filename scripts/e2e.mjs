@@ -3,7 +3,7 @@
 //   node scripts/e2e.mjs APP.exe    the packaged Windows app with its own recorder: the call is played on the sound card,
 //                                   and the model is downloaded with the app's own button
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { _electron } from 'playwright-core';
@@ -12,7 +12,9 @@ const root = path.resolve(import.meta.dirname, '..');
 const packaged = process.argv[2] && path.resolve(process.argv[2]);
 const work = process.env.E2E_OUT ? path.resolve(process.env.E2E_OUT) : mkdtempSync(path.join(tmpdir(), 'od-e2e-'));
 mkdirSync(work, { recursive: true });
-const meetings = path.join(work, 'meetings');
+// the packaged run gets a place it can't write to (inside a file), so it must save in the next one and say so
+const blocked = path.join(work, 'not-a-folder');
+const meetings = path.join(work, packaged ? 'data/meetings' : 'meetings');
 const call = path.join(root, 'test/call');
 const truth = JSON.parse(readFileSync(path.join(call, 'truth.json'), 'utf8'));
 let failed = 0;
@@ -21,7 +23,8 @@ const check = (ok, what) => {
   if (!ok) failed++;
 };
 
-const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: meetings };
+const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: packaged ? path.join(blocked, 'meetings') : meetings };
+if (packaged) writeFileSync(blocked, '');
 if (!packaged) env.OPENDEBRIEF_BIN = path.join(root, 'test/fake');
 const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? [] : ['--no-sandbox', root], env });
 const page = await app.firstWindow();
@@ -49,6 +52,7 @@ if (packaged) spawn('powershell', ['-NoProfile', '-Command', `(New-Object Media.
 await page.waitForTimeout(14_000);
 await page.screenshot({ path: path.join(work, 'recording.png') });
 await page.waitForTimeout(truth.at(-1).end - 14_000 + (packaged ? 6000 : 2500));
+const warnings = await page.locator('#warnings').innerText();
 const t2 = Date.now();
 await main.click();
 await says('Start listening', 150_000);
@@ -71,6 +75,7 @@ if (!packaged) {
   check(JSON.stringify(said) === JSON.stringify(truth.map((l) => l.name)), `every line has the right speaker: ${said.join(', ')}`);
 } else {
   const files = readdirSync(dir);
-  check(files.includes('them.ogg'), 'the sound was saved');
+  check(files.includes('them.ogg') && files.includes('me.ogg'), 'both sound tracks were saved');
+  check(warnings.includes('is saved in'), `the window says where the meeting went: ${warnings.trim()}`);
 }
 process.exit(failed ? 1 : 0);

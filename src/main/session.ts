@@ -1,7 +1,7 @@
 // One recording: the recorder, the call window reader, the echo canceller and the speech engine together, and the
 // files they leave. Nothing here talks to the network.
 
-import { appendFileSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, renameSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { aec3, loadAec3 } from '../audio/aec3';
 import { createEchoCancel } from '../audio/aec';
@@ -9,6 +9,7 @@ import { CALL_APPS, NameTracker, type CallState, type WatchLine } from '../names
 import { markdown, transcript } from '../transcript';
 import type { FromEngine, Heard, Line, Track } from '../types';
 import type { Engine } from './engineProcess';
+import { meetingFolder } from './folder';
 import { micApps, startRecorder, watchCall, type Recorder } from './helpers';
 
 export interface SessionState {
@@ -47,7 +48,7 @@ export class Session {
   private readonly echo;
 
   constructor(
-    root: string,
+    places: readonly string[],
     private readonly bin: { audio: string; callWindow: string },
     private readonly engine: Engine,
     private readonly myNames: string[],
@@ -56,10 +57,14 @@ export class Session {
   ) {
     const now = new Date();
     this.title = `Meeting ${stamp(now)}`;
-    this.dir = path.join(root, stamp(now));
-    mkdirSync(this.dir, { recursive: true });
+    const { dir, blocked } = meetingFolder(places, stamp(now));
+    this.dir = dir;
     this.names = new NameTracker(() => this.myNames, (s) => this.log(s));
     this.state = { lines: [], partial: { me: '', them: '' }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, behindMs: 0, warnings: [], startedAt: now.getTime() };
+    if (blocked) {
+      this.log(`could not save in ${blocked}`);
+      this.warn(`Windows didn't let OpenDebrief save in ${blocked}, so this meeting is saved in ${dir}.`);
+    }
     this.echo = createEchoCancel({ make: aec3, out: (track, ms, samples) => this.engine.send({ t: 'audio', track, ms, samples }) });
   }
 

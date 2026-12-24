@@ -11,7 +11,17 @@ const root = path.join(__dirname, '..');
 const data = process.env.OPENDEBRIEF_DATA ?? path.join(app.getPath('appData'), 'OpenDebrief');
 app.setPath('userData', data);
 const models = process.env.OPENDEBRIEF_MODELS ?? path.join(data, 'models');
-const meetings = process.env.OPENDEBRIEF_MEETINGS ?? path.join(app.getPath('documents'), 'OpenDebrief');
+/** where meetings are saved, in order of preference: Documents, the user's own folder, the app's data */
+function places(): string[] {
+  const set = process.env.OPENDEBRIEF_MEETINGS;
+  let first = set;
+  try {
+    first ??= path.join(app.getPath('documents'), 'OpenDebrief');
+  } catch {
+    /* Windows has no Documents folder on record */
+  }
+  return [...(first ? [first] : []), ...(set ? [] : [path.join(app.getPath('home'), 'OpenDebrief')]), path.join(data, 'meetings')];
+}
 const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
@@ -80,7 +90,7 @@ async function start(): Promise<void> {
     for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Unzip the app again.`);
     engine ??= new Engine(path.join(__dirname, 'engine.js'), modelPaths(models));
     await engine.load();
-    session = new Session(meetings, { audio: exe('opendebrief-audio'), callWindow: exe('opendebrief-callwindow') }, engine, settings.name ? [settings.name] : [], show, (why) => {
+    session = new Session(places(), { audio: exe('opendebrief-audio'), callWindow: exe('opendebrief-callwindow') }, engine, settings.name ? [settings.name] : [], show, (why) => {
       state.error = why;
       void stop();
     });

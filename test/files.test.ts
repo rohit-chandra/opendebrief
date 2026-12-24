@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { FrameParser } from '../src/main/helpers';
+import { meetingFolder } from '../src/main/folder';
 import { download } from '../src/model/install';
 
 it('reads the recorder output however it is cut into pieces', () => {
@@ -39,4 +40,16 @@ it('a download carries on where it broke off, and a wrong file is refused', asyn
   await expect(download(url, join(dir, 'x'), { ...want, sha256: '0'.repeat(64) }, fetch, () => {})).rejects.toThrow('not the expected one');
   expect(existsSync(join(dir, 'x')) || existsSync(join(dir, 'x.part'))).toBe(false);
   server.close();
+});
+
+it('saves in the next place when the first is blocked, and says which one was', () => {
+  const work = mkdtempSync(join(tmpdir(), 'od-'));
+  const file = join(work, 'file');
+  writeFileSync(file, '');
+  const bad = join(file, 'OpenDebrief');
+  const good = join(work, 'home');
+  expect(meetingFolder([bad, good], 'm')).toEqual({ dir: join(good, 'm'), blocked: bad });
+  expect(meetingFolder([good, bad], 'n')).toEqual({ dir: join(good, 'n'), blocked: null });
+  expect(readdirSync(join(good, 'm'))).toEqual([]);
+  expect(() => meetingFolder([bad], 'm')).toThrow("doesn't let OpenDebrief save files");
 });
