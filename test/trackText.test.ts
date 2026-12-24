@@ -60,3 +60,36 @@ it('someone who never pauses still gets lines, with no word lost or doubled', ()
   expect(words).toEqual(words.map((_, i) => `w${i}`));
   expect(Math.max(...finals.map((f) => f.endMs - f.startMs))).toBeLessThan(27_000);
 });
+
+it('a short break in the sound does not end the line', () => {
+  const { t, finals, play } = setup();
+  play(0, 3000, 0.5);
+  play(3300, 5000, 0.5);
+  t.finish();
+  expect(finals).toHaveLength(1);
+});
+
+it('a line cut while someone talks ends with a whole word', () => {
+  // each word comes in two pieces; the second one comes with the next word's sound
+  let given = 0;
+  let tokens: string[] = [];
+  const finals: Heard[] = [];
+  const t = new TrackText(
+    'them',
+    { acceptWaveform() {}, isDetected: () => true, isEmpty: () => true, pop() {}, reset() {} },
+    {
+      accept(s) {
+        given += s.length;
+        while (tokens.length < given / 4800) tokens.push(tokens.length % 2 ? 'end' : ` word${tokens.length / 2}`);
+      },
+      result: () => ({ tokens, timestamps: tokens.map((_, i) => (i * 4800) / 16000) }),
+      reset() { given = 0; tokens = []; },
+    },
+    { partial() {}, final: (h) => finals.push(h) },
+  );
+  for (let ms = 0; ms < 90_000; ms += 100) t.push(ms, new Float32Array(1600).fill(0.5));
+  t.finish();
+  expect(finals.length).toBeGreaterThan(2);
+  const words = finals.map((f) => join(f.words)).join(' ').split(' ');
+  expect(words.slice(0, -1)).toEqual(words.slice(0, -1).map((_, i) => `word${i}end`));
+});

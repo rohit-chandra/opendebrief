@@ -1,12 +1,17 @@
 import type { PastMeeting } from '../main/history';
 import type { SessionState } from '../main/session';
+import type { Language } from '../languages';
 import type { Track } from '../types';
 
 export interface AppState {
   phase: 'setup' | 'idle' | 'starting' | 'recording' | 'stopping';
   progress: { step: 'download' | 'unpack'; part: number } | null;
+  /** bytes of the models still to be downloaded */
+  download: number;
   error: string | null;
   name: string;
+  /** what is spoken in the calls */
+  language: Language;
   folder: string | null;
   /** the meeting in the window: the one being recorded, the one that just ended, or an old one */
   meeting: SessionState | null;
@@ -31,6 +36,7 @@ export interface Bridge {
   /** past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drag, drop: move it with the pointer. */
   call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'past' | 'home' | 'window' | 'bar' | 'drag' | 'drop'): Promise<void>;
   setName(name: string): Promise<void>;
+  setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */
   openMeeting(dir: string): Promise<void>;
 }

@@ -1,4 +1,5 @@
 import { clock, speakerLabel } from '../transcript';
+import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
 import { Past } from './past';
 import type { AppState, Bridge } from './state';
@@ -10,11 +11,12 @@ const app = (window as unknown as { opendebrief: Bridge }).opendebrief;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const button = $<HTMLButtonElement>('main');
 const name = $<HTMLInputElement>('name');
+const language = $<HTMLSelectElement>('language');
 const past = new Past($('past'), (dir) => void app.openMeeting(dir));
 const voices = new Voices($<HTMLCanvasElement>('voices'));
 let state: AppState | undefined;
 
-const LABEL: Record<AppState['phase'], string> = { setup: 'Download speech model (475 MB)', idle: 'Start listening', starting: 'Loading the speech model', recording: 'Stop', stopping: 'Finishing the transcript' };
+const LABEL: Record<AppState['phase'], string> = { setup: 'Download', idle: 'Start listening', starting: 'Loading the speech model', recording: 'Stop', stopping: 'Finishing the transcript' };
 
 function callText(s: AppState): string {
   const c = s.meeting?.call;
@@ -45,7 +47,7 @@ function render(s: AppState): void {
   const on = s.phase === 'recording';
   const view = document.body.dataset.view as View;
   document.body.dataset.phase = s.phase;
-  text('label', s.progress ? (s.progress.step === 'unpack' ? 'Unpacking, about 2 minutes' : `Downloading ${Math.floor(s.progress.part * 100)}%`) : LABEL[s.phase]);
+  text('label', s.progress ? (s.progress.step === 'unpack' ? 'Unpacking, about 2 minutes' : `Downloading ${Math.floor(s.progress.part * 100)}%`) : s.phase === 'setup' ? `${LABEL.setup} (${Math.round(s.download / 1e6)} MB)` : LABEL[s.phase]);
   $('fill').style.setProperty('--part', String(s.progress?.part ?? 0));
   button.classList.toggle('busy', !!s.progress);
   button.disabled = !!s.progress || s.phase === 'starting' || s.phase === 'stopping';
@@ -53,6 +55,8 @@ function render(s: AppState): void {
   $('error').hidden = !s.error;
   if (document.activeElement !== name) name.value = s.name;
   name.disabled = s.phase !== 'idle' && s.phase !== 'setup';
+  language.value = s.language;
+  language.disabled = name.disabled;
   $('open').hidden = view !== 'done';
   $('history').hidden = view === 'live';
   text('history', view === 'past' ? 'Back' : 'Past meetings');
@@ -62,11 +66,11 @@ function render(s: AppState): void {
   $('call').hidden = !on;
   $('tracks').hidden = view !== 'live';
 
-  const heard = !!m && (m.lines.length > 0 || !!m.partial.me || !!m.partial.them);
-  const title = { home: s.phase === 'setup' ? 'First, get the speech model' : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: s.old ? `${day(m!.startedAt)}, ${time(m!.startedAt)}` : heard ? 'Transcript saved' : 'Nothing was heard', past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
+  const heard = !!m && (m.lines.length > 0 || m.live.me.length > 0 || m.live.them.length > 0);
+  const title = { home: s.phase === 'setup' ? 'First, get the speech and voice models' : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: s.old ? `${day(m!.startedAt)}, ${time(m!.startedAt)}` : heard ? 'Transcript saved' : 'Nothing was heard', past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
   if (s.phase !== 'stopping') ticks($('title'), title);
   text('empty', {
-    home: s.phase === 'setup' ? 'It runs on this computer. It is downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
+    home: s.phase === 'setup' ? 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
     live: 'Listening. Text appears here a second or two after someone speaks.',
     done: s.old && heard ? `${length(m!.lines.at(-1)!.endMs)}, saved in ${s.folder}` : (s.folder ?? ''),
     past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read its transcript.',
@@ -83,7 +87,7 @@ function render(s: AppState): void {
   transcript(m, s.old);
 }
 
-type Row = { line: Pick<Line, 'track' | 'speaker' | 'text'>; at: string; live: boolean };
+type Row = { line: Line; at: string; live: boolean };
 const hues = new Map<string, number>();
 let meeting = '';
 
@@ -98,15 +102,15 @@ function transcript(m: AppState['meeting'], old: boolean): void {
   }
   if (!m) return;
   const rows: Row[] = m.lines.map((l) => ({ line: l, at: clock(l.startMs), live: false }));
-  for (const track of ['them', 'me'] as const) if (m.partial[track]) rows.push({ line: { track, speaker: null, text: m.partial[track] }, at: '', live: true });
+  for (const l of [...m.live.them, ...m.live.me]) rows.push({ line: l, at: '', live: true });
 
   // a new line is followed to the end; an old transcript is read from the top
   const atEnd = !old && list.scrollHeight - list.scrollTop - list.clientHeight < 60;
   let before = '';
   rows.forEach((r, i) => {
     const li = (list.children[i] as HTMLElement | undefined) ?? list.appendChild(blank());
-    const who = speakerLabel(r.line as Line);
-    if (r.line.speaker && !hues.has(who)) hues.set(who, hues.size % 4);
+    const who = speakerLabel(r.line);
+    if ((r.line.speaker || r.line.voice) && !hues.has(who)) hues.set(who, hues.size % 4);
     const key = [who, r.at, r.line.text, r.live, before === who].join('\n');
     before = who;
     if (li.dataset.key === key) return;
@@ -114,7 +118,7 @@ function transcript(m: AppState['meeting'], old: boolean): void {
     li.className = `${r.line.track}${r.live ? ' live' : ''}${key.endsWith('true') ? ' same' : ''}`;
     li.dataset.hue = String(hues.get(who) ?? 0);
     const [face, head, p] = li.children;
-    face.textContent = r.line.track === 'them' && !r.line.speaker ? '?' : initials(who);
+    face.textContent = r.line.track === 'them' && !r.line.speaker ? String(r.line.voice ?? '?') : initials(who);
     head.children[0].textContent = who;
     head.children[1].textContent = r.at;
     p.textContent = r.line.text;
@@ -128,6 +132,11 @@ const initials = (who: string) => {
   return who === 'You' ? 'You' : ([...(w[0] ?? '?')][0] + (w.length > 1 ? [...w.at(-1)!][0] : '')).toUpperCase();
 };
 
+function languages(): HTMLOptionElement[] {
+  const called = new Intl.DisplayNames(['en'], { type: 'language' });
+  const all = LANGUAGES.map((l) => new Option(called.of(l.split('-')[0]), l)).sort((a, b) => a.text.localeCompare(b.text));
+  return [new Option('Detect it', 'auto'), ...all];
+}
 function blank(): HTMLElement {
   const li = el('li', '', '');
   const face = el('span', 'face', '');
@@ -152,6 +161,8 @@ button.onclick = () => void app.call(state?.phase === 'setup' ? 'setup' : state?
 $('open').onclick = () => void app.call('open');
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
 $('float').onclick = () => void app.call('bar');
+language.append(...languages());
+language.onchange = () => void app.setLanguage(language.value);
 name.onchange = () => void app.setName(name.value);
 app.onState(update);
 void app.call('ready');
