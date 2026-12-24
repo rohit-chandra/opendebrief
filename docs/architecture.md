@@ -112,6 +112,8 @@ flowchart LR
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
 - **Graphics card.** [node-llama-cpp](https://github.com/withcatai/node-llama-cpp) uses one through Vulkan when it can. If that fails, the
   writer runs once more on the processor alone.
+- **On Linux** the writer needs a plain Node.js (`OPENDEBRIEF_NODE`, or `node` beside the helpers). Electron's memory allocator there
+  ends a process that asks for about 2 GB at once, which the model does.
 
 ## Where things are
 

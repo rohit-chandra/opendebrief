@@ -27,7 +27,7 @@ const check = (ok, what) => {
 
 const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: packaged ? path.join(blocked, 'meetings') : meetings };
 if (packaged) writeFileSync(blocked, '');
-if (!packaged) env.OPENDEBRIEF_BIN = path.join(root, 'test/fake');
+if (!packaged) Object.assign(env, { OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath });
 const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? [] : ['--no-sandbox', root], env });
 const page = await app.firstWindow();
 page.on('console', (m) => console.log('window:', m.text()));

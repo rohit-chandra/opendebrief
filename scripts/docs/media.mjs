@@ -51,7 +51,7 @@ if (wanted('history')) {
   earlier(3, 14, 0, 65, ['Ken Ito', 'Thanks for making time to talk about the contract.'], [null, 'Of course, where should we begin?'], ['Ana Ruiz', 'With the delivery dates, please.']);
 }
 
-const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), FAKE_MIC: 'Headset' };
+const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset' };
 delete env.OPENDEBRIEF_MEETINGS;
 const app = await _electron.launch({ executablePath: electron, args: ['--no-sandbox', '--force-device-scale-factor=2', root], env });
 const page = await app.firstWindow();

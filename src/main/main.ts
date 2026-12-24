@@ -50,6 +50,9 @@ const minutes = new MinutesWriter({
   root: models,
   tier: settings.tier,
   script: path.join(__dirname, 'writer.mjs'),
+  // on Linux, Electron replaces the memory allocator with one that ends a process asking for the 2 GB at once that a model
+  // needs, so the writer runs in a plain Node.js there
+  node: process.platform === 'linux' ? (process.env.OPENDEBRIEF_NODE ?? exe('node')) : undefined,
   waiting: settings.waiting,
   myName: () => settings.name,
   save: (waiting, tier) => {

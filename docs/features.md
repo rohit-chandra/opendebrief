@@ -41,7 +41,7 @@ can change it later:
 
 | | Model | Download | Computer's memory | In our test calls |
 | --- | --- | --- | --- | --- |
-| **Low** | Qwen3.5 2B | 1.3 GB | 8 GB | @@LOW@@ |
+| **Low** | Qwen3.5 2B | 1.3 GB | 8 GB | Found 6 of 10 tasks in a short call and 3 of 7 in the long one, which took 9 minutes |
 | **Medium**, for most people | Gemma 4 E2B | 3.3 GB | 8 GB | Found 9 of 10 tasks in a short call, and 4 of 7 in a call of 42 minutes, which took 4 minutes |
 | **High** | Gemma 4 E4B | 5.2 GB | 16 GB | Found 8 of 10 and 6 of 7, but listed more that weren't tasks. The long call took 11 minutes |
 

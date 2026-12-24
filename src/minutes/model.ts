@@ -25,7 +25,7 @@ export const MODELS: readonly SummaryModel[] = [
     bytes: 1_280_835_840,
     sha256: 'aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223',
     memory: 8,
-    about: 'The smallest download, for computers with little free memory. It misses about half of the tasks.',
+    about: 'The smallest download, for computers with little free memory. It misses about half of the tasks, and is slower than Medium.',
   },
   {
     tier: 'medium',

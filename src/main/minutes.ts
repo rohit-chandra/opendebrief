@@ -40,7 +40,7 @@ export class MinutesWriter {
   private gpu = true;
 
   constructor(
-    private readonly o: { root: string; tier: Tier | null; script: string; waiting: string[]; myName: () => string; save(waiting: string[], tier: Tier | null): void; fetch: Fetch; words(e: unknown): string; changed(): void },
+    private readonly o: { root: string; tier: Tier | null; script: string; node?: string; waiting: string[]; myName: () => string; save(waiting: string[], tier: Tier | null): void; fetch: Fetch; words(e: unknown): string; changed(): void },
   ) {
     const best = recommended(totalmem());
     const models = MODELS.map((m) => ({ tier: m.tier, name: m.name, about: m.about, bytes: m.bytes, memory: m.memory, ready: hasModel(o.root, m), fits: fits(m, totalmem()), recommended: m.tier === best }));
@@ -131,7 +131,7 @@ export class MinutesWriter {
       }
     };
     const gpu = this.gpu;
-    const child = fork(this.o.script, [], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+    const child = fork(this.o.script, [], { ...(this.o.node ? { execPath: this.o.node } : {}), stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
     this.child = child;
     this.states.set(dir, { step: 'writing', part: 1, of: 1 });
     let done: Minutes | undefined;
