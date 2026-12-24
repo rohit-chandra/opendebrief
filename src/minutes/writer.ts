@@ -2,7 +2,7 @@
 
 import { setPriority } from 'node:os';
 import { getLlama, LlamaChatSession, resolveChatWrapper, type LlamaGrammar } from 'node-llama-cpp';
-import { DECISIONS_GRAMMAR, DECISIONS_PROMPT, kept, once, parts, readDecisions, readSummary, readTasks, SUMMARY_GRAMMAR, SUMMARY_PROMPT, SYSTEM, tasksGrammar, tasksPrompt, wholePrompt, type Meeting, type Minutes, type PartAnswer } from './minutes';
+import { DECISION_LABELS, DECISIONS_GRAMMAR, DECISIONS_PROMPT, kept, labelled, MISSED_PROMPT, once, parts, readDecisions, readSummary, readTasks, REVIEWED_AT_ONCE, reviewGrammar, reviewPrompt, SUMMARY_GRAMMAR, SUMMARY_PROMPT, SYSTEM, tasksGrammar, tasksPrompt, weighPrompt, wholePrompt, type Meeting, type Minutes, type PartAnswer } from './minutes';
 
 export type ToWriter = { model: string; gpu: boolean; threads: number; meeting: Meeting };
 export type FromWriter = { t: 'loaded'; gpu: string; layers: number; ms: number } | { t: 'part'; part: number; of: number } | { t: 'alive' } | { t: 'done'; minutes: Minutes; ms: number } | { t: 'error'; message: string };
@@ -56,6 +56,7 @@ async function write({ model: modelPath, gpu, threads, meeting }: ToWriter): Pro
     await tell({ t: 'part', part: i + 1, of });
     const ask = await chat();
     const tasks = readTasks(await ask(tasksPrompt(meeting, span), forTasks, 1200));
+    tasks.push(...readTasks(await ask(MISSED_PROMPT, forTasks, 600)));
     const decisions = readDecisions(await ask(DECISIONS_PROMPT, forDecisions, 500));
     const a = { tasks, decisions, ...readSummary(await ask(SUMMARY_PROMPT, forSummary, 400)) };
     answers.push(a);
@@ -63,13 +64,25 @@ async function write({ model: modelPath, gpu, threads, meeting }: ToWriter): Pro
     found.tasks.push(...k.tasks);
     found.decisions.push(...k.decisions);
   }
+  const judged = async <T>(items: T[], prompt: (some: T[]) => string, label: string, labels?: readonly string[]): Promise<T[]> => {
+    const out: T[] = [];
+    for (let i = 0; i < items.length; i += REVIEWED_AT_ONCE) {
+      const some = items.slice(i, i + REVIEWED_AT_ONCE);
+      const ask = await chat();
+      const yes = labelled(await ask(prompt(some), await grammar(reviewGrammar(some.length, labels)), 100), label);
+      out.push(...some.filter((_, k) => yes.has(k)));
+    }
+    return out;
+  };
+  const tasks = await judged(once(found.tasks), (some) => reviewPrompt(some, meeting.lines), 'task');
+  const decisions = await judged(once(found.decisions), (some) => weighPrompt(some, meeting.lines), 'decided', DECISION_LABELS);
   let { title, summary } = answers[0];
   if (cut.length > 1) {
     await tell({ t: 'part', part: of, of });
     const ask = await chat();
     ({ title, summary } = readSummary(await ask(wholePrompt(meeting, answers), forSummary, 500)));
   }
-  await tell({ t: 'done', minutes: { title, summary, tasks: once(found.tasks), decisions: once(found.decisions) }, ms: Date.now() - t0 });
+  await tell({ t: 'done', minutes: { title, summary, tasks, decisions }, ms: Date.now() - t0 });
 }
 
 process.once('message', (m: ToWriter) => {

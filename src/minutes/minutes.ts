@@ -93,13 +93,16 @@ One task on each line, in this form:
 - owner: who will do it. For "I will" or "let me" that is the speaker of the line. If a person was asked and agreed, it is that person. If the transcript does not say who, write ${NOBODY}.
 - task: a short sentence that starts with a verb and is clear without the transcript.
 - when: the words used in the transcript, or - if no time was given.
-List a task once, even when it is talked about in several lines: use the line where somebody took it.
 If there are no tasks at all, write only: none`;
 }
 
+/** a second look finds much of what a small model passed over, and costs little: the transcript is already read */
+export const MISSED_PROMPT = `Look through the transcript once more, line by line. Is there a task that is not in your list yet? Think of every "I will", "I'll", "can you" and "somebody should".
+Write only the missing ones, in the same form. If your list is complete, write only: none`;
+
 export const DECISIONS_PROMPT = `Now list what the group decided: choices that were agreed on in the meeting, such as a date, a number or a way to do something. Do not repeat the tasks.
-One decision on each line, in this form:
-[line number] decision
+One on each line, as a full sentence, in this form:
+[line number] what was decided
 If nothing was decided, write only: none`;
 
 export const SUMMARY_PROMPT = `Now sum up the meeting for somebody who was not there.
@@ -146,6 +149,23 @@ export function readSummary(answer: string): Pick<Minutes, 'title' | 'summary'> 
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
 const SMALL = new Set(['by', 'on', 'at', 'the', 'in', 'before', 'after', 'a', 'an', 'of', 'to', 'for', 'end', 'this', 'next', 'until', 'around']);
 
+/** The model tends to give a task to whoever spoke, also when they were asking for someone. These are English; other languages keep the model's answer. */
+const SEEKS = /\b(some(one|body)|any(one|body))\b|\bwho (can|could|will|wants)\b|\b(can|could|would|will) you\b/i;
+const TAKES = /\bI('ll| will| can| could|'m going to| have to| need to)\b|\blet me\b/i;
+function ownerOf(owner: string, m: Meeting, l: Line): string | null {
+  if (!m.people.includes(owner)) return null;
+  return owner === speakerLabel(l) && SEEKS.test(l.text) && !TAKES.test(l.text) ? null : owner;
+}
+
+/** Only a time that was said near the line, and only a time: a phrase about somebody is none */
+const PERSONAL = new Set(['i', 'll', 'me', 'you', 'we', 'it', 'them', 'him', 'her', 'us']);
+function dueOf(due: string, near: readonly Line[]): string | null {
+  const heard = new Set(plain(near.map((l) => l.text).join(' ')));
+  const words = plain(due);
+  const said = words.filter((w) => !SMALL.has(w));
+  return said.length && words.length <= 8 && said.every((w) => heard.has(w)) && !words.some((w) => PERSONAL.has(w)) ? due.trim() : null;
+}
+
 /** Keeps what can be traced back: an item needs a line of this part, and a date must have been said near it. */
 export function kept(a: PartAnswer, m: Meeting, [from, to]: [number, number]): Pick<Minutes, 'tasks' | 'decisions'> {
   const at = (n: number) => (Number.isInteger(n) && n > from && n <= to ? n - 1 : null);
@@ -154,10 +174,8 @@ export function kept(a: PartAnswer, m: Meeting, [from, to]: [number, number]): P
     const line = at(t.line);
     const what = t.text.trim();
     if (line === null || !what) continue;
-    const near = new Set(plain(m.lines.slice(Math.max(0, line - 3), line + 4).map((l) => l.text).join(' ')));
-    const when = t.due.trim();
-    const said = plain(when).filter((w) => !SMALL.has(w));
-    tasks.push({ text: what, owner: m.people.includes(t.owner) ? t.owner : null, due: said.length && said.every((w) => near.has(w)) ? when : null, line });
+    const task: Task = { text: what, owner: ownerOf(t.owner, m, m.lines[line]), due: dueOf(t.due, m.lines.slice(Math.max(0, line - 3), line + 4)), line };
+    if (!copied(task, m.lines)) tasks.push(task);
   }
   const decisions = a.decisions.flatMap((d) => {
     const line = at(d.line);
@@ -166,20 +184,68 @@ export function kept(a: PartAnswer, m: Meeting, [from, to]: [number, number]): P
   return { tasks, decisions };
 }
 
-/** The same thing from the lines two parts share, or said twice by the model, goes in once. */
+/** A small model sometimes copies lines out instead of finding tasks in them. Somebody asking another person ("send me the plan") is no copy. */
+const FILLER = new Set(['um', 'uh', 'okay', 'ok', 'right', 'so', 'well', 'yeah', 'yes', 'and', 'but', 'oh']);
+function copied(t: Task, lines: readonly Line[]): boolean {
+  const l = lines[t.line];
+  const words = (s: string) => plain(s).filter((w) => !FILLER.has(w)).join(' ');
+  return t.owner === speakerLabel(l) && `${words(l.text)} `.startsWith(`${words(t.text)} `);
+}
+
+/** One word for each item, because a small model judges one thing well and a list badly. It doesn't see the transcript, only the words each item came from. */
+const LABELS = ['task', 'idea', 'remark', 'unclear'] as const;
+export function reviewPrompt(tasks: readonly Task[], lines: readonly Line[]): string {
+  return `These notes were taken in a meeting as possible tasks. After each is what was said.
+
+${tasks.map((t, i) => `${i + 1}. ${t.owner ?? NOBODY}: ${t.text}\n   ${speakerLabel(lines[t.line])} said: "${lines[t.line].text}"`).join('\n')}
+
+Put one word after each number:
+- task: a person will do this work after the meeting, for example write, send, fix, book, ask or test something
+- idea: an opinion or wish about what a product should be like, for example its colour, shape, buttons or parts
+- remark: small talk, an explanation, or a step of the meeting itself such as moving on or showing slides
+- unclear: the note makes no sense`;
+}
+export const DECISION_LABELS = ['decided', 'idea', 'unclear'] as const;
+export function weighPrompt(decisions: readonly Decision[], lines: readonly Line[]): string {
+  return `These notes were taken in a meeting as possible decisions. After each is what was said.
+
+${decisions.map((d, i) => `${i + 1}. ${d.text}\n   ${speakerLabel(lines[d.line])} said: "${lines[d.line].text}"`).join('\n')}
+
+Put one word after each number:
+- decided: the group settled this for good, and somebody who missed the meeting must know it
+- idea: a suggestion, an opinion or a question that was still open
+- unclear: the note is vague or makes no sense`;
+}
+/** more than this at once and a small model stops telling them apart */
+export const REVIEWED_AT_ONCE = 8;
+export const reviewGrammar = (n: number, labels: readonly string[] = LABELS) => `root ::= ${Array.from({ length: n }, (_, i) => `"${i ? '\\n' : ''}${i + 1}. " label`).join(' ')}
+label ::= ${labels.map((l) => `"${l}"`).join(' | ')}
+`;
+/** which items, counted from 0, got this label */
+export const labelled = (answer: string, label: string): Set<number> =>
+  new Set(
+    answer.split('\n').flatMap((l) => {
+      const m = /^(\d+)\. (\w+)/.exec(l.trim());
+      return m?.[2] === label ? [Number(m[1]) - 1] : [];
+    }),
+  );
+
+/** The same thing from the lines two parts share, or said twice by the model, goes in once. Asked for in one line and taken in the next, it belongs to who took it. */
 export function once<T extends { text: string; line: number; owner?: string | null }>(items: readonly T[]): T[] {
   const seen: T[] = [];
-  for (const i of items) {
-    const words = new Set(plain(i.text));
-    const same = seen.some((s) => {
-      if (s.owner !== i.owner) return false;
-      const other = new Set(plain(s.text));
-      const both = [...words].filter((w) => other.has(w)).length;
-      return both / Math.max(words.size, other.size) >= (s.line === i.line ? 0.5 : 0.85);
-    });
-    if (!same) seen.push(i);
+  for (const i of [...items].sort((x, y) => x.line - y.line)) {
+    const at = seen.findIndex((s) => (s.owner === i.owner || ((!s.owner || !i.owner) && Math.abs(s.line - i.line) <= 3)) && alike(s, i));
+    if (at < 0) seen.push(i);
+    else if (!seen[at].owner && i.owner) seen[at] = i;
   }
   return seen.sort((x, y) => x.line - y.line);
+}
+function alike(a: { text: string; line: number }, b: { text: string; line: number }): boolean {
+  const [x, y] = [new Set(plain(a.text)), new Set(plain(b.text))];
+  const both = [...x].filter((w) => y.has(w)).length;
+  // said again a few lines on, in fewer words
+  if (Math.abs(a.line - b.line) <= 3 && both >= 3 && both === Math.min(x.size, y.size)) return true;
+  return both / Math.max(x.size, y.size) >= (a.line === b.line ? 0.5 : 0.85);
 }
 
 /** Tasks under the person who has them: you first, then the others as they came up, then those without an owner */
