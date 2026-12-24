@@ -1,3 +1,4 @@
+import type { PastMeeting } from '../main/history';
 import type { SessionState } from '../main/session';
 import type { Track } from '../types';
 
@@ -7,7 +8,12 @@ export interface AppState {
   error: string | null;
   name: string;
   folder: string | null;
+  /** the meeting in the window: the one being recorded, the one that just ended, or an old one */
   meeting: SessionState | null;
+  /** the meeting was opened from the list of past meetings */
+  old: boolean;
+  /** the list of past meetings, while it is open */
+  past: PastMeeting[] | null;
   /** whether the floating recorder is on the screen */
   bar: boolean;
 }
@@ -22,7 +28,9 @@ export interface BarState {
 export interface Bridge {
   onState(fn: (s: AppState) => void): void;
   onBar(fn: (s: BarState) => void): void;
-  /** window: bring the main window up. bar: show or hide the floating recorder. drag, drop: move it with the pointer. */
-  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'window' | 'bar' | 'drag' | 'drop'): Promise<void>;
+  /** past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drag, drop: move it with the pointer. */
+  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'past' | 'home' | 'window' | 'bar' | 'drag' | 'drop'): Promise<void>;
   setName(name: string): Promise<void>;
+  /** open the past meeting in this folder */
+  openMeeting(dir: string): Promise<void>;
 }

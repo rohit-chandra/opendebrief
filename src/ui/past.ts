@@ -1,0 +1,46 @@
+// The list of past meetings: a heading for each day, and a button for each meeting.
+
+import type { PastMeeting } from '../main/history';
+import { day, length, names, time } from './when';
+
+const NOTHING = { some: '', none: 'Nothing was heard', missing: 'No transcript, only the sound' };
+
+export class Past {
+  private key = '';
+
+  constructor(
+    private readonly box: HTMLElement,
+    private readonly open: (dir: string) => void,
+  ) {}
+
+  show(meetings: readonly PastMeeting[]): void {
+    // the day is part of it, because "Today" is over at midnight
+    const key = JSON.stringify([new Date().toDateString(), meetings]);
+    if (key === this.key) return;
+    this.key = key;
+    const days = Map.groupBy(meetings, (m) => day(m.startedAt));
+    this.box.replaceChildren(...[...days].map(([name, list]) => make('section', '', '', make('h2', '', name), ...list.map((m) => this.row(m)))));
+  }
+
+  private row(m: PastMeeting): HTMLElement {
+    const b = make(
+      'button',
+      'meeting',
+      '',
+      make('span', 'time', time(m.startedAt)),
+      make('span', `about${m.text === 'some' ? '' : ' nothing'}`, NOTHING[m.text] || m.about),
+      make('span', 'long', m.text === 'some' ? length(m.lengthMs) : ''),
+      make('span', 'people', names(m.people)),
+    );
+    b.onclick = () => this.open(m.dir);
+    return b;
+  }
+}
+
+function make(tag: string, cls: string, content: string, ...children: Node[]): HTMLElement {
+  const e = document.createElement(tag);
+  e.className = cls;
+  e.textContent = content;
+  e.append(...children);
+  return e;
+}

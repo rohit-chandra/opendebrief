@@ -1,13 +1,16 @@
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
+import { Past } from './past';
 import type { AppState, Bridge } from './state';
 import { ticks } from './ticks';
 import { Voices } from './voices';
+import { day, length, time } from './when';
 
 const app = (window as unknown as { opendebrief: Bridge }).opendebrief;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const button = $<HTMLButtonElement>('main');
 const name = $<HTMLInputElement>('name');
+const past = new Past($('past'), (dir) => void app.openMeeting(dir));
 const voices = new Voices($<HTMLCanvasElement>('voices'));
 let state: AppState | undefined;
 
@@ -22,9 +25,9 @@ function callText(s: AppState): string {
   return `${c.app}: ${c.people} ${c.people === 1 ? 'person' : 'people'}${c.talking.length ? `, ${c.talking.join(' and ')} talking` : ''}`;
 }
 
-/** home: before a meeting. live: while one is recorded. done: its transcript. */
-type View = 'home' | 'live' | 'done';
-const viewOf = (s: AppState): View => (s.phase === 'recording' || s.phase === 'stopping' ? 'live' : s.meeting && s.phase === 'idle' ? 'done' : 'home');
+/** home: before a meeting. live: while one is recorded. done: its transcript. past: the list of old ones. */
+type View = 'home' | 'live' | 'done' | 'past';
+const viewOf = (s: AppState): View => (s.phase === 'recording' || s.phase === 'stopping' ? 'live' : s.past ? 'past' : s.meeting && s.phase !== 'starting' ? 'done' : 'home');
 
 function update(s: AppState): void {
   state = s;
@@ -51,18 +54,22 @@ function render(s: AppState): void {
   if (document.activeElement !== name) name.value = s.name;
   name.disabled = s.phase !== 'idle' && s.phase !== 'setup';
   $('open').hidden = view !== 'done';
+  $('history').hidden = view === 'live';
+  text('history', view === 'past' ? 'Back' : 'Past meetings');
+  if (view === 'past') past.show(s.past!);
   $('float').hidden = !on;
   text('float', s.bar ? 'Hide floating recorder' : 'Show floating recorder');
   $('call').hidden = !on;
   $('tracks').hidden = view !== 'live';
 
   const heard = !!m && (m.lines.length > 0 || !!m.partial.me || !!m.partial.them);
-  const title = { home: s.phase === 'setup' ? 'First, get the speech model' : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: heard ? 'Transcript saved' : 'Nothing was heard' }[view];
+  const title = { home: s.phase === 'setup' ? 'First, get the speech model' : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: s.old ? `${day(m!.startedAt)}, ${time(m!.startedAt)}` : heard ? 'Transcript saved' : 'Nothing was heard', past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
   if (s.phase !== 'stopping') ticks($('title'), title);
   text('empty', {
     home: s.phase === 'setup' ? 'It runs on this computer. It is downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
     live: 'Listening. Text appears here a second or two after someone speaks.',
-    done: s.folder ?? '',
+    done: s.old && heard ? `${length(m!.lines.at(-1)!.endMs)}, saved in ${s.folder}` : (s.folder ?? ''),
+    past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read its transcript.',
   }[view]);
   $('empty').hidden = view === 'live' && (heard || !on);
 
@@ -71,20 +78,21 @@ function render(s: AppState): void {
     text('mic', m.mic ?? 'Microphone');
     text('call', callText(s));
   }
-  const warnings = !m || view === 'home' ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : [])];
+  const warnings = !m || view === 'home' || view === 'past' ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : [])];
   if (warnings.join('\n') !== [...$('warnings').children].map((p) => p.textContent).join('\n')) $('warnings').replaceChildren(...warnings.map((w) => el('p', '', w)));
-  transcript(m);
+  transcript(m, s.old);
 }
 
 type Row = { line: Pick<Line, 'track' | 'speaker' | 'text'>; at: string; live: boolean };
 const hues = new Map<string, number>();
-let meeting = 0;
+let meeting = '';
 
 /** Rows are kept and changed in place, so text can be selected and only new lines move. */
-function transcript(m: AppState['meeting']): void {
+function transcript(m: AppState['meeting'], old: boolean): void {
   const list = $('lines');
-  if (meeting !== (m?.startedAt ?? 0)) {
-    meeting = m?.startedAt ?? 0;
+  const id = m ? `${m.startedAt} ${old}` : '';
+  if (meeting !== id) {
+    meeting = id;
     hues.clear();
     list.replaceChildren();
   }
@@ -92,7 +100,8 @@ function transcript(m: AppState['meeting']): void {
   const rows: Row[] = m.lines.map((l) => ({ line: l, at: clock(l.startMs), live: false }));
   for (const track of ['them', 'me'] as const) if (m.partial[track]) rows.push({ line: { track, speaker: null, text: m.partial[track] }, at: '', live: true });
 
-  const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+  // a new line is followed to the end; an old transcript is read from the top
+  const atEnd = !old && list.scrollHeight - list.scrollTop - list.clientHeight < 60;
   let before = '';
   rows.forEach((r, i) => {
     const li = (list.children[i] as HTMLElement | undefined) ?? list.appendChild(blank());
@@ -141,6 +150,7 @@ function text(id: string, value: string): void {
 
 button.onclick = () => void app.call(state?.phase === 'setup' ? 'setup' : state?.phase === 'recording' ? 'stop' : 'start');
 $('open').onclick = () => void app.call('open');
+$('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
 $('float').onclick = () => void app.call('bar');
 name.onchange = () => void app.setName(name.value);
 app.onState(update);
