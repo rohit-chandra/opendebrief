@@ -1,3 +1,5 @@
+import type { Language } from './languages';
+
 /** me: the microphone. them: everything the computer plays, which is the other side of the call. */
 export type Track = 'me' | 'them';
 
@@ -33,7 +35,7 @@ export interface Line {
 
 export type ToEngine =
   | { t: 'load'; modelDir: string; vad: string; threads: number }
-  | { t: 'begin' }
+  | { t: 'begin'; language: Language }
   | { t: 'audio'; track: Track; ms: number; samples: Float32Array }
   | { t: 'end' };
 

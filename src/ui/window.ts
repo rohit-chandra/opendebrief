@@ -1,4 +1,5 @@
 import { clock, speakerLabel } from '../transcript';
+import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
 import type { AppState, Bridge } from './state';
 import { ticks } from './ticks';
@@ -8,6 +9,7 @@ const app = (window as unknown as { opendebrief: Bridge }).opendebrief;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const button = $<HTMLButtonElement>('main');
 const name = $<HTMLInputElement>('name');
+const language = $<HTMLSelectElement>('language');
 const voices = new Voices($<HTMLCanvasElement>('voices'));
 let state: AppState | undefined;
 
@@ -50,6 +52,8 @@ function render(s: AppState): void {
   $('error').hidden = !s.error;
   if (document.activeElement !== name) name.value = s.name;
   name.disabled = s.phase !== 'idle' && s.phase !== 'setup';
+  language.value = s.language;
+  language.disabled = name.disabled;
   $('open').hidden = view !== 'done';
   $('float').hidden = !on;
   text('float', s.bar ? 'Hide floating recorder' : 'Show floating recorder');
@@ -119,6 +123,11 @@ const initials = (who: string) => {
   return who === 'You' ? 'You' : ([...(w[0] ?? '?')][0] + (w.length > 1 ? [...w.at(-1)!][0] : '')).toUpperCase();
 };
 
+function languages(): HTMLOptionElement[] {
+  const called = new Intl.DisplayNames(['en'], { type: 'language' });
+  const all = LANGUAGES.map((l) => new Option(called.of(l.split('-')[0]), l)).sort((a, b) => a.text.localeCompare(b.text));
+  return [new Option('Detect it', 'auto'), ...all];
+}
 function blank(): HTMLElement {
   const li = el('li', '', '');
   const face = el('span', 'face', '');
@@ -142,6 +151,8 @@ function text(id: string, value: string): void {
 button.onclick = () => void app.call(state?.phase === 'setup' ? 'setup' : state?.phase === 'recording' ? 'stop' : 'start');
 $('open').onclick = () => void app.call('open');
 $('float').onclick = () => void app.call('bar');
+language.append(...languages());
+language.onchange = () => void app.setLanguage(language.value);
 name.onchange = () => void app.setName(name.value);
 app.onState(update);
 void app.call('ready');

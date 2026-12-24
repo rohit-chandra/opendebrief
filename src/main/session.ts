@@ -7,6 +7,7 @@ import { aec3, loadAec3 } from '../audio/aec3';
 import { createEchoCancel } from '../audio/aec';
 import { CALL_APPS, NameTracker, type CallState, type WatchLine } from '../names/tracker';
 import { markdown, Transcript } from '../transcript';
+import type { Language } from '../languages';
 import type { FromEngine, FromVoices, Line, Track } from '../types';
 import type { Engine, VoicesProcess } from './engineProcess';
 import { meetingFolder } from './folder';
@@ -55,6 +56,7 @@ export class Session {
     /** null: the voice model could not be loaded, and unnamed people stay together */
     private readonly voices: VoicesProcess | null,
     myNames: string[],
+    private readonly language: Language,
     private readonly changed: () => void,
     private readonly died: (why: string) => void,
   ) {
@@ -82,7 +84,8 @@ export class Session {
       this.warn('The speech engine stopped. The sound is still being recorded, but there is no more live text.');
       this.ended.engine?.();
     };
-    this.engine.send({ t: 'begin' });
+    this.log(`spoken language: ${this.language}`);
+    this.engine.send({ t: 'begin', language: this.language });
     if (this.voices) {
       this.voices.onMessage = (m) => this.fromVoices(m);
       this.voices.onExit = () => {

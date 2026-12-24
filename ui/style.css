@@ -66,13 +66,14 @@ body[data-phase="recording"] #main { background: var(--stop); color: #22070a; }
 body[data-phase="recording"] #main:hover { background: #ff7f93; }
 body[data-phase="recording"] #glyph { border-radius: 2.5px; }
 body[data-phase="starting"] #glyph, body[data-phase="stopping"] #glyph, #main.busy #glyph { background: none; border: 2px solid var(--accent); border-right-color: transparent; width: 14px; height: 14px; animation: turn 0.8s linear infinite; }
-#who { margin-left: auto; color: var(--soft); font-size: 13px; }
-input { font: inherit; font-size: 14px; width: 210px; min-height: 40px; padding: 0 14px; margin-left: 8px; color: var(--fg); background: var(--raised); border: 0; border-radius: 20px; }
+#settings { margin-left: auto; display: grid; justify-items: end; gap: 10px; color: var(--soft); font-size: 13px; }
+input, select { font: inherit; font-size: 14px; width: 210px; min-height: 40px; padding: 0 14px; margin-left: 8px; color: var(--fg); background: var(--raised); border: 0; border-radius: 20px; }
+select { border-right: 12px solid var(--raised); }
 input::placeholder { color: #8f97b8; }
 body[data-view="home"] footer { flex-direction: column; gap: 26px; padding: 8px 20px 44px; }
 body[data-view="home"] #main { min-height: 54px; padding: 0 30px; border-radius: 27px; font-size: 17px; }
-body[data-view="home"] #who { margin: 0; }
-body[data-view="live"] #who { display: none; }
+body[data-view="home"] #settings { margin: 0; }
+body[data-view="live"] #settings { display: none; }
 
 @keyframes rise { from { opacity: 0; translate: 0 10px; } }
 @keyframes turn { to { rotate: 1turn; } }

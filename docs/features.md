@@ -122,10 +122,17 @@ names are missing, `log.txt` in the meeting's folder shows why.
 <img src="media/names.png" width="760" alt="A transcript with a name and a time on each line" />
 
 Text appears a second or two after someone speaks. Grey text is still being heard and can change; white text is final. Each line shows
-who spoke and when. The language is detected by the model.
+who spoke and when.
+
+**Spoken language:** choose what your calls are in, before you start. Your choice is remembered. On an English computer it starts as
+English, on any other as **Detect it**. Choosing is safer: left to detect it, the model can take accented English for another language
+and lose most of the words. For a call in several languages, use **Detect it**.
+
+Quiet voices are written down too, and a short break in the sound no longer costs the words around it. Very quiet or unclear words can
+still be missed or misheard.
 
 A line ends after a pause of about a second. Someone who never pauses still gets a new line at the end of a sentence after 12 seconds,
-or after 25 seconds at the latest.
+or after 25 seconds at the latest, always between two words.
 
 If the computer can't keep up, the window says how many seconds behind it is. Nothing is lost: the rest is written after you press
 **Stop**.

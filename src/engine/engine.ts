@@ -19,6 +19,7 @@ interface Recognizer {
 
 const send = (m: FromEngine) => process.send?.(m);
 let tracks: Record<Track, TrackText> | undefined;
+let streams: OnlineStream[] = [];
 /** when the audio now being worked on should have been done by, to say how far behind the text is */
 let first: { wall: number; ms: number } | undefined;
 let audioSec = 0;
@@ -42,7 +43,7 @@ function load(m: Extract<ToEngine, { t: 'load' }>): void {
   });
   const make = (track: Track): TrackText => {
     const s = rec.createStream();
-    s.setOption('language', 'auto');
+    streams.push(s);
     const stream: StreamLike = {
       accept(samples) {
         s.acceptWaveform({ sampleRate: RATE, samples });
@@ -51,12 +52,14 @@ function load(m: Extract<ToEngine, { t: 'load' }>): void {
       result: () => rec.getResult(s),
       reset: () => rec.reset(s),
     };
+    // a low threshold: people far from their microphone are quiet, and a wrong guess only costs the model some time
     const vad = new sherpa.Vad(
-      { sileroVad: { model: m.vad, threshold: 0.4, minSpeechDuration: 0.25, minSilenceDuration: 0.3, maxSpeechDuration: 20, windowSize: 512 }, sampleRate: RATE, debug: false, numThreads: 1 },
+      { sileroVad: { model: m.vad, threshold: 0.2, minSpeechDuration: 0.25, minSilenceDuration: 0.3, maxSpeechDuration: 20, windowSize: 512 }, sampleRate: RATE, debug: false, numThreads: 1 },
       60,
     );
     return new TrackText(track, vad, stream, { partial: (heard) => send({ t: 'partial', heard }), final: (heard) => send({ t: 'final', heard }) });
   };
+  streams = [];
   tracks = { me: make('me'), them: make('them') };
 }
 
@@ -70,6 +73,7 @@ process.on('message', (m: ToEngine) => {
     }
     if (!tracks) throw new Error('The speech model is not loaded.');
     if (m.t === 'begin') {
+      for (const s of streams) s.setOption('language', m.language);
       first = undefined;
       audioSec = decodeSec = told = 0;
     } else if (m.t === 'audio') {

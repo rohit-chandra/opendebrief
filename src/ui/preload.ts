@@ -6,5 +6,6 @@ const bridge: Bridge = {
   onBar: (fn) => void ipcRenderer.on('bar', (_e, s: BarState) => fn(s)),
   call: (what) => ipcRenderer.invoke(what),
   setName: (name) => ipcRenderer.invoke('name', name),
+  setLanguage: (language) => ipcRenderer.invoke('language', language),
 };
 contextBridge.exposeInMainWorld('opendebrief', bridge);

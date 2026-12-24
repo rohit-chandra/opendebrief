@@ -12,6 +12,7 @@
 <p align="center">
   <a href="#recently-shipped">Recently shipped</a> ·
   <a href="#try-it">Try it</a> ·
+  <a href="#models">Models</a> ·
   <a href="docs/features.md">All features</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -110,7 +111,7 @@ OpenDebrief reads who is talking from the call window. When it can't tell, it go
    in to GitHub, and downloads are kept for 30 days.
 2. Unzip it and run `OpenDebrief.exe`. It isn't signed yet, so Windows may warn you.
 3. Press **Download** to get the speech and voice models (544 MB, once).
-4. Type your name as Teams or Zoom shows it, join your call, then press **Start listening**. Headphones give the best result.
+4. Type your name as Teams or Zoom shows it, check the spoken language, join your call, then press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
 6. Press **Stop**, then **Open folder**.
@@ -136,6 +137,19 @@ flowchart LR
 ```
 
 Everything in this picture runs on your computer. [The architecture page](docs/architecture.md) explains each part.
+
+## Models
+
+Every model runs on your own computer's processor. No graphics card or account is needed.
+
+| Job | Model | Download | License |
+| --- | --- | --- | --- |
+| Speech to text, live | [NVIDIA Nemotron 3.5 ASR Streaming 0.6B](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b), in a [compact 8-bit version](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | 475 MB, once | [OpenMDW 1.1](https://github.com/OpenMDW/openmdw) |
+| Hearing when someone talks and pauses | [Silero VAD](https://github.com/snakers4/silero-vad) | 0.6 MB, in the same download | MIT |
+| Telling voices apart, live | [NVIDIA Nemotron 3 Diarization](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models), compact 8-bit version | 68 MB, once | [OpenMDW 1.1](https://github.com/OpenMDW/openmdw) |
+
+The first two run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), the third with [ONNX Runtime](https://github.com/microsoft/onnxruntime).
+Names use no model: they are read from the call window.
 
 ## Develop
 

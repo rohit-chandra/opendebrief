@@ -1,4 +1,5 @@
 import type { SessionState } from '../main/session';
+import type { Language } from '../languages';
 import type { Track } from '../types';
 
 export interface AppState {
@@ -8,6 +9,8 @@ export interface AppState {
   download: number;
   error: string | null;
   name: string;
+  /** what is spoken in the calls */
+  language: Language;
   folder: string | null;
   meeting: SessionState | null;
   /** whether the floating recorder is on the screen */
@@ -27,4 +30,5 @@ export interface Bridge {
   /** window: bring the main window up. bar: show or hide the floating recorder. drag, drop: move it with the pointer. */
   call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'window' | 'bar' | 'drag' | 'drop'): Promise<void>;
   setName(name: string): Promise<void>;
+  setLanguage(language: string): Promise<void>;
 }

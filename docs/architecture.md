@@ -91,7 +91,9 @@ sound files are not changed. `isEcho` in `src/transcript.ts` drops lines that go
 
 **Speech.** `src/engine/trackText.ts` handles one track. A pause detector (Silero VAD) decides when the model runs, because silence costs
 the model as much as speech. One loaded model serves both tracks, each with its own stream. It uses a quarter of the processor's threads,
-4 at most, so that the call stays smooth.
+4 at most, so that the call stays smooth. The pause detector is set to let quiet speech through (0.2), since a wrong guess
+only costs the model some time. A break in the sound of up to two seconds is filled with silence and the same run goes on, because the
+model gives its last words about a second late. The spoken language (`src/languages.ts`) is sent at the start of each recording.
 
 **Names.** `src/names/parse.ts` knows how each call app builds its window. `src/names/attribute.ts` decides whose line it is, and
 `src/transcript.ts` cuts and sorts the lines. Every rule fails towards "no name".
@@ -146,7 +148,7 @@ Change one of these and both sides have to change.
 | What | Where |
 | --- | --- |
 | Meetings | `Documents\OpenDebrief`, else `OpenDebrief` in the user folder, else `%APPDATA%\OpenDebrief\meetings` |
-| Settings (your name, the floating recorder's place) | `%APPDATA%\OpenDebrief\settings.json` |
+| Settings (your name, the spoken language, the floating recorder's place) | `%APPDATA%\OpenDebrief\settings.json` |
 | Speech and voice models | `%APPDATA%\OpenDebrief\models` |
 
 The transcript is written to a second file that then replaces the first, so a crash never leaves half a transcript.
