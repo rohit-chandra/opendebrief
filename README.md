@@ -47,11 +47,26 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Past meetings
+### 2. Voices told apart
 
 **Shipped December 24, 2026**
 
-Every recording in one list, with its date, time, length and people. Open one to read its transcript, with a time on each line.
+No name in the call window? Each person still gets their own label, live, by the sound of their voice: Speaker 1, Speaker 2, up to
+eight people. [More](docs/features.md#voices-told-apart)
+
+</td><td>
+
+<img src="docs/media/voices.gif" width="460" alt="Two people take turns, and their lines are labelled Speaker 1 and Speaker 2" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. Past meetings
+
+**Shipped December 24, 2026 · Updated December 24, 2026**
+
+Every recording in one list, with the title from Teams, Meet or Zoom when it shows one, and the date, time, length and people. Open one to read its transcript, with a time on each line.
 [More](docs/features.md#past-meetings)
 
 </td><td>
@@ -62,7 +77,7 @@ Every recording in one list, with its date, time, length and people. Open one to
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Floating recorder
+### 4. Floating recorder
 
 **Shipped December 24, 2026**
 
@@ -77,7 +92,7 @@ and close. Quick clicks go straight through to the app below. [More](docs/featur
 
 <table><tr><td width="42%" valign="top">
 
-### 4. A live view that moves with the voices
+### 5. A live view that moves with the voices
 
 **Shipped December 24, 2026**
 
@@ -90,30 +105,16 @@ A small wave beside the time: teal for you, violet for the call. It swells as ea
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Saves even when Windows blocks Documents
-
-**Shipped December 24, 2026**
-
-Some security settings stop new apps from saving in Documents. OpenDebrief then uses another folder and tells you where.
-[More](docs/features.md#a-folder-for-each-meeting)
-
-</td><td>
-
-<img src="docs/media/fallback.png" width="460" alt="A message says that the meeting is saved in another folder" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Get `OpenDebrief-win-x64` from the newest green run of
    [Windows app](https://github.com/rohit-chandra/opendebrief/actions/workflows/windows.yml?query=branch%3Amain). You need to be signed
    in to GitHub, and downloads are kept for 30 days.
 2. Unzip it and run `OpenDebrief.exe`. It isn't signed yet, so Windows may warn you.
-3. Press **Download speech model** (475 MB, once).
-4. Type your name as Teams or Zoom shows it, join your call, then press **Start listening**. Headphones give the best result.
+3. Press **Download** to get the speech and voice models (544 MB, once).
+4. Type your name as Teams or Zoom shows it, check the spoken language, join your call, then press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
+   Without names, people are told apart by voice.
 6. Press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
    and the transcript.
 
@@ -128,7 +129,9 @@ flowchart LR
   sound([Call sound]) --> rec
   win([Call window]) --> names[Speaker names]
   rec --> echo[Echo removal] --> stt[Speech to text]
+  rec --> voices[Voices told apart]
   stt --> lines[Lines with names]
+  voices --> lines
   names --> lines
   lines --> view[Live view]
   lines --> files[(Meeting folder)]
@@ -146,6 +149,7 @@ Every model runs on your own computer. No graphics card or account is needed; th
 | --- | --- | --- | --- |
 | Speech to text, live | [NVIDIA Nemotron 3.5 ASR Streaming 0.6B](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b), in a [compact 8-bit version](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | 475 MB, once | [OpenMDW 1.1](https://github.com/OpenMDW/openmdw) |
 | Hearing when someone talks and pauses | [Silero VAD](https://github.com/snakers4/silero-vad) | 0.6 MB, in the same download | MIT |
+| Telling voices apart, live | [NVIDIA Nemotron 3 Diarization](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models), compact 8-bit version | 68 MB, once | [OpenMDW 1.1](https://github.com/OpenMDW/openmdw) |
 | Summary and tasks, **low** | [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), in a [compact version](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) | 1.3 GB, once | Apache 2.0 |
 | Summary and tasks, **medium** (for most people) | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf) | 3.3 GB, once | Apache 2.0 |
 | Summary and tasks, **high** | [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) | 5.2 GB, once | Apache 2.0 |
@@ -153,8 +157,9 @@ Every model runs on your own computer. No graphics card or account is needed; th
 You need only one of the three summary models, and the app marks the one that fits your computer. It writes after the call, never during
 it. [How they compare](docs/features.md#summary-and-tasks).
 
-The speech models run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), the summary models with
-[llama.cpp](https://github.com/ggml-org/llama.cpp). Speaker names use no model: they are read from the call window.
+The live speech models run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), telling voices apart with
+[ONNX Runtime](https://github.com/microsoft/onnxruntime), and the summary models with [llama.cpp](https://github.com/ggml-org/llama.cpp).
+Names use no model: they are read from the call window.
 
 ## Develop
 
@@ -166,5 +171,6 @@ rest, including how to update these pages and GIFs with each pull request.
 Parts come from [Yogurt](https://github.com/frigadehq/yogurt) and OpenHub Voice, both MIT. See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). OpenDebrief is under the [MIT License](LICENSE).
 
-<sub>The pictures show the real app and speech model on a made-up call with computer voices. The text is what the model wrote,
+<sub>The pictures show the real app and models on a made-up call with computer voices, and for the voices on two real people
+reading ([LibriSpeech](https://www.openslr.org/12), CC BY 4.0). The text is what the model wrote,
 mistakes included. In the floating recorder's GIF, the screen behind it is drawn.</sub>

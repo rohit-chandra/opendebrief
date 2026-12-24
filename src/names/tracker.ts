@@ -3,6 +3,7 @@
 
 import type { CallSample } from './attribute';
 import { readCall, summarize, type AxWindow, type CallKind } from './parse';
+import { meetingTitle, Titles } from './title';
 
 export type WatchLine = { t: number; app?: string; windows?: AxWindow[]; error?: string; hidden?: boolean };
 
@@ -29,12 +30,18 @@ export class NameTracker {
   private zero = Infinity;
   private pictured = new Set<string>();
   private lastError = '';
+  private readonly titles = new Titles();
   state: CallState = { app: null, people: 0, talking: [], error: null };
 
   constructor(
     private readonly myNames: () => string[],
     private readonly log: (s: string) => void,
   ) {}
+
+  /** what the call app calls the meeting, as far as it says */
+  get title(): string | null {
+    return this.titles.best;
+  }
 
   /** audio that ends at meeting time endMs has just arrived */
   heard(endMs: number, now = Date.now()): void {
@@ -60,6 +67,7 @@ export class NameTracker {
     // only mute states were shown, and someone may be out of sight: no evidence of who talks
     if (byMute && most > r.participants.length) r.speaking = [];
     this.samples.push({ t: l.t, ...r, most });
+    this.titles.add(meetingTitle(kind, l.windows, [...r.participants, ...(r.me ? [r.me] : []), ...this.myNames()]));
     this.picture(kind, l.windows, r.participants.length, r.speaking.length);
     this.state = { app: app.kind === 'meet' ? `${kind === 'teams' ? 'Teams' : 'Google Meet'} in ${app.name}` : app.name, people: r.participants.length, talking: r.speaking, error: null };
   }

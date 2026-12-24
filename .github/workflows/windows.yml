@@ -88,6 +88,9 @@ jobs:
       - name: The whole app, from the model download to the summary
         env: { E2E_OUT: e2e }
         run: node scripts/e2e.mjs app/OpenDebrief.exe
+      - name: Two real voices, told apart without names
+        env: { E2E_OUT: e2e-voices, E2E_CALL: test/voices, OPENDEBRIEF_MODELS: '${{ github.workspace }}/e2e/data/models' }
+        run: node scripts/e2e.mjs app/OpenDebrief.exe
       - uses: actions/upload-artifact@v7
         if: always()
         with:

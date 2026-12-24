@@ -2,7 +2,7 @@
 // real speech model. Needs ffmpeg, and a screen (on a server: xvfb-run -a -s "-screen 0 3200x2000x24").
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
-// Set OPENDEBRIEF_MODELS to a folder that has the speech model, or it is downloaded (475 MB), which also films `setup`.
+// Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (544 MB), which also films `setup`.
 // `summary` needs the medium summary model too, and downloads it if it isn't there (3.3 GB).
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
 
-const NAMES = ['hero', 'setup', 'home', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history'];
+const NAMES = ['hero', 'setup', 'home', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'voices'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -34,7 +34,7 @@ if (existsSync(path.join(homedir(), '.pki'))) symlinkSync(path.join(homedir(), '
 writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ name: 'Sam Lee', bar: null }));
 
 // earlier meetings for the list of past ones, so that it has more than one row
-const earlier = (days, hour, minute, minutes, ...said) => {
+const earlier = (callTitle, days, hour, minute, minutes, ...said) => {
   const at = new Date();
   at.setDate(at.getDate() - days);
   at.setHours(hour, minute, 0, 0);
@@ -43,12 +43,12 @@ const earlier = (days, hour, minute, minutes, ...said) => {
   const step = (minutes * 60_000) / said.length;
   const lines = said.map(([speaker, text], i) => ({ track: speaker ? 'them' : 'me', startMs: Math.round(i * step + 2000), endMs: Math.round((i + 1) * step), speaker, text }));
   mkdirSync(dir, { recursive: true });
-  writeFileSync(path.join(dir, 'transcript.json'), JSON.stringify({ startedAt: at.toISOString(), lines }));
+  writeFileSync(path.join(dir, 'transcript.json'), JSON.stringify({ callTitle, startedAt: at.toISOString(), lines }));
 };
 if (wanted('history')) {
-  earlier(1, 15, 30, 47, ['Maria Lopez', 'Let us go through the numbers for the spring release.'], [null, 'I have the first draft here.'], ['Tom Berg', 'Support tickets are down by a third.']);
-  earlier(1, 10, 0, 28, ['Priya Shah', 'The new sign-in page is ready to try out.'], [null, 'Great, I will test it today.']);
-  earlier(3, 14, 0, 65, ['Ken Ito', 'Thanks for making time to talk about the contract.'], [null, 'Of course, where should we begin?'], ['Ana Ruiz', 'With the delivery dates, please.']);
+  earlier('Spring numbers', 1, 15, 30, 47, ['Maria Lopez', 'Let us go through the numbers for the spring release.'], [null, 'I have the first draft here.'], ['Tom Berg', 'Support tickets are down by a third.']);
+  earlier(null, 1, 10, 0, 28, ['Priya Shah', 'The new sign-in page is ready to try out.'], [null, 'Great, I will test it today.']);
+  earlier('Contract with Ana Ruiz', 3, 14, 0, 65, ['Ken Ito', 'Thanks for making time to talk about the contract.'], [null, 'Of course, where should we begin?'], ['Ana Ruiz', 'With the delivery dates, please.']);
 }
 
 const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset' };
@@ -260,6 +260,18 @@ if (wanted('fallback')) {
   await says('Stop');
   await wait(6500);
   await still('fallback', 420);
+  await main.click();
+  await says('Start listening', 150_000);
+}
+
+// two real people and no call window: told apart by voice
+if (wanted('voices')) {
+  await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '1' }), path.join(root, 'test/voices'));
+  await main.click();
+  await says('Stop');
+  const f = film(page);
+  await wait(17_500);
+  gif('voices', await f.stop(), 5, 17.5);
   await main.click();
   await says('Start listening', 150_000);
 }

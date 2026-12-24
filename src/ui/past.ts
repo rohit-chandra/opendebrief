@@ -28,9 +28,9 @@ export class Past {
       'meeting',
       '',
       make('span', 'time', time(m.startedAt)),
-      make('span', `about${m.text === 'some' ? '' : ' nothing'}`, NOTHING[m.text] || m.about),
+      make('span', `about${m.title ? ' title' : m.text === 'some' ? '' : ' nothing'}`, m.title ?? (NOTHING[m.text] || m.about)),
       make('span', 'long', m.text === 'some' ? length(m.lengthMs) : ''),
-      make('span', 'people', names(m.people)),
+      make('span', 'people', names(m.people) || (m.title ? NOTHING[m.text] : '')),
     );
     b.onclick = () => this.open(m.dir);
     return b;

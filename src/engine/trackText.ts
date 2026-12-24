@@ -53,7 +53,7 @@ export class TrackText {
     private readonly track: Track,
     private readonly vad: VadLike,
     private readonly stream: StreamLike,
-    private readonly out: { partial(track: Track, text: string): void; final(h: Heard): void },
+    private readonly out: { /** the line being said, so far; no words when there is none */ partial(h: Heard): void; final(h: Heard): void },
   ) {}
 
   /** seconds of audio the model was given by this call */
@@ -63,7 +63,8 @@ export class TrackText {
     const hole = startMs - this.at;
     if (hole > HOLE_MS) {
       given += this.take(new Float32Array(samplesOf(Math.min(hole, RUN_PAUSE_MS + 200))));
-      if (this.open) this.close();
+      // after a short break the same sentence goes on, and the model still owes its last words
+      if (this.open && hole > RUN_PAUSE_MS) this.close();
       this.at = startMs;
     } else if (hole < -HOLE_MS) {
       // already covered (silence was put there while this audio was late)
@@ -151,19 +152,24 @@ export class TrackText {
     const text = join(words);
     if (words.length) {
       const long = this.at! - words[0].ms;
-      if (quiet >= LINE_PAUSE_MS || long >= MAX_LINE_MS || (long >= LONG_LINE_MS && /[.?!。？！]$/.test(text))) return this.send(words);
+      if (quiet >= LINE_PAUSE_MS || (long >= LONG_LINE_MS && /[.?!。？！]$/.test(text))) return this.send(words);
+      // cut while someone talks: the last word may be half said, so it starts the next line
+      if (long >= MAX_LINE_MS) return words.length > 1 ? this.send(words.slice(0, -1), words.at(-1)) : this.send(words);
     }
     if (text !== this.partial) {
       this.partial = text;
-      this.out.partial(this.track, text);
+      this.out.partial({ track: this.track, startMs: words[0]?.ms ?? this.at!, endMs: this.at!, words });
     }
   }
 
-  private send(words: Word[]): void {
-    this.sent = this.stream.result().tokens.length;
-    const endMs = Math.max(words.at(-1)!.ms + 200, Math.min(this.lastSpeech, this.at!));
+  private send(words: Word[], next?: Word): void {
+    const { tokens } = this.stream.result();
+    this.sent = tokens.length;
+    // the next word's pieces are the last ones
+    for (let left = next?.text.length ?? 0; left > 0; left -= tokens[this.sent].length) this.sent--;
+    const endMs = next?.ms ?? Math.max(words.at(-1)!.ms + 200, Math.min(this.lastSpeech, this.at!));
     this.partial = '';
-    this.out.partial(this.track, '');
+    this.out.partial({ track: this.track, startMs: endMs, endMs, words: [] });
     this.out.final({ track: this.track, startMs: words[0].ms, endMs, words });
   }
 
