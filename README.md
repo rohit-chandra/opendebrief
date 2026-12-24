@@ -12,6 +12,7 @@
 <p align="center">
   <a href="#recently-shipped">Recently shipped</a> ·
   <a href="#try-it">Try it</a> ·
+  <a href="#models">Models</a> ·
   <a href="docs/features.md">All features</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -133,6 +134,17 @@ flowchart LR
 ```
 
 Everything in this picture runs on your computer. [The architecture page](docs/architecture.md) explains each part.
+
+## Models
+
+Every model runs on your own computer's processor. No graphics card or account is needed.
+
+| Job | Model | Download | License |
+| --- | --- | --- | --- |
+| Speech to text, live | [NVIDIA Nemotron 3.5 ASR Streaming 0.6B](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b), in a [compact 8-bit version](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | 475 MB, once | [OpenMDW 1.1](https://github.com/OpenMDW/openmdw) |
+| Hearing when someone talks and pauses | [Silero VAD](https://github.com/snakers4/silero-vad) | 0.6 MB, in the same download | MIT |
+
+Both run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Speaker names use no model: they are read from the call window.
 
 ## Develop
 
