@@ -1,0 +1,186 @@
+// Live text for one track. The model costs as much for silence as for speech, so a pause detector decides when it
+// runs, and each run is one stretch of speech: the model's stream is reset between runs, never inside one.
+
+import type { Heard, Track, Word } from '../types';
+
+export const RATE = 16000;
+const WINDOW = 512;
+const ms = (samples: number) => (samples / RATE) * 1000;
+const samplesOf = (t: number) => Math.round((t / 1000) * RATE);
+
+export interface VadLike {
+  acceptWaveform(samples: Float32Array): void;
+  isDetected(): boolean;
+  isEmpty(): boolean;
+  pop(): void;
+  reset(): void;
+}
+/** The streaming recogniser: text pieces and the second each was said, since the last reset */
+export interface StreamLike {
+  accept(samples: Float32Array): void;
+  result(): { tokens: string[]; timestamps: number[] };
+  reset(): void;
+}
+
+/** heard before the pause detector is sure, and kept so that the first word is whole */
+const PRE_ROLL_MS = 640;
+/** silence before the first word: without it the model drops that word */
+const LEAD_MS = 500;
+/** a pause this long ends a line; the model needs about a second of it to finish its last words */
+const LINE_PAUSE_MS = 1200;
+/** a pause this long ends the run */
+const RUN_PAUSE_MS = 2000;
+/** someone who never pauses still gets lines: after this long at the end of a sentence, or at the latest at the second */
+const LONG_LINE_MS = 12_000;
+const MAX_LINE_MS = 25_000;
+/** audio missing for longer than this is a hole (the computer plays nothing), written as silence up to a run's pause */
+const HOLE_MS = 40;
+
+export class TrackText {
+  /** meeting time up to which audio was taken; null before the first */
+  private at: number | null = null;
+  private window: Float32Array = new Float32Array(0);
+  private recent: Float32Array = new Float32Array(0);
+  private lastSpeech = -Infinity;
+  /** meeting time of the run's first sample given to the model */
+  private runStart = 0;
+  private open = false;
+  /** tokens of this run already sent as lines */
+  private sent = 0;
+  private partial = '';
+
+  constructor(
+    private readonly track: Track,
+    private readonly vad: VadLike,
+    private readonly stream: StreamLike,
+    private readonly out: { partial(track: Track, text: string): void; final(h: Heard): void },
+  ) {}
+
+  /** seconds of audio the model was given by this call */
+  push(startMs: number, samples: Float32Array): number {
+    this.at ??= startMs;
+    let given = 0;
+    const hole = startMs - this.at;
+    if (hole > HOLE_MS) {
+      given += this.take(new Float32Array(samplesOf(Math.min(hole, RUN_PAUSE_MS + 200))));
+      if (this.open) this.close();
+      this.at = startMs;
+    } else if (hole < -HOLE_MS) {
+      // already covered (silence was put there while this audio was late)
+      const skip = samplesOf(-hole);
+      if (skip >= samples.length) return given;
+      samples = samples.subarray(skip);
+    }
+    for (let i = 0; i < samples.length; i += 1600) given += this.take(samples.subarray(i, i + 1600));
+    return given;
+  }
+
+  /** The other track is at `nowMs`: a track that went quiet without sending silence still ends its line. */
+  idle(nowMs: number): void {
+    if (this.open && this.at !== null && nowMs - this.at > 3000) this.push(nowMs, new Float32Array(0));
+  }
+
+  finish(): void {
+    if (this.open) {
+      this.take(new Float32Array(samplesOf(1000)));
+      this.close();
+    }
+    this.vad.reset();
+    this.at = null;
+    this.window = new Float32Array(0);
+    this.recent = new Float32Array(0);
+    this.lastSpeech = -Infinity;
+  }
+
+  private take(samples: Float32Array): number {
+    if (!samples.length || this.at === null) return 0;
+    const from = this.at;
+    this.at += ms(samples.length);
+    this.detect(from, samples);
+    const quiet = this.at - this.lastSpeech;
+    if (!this.open) {
+      this.recent = concat(this.recent, samples);
+      if (quiet > LINE_PAUSE_MS) {
+        this.recent = this.recent.slice(-samplesOf(PRE_ROLL_MS));
+        return 0;
+      }
+      this.open = true;
+      this.sent = 0;
+      this.stream.accept(new Float32Array(samplesOf(LEAD_MS)));
+      this.runStart = this.at - ms(this.recent.length);
+      samples = this.recent;
+      this.recent = new Float32Array(0);
+    }
+    this.stream.accept(samples);
+    const words = this.words();
+    // the pause detector can miss a soft start that the model did hear: a word just said is no pause either
+    const pause = Math.min(quiet, words.length ? this.at - words.at(-1)!.ms : Infinity);
+    this.read(words, pause);
+    if (pause >= RUN_PAUSE_MS) this.close();
+    return samples.length / RATE;
+  }
+
+  private detect(from: number, samples: Float32Array): void {
+    const all = concat(this.window, samples);
+    const start = from - ms(this.window.length);
+    let i = 0;
+    for (; i + WINDOW <= all.length; i += WINDOW) {
+      this.vad.acceptWaveform(all.slice(i, i + WINDOW));
+      if (this.vad.isDetected()) this.lastSpeech = start + ms(i + WINDOW);
+    }
+    this.window = all.slice(i);
+    while (!this.vad.isEmpty()) this.vad.pop();
+  }
+
+  private words(): Word[] {
+    const { tokens, timestamps } = this.stream.result();
+    const words: Word[] = [];
+    for (let i = this.sent; i < tokens.length; i++) {
+      const text = tokens[i];
+      const at = Math.max(this.runStart, this.runStart + (timestamps[i] ?? 0) * 1000 - LEAD_MS);
+      const last = words.at(-1);
+      // a token starts a word when it begins with a space; two in a row are one space
+      if (!last || (/^\s/.test(text) && last.text.trim())) words.push({ text, ms: at });
+      else if (!last.text.trim()) words[words.length - 1] = { text: last.text + text.trimStart(), ms: at };
+      else last.text += text;
+    }
+    return words.filter((w) => w.text.trim());
+  }
+
+  private read(words: Word[], quiet: number): void {
+    const text = join(words);
+    if (words.length) {
+      const long = this.at! - words[0].ms;
+      if (quiet >= LINE_PAUSE_MS || long >= MAX_LINE_MS || (long >= LONG_LINE_MS && /[.?!。？！]$/.test(text))) return this.send(words);
+    }
+    if (text !== this.partial) {
+      this.partial = text;
+      this.out.partial(this.track, text);
+    }
+  }
+
+  private send(words: Word[]): void {
+    this.sent = this.stream.result().tokens.length;
+    const endMs = Math.max(words.at(-1)!.ms + 200, Math.min(this.lastSpeech, this.at!));
+    this.partial = '';
+    this.out.partial(this.track, '');
+    this.out.final({ track: this.track, startMs: words[0].ms, endMs, words });
+  }
+
+  private close(): void {
+    const words = this.words();
+    if (words.length) this.send(words);
+    this.stream.reset();
+    this.open = false;
+    this.sent = 0;
+  }
+}
+
+export const join = (words: readonly Word[]): string => words.map((w) => w.text).join('').replace(/\s+/g, ' ').trim();
+
+function concat(a: Float32Array, b: Float32Array): Float32Array {
+  const out = new Float32Array(a.length + b.length);
+  out.set(a);
+  out.set(b, a.length);
+  return out;
+}

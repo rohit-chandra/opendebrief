@@ -1,0 +1,62 @@
+import { expect, it } from 'vitest';
+import { TrackText, join } from '../src/engine/trackText';
+import type { Heard } from '../src/types';
+
+/** Loud samples are speech; the "model" writes one word per 400 ms of speech, at the time it was given it. */
+function setup() {
+  let loud = false;
+  let given = 0;
+  let words: number[] = [];
+  const finals: Heard[] = [];
+  const t = new TrackText(
+    'them',
+    { acceptWaveform: (s) => void (loud = s[0] > 0.1), isDetected: () => loud, isEmpty: () => true, pop() {}, reset() {} },
+    {
+      accept(s) {
+        for (let i = 0; i < s.length; i += 160) {
+          if (s[i] > 0.1 && (!words.length || given - words.at(-1)! >= 6400 - 80)) words.push(given);
+          given += Math.min(160, s.length - i);
+        }
+      },
+      result: () => ({ tokens: words.map((_, i) => ` w${i}`), timestamps: words.map((w) => w / 16000) }),
+      reset() { given = 0; words = []; },
+    },
+    { partial() {}, final: (h) => finals.push(h) },
+  );
+  /** audio from..to in ms, in 100 ms pieces */
+  const play = (from: number, to: number, level: number) => { for (let ms = from; ms < to; ms += 100) t.push(ms, new Float32Array(1600).fill(level)); };
+  return { t, finals, play };
+}
+
+it('a pause ends a line, and words keep the time they were said', () => {
+  const { finals, play } = setup();
+  play(0, 5000, 0);
+  play(5000, 7000, 0.5);
+  play(7000, 12000, 0);
+  play(12000, 13000, 0.5);
+  play(13000, 16000, 0);
+  expect(finals).toHaveLength(2);
+  expect(Math.abs(finals[0].startMs - 5000)).toBeLessThan(60);
+  expect(Math.abs(finals[1].startMs - 12000)).toBeLessThan(60);
+});
+
+it('a track that sends nothing while the computer is silent still ends its line, and later words keep their time', () => {
+  const { t, finals, play } = setup();
+  play(1000, 3000, 0.5);
+  t.idle(6500);
+  expect(finals).toHaveLength(1);
+  play(60_000, 61_000, 0.5);
+  t.finish();
+  expect(finals).toHaveLength(2);
+  expect(Math.abs(finals[1].startMs - 60_000)).toBeLessThan(60);
+});
+
+it('someone who never pauses still gets lines, with no word lost or doubled', () => {
+  const { t, finals, play } = setup();
+  play(0, 60_000, 0.5);
+  t.finish();
+  expect(finals.length).toBeGreaterThan(1);
+  const words = finals.map((f) => join(f.words)).join(' ').split(' ');
+  expect(words).toEqual(words.map((_, i) => `w${i}`));
+  expect(Math.max(...finals.map((f) => f.endMs - f.startMs))).toBeLessThan(27_000);
+});

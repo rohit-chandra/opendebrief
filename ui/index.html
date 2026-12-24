@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:" />
+    <title>OpenDebrief</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <button id="main"></button>
+      <button id="open" class="quiet" hidden>Open folder</button>
+      <label>Your name in calls <input id="name" placeholder="As Teams or Zoom shows it" spellcheck="false" /></label>
+    </header>
+    <p id="error" role="alert" hidden></p>
+    <section id="status" hidden>
+      <div><span id="time"></span> <span id="call"></span></div>
+      <div class="levels">
+        <label><span id="mic">Microphone</span><meter id="me" max="1"></meter></label>
+        <label><span>Call sound</span><meter id="them" max="1"></meter></label>
+      </div>
+    </section>
+    <section id="warnings"></section>
+    <p id="empty"></p>
+    <ol id="lines" aria-label="Transcript"></ol>
+    <script src="../dist/window.js"></script>
+  </body>
+</html>

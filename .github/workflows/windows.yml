@@ -1,0 +1,97 @@
+# Builds the Windows test app on Linux, then runs that same folder on Windows: the call window reader against a made-up
+# window, and the whole app with a call played on a virtual sound card (VB-CABLE).
+name: Windows app
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1; git clone handles both
+      - name: Get the code
+        shell: bash
+        env: { TOKEN: '${{ github.token }}' }
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git log -1 --format=%H
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: sudo apt-get update && sudo apt-get install -y mingw-w64
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: |
+          (cd native/audio-win && CMAKE_POLICY_VERSION_MINIMUM=3.5 cargo test --locked)
+          (cd native/call-window && cargo test --locked)
+      - run: npm run package:win
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpenDebrief-win-x64
+          path: release/OpenDebrief-win-x64
+          retention-days: 30
+          include-hidden-files: true
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh } }
+    steps:
+      # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1; git clone handles both
+      - name: Get the code
+        shell: bash
+        env: { TOKEN: '${{ github.token }}' }
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git log -1 --format=%H
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with: { name: OpenDebrief-win-x64, path: app }
+      - name: Call window reader
+        run: native/call-window/smoke/windows.ps1 app/resources/app/bin/opendebrief-callwindow.exe
+      - name: Virtual sound card
+        env:
+          # the pack that sound-ci-helpers installs, checked here by hash
+          VBCABLE_SHA256: 66fd0a4d9f4896ff41632b7e3d53892c085c4561f53e8ae8d0f0bc10eedd1cdd
+        run: |
+          git clone --quiet https://github.com/LABSN/sound-ci-helpers "$env:RUNNER_TEMP/sch"
+          git -C "$env:RUNNER_TEMP/sch" checkout --quiet e9d6ba52163a3283714a68412036ddf33f78d49c
+          $zip = "$env:RUNNER_TEMP/vbcable.zip"
+          Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack43.zip -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:VBCABLE_SHA256) { throw 'VB-CABLE download changed' }
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP/vbcable"
+          certutil -addstore TrustedPublisher "$env:RUNNER_TEMP/sch/windows/vbcable.cer"
+          & "$env:RUNNER_TEMP/sch/windows/devcon.exe" install "$env:RUNNER_TEMP/vbcable/vbMmeCable64_win7.inf" VBAudioVACWDM
+          Set-Service AudioEndpointBuilder -StartupType Automatic; Start-Service AudioEndpointBuilder
+          Set-Service Audiosrv -StartupType Automatic; Start-Service Audiosrv
+          $k = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone'
+          foreach ($p in "HKLM:\$k", "HKCU:\$k", "HKCU:\$k\NonPackaged") {
+            New-Item -Path $p -Force | Out-Null
+            Set-ItemProperty -Path $p -Name Value -Value Allow
+          }
+          Start-Sleep 5
+      - name: The whole app, from the model download to the transcript
+        env: { E2E_OUT: e2e }
+        run: node scripts/e2e.mjs app/OpenDebrief.exe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-test-result
+          path: |
+            e2e/*.png
+            e2e/data/meetings
