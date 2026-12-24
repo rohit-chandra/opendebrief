@@ -380,7 +380,9 @@ Terriberry, CSIRO, Gregory Maxwell, Mark Borgerding, Erik de Castro Lopo).
 
 Nemotron 3.5 ASR Streaming 0.6B by NVIDIA, OpenMDW License Agreement 1.1, https://github.com/OpenMDW/openmdw.
 Silero VAD, MIT License, https://github.com/snakers4/silero-vad.
-The summary models, when one is chosen: Gemma 4 E2B and E4B by Google, Apache License 2.0, https://huggingface.co/google.
+The summary models, when one is chosen: Qwen3.5 2B by Alibaba's Qwen team, https://huggingface.co/Qwen/Qwen3.5-2B, in Unsloth's compact
+version, https://huggingface.co/unsloth/Qwen3.5-2B-GGUF, and Gemma 4 E2B and E4B by Google, https://huggingface.co/google. All are under
+the Apache License 2.0.
 
 ## Test speech
 

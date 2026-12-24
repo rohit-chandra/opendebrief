@@ -25,7 +25,7 @@ export const MODELS: readonly SummaryModel[] = [
     bytes: 1_280_835_840,
     sha256: 'aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223',
     memory: 8,
-    about: 'For older or small computers. A readable summary, but it misses many tasks.',
+    about: 'The smallest download, for computers with little free memory. It misses about half of the tasks.',
   },
   {
     tier: 'medium',
@@ -34,7 +34,7 @@ export const MODELS: readonly SummaryModel[] = [
     bytes: 3_349_516_256,
     sha256: 'fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634',
     memory: 8,
-    about: 'For most laptops.',
+    about: 'The best balance, for most laptops. In our tests, a 42-minute call took 4 minutes.',
   },
   {
     tier: 'high',
@@ -43,7 +43,7 @@ export const MODELS: readonly SummaryModel[] = [
     bytes: 5_154_941_280,
     sha256: '676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee',
     memory: 16,
-    about: 'For strong computers.',
+    about: 'Misses the fewest tasks in long calls, but takes about three times as long and lists more that aren’t tasks.',
   },
 ];
 export const isTier = (t: unknown): t is Tier => MODELS.some((m) => m.tier === t);
