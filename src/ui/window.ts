@@ -27,6 +27,9 @@ function callText(s: AppState): string {
   const c = s.meeting?.call;
   if (!c?.app && !c?.error) return 'Looking for a Teams, Zoom or Meet call';
   if (c.error === 'hidden') return 'The call window is minimised, so names stop. Restore it to get them back';
+  if (c.error === 'not-trusted') return 'To get names, open System Settings, Privacy & Security, Accessibility, and turn on OpenDebrief';
+  if (c.error === 'no-accessibility') return "This desktop has no accessibility service (AT-SPI), so names can't be read";
+  if (c.error === 'not-running' && s.os === 'linux') return 'To get names, close the call app or browser once and open it again, then rejoin';
   if (c.error) return "The call window isn't visible. In a browser, keep the Meet tab in front";
   const where = s.meeting?.title ? `${s.meeting.title}, in ${c.app}` : c.app;
   if (!c.people) return `${where}: no names visible yet`;
@@ -62,6 +65,7 @@ function render(s: AppState): void {
   const on = s.phase === 'recording';
   const view = document.body.dataset.view as View;
   document.body.dataset.phase = s.phase;
+  document.body.dataset.os = s.os;
   text('label', s.progress ? (s.progress.step === 'unpack' ? 'Unpacking, about 2 minutes' : `Downloading ${Math.floor(s.progress.part * 100)}%`) : s.phase === 'setup' ? `${LABEL.setup} (${Math.round(s.download / 1e6)} MB)` : LABEL[s.phase]);
   $('fill').style.setProperty('--part', String(s.progress?.part ?? 0));
   button.classList.toggle('busy', !!s.progress);

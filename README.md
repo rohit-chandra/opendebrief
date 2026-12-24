@@ -4,13 +4,13 @@
 
 <p align="center">
   <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip"><img src="docs/media/download-windows.svg" width="250" alt="Download for Windows" /></a>
-  <img src="docs/media/download-macos.svg" width="250" alt="macOS: coming soon" />
-  <img src="docs/media/download-linux.svg" width="250" alt="Linux: coming soon" />
+  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg"><img src="docs/media/download-macos.svg" width="250" alt="Download for macOS" /></a>
+  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.deb"><img src="docs/media/download-linux.svg" width="250" alt="Download for Linux" /></a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-38e8d4?style=flat-square&labelColor=0d1020" alt="MIT license" />
-  <img src="https://img.shields.io/badge/runs%20on-Windows-36b5ff?style=flat-square&labelColor=0d1020" alt="Runs on Windows" />
+  <img src="https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-36b5ff?style=flat-square&labelColor=0d1020" alt="Runs on Windows, macOS and Linux" />
   <img src="https://img.shields.io/badge/calls-Teams%20%C2%B7%20Zoom%20%C2%B7%20Meet-8b8cff?style=flat-square&labelColor=0d1020" alt="Teams, Zoom and Google Meet" />
   <img src="https://img.shields.io/badge/status-test%20app-b05cff?style=flat-square&labelColor=0d1020" alt="Status: test app" />
 </p>
@@ -29,7 +29,7 @@ down what is said while people talk, and puts names on the lines. When the meeti
 person. No bot joins the call.
 
 > [!NOTE]
-> This is an early test app for Windows. It checks two things on real calls: is the live transcript readable, and are the
+> This is an early test app for Windows, macOS and Linux. It checks two things on real calls: is the live transcript readable, and are the
 > speaker names right? Jira tickets are planned, not built.
 
 ## Recently shipped
@@ -53,7 +53,22 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Voices told apart
+### 2. macOS and Linux, as well as Windows
+
+**Shipped December 24, 2026**
+
+The same app on all three: both sides recorded, the live transcript, names from the call window, and the floating recorder.
+[More](docs/features.md#windows-macos-and-linux)
+
+</td><td>
+
+<img src="docs/media/linux.gif" width="460" alt="OpenDebrief on a Linux desktop writes down a call, with the floating recorder at the bottom of the screen" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. Voices told apart
 
 **Shipped December 24, 2026**
 
@@ -68,7 +83,7 @@ eight people. [More](docs/features.md#voices-told-apart)
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Past meetings
+### 4. Past meetings
 
 **Shipped December 24, 2026 · Updated December 24, 2026**
 
@@ -83,7 +98,7 @@ Every recording in one list, with the title from Teams, Meet or Zoom when it sho
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Floating recorder
+### 5. Floating recorder
 
 **Shipped December 24, 2026**
 
@@ -96,26 +111,13 @@ and close. Quick clicks go straight through to the app below. [More](docs/featur
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. A live view that moves with the voices
-
-**Shipped December 24, 2026**
-
-A small wave beside the time: teal for you, violet for the call. It swells as each side talks, and the text appears below.
-[More](docs/features.md#live-view)
-
-</td><td>
-
-<img src="docs/media/live.gif" width="460" alt="A small coloured wave swells as people talk, and the transcript appears below" />
-
-</td></tr></table>
-
 ## Try it
 
-1. [Download it for Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip). It is the newest build that passed its tests. The
+1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), [macOS](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
+   [Linux](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.deb). It is the newest build that passed its tests. The
    [releases page](https://github.com/rohit-chandra/opendebrief/releases/latest) shows its date.
-2. Unzip it and run `OpenDebrief.exe`. It isn't signed yet, so Windows may warn you.
+2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
+   [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
 3. Press **Download** to get the speech and voice models (544 MB, once).
 4. Type your name as Teams or Zoom shows it, check the spoken language, join your call, then press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
@@ -164,4 +166,4 @@ Parts come from [Yogurt](https://github.com/frigadehq/yogurt) and OpenHub Voice,
 
 <sub>The pictures show the real app and models on a made-up call with computer voices, and for the voices on two real people
 reading ([LibriSpeech](https://www.openslr.org/12), CC BY 4.0). The text is what the model wrote,
-mistakes included. In the floating recorder's GIF, the screen behind it is drawn.</sub>
+mistakes included. In the first GIF the desktop is a virtual one. In the floating recorder's GIF, the screen behind it is drawn.</sub>

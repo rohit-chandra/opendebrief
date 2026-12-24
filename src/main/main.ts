@@ -9,9 +9,11 @@ import type { AppState } from '../ui/state';
 import { Bar } from './bar';
 import type { Spot } from './barPlace';
 import { ModelProcess, type Engine, type VoicesProcess } from './engineProcess';
+import { allowNames } from './helpers';
 import { History, readMeeting } from './history';
 import { MinutesWriter } from './minutes';
 import { finished, Session, type SessionState } from './session';
+import { askPermissions, os, restartedForX11, wayland } from './system';
 
 const root = path.join(__dirname, '..');
 // tests point these somewhere else
@@ -25,7 +27,7 @@ function places(): string[] {
   try {
     first ??= path.join(app.getPath('documents'), 'OpenDebrief');
   } catch {
-    /* Windows has no Documents folder on record */
+    /* the system has no Documents folder on record */
   }
   return [...(first ? [first] : []), ...(set ? [] : [path.join(app.getPath('home'), 'OpenDebrief')]), path.join(data, 'meetings')];
 }
@@ -33,13 +35,13 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; language?: Language } = (() => {
+const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; language?: Language; asked: boolean } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; language?: Language; bar?: { x?: unknown; y?: unknown } | null };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; language?: Language; asked?: unknown; bar?: { x?: unknown; y?: unknown } | null };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, language: s.language };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, language: s.language, asked: s.asked === true };
   } catch {
-    return { name: '', bar: null, waiting: [], tier: null };
+    return { name: '', bar: null, waiting: [], tier: null, asked: false };
   }
 })();
 function saveSettings(): void {
@@ -76,7 +78,7 @@ const history = new History();
 let engine: Engine | undefined;
 let voices: VoicesProcess | undefined;
 let bar: Bar | undefined;
-const state: AppState = { phase: hasSpeech(models) && hasVoices(models) ? 'idle' : 'setup', download: missingBytes(models), progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, past: null, bar: false, summary: minutes.show(undefined) };
+const state: AppState = { os, phase: hasSpeech(models) && hasVoices(models) ? 'idle' : 'setup', download: missingBytes(models), progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, past: null, bar: false, summary: minutes.show(undefined) };
 
 let queued = false;
 /** at most ten updates a second reach the window */
@@ -104,6 +106,7 @@ const raise = () => {
   win?.show();
   if (win?.isMinimized()) win.restore();
   win?.focus();
+  if (os === 'mac') app.focus({ steal: true });
 };
 
 const words = (e: unknown, hosts = 'github.com and release-assets.githubusercontent.com') => {
@@ -148,13 +151,18 @@ async function start(): Promise<void> {
   minutes.hold();
   show();
   try {
-    for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Unzip the app again.`);
+    for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Install the app again.`);
     const files = modelPaths(models);
     const cores = cpus().length;
     // half the cores at most, so the call itself stays smooth
     engine ??= new ModelProcess(path.join(__dirname, 'engine.js'), { t: 'load', ...files, threads: Math.min(4, Math.max(1, Math.floor(cores / 4))) });
     if (hasVoices(models)) voices ??= new ModelProcess(path.join(__dirname, 'voices.js'), { t: 'load', model: files.voices, threads: cores >= 8 ? 2 : 1 });
     const [, noVoices] = await Promise.all([engine.load(), voices?.load().then(() => null, (e: Error) => e)]);
+    await askPermissions(!settings.asked);
+    if (!settings.asked) {
+      settings.asked = true;
+      saveSettings();
+    }
     session = new Session(places(), { audio: exe('opendebrief-audio'), callWindow: exe('opendebrief-callwindow') }, engine, noVoices ? null : (voices ?? null), settings.name ? [settings.name] : [], state.language, show, (why) => {
       state.error = why;
       void stop();
@@ -271,27 +279,37 @@ ipcMain.handle('bar', () => {
 });
 ipcMain.handle('drag', () => bar?.drag());
 ipcMain.handle('drop', () => bar?.drop());
+ipcMain.handle('over', () => bar?.pointer(true));
+ipcMain.handle('out', () => bar?.pointer(false));
 
-if (!app.requestSingleInstanceLock()) app.quit();
+if (!restartedForX11() && !app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => {
   raise();
 });
 app.whenReady().then(() => {
   nativeTheme.themeSource = 'dark';
   state.language = languageOf(settings.language, app.getLocale());
-  bar = new Bar(root, settings.bar, (spot) => {
-    settings.bar = spot;
-    saveSettings();
-  });
+  if (os === 'linux') allowNames(exe('opendebrief-callwindow'));
+  bar = new Bar(
+    root,
+    settings.bar,
+    (spot) => {
+      settings.bar = spot;
+      saveSettings();
+    },
+    wayland,
+  );
   win = new BrowserWindow({
     width: 760,
     height: 720,
     minWidth: 480,
     minHeight: 420,
     title: 'OpenDebrief',
+    ...(os === 'linux' ? { icon: path.join(root, 'ui', 'icon.png') } : {}),
     autoHideMenuBar: true,
     backgroundColor: '#0d1020',
     titleBarStyle: 'hidden',
+    trafficLightPosition: { x: 14, y: 13 },
     titleBarOverlay: { color: '#0d1020', symbolColor: '#aab1cf', height: 40 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });

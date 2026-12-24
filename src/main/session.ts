@@ -12,6 +12,7 @@ import type { FromEngine, FromVoices, Line, Track } from '../types';
 import type { Engine, VoicesProcess } from './engineProcess';
 import { meetingFolder } from './folder';
 import { micApps, startRecorder, watchCall, type Recorder } from './helpers';
+import { NO_MIC, NO_SOUND } from './system';
 
 export interface SessionState {
   /** the meeting's title in the call app */
@@ -41,8 +42,8 @@ export const finished = (startedAt: number, title: string | null, lines: Line[],
 });
 
 const WARNINGS: Record<string, string> = {
-  'no-system-audio': "The computer's sound can't be recorded, so only you will be in the transcript.",
-  'no-mic': 'No microphone was found, so your own words are missing.',
+  'no-system-audio': NO_SOUND,
+  'no-mic': NO_MIC,
   'mic-gone': 'The microphone was unplugged. Another one is used if there is one.',
 };
 
@@ -84,7 +85,7 @@ export class Session {
     this.state = { title: null, lines: [], live: { me: [], them: [] }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, behindMs: 0, warnings: [], startedAt: now.getTime() };
     if (blocked) {
       this.log(`could not save in ${blocked}`);
-      this.warn(`Windows didn't let OpenDebrief save in ${blocked}, so this meeting is saved in ${dir}.`);
+      this.warn(`OpenDebrief wasn't allowed to save in ${blocked}, so this meeting is saved in ${dir}.`);
     }
     this.echo = createEchoCancel({ make: aec3, out: (track, ms, samples) => {
       this.engine.send({ t: 'audio', track, ms, samples });

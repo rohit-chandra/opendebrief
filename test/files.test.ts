@@ -51,5 +51,5 @@ it('saves in the next place when the first is blocked, and says which one was', 
   expect(meetingFolder([bad, good], 'm')).toEqual({ dir: join(good, 'm'), blocked: bad });
   expect(meetingFolder([good, bad], 'n')).toEqual({ dir: join(good, 'n'), blocked: null });
   expect(readdirSync(join(good, 'm'))).toEqual([]);
-  expect(() => meetingFolder([bad], 'm')).toThrow("doesn't let OpenDebrief save files");
+  expect(() => meetingFolder([bad], 'm')).toThrow("can't save files");
 });

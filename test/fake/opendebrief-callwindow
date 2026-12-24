@@ -6,6 +6,7 @@ const dir = process.env.FAKE_CALL ?? `${__dirname}/../call`;
 const started = `${os.tmpdir()}/opendebrief-fake-call-started`;
 if (process.argv[2] === 'mic-apps' && process.env.FAKE_NO_CALL) { console.log('[]'); process.exit(0); }
 if (process.argv[2] === 'mic-apps') { console.log('[{"bundleId":"ms-teams.exe","name":"Teams","pid":1}]'); process.exit(0); }
+if (process.argv[2] === 'allow-names') process.exit(0);
 const truth = JSON.parse(fs.readFileSync(`${dir}/truth.json`, 'utf8'));
 const people = [...new Set(truth.map((l) => l.name))];
 const tile = (name, on) => ({ r: 'menu item', t: `${name}${name === 'Sam Lee' ? ' (You)' : ''}, ${on ? 'speaking, ' : ''}Context menu is available`, k: [{ r: 'label', t: `${name}${name === 'Sam Lee' ? ' (You)' : ''}` }] });

@@ -99,8 +99,8 @@
 <text x="736" y="424" font-size="16" font-weight="650" fill="#eef0fa">Name reader</text>
 <text x="736" y="443" font-size="12.5" fill="#aab1cf">Who is talking, and the title</text>
 <rect x="684" y="462" width="272" height="48" rx="12" fill="#0d1020" fill-opacity=".75"/>
-<text x="696" y="482" font-size="13" font-weight="650" fill="#eef0fa">Windows accessibility</text>
-<text x="696" y="499" font-size="11.5" fill="#aab1cf">Reads the screen, so no AI model</text>
+<text x="696" y="482" font-size="13" font-weight="650" fill="#eef0fa">System accessibility</text>
+<text x="696" y="499" font-size="11.5" fill="#aab1cf">UI Automation, AX or AT-SPI</text>
 <rect x="870" y="469" width="78" height="18" rx="9" fill="#2a3154"/><text x="909" y="481.8" font-size="10.5" font-weight="650" text-anchor="middle" fill="#cfd4ea">Built with</text>
 </g>
 <g>

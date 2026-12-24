@@ -21,5 +21,5 @@ export function meetingFolder(roots: readonly string[], name: string): { dir: st
       why = (e as Error).message;
     }
   }
-  throw new Error(`Windows doesn't let OpenDebrief save files in ${roots.join(' or ')}. Security software may be blocking it. (${why})`);
+  throw new Error(`OpenDebrief can't save files in ${roots.join(' or ')}. Security software may be blocking it. (${why})`);
 }
