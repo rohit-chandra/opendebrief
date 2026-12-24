@@ -39,7 +39,13 @@ can change it later:
 
 <img src="media/models.png" width="500" alt="The three summary models, low, medium and high, with the one that fits this computer best marked" />
 
-@@TIERS@@
+| | Model | Download | Computer's memory | In our test calls |
+| --- | --- | --- | --- | --- |
+| **Low** | Qwen3.5 2B | 1.3 GB | 8 GB | @@LOW@@ |
+| **Medium**, for most people | Gemma 4 E2B | 3.3 GB | 8 GB | Found 9 of 10 tasks in a short call, and 4 of 7 in a call of 42 minutes, which took 4 minutes |
+| **High** | Gemma 4 E4B | 5.2 GB | 16 GB | Found 8 of 10 and 6 of 7, but listed more that weren't tasks. The long call took 11 minutes |
+
+The times are from a computer with four processor cores and no graphics card. A graphics card is used if there is one.
 
 A small model makes mistakes: it can miss a task or list a remark as one. Check the tasks before you send them to anyone.
 ## Past meetings
@@ -89,18 +95,18 @@ If you share your whole screen, others see it too.
 
 **Shipped December 24, 2026**
 
-<img src="media/live.gif" width="760" alt="Coloured ribbons swell as people talk, and the transcript appears below" />
+<img src="media/live.gif" width="760" alt="A small coloured wave swells as people talk, and the transcript appears below" />
 
 The main window changes with the meeting:
 
 1. **Before:** a large **Start listening** button, and a field for your name.
-2. **During:** the time, the call app, how many people are in the call and who is talking. Teal ribbons swell with your voice and violet
-   ones with the call's sound, so you can see at once that both are heard.
+2. **During:** the time, the call app, how many people are in the call and who is talking. Beside the time, a small
+   wave swells in teal with your voice and in violet with the call's sound, so you can see at once that both are heard.
 3. **After:** the summary, the whole transcript, where they are saved, **Open folder** and [**Past meetings**](#past-meetings).
 
 <img src="media/home.png" width="500" alt="The window before a meeting: Ready for your next call, and a Start listening button" />
 
-If your system is set to reduce motion, the ribbons hold still.
+If your system is set to reduce motion, the wave stops flowing and only grows and shrinks with the voices.
 
 ## Speaker names
 

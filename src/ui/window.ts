@@ -79,7 +79,7 @@ function render(s: AppState): void {
   }[view]);
   $('empty').hidden = view === 'live' && (heard || !on);
 
-  voices.set(on && m ? m.level : { me: 0, them: 0 });
+  voices.set(on && m ? m.level : view === 'home' ? null : { me: 0, them: 0 });
   if (on && m) {
     text('mic', m.mic ?? 'Microphone');
     text('call', callText(s));
