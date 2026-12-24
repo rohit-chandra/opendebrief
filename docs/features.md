@@ -64,18 +64,18 @@ If you share your whole screen, others see it too.
 
 **Shipped December 24, 2026**
 
-<img src="media/live.gif" width="760" alt="Coloured ribbons swell as people talk, and the transcript appears below" />
+<img src="media/live.gif" width="760" alt="A small coloured wave swells as people talk, and the transcript appears below" />
 
 The main window changes with the meeting:
 
 1. **Before:** a large **Start listening** button, and a field for your name.
-2. **During:** the time, the call app, how many people are in the call and who is talking. Teal ribbons swell with your voice and violet
-   ones with the call's sound, so you can see at once that both are heard.
+2. **During:** the time, the call app, how many people are in the call and who is talking. Beside the time, a small
+   wave swells in teal with your voice and in violet with the call's sound, so you can see at once that both are heard.
 3. **After:** the whole transcript, where it is saved, **Open folder** and [**Past meetings**](#past-meetings).
 
 <img src="media/home.png" width="500" alt="The window before a meeting: Ready for your next call, and a Start listening button" />
 
-If your system is set to reduce motion, the ribbons hold still.
+If your system is set to reduce motion, the wave stops flowing and only grows and shrinks with the voices.
 
 ## Speaker names
 

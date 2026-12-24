@@ -65,12 +65,12 @@ and close. Quick clicks go straight through to the app below. [More](docs/featur
 
 **Shipped December 24, 2026**
 
-Teal ribbons for you, violet for the call. They swell as each side talks, and the text appears below them.
+A small wave beside the time: teal for you, violet for the call. It swells as each side talks, and the text appears below.
 [More](docs/features.md#live-view)
 
 </td><td>
 
-<img src="docs/media/live.gif" width="460" alt="Coloured ribbons swell as people talk, and the transcript appears below" />
+<img src="docs/media/live.gif" width="460" alt="A small coloured wave swells as people talk, and the transcript appears below" />
 
 </td></tr></table>
 
