@@ -130,7 +130,7 @@ export const DECISIONS_GRAMMAR = `root ::= "none" | item ("\\n" item)*
 item ::= "[" num "] " text
 ${COMMON}`;
 export const SUMMARY_GRAMMAR = `root ::= title "\\n" summary
-title ::= [^\\n]+
+title ::= [^\\n.]+
 summary ::= [^\\n]+
 `;
 
@@ -143,7 +143,7 @@ export const readTasks = (answer: string): PartAnswer['tasks'] => each(answer, /
 export const readDecisions = (answer: string): PartAnswer['decisions'] => each(answer, /^\[(\d+)\] (.+)$/).map(([line, text]) => ({ line: Number(line), text }));
 export function readSummary(answer: string): Pick<Minutes, 'title' | 'summary'> {
   const [title = '', ...rest] = answer.trim().split('\n');
-  return { title: title.replace(/^(title|#+)\s*:?\s*/i, '').replace(/^[*"“]+|[*"”.]+$/g, '').trim() || 'Meeting', summary: rest.join(' ').replace(/^summary\s*:\s*/i, '').trim() };
+  return { title: title.replace(/^(title|#+)\s*:?\s*/i, '').replace(/^meeting (summary|minutes|notes)\s*[:–-]\s*/i, '').replace(/^[*"“]+|[*"”.]+$/g, '').trim() || 'Meeting', summary: rest.join(' ').replace(/^summary\s*:\s*/i, '').trim() };
 }
 
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
@@ -167,19 +167,20 @@ function dueOf(due: string, near: readonly Line[]): string | null {
 }
 
 /** Keeps what can be traced back: an item needs a line of this part, and a date must have been said near it. */
+const capital = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 export function kept(a: PartAnswer, m: Meeting, [from, to]: [number, number]): Pick<Minutes, 'tasks' | 'decisions'> {
   const at = (n: number) => (Number.isInteger(n) && n > from && n <= to ? n - 1 : null);
   const tasks: Task[] = [];
   for (const t of a.tasks) {
     const line = at(t.line);
-    const what = t.text.trim();
+    const what = capital(t.text.trim());
     if (line === null || !what) continue;
     const task: Task = { text: what, owner: ownerOf(t.owner, m, m.lines[line]), due: dueOf(t.due, m.lines.slice(Math.max(0, line - 3), line + 4)), line };
     if (!copied(task, m.lines)) tasks.push(task);
   }
   const decisions = a.decisions.flatMap((d) => {
     const line = at(d.line);
-    return line === null || !d.text.trim() ? [] : [{ text: d.text.trim(), line }];
+    return line === null || !d.text.trim() ? [] : [{ text: capital(d.text.trim()), line }];
   });
   return { tasks, decisions };
 }
@@ -251,13 +252,18 @@ export function once<T extends { text: string; line: number; owner?: string | nu
   for (const i of [...items].sort((x, y) => x.line - y.line)) {
     const at = seen.findIndex((s) => (s.owner === i.owner || ((!s.owner || !i.owner) && Math.abs(s.line - i.line) <= 3)) && alike(s, i));
     if (at < 0) seen.push(i);
-    else if (!seen[at].owner && i.owner) seen[at] = i;
+    else if ((!seen[at].owner && i.owner) || (seen[at].owner === i.owner && seen[at].line === i.line && says(i) > says(seen[at]))) seen[at] = i;
   }
   return seen.sort((x, y) => x.line - y.line);
 }
+/** "take the payment form" says nothing that "fix the payment form" doesn't */
+const VAGUE = new Set(['take', 'do', 'handle', 'the', 'a', 'an', 'it', 'that']);
+const says = (t: { text: string }) => plain(t.text).filter((w) => !VAGUE.has(w)).length;
 function alike(a: { text: string; line: number }, b: { text: string; line: number }): boolean {
   const [x, y] = [new Set(plain(a.text)), new Set(plain(b.text))];
   const both = [...x].filter((w) => y.has(w)).length;
+  const more = (s: Set<string>, t: Set<string>) => [...s].every((w) => t.has(w) || VAGUE.has(w)) && [...s].some((w) => !VAGUE.has(w));
+  if (a.line === b.line && (more(x, y) || more(y, x))) return true;
   // said again a few lines on, in fewer words
   if (Math.abs(a.line - b.line) <= 3 && both >= 3 && both === Math.min(x.size, y.size)) return true;
   return both / Math.max(x.size, y.size) >= (a.line === b.line ? 0.5 : 0.85);

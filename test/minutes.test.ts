@@ -33,6 +33,9 @@ describe('what the model answers', () => {
   it('says the same thing once', () => {
     const t = (text: string, line: number, owner: string | null = 'You') => ({ text, line, owner, due: null });
     expect(once([t('Check the backup logs', 4), t('Check the logs of the backup', 4), t('Book a room', 2), t('Book a room', 2, 'Tom Berg')]).map((x) => [x.line, x.owner])).toEqual([[2, 'You'], [2, 'Tom Berg'], [4, 'You']]);
+    // two ways to say one task, from one line: the fuller one stays
+    expect(once([t('Take the payment form', 1), t('Fix the payment form', 1)]).map((x) => x.text)).toEqual(['Fix the payment form']);
+    expect(once([t('Update the plan', 1), t('Send the new plan to Tom', 1)])).toHaveLength(2);
   });
 });
 
