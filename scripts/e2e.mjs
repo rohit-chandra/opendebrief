@@ -64,10 +64,11 @@ await says('Stop', 90_000).catch(async (e) => {
 console.log(`model loaded in ${Date.now() - t1} ms`);
 const sound = (cmd, ...args) => spawn(cmd, args, { stdio: 'ignore' });
 if (packaged && os === 'linux') for (const [track, device] of [['them', 'speakers'], ['me', 'micfeed']]) sound('paplay', '--latency-msec=50', `--device=${device}`, path.join(call, `${track}.wav`));
-if (packaged && os === 'darwin') sound('afplay', path.join(call, 'them.wav'));
+if (packaged && os === 'darwin' && !callPage) sound('afplay', path.join(call, 'them.wav'));
 if (packaged && os === 'win32') spawn('powershell', ['-NoProfile', '-Command', `(New-Object Media.SoundPlayer '${path.join(call, 'them.wav')}').PlaySync()`], { stdio: 'ignore' });
 const heardFrom = Date.now();
-await callPage?.evaluate(([lines, t0]) => play(lines, t0), [truth, heardFrom]);
+// on a Mac the call's page plays the sound: a player started here begins at a moment nobody knows
+await callPage?.evaluate((a) => play(...a), [truth, heardFrom, os === 'darwin' ? `file://${path.join(call, 'them.wav')}` : null]);
 const until = (ms) => page.waitForTimeout(Math.max(0, heardFrom + ms - Date.now()));
 
 // the floating recorder
@@ -103,7 +104,8 @@ if (packaged) {
   check(drag === '[0]' && Math.abs(moved.x - (home.x - 250)) < 12 && Math.abs(moved.y - (home.y - 200)) < 12, `it can be dragged: ${drag} ${moved.x - home.x},${moved.y - home.y}`);
   await mouse(`drag:${moved.x + home.width / 2},${moved.y + home.height - 12},${middle + 6},${floor - 20}`);
   const back = await where();
-  check(back.x === home.x && back.y === home.y, `dropped near the bottom middle, it goes back there: ${back.x - home.x},${back.y - home.y}`);
+  // the work area can change meanwhile: a Mac's Dock gets smaller when it shows one more app
+  check(back.x === home.x && back.y + back.height === back.area.y + back.area.height, `dropped near the bottom middle, it goes back there: ${back.x - home.x},${back.y + back.height - back.area.y - back.area.height}`);
   const close = await mouse(`rest:${middle},${floor - 12} tap:${middle + 124},${floor - 34}`, 'desktop-open.png');
   check(close === '[0,0]' && !(await where()).shown, `its close button hides it: ${close}`);
   // the test's window covered this one

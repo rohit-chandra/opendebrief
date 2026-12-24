@@ -89,14 +89,10 @@ jobs:
           for db in "$user" "$system"; do
             sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) SELECT DISTINCT 'kTCCServiceAudioCapture', client, client_type, 2, 4, 1, 'UNUSED', 0 FROM access WHERE service IN ('kTCCServiceAccessibility', 'kTCCServiceMicrophone', 'kTCCServiceScreenCapture');"
           done
-          sudo sqlite3 "$user" "SELECT service, client, auth_value FROM access WHERE service LIKE '%Audio%' OR service LIKE '%Micro%';"
           sudo killall tccd || true
       - name: The whole app, from the model download to the transcript
         env: { E2E_OUT: e2e, E2E_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome }
         run: node scripts/e2e.mjs release/OpenDebrief-mac-arm64/OpenDebrief.app/Contents/MacOS/OpenDebrief
-      - name: What macOS decided about permissions
-        if: failure()
-        run: log show --last 4m --style compact --predicate 'subsystem == "com.apple.TCC"' | grep -iE 'opendebrief|AudioCapture' | tail -60 || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:

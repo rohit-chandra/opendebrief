@@ -18,9 +18,12 @@
     }
     window.mic = await navigator.mediaDevices.getUserMedia({ audio: true });
   }
-  function play(lines, t0) {
+  /** with a sound file the page plays the other side itself, and the marks follow what is really heard */
+  async function play(lines, t0, file) {
+    const sound = file && new Audio(file);
+    await sound?.play();
     setInterval(() => {
-      const at = Date.now() - t0 - 750;
+      const at = (sound && !sound.ended ? sound.currentTime * 1000 : Date.now() - t0) - 750;
       for (const t of document.querySelectorAll('[role=menuitem]')) {
         const next = label(t.dataset.name, lines.some((l) => l.name === t.dataset.name && at >= l.start && at < l.end));
         if (t.ariaLabel !== next) t.ariaLabel = next;
