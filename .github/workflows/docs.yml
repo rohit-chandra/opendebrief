@@ -1,0 +1,36 @@
+# Every pull request that changes the app updates README.md and docs/ too. See CONTRIBUTING.md.
+name: Docs
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: docs-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1; git clone handles both
+      - name: Get the code
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" clone --quiet --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git -c http.extraheader="$auth" fetch --quiet --depth 1 origin "refs/pull/$NUMBER/head"
+          git checkout --quiet --detach FETCH_HEAD
+      - name: The docs are in order and up to date
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files?per_page=100" --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
+          node scripts/docs/check.mjs "$RUNNER_TEMP/changed.txt"
