@@ -138,7 +138,7 @@ await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(work, 'past.png') });
 await row.click();
 if (summed) {
-  await page.locator('#summary .person').first().waitFor({ timeout: 10_000 });
+  await page.locator('#summary .gist').waitFor({ timeout: 10_000 });
   check(true, 'opened again, it has its summary');
 }
 await page.locator('#tab-lines').click();
@@ -176,12 +176,13 @@ if (packaged) {
   check(files.includes('them.ogg') && files.includes('me.ogg'), 'both sound tracks were saved');
   check(warnings.includes('is saved in'), `the window says where the meeting went: ${warnings.trim()}`);
 }
-if (summed) {
+// the two readers in test/voices give nobody a task
+if (summed && named) {
   console.log(readFileSync(path.join(dir, 'minutes.md'), 'utf8'));
   const { tasks } = JSON.parse(readFileSync(path.join(dir, 'minutes.json'), 'utf8'));
   const has = (owner, word) => tasks.some((t) => (!owner || t.owner === owner) && t.text.toLowerCase().includes(word));
   // the packaged app hears only the call's side, so nothing in it is yours
-  if (packaged) check(has(null, 'backup'), 'the summary has the task that nobody took');
+  if (packaged) check(has(null, 'backup'), 'the summary has the task about the backup');
   else check(has('You', 'payment') && has('You', 'log'), 'the summary gives you your two tasks');
   check(has(packaged ? null : 'Priya Shah', 'notes'), 'and the release notes to the person who took them');
 }
