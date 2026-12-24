@@ -40,7 +40,8 @@ for step in (arg("-Steps") ?? "").split(separator: " ") {
   switch part[0] {
   case "tap":
     post(.leftMouseDown, n[0], n[1]); post(.leftMouseUp, n[0], n[1])
-    pump(200)
+    // away at once: on a slow machine the pointer would stay on the dots long enough to open them
+    pump(20); post(.mouseMoved, 200, 200); pump(180)
   case "drag":
     pump(900); post(.leftMouseDown, n[0], n[1]); pump(150)
     for i in 1...10 { post(.leftMouseDragged, n[0] + (n[2] - n[0]) * Double(i) / 10, n[1] + (n[3] - n[1]) * Double(i) / 10); pump(30) }

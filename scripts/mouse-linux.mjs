@@ -23,6 +23,8 @@ for (const step of arg('-Steps').split(' ')) {
   x('mousemove', n[0], n[1]);
   if (kind === 'tap') {
     x('click', 1);
+    // away at once: on a slow machine the pointer would stay on the dots long enough to open them
+    x('mousemove', 200, 200);
     await pause(150);
   } else if (kind === 'rest') await pause(900);
   else if (kind === 'drag') {
