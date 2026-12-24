@@ -1,8 +1,10 @@
-import { app, BrowserWindow, ipcMain, net, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, net, shell } from 'electron';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { DOWNLOAD_BYTES, install, isInstalled, modelPaths, type Fetch } from '../model/install';
 import type { AppState } from '../ui/state';
+import { Bar } from './bar';
+import type { Spot } from './barPlace';
 import { Engine } from './engineProcess';
 import { Session } from './session';
 
@@ -26,19 +28,25 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string } = (() => {
+const settings: { name: string; bar: Spot } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown };
-    return { name: typeof s.name === 'string' ? s.name : '' };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; bar?: { x?: unknown; y?: unknown } | null };
+    const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
+    return { name: typeof s.name === 'string' ? s.name : '', bar };
   } catch {
-    return { name: '' };
+    return { name: '', bar: null };
   }
 })();
+function saveSettings(): void {
+  mkdirSync(data, { recursive: true });
+  writeFileSync(settingsFile, JSON.stringify(settings));
+}
 
 let win: BrowserWindow | undefined;
 let session: Session | undefined;
 let engine: Engine | undefined;
-const state: AppState = { phase: isInstalled(models) ? 'idle' : 'setup', progress: null, error: null, name: settings.name, folder: null, meeting: null };
+let bar: Bar | undefined;
+const state: AppState = { phase: isInstalled(models) ? 'idle' : 'setup', progress: null, error: null, name: settings.name, folder: null, meeting: null, bar: false };
 
 let queued = false;
 /** at most ten updates a second reach the window */
@@ -49,9 +57,21 @@ function show(): void {
     queued = false;
     state.meeting = session?.state ?? null;
     state.folder = session?.dir ?? null;
+    state.bar = bar?.shown ?? false;
     if (win && !win.isDestroyed()) win.webContents.send('state', state);
+    const m = state.meeting;
+    bar?.update({ phase: barPhase(), startedAt: m?.startedAt ?? 0, level: m?.level ?? { me: 0, them: 0 } });
   }, 100);
 }
+
+/** set when a recording ends, until the floating recorder has said so */
+let ending: 'saved' | 'failed' | null = null;
+const barPhase = () => ending ?? (state.phase === 'stopping' ? 'saving' : 'recording');
+const raise = () => {
+  win?.show();
+  if (win?.isMinimized()) win.restore();
+  win?.focus();
+};
 
 const words = (e: unknown) => {
   const m = e instanceof Error ? e.message : String(e);
@@ -96,6 +116,9 @@ async function start(): Promise<void> {
     });
     await session.start();
     state.phase = 'recording';
+    ending = null;
+    bar?.hide();
+    bar?.show(win);
   } catch (e) {
     state.phase = 'idle';
     state.error = words(e);
@@ -109,6 +132,19 @@ async function stop(): Promise<void> {
   show();
   await session?.stop();
   state.phase = 'idle';
+  if (state.error) {
+    // the main window may be minimised, so this one says that nothing is being recorded any more
+    ending = 'failed';
+    bar?.show(win);
+    bar?.pin();
+  } else {
+    ending = 'saved';
+    setTimeout(() => {
+      if (ending !== 'saved') return;
+      bar?.hide();
+      show();
+    }, 2200);
+  }
   show();
 }
 
@@ -120,16 +156,31 @@ ipcMain.handle('open', () => session && shell.openPath(session.dir));
 ipcMain.handle('name', (_e, name: unknown) => {
   if (typeof name !== 'string') return;
   state.name = settings.name = name.trim().slice(0, 100);
-  mkdirSync(data, { recursive: true });
-  writeFileSync(settingsFile, JSON.stringify(settings));
+  saveSettings();
 });
+ipcMain.handle('window', () => {
+  raise();
+  if (ending === 'failed') bar?.hide();
+  show();
+});
+ipcMain.handle('bar', () => {
+  if (bar?.shown) bar.hide();
+  else if (state.phase === 'recording') bar?.show(win);
+  show();
+});
+ipcMain.handle('drag', () => bar?.drag());
+ipcMain.handle('drop', () => bar?.drop());
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => {
-  win?.restore();
-  win?.focus();
+  raise();
 });
 app.whenReady().then(() => {
+  nativeTheme.themeSource = 'dark';
+  bar = new Bar(root, settings.bar, (spot) => {
+    settings.bar = spot;
+    saveSettings();
+  });
   win = new BrowserWindow({
     width: 760,
     height: 720,
@@ -137,6 +188,9 @@ app.whenReady().then(() => {
     minHeight: 420,
     title: 'OpenDebrief',
     autoHideMenuBar: true,
+    backgroundColor: '#0d1020',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#0d1020', symbolColor: '#aab1cf', height: 40 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -147,6 +201,8 @@ app.whenReady().then(() => {
     e.preventDefault();
     void stop().then(() => win?.close());
   });
+  // the app ends with this window; the floating recorder must not keep it running
+  win.on('closed', () => bar?.destroy());
   void win.loadFile(path.join(root, 'ui', 'index.html'));
 });
 app.on('window-all-closed', () => {

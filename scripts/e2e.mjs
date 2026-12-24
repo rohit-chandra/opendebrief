@@ -2,10 +2,11 @@
 //   node scripts/e2e.mjs            fake recorder and call window, any system. Set OPENDEBRIEF_MODELS to skip the model download
 //   node scripts/e2e.mjs APP.exe    the packaged Windows app with its own recorder: the call is played on the sound card,
 //                                   and the model is downloaded with the app's own button
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { _electron } from 'playwright-core';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -49,13 +50,60 @@ await says('Stop', 90_000).catch(async (e) => {
 });
 console.log(`model loaded in ${Date.now() - t1} ms`);
 if (packaged) spawn('powershell', ['-NoProfile', '-Command', `(New-Object Media.SoundPlayer '${path.join(call, 'them.wav')}').PlaySync()`], { stdio: 'ignore' });
-await page.waitForTimeout(14_000);
+const heardFrom = Date.now();
+const until = (ms) => page.waitForTimeout(Math.max(0, heardFrom + ms - Date.now()));
+
+// the floating recorder
+const float = page.locator('#float');
+await float.filter({ hasText: 'Hide' }).waitFor({ timeout: 10_000 });
+const bar = app.windows().find((w) => w.url().endsWith('bar.html'));
+const where = () =>
+  app.evaluate(({ BrowserWindow, screen }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'OpenDebrief recorder');
+    return { ...w.getBounds(), shown: w.isVisible(), focused: w.isFocused(), onTop: w.isAlwaysOnTop(), area: screen.getPrimaryDisplay().workArea };
+  });
+const home = await where();
+const middle = home.x + home.width / 2;
+const floor = home.y + home.height;
+check(home.shown && home.onTop && !home.focused, 'the floating recorder is on top of other windows and leaves the keyboard alone');
+check(Math.abs(middle - (home.area.x + home.area.width / 2)) <= 1 && floor === home.area.y + home.area.height, 'it is at the bottom middle, above the taskbar');
+const mouse = async (steps, shot) => {
+  const { stdout } = await promisify(execFile)('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/mouse.ps1'), '-Steps', steps, ...(shot ? ['-Shot', path.join(work, shot)] : [])]);
+  return JSON.stringify([JSON.parse(stdout)].flat());
+};
+if (packaged) {
+  await bar.screenshot({ path: path.join(work, 'floating.png') });
+  // on the dots, then on the empty parts of its window
+  const past = await mouse(`tap:${middle},${floor - 12} tap:${home.x + 8},${floor - 12} tap:${middle},${home.y + 8} rest:200,200`, 'desktop.png');
+  check(past === '[1,1,1,0]', `quick clicks on and around the dots reach the app below: ${past}`);
+  const drag = await mouse(`drag:${middle},${floor - 12},${middle - 250},${floor - 212}`);
+  const moved = await where();
+  check(drag === '[0]' && Math.abs(moved.x - (home.x - 250)) < 12 && Math.abs(moved.y - (home.y - 200)) < 12, `it can be dragged: ${drag} ${moved.x - home.x},${moved.y - home.y}`);
+  await mouse(`drag:${moved.x + home.width / 2},${moved.y + home.height - 12},${middle + 6},${floor - 20}`);
+  const back = await where();
+  check(back.x === home.x && back.y === home.y, 'dropped near the bottom middle, it goes back there');
+  const close = await mouse(`rest:${middle},${floor - 12} tap:${middle + 124},${floor - 34}`, 'desktop-open.png');
+  check(close === '[0,0]' && !(await where()).shown, `its close button hides it: ${close}`);
+  // the test's window covered this one
+  check((await main.textContent()) === 'Stop', 'and the recording goes on');
+  await float.click();
+} else {
+  await float.click();
+  await float.filter({ hasText: 'Show' }).waitFor({ timeout: 5000 });
+  check(!(await where()).shown && (await main.textContent()) === 'Stop', 'it can be hidden while the recording goes on');
+  await float.click();
+}
+await float.filter({ hasText: 'Hide' }).waitFor({ timeout: 5000 });
+check((await where()).shown, 'and shown again');
+await until(14_000);
 await page.screenshot({ path: path.join(work, 'recording.png') });
-await page.waitForTimeout(truth.at(-1).end - 14_000 + (packaged ? 6000 : 2500));
+await until(truth.at(-1).end + (packaged ? 6000 : 2500));
 const warnings = await page.locator('#warnings').innerText();
 const t2 = Date.now();
-await main.click();
+if (packaged) await mouse(`rest:${middle},${floor - 12} tap:${middle - 104},${floor - 34}`);
+else await main.click();
 await says('Start listening', 150_000);
+if (packaged) check(true, 'its Stop button ends the recording');
 console.log(`finished ${Date.now() - t2} ms after Stop`);
 await page.screenshot({ path: path.join(work, 'done.png') });
 await app.close();
