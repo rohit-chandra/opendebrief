@@ -18,13 +18,13 @@ How OpenDebrief is built, for people who want to change it. For what it does, se
 <img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks" />
 
 Everything in this picture runs on the user's computer. Only the AI models are downloaded, once. Of the three summary models, you
-download the one you choose.
+download the one you choose, and of the speech models the one for your language.
 
 | Service | What it does | Model or technology |
 | --- | --- | --- |
 | Sound capture | Records the microphone and the call as two separate tracks | WASAPI on Windows, Core Audio process taps on a Mac, PulseAudio or PipeWire on Linux |
 | Echo removal | Takes the call out of the microphone, so that loudspeakers don't put others' words in your mouth | WebRTC AEC3 |
-| Speech to text | Finds where someone talks, and writes the words while they do | [Nemotron 3.5 ASR Streaming 0.6B](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) and [Silero VAD](https://github.com/snakers4/silero-vad), run by sherpa-onnx |
+| Speech to text | Finds where someone talks, and writes the words while they do | For English [Nemotron Speech Streaming](https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b) or [X-ASR](https://huggingface.co/GilgameshWind/X-ASR-zh-en), for other languages [Nemotron 3.5 ASR](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b), and [Silero VAD](https://github.com/snakers4/silero-vad), run by sherpa-onnx |
 | Voice separation | Tells up to eight voices in the call apart | [Nemotron 3 Diarization](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models), run by ONNX Runtime |
 | Name reader | Reads who is in the call, who is talking, and the meeting's title | What screen readers use, no AI model: UI Automation on Windows, the Accessibility API on a Mac, AT-SPI on Linux |
 | Transcript builder | Joins words, voices and names into lines | Rules, no AI model |
@@ -64,7 +64,7 @@ where the pointer is there, so the floating recorder's window is cut to the shap
 
 1. **Hear.** Sound capture sends two tracks, `me` and `them`. Every 400 ms the name reader sends what the call window shows: who is in the
    call and who is marked as talking. Echo removal takes the call out of the microphone.
-2. **Understand.** Both tracks go to speech to text. Silero VAD finds the talking, and Nemotron 3.5 ASR answers with partial text, and with
+2. **Understand.** Both tracks go to speech to text. Silero VAD finds the talking, and the speech model answers with partial text, and with
    final words that each have a time. The call's track also goes to voice separation, where Nemotron 3 Diarization answers with the voices
    of the last 1.4 seconds.
 3. **Match.** The transcript builder matches the words with the marks and the voices, and cuts a line where the speaker changes.
@@ -82,8 +82,14 @@ sound files are not changed. `isEcho` in `src/transcript.ts` drops lines that go
 **Speech.** `src/engine/trackText.ts` handles one track. A pause detector (Silero VAD) decides when the model runs, because silence costs
 the model as much as speech. One loaded model serves both tracks, each with its own stream. It uses a quarter of the processor's threads,
 4 at most, so that the call stays smooth. The pause detector is set to let quiet speech through (0.2), since a wrong guess
-only costs the model some time. A break in the sound of up to two seconds is filled with silence and the same run goes on, because the
+only costs the model some time. It can still take clear speech for silence, for up to a minute. So a second of sound that is nearly as
+loud as the speech so far, and rises and falls as speech does, counts as speech too (`Loudness` in the same file). A break in the sound of up to two seconds is filled with silence and the same run goes on, because the
 model gives its last words about a second late. The spoken language (`src/languages.ts`) is sent at the start of each recording.
+
+**Which speech model.** `src/model/speech.ts` lists the three, with their files and settings. English gets the one the user chose, and
+every other language Nemotron 3.5. English can also use any model that is already there, so an update of the app never stops anyone from
+recording. `src/main/speech.ts` keeps the choice and downloads another model in the background. The engine loads one model; when the next
+recording needs another, the engine starts again with that one.
 
 **Title.** `src/names/title.ts` takes the meeting's title from the same readings: the window's or the page's title, or Zoom's information
 button. The one seen longest is saved as `callTitle` in `transcript.json`. Titles never go into `log.txt`.
@@ -95,7 +101,8 @@ button. The one seen longest is saved as `callTitle` in `transcript.json`. Title
 fixed size. It is a TypeScript version of sherpa-onnx's code, because the npm release of sherpa-onnx can't run this model yet. It takes
 1.4 seconds at a time and remembers less recent sound than the publisher suggests, which costs about 40% as much.
 `src/voices/voiceTrack.ts` leaves out long silence and puts the answers on meeting time. `src/transcript.ts` gives each word a voice,
-allowing for the 240 ms by which the speech model reports words late. A name wins over a voice, and a voice that was named for four
+allowing for the 240 ms by which Nemotron 3.5 reports words late. The other models are earlier or later than that, so the speech engine
+first corrects their times by `lateMs`. A name wins over a voice, and a voice that was named for four
 seconds passes the name on to its other lines.
 
 ## Processes
@@ -138,6 +145,7 @@ app. It never runs during a recording: starting one ends the writer, and that me
 | `src/main/session.ts` | One recording: connects all the parts and writes the files |
 | `src/main/helpers.ts` | Starts the two native helpers and reads their output |
 | `src/main/engineProcess.ts` | Starts the speech engine and the voice model |
+| `src/main/speech.ts` | The choice of speech model for English, and its download |
 | `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
 | `src/minutes` | The summary: models, prompts, checks, and the process that writes it |
 | `src/main/system.ts` | What differs between the systems: permissions, X11 on Wayland, wording |
@@ -180,7 +188,7 @@ Change one of these and both sides have to change.
 | What | Where |
 | --- | --- |
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
-| Settings (your name, the spoken language, the floating recorder's place, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
+| Settings (your name, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
 | Speech, voice and summary models | `models` in the app's data folder |
 
 The app's data folder is `%APPDATA%\OpenDebrief` on Windows, `~/Library/Application Support/OpenDebrief` on a Mac and
@@ -212,7 +220,7 @@ The transcript is written to a second file that then replaces the first, so a cr
 - `npm test` covers the pure parts: names, lines, pauses, unpacking, where the floating recorder sits, and what is kept of the summary
   model's answers.
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
-  `E2E_SUMMARY=1` also writes the summary.
+  `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also
   stands in for a Teams call. Ubuntu runs it twice, the second time the way it works on Wayland.

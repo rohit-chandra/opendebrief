@@ -4,7 +4,7 @@ import type { Line } from '../types';
 import { Past } from './past';
 import type { AppState, Bridge } from './state';
 import { el } from './el';
-import { Models, progress, TIER } from './models';
+import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
 import { Summary } from './summary';
 import { ticks } from './ticks';
 import { Voices } from './voices';
@@ -75,7 +75,7 @@ function render(s: AppState): void {
   if (document.activeElement !== name) name.value = s.name;
   name.disabled = s.phase !== 'idle' && s.phase !== 'setup';
   language.value = s.language;
-  language.disabled = name.disabled;
+  language.disabled = name.disabled || !!s.progress;
   $('open').hidden = view !== 'done';
   $('history').hidden = view === 'live';
   text('history', view === 'past' ? 'Back' : 'Past meetings');
@@ -85,13 +85,15 @@ function render(s: AppState): void {
   $('call').hidden = !on;
   $('tracks').hidden = view !== 'live';
 
+  // there is a model for English, but not for the language just chosen
+  const other = s.language !== 'en' && s.speech.models.some((x) => x.ready);
   const heard = !!m && (m.lines.length > 0 || m.live.me.length > 0 || m.live.them.length > 0);
   const written = s.summary.meeting?.step === 'done' ? s.summary.meeting.minutes.title : null;
   const called = m?.title ?? written;
-  const title = { home: s.phase === 'setup' ? 'First, get the speech and voice models' : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: called ?? (s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
+  const title = { home: s.phase === 'setup' ? (other ? 'This language needs another model' : 'First, get the speech and voice models') : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: called ?? (s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
   if (s.phase !== 'stopping') ticks($('title'), title);
   text('empty', {
-    home: s.phase === 'setup' ? 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
+    home: s.phase === 'setup' ? other ? 'It runs on this computer, like the one for English, and is downloaded once.' : 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
     live: 'Listening. Text appears here a second or two after someone speaks.',
     done: view === 'done' ? saved(s, m!, heard, called) : '',
     past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read its transcript.',
@@ -116,6 +118,9 @@ function render(s: AppState): void {
   }
   if (both) summary.show(s.summary, m!.lines, called !== written);
   models.show(s.summary);
+  speech.show(s.speech, s.phase === 'setup', !!s.progress);
+  $('pick').hidden = view !== 'home' || s.language !== 'en' || (s.phase !== 'idle' && s.phase !== 'setup');
+  text('pick', speechLabel(s.speech, s.phase === 'setup'));
   $('get').hidden = view !== 'home' || s.phase !== 'idle';
   text('get', progress(s.summary) ?? (s.summary.using ? `Summary model: ${TIER[s.summary.using]}` : 'Get summaries and tasks too'));
 }
@@ -125,6 +130,7 @@ function choose(t: keyof typeof tabs): void {
   if (state) render(state);
 }
 const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
+const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
 const summary = new Summary($('summary'), {
   again: () => void app.call('again'),
   choose: () => models.open(),
@@ -214,6 +220,7 @@ $('tabs').onkeydown = (e) => {
   tabs[tab].focus();
 };
 $('get').onclick = () => models.open();
+$('pick').onclick = () => speech.open();
 $('open').onclick = () => void app.call('open');
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
 $('float').onclick = () => void app.call('bar');

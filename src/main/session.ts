@@ -75,6 +75,7 @@ export class Session {
     private readonly voices: VoicesProcess | null,
     myNames: string[],
     private readonly language: Language,
+    private readonly model: string,
     private readonly changed: () => void,
     private readonly died: (why: string) => void,
   ) {
@@ -102,7 +103,7 @@ export class Session {
       this.warn('The speech engine stopped. The sound is still being recorded, but there is no more live text.');
       this.ended.engine?.();
     };
-    this.log(`spoken language: ${this.language}`);
+    this.log(`spoken language: ${this.language}, speech model: ${this.model}`);
     this.engine.send({ t: 'begin', language: this.language });
     if (this.voices) {
       this.voices.onMessage = (m) => this.fromVoices(m);

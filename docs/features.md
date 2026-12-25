@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Two speech models for English](#two-speech-models-for-english) | The most accurate one, or a light one for older computers |
 | [Summary and tasks](#summary-and-tasks) | What was decided, and who has to do what, when the meeting ends |
 | [Windows, macOS and Linux](#windows-macos-and-linux) | The same app on all three |
 | [Past meetings](#past-meetings) | Every recording with its title, date and time, and its transcript |
@@ -19,6 +20,39 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Two speech models for English
+
+**Shipped December 25, 2026**
+
+<img src="media/speech.gif" width="760" alt="The speech model for English is changed from Most accurate to Light" />
+
+Press **Speech model** in the main window to choose which model writes down English calls. Both run on your own computer, without a
+graphics card.
+
+| | Model | Download | Processor, for one side of the call | Memory | Mistakes: US call, Indian call |
+| --- | --- | --- | --- | --- | --- |
+| **Most accurate**, for most people | NVIDIA Nemotron Speech Streaming | 464 MB | Half a core | 1.0 GB | 12.6%, 12.8% |
+| **Light** | X-ASR | 134 MB | A fourteenth of a core | 0.4 GB | 11.5%, 15.4% |
+| *Until now* | NVIDIA Nemotron 3.5 | 475 MB | Half a core | 1.0 GB | 15.8%, 16.0% |
+
+Mistakes are words that were wrong, missed or added, in two recorded company calls of just over an hour: one from the US with 18 speakers,
+one from India. The light one did best on the US call, and the most accurate one was clearly better with Indian accents.
+
+- **It starts with the most accurate one.** Take the light one if your computer is slow or gets hot, or if the window says that the text is
+  behind.
+- **Another one is fetched in the background.** You can keep recording with the one you have until the new one is ready.
+- **If you used OpenDebrief before,** your model keeps working. **Get the better English model** downloads the new one when you want it.
+- **For other languages,** and with **Detect it**, the app uses Nemotron 3.5, which knows them all. It is downloaded when you first choose
+  another language.
+
+**Clear speech is no longer skipped.** The part of the app that listens for pauses could take clear talk for silence, whichever model was
+in use. In one of these calls it lost about 45 seconds in a row that way. Now the app also goes by how loud the talk is, so such a
+stretch is written down.
+
+**Limits today:** compared on two recorded calls, played faster than real time. Not yet confirmed on real calls or on an ordinary laptop.
+
+*This GIF is the real app, with both models already downloaded.*
 
 ## Summary and tasks
 
@@ -235,7 +269,7 @@ names are missing, `log.txt` in the meeting's folder shows why.
 
 ## Live transcript
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 25, 2026**
 
 <img src="media/names.png" width="760" alt="A transcript with a name and a time on each line" />
 
@@ -246,7 +280,7 @@ who spoke and when.
 English, on any other as **Detect it**. Choosing is safer: left to detect it, the model can take accented English for another language
 and lose most of the words. For a call in several languages, use **Detect it**.
 
-Quiet voices are written down too, and a short break in the sound no longer costs the words around it. Very quiet or unclear words can
+Quiet voices are written down too, clear speech is no longer taken for a pause, and a short break in the sound no longer costs the words around it. Very quiet or unclear words can
 still be missed or misheard.
 
 A line ends after a pause of about a second. Someone who never pauses still gets a new line at the end of a sentence after 12 seconds,
@@ -270,12 +304,12 @@ The computer's sound means all of it: music or a video that you play during the 
 
 ## Speech model on your computer
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 25, 2026**
 
 <img src="media/setup.gif" width="760" alt="The speech and voice models are downloaded once, and then the app is ready" />
 
-The first time, press **Download**. You get two models, one for speech and one for voices: 544 MB together, and about two minutes to
-unpack. If you have the speech model from an earlier version, only the voice model (68 MB) is downloaded. They come from
+The first time, press **Download**. You get two models, one for speech and one for voices: 532 MB together, and about two minutes to
+unpack. With the [light speech model](#two-speech-models-for-english) it is 202 MB. They come from
 GitHub. OpenDebrief uses the network only to download models: these, and a [summary model](#summary-and-tasks) from Hugging Face if you
 choose one.
 
@@ -285,8 +319,8 @@ choose one.
 
 - If only the voice model can't be downloaded, you can still record. The app offers it again at the next start.
 
-The speech model is NVIDIA's Nemotron 3.5 streaming model with 0.6 billion parameters, and the voice model is NVIDIA's Nemotron 3
-Diarization. Both are compact versions that run on the processor. No graphics card is needed.
+The speech model is NVIDIA's Nemotron Speech Streaming for English, or [X-ASR](#two-speech-models-for-english) if you choose the light one,
+and NVIDIA's Nemotron 3.5 for other languages. The voice model is NVIDIA's Nemotron 3 Diarization. All are compact versions that run on the processor. No graphics card is needed.
 
 *This GIF is sped up.*
 

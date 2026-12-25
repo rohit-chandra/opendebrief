@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
 import { languageOf, type Language } from '../languages';
-import { hasSpeech, hasVoices, install, missingBytes, modelPaths, type Fetch } from '../model/install';
+import { hasVoices, install, missingBytes, vadFile, voicesFile, type Fetch } from '../model/install';
+import { filesOf, isQuality, type Quality, type SpeechModel } from '../model/speech';
 import type { AppState } from '../ui/state';
 import { Bar } from './bar';
 import type { Spot } from './barPlace';
@@ -13,6 +14,7 @@ import { allowNames } from './helpers';
 import { History, readMeeting } from './history';
 import { MinutesWriter } from './minutes';
 import { finished, Session, type SessionState } from './session';
+import { Speech } from './speech';
 import { askPermissions, os, restartedForX11, wayland } from './system';
 
 const root = path.join(__dirname, '..');
@@ -35,13 +37,13 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; language?: Language; asked: boolean } = (() => {
+const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; language?: Language; asked?: unknown; bar?: { x?: unknown; y?: unknown } | null };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; bar?: { x?: unknown; y?: unknown } | null };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, language: s.language, asked: s.asked === true };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : 'best', language: s.language, asked: s.asked === true };
   } catch {
-    return { name: '', bar: null, waiting: [], tier: null, asked: false };
+    return { name: '', bar: null, waiting: [], tier: null, speech: 'best', asked: false };
   }
 })();
 function saveSettings(): void {
@@ -68,6 +70,19 @@ const minutes = new MinutesWriter({
   changed: () => show(),
 });
 
+const speech = new Speech({
+  root: models,
+  choice: settings.speech,
+  save: (choice) => {
+    settings.speech = choice;
+    saveSettings();
+  },
+  fetch: ((url, init) => net.fetch(url, init)) as Fetch,
+  extractScript: path.join(__dirname, 'extract.js'),
+  words: (e) => words(e),
+  changed: () => show(),
+});
+
 let win: BrowserWindow | undefined;
 let session: Session | undefined;
 /** below this, the speech and summary models don't stay loaded side by side */
@@ -76,9 +91,19 @@ const SMALL_MEMORY = 12 * 2 ** 30;
 let viewing: { dir: string; state: SessionState; old: boolean } | null = null;
 const history = new History();
 let engine: Engine | undefined;
+/** the model that the engine has loaded */
+let loaded: SpeechModel | undefined;
 let voices: VoicesProcess | undefined;
 let bar: Bar | undefined;
-const state: AppState = { os, phase: hasSpeech(models) && hasVoices(models) ? 'idle' : 'setup', download: missingBytes(models), progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, past: null, bar: false, summary: minutes.show(undefined) };
+const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, past: null, bar: false, summary: minutes.show(undefined), speech: speech.show('auto') };
+/** the voices could not be downloaded, so people record without them until the next start */
+let noVoicesYet = false;
+/** what this language needs: after the choice of a language or a model, and at the start */
+function need(): void {
+  if (!free()) return;
+  state.phase = speech.now(state.language) && (hasVoices(models) || noVoicesYet) ? 'idle' : 'setup';
+  state.download = missingBytes(models, speech.wanted(state.language));
+}
 
 let queued = false;
 /** at most ten updates a second reach the window */
@@ -93,6 +118,7 @@ function show(): void {
     state.old = shown === viewing && !!viewing?.old;
     state.bar = bar?.shown ?? false;
     state.summary = minutes.show(viewing?.dir);
+    state.speech = speech.show(state.language);
     if (win && !win.isDestroyed()) win.webContents.send('state', state);
     const m = state.meeting;
     bar?.update({ phase: barPhase(), startedAt: m?.startedAt ?? 0, level: m?.level ?? { me: 0, them: 0 } });
@@ -117,11 +143,12 @@ const words = (e: unknown, hosts = 'github.com and release-assets.githubusercont
 async function setup(): Promise<void> {
   if (state.phase !== 'setup' || state.progress) return;
   state.error = null;
-  const bytes = missingBytes(models);
+  const wanted = speech.wanted(state.language);
+  const bytes = missingBytes(models, wanted);
   state.progress = { step: 'download', part: 0 };
   show();
   try {
-    await install(models, {
+    await install(models, wanted, {
       // Electron's own network, so the company's proxy and certificates apply
       fetch: ((url, init) => net.fetch(url, init)) as Fetch,
       extractScript: path.join(__dirname, 'extract.js'),
@@ -130,17 +157,14 @@ async function setup(): Promise<void> {
         show();
       },
     });
-    state.phase = 'idle';
   } catch (e) {
     state.error = words(e);
     // without the voice model the app still writes down what is said; it is offered again at the next start
-    if (hasSpeech(models)) {
-      state.phase = 'idle';
-      state.error += ' You can record, but voices are not told apart until this download works.';
-    }
+    noVoicesYet = !!speech.now(state.language);
+    if (noVoicesYet && !hasVoices(models)) state.error += ' You can record, but voices are not told apart until this download works.';
   }
-  state.download = missingBytes(models);
   state.progress = null;
+  need();
   show();
 }
 
@@ -152,18 +176,23 @@ async function start(): Promise<void> {
   show();
   try {
     for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Install the app again.`);
-    const files = modelPaths(models);
+    const using = speech.now(state.language)!;
+    if (loaded !== using) {
+      engine?.close();
+      engine = undefined;
+      loaded = using;
+    }
     const cores = cpus().length;
     // half the cores at most, so the call itself stays smooth
-    engine ??= new ModelProcess(path.join(__dirname, 'engine.js'), { t: 'load', ...files, threads: Math.min(4, Math.max(1, Math.floor(cores / 4))) });
-    if (hasVoices(models)) voices ??= new ModelProcess(path.join(__dirname, 'voices.js'), { t: 'load', model: files.voices, threads: cores >= 8 ? 2 : 1 });
+    engine ??= new ModelProcess(path.join(__dirname, 'engine.js'), { t: 'load', speech: filesOf(models, using), vad: vadFile(models), threads: Math.min(4, Math.max(1, Math.floor(cores / 4))) });
+    if (hasVoices(models)) voices ??= new ModelProcess(path.join(__dirname, 'voices.js'), { t: 'load', model: voicesFile(models), threads: cores >= 8 ? 2 : 1 });
     const [, noVoices] = await Promise.all([engine.load(), voices?.load().then(() => null, (e: Error) => e)]);
     await askPermissions(!settings.asked);
     if (!settings.asked) {
       settings.asked = true;
       saveSettings();
     }
-    session = new Session(places(), { audio: exe('opendebrief-audio'), callWindow: exe('opendebrief-callwindow') }, engine, noVoices ? null : (voices ?? null), settings.name ? [settings.name] : [], state.language, show, (why) => {
+    session = new Session(places(), { audio: exe('opendebrief-audio'), callWindow: exe('opendebrief-callwindow') }, engine, noVoices ? null : (voices ?? null), settings.name ? [settings.name] : [], state.language, using.name, show, (why) => {
       state.error = why;
       void stop();
     });
@@ -247,6 +276,12 @@ ipcMain.handle('setup', () => setup());
 ipcMain.handle('start', () => start());
 ipcMain.handle('stop', () => stop());
 ipcMain.handle('model', (_e, tier: unknown) => isTier(tier) && minutes.choose(tier));
+ipcMain.handle('speech', (_e, quality: unknown) => {
+  if (!isQuality(quality) || state.progress) return;
+  const done = speech.choose(quality, state.phase === 'setup');
+  need();
+  return done;
+});
 ipcMain.handle('open', () => viewing && shell.openPath(viewing.dir));
 ipcMain.handle('again', () => viewing && state.phase === 'idle' && minutes.add(viewing.dir));
 /** nothing is being recorded, or about to be */
@@ -264,8 +299,11 @@ ipcMain.handle('name', (_e, name: unknown) => {
   saveSettings();
 });
 ipcMain.handle('language', (_e, language: unknown) => {
+  if (state.progress) return show();
   state.language = settings.language = languageOf(language, app.getLocale());
   saveSettings();
+  need();
+  show();
 });
 ipcMain.handle('window', () => {
   raise();
@@ -289,6 +327,7 @@ app.on('second-instance', () => {
 app.whenReady().then(() => {
   nativeTheme.themeSource = 'dark';
   state.language = languageOf(settings.language, app.getLocale());
+  need();
   if (os === 'linux') allowNames(exe('opendebrief-callwindow'));
   bar = new Bar(
     root,

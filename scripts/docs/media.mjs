@@ -2,7 +2,7 @@
 // real speech model. Needs ffmpeg, and a screen (on a server: xvfb-run -a -s "-screen 0 3200x2000x24").
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
-// Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (544 MB), which also films `setup`.
+// Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (532 MB), which also films `setup`.
 // `summary` needs the medium summary model too, and downloads it if it isn't there (3.3 GB).
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
 
-const NAMES = ['hero', 'setup', 'home', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'voices'];
+const NAMES = ['hero', 'setup', 'home', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'voices'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -130,13 +130,35 @@ if ((await main.textContent()).startsWith('Download')) {
 }
 await wait(600);
 await still('home');
+// the light speech model is chosen, and then the first one again for the films below
+if (wanted('speech')) {
+  const card = (tier) => page.locator(`#speech button[data-tier="${tier}"]`);
+  const f = film(page);
+  await wait(1200);
+  await page.locator('#pick').hover();
+  await wait(500);
+  await page.locator('#pick').click();
+  await wait(2600);
+  await card('light').hover();
+  await wait(500);
+  await card('light').click();
+  await page.locator('#speech .using button[data-tier="light"]').waitFor({ timeout: 540_000 });
+  await wait(2200);
+  await page.locator('#speech .close').click();
+  await wait(1800);
+  const { list, end } = await f.stop();
+  gif('speech', { list }, 0, end);
+  await page.locator('#pick').click();
+  await card('best').click();
+  await page.keyboard.press('Escape');
+}
 const finish = async () => {
   await app.close();
   await Promise.all(jobs);
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && n !== 'setup' && n !== 'home')) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

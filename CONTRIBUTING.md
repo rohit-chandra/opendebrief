@@ -16,7 +16,7 @@ npm run package:mac   # the Mac app for Apple silicon, on a Mac: needs Xcode's c
 npm run package:mac-intel   # the same for Macs with an Intel processor
 ```
 
-`npm run e2e` downloads the models (544 MB) each time. Set `OPENDEBRIEF_MODELS` to a folder that already has them to skip that:
+`npm run e2e` downloads the models (532 MB) each time. Set `OPENDEBRIEF_MODELS` to a folder that already has them to skip that:
 the app keeps its own in `models` in [its data folder](docs/architecture.md#what-is-stored-and-where).
 
 The repository uses git's SHA-256 object format, so clone it with git 2.42 or later, and in CI use `git clone` instead of

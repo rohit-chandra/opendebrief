@@ -8,54 +8,49 @@ import * as path from 'node:path';
 const RELEASES = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/';
 const VAD = { url: `${RELEASES}asr-models/silero_vad.onnx`, bytes: 643_854, sha256: '9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6' };
 /** what is downloaded as an archive: its folder, and the files that must be in it */
-const ARCHIVES = [
-  {
-    name: 'speech',
-    folder: 'nemotron-3.5',
-    url: `${RELEASES}asr-models/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11.tar.bz2`,
-    bytes: 475_271_763,
-    sha256: 'c6bf5e0df765f9d5b43bc9e0536d4b4b3e7d40bdf5ecf13e45f134c51c05ae3a',
-    files: ['encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt'],
-  },
-  {
-    name: 'voice',
-    folder: 'nemotron-3-diarization',
-    url: `${RELEASES}speaker-segmentation-models/sherpa-onnx-nemotron-3-diarization-int8-2026-12-21.tar.bz2`,
-    bytes: 67_813_246,
-    sha256: 'cbc655c4bead88b20d4b229b84db6084631a1699170d3c8c5ea38bfa3e5ccf53',
-    files: ['nemotron-3-diarization.int8.onnx'],
-  },
-];
-type Archive = (typeof ARCHIVES)[number];
+export interface Archive {
+  /** what it is called when something goes wrong */
+  what: string;
+  folder: string;
+  url: string;
+  bytes: number;
+  sha256: string;
+  files: string[];
+}
+const VOICES: Archive = {
+  what: 'voice',
+  folder: 'nemotron-3-diarization',
+  url: `${RELEASES}speaker-segmentation-models/sherpa-onnx-nemotron-3-diarization-int8-2026-12-21.tar.bz2`,
+  bytes: 67_813_246,
+  sha256: 'cbc655c4bead88b20d4b229b84db6084631a1699170d3c8c5ea38bfa3e5ccf53',
+  files: ['nemotron-3-diarization.int8.onnx'],
+};
 
-export const modelPaths = (root: string) => ({
-  modelDir: path.join(root, 'nemotron-3.5'),
-  vad: path.join(root, 'silero_vad.onnx'),
-  voices: path.join(root, 'nemotron-3-diarization', 'nemotron-3-diarization.int8.onnx'),
-});
+export const vadFile = (root: string) => path.join(root, 'silero_vad.onnx');
+export const voicesFile = (root: string) => path.join(root, VOICES.folder, VOICES.files[0]);
 /** the marker is written last, so a folder without it is an unfinished install */
 const marker = (root: string, a: Archive) => path.join(root, a.folder, '.installed');
-const installed = (root: string, a: Archive) => existsSync(marker(root, a));
+export const installed = (root: string, a: Archive) => existsSync(marker(root, a));
 /** enough to write down what is said */
-export const hasSpeech = (root: string): boolean => installed(root, ARCHIVES[0]) && existsSync(modelPaths(root).vad);
+export const hasSpeech = (root: string, speech: Archive): boolean => installed(root, speech) && existsSync(vadFile(root));
 /** and to tell voices apart */
-export const hasVoices = (root: string): boolean => installed(root, ARCHIVES[1]);
-/** what is still to be downloaded; someone who has the speech model from before only needs the voices */
-export const missingBytes = (root: string): number => ARCHIVES.filter((a) => !installed(root, a)).reduce((n, a) => n + a.bytes, existsSync(modelPaths(root).vad) ? 0 : VAD.bytes);
+export const hasVoices = (root: string): boolean => installed(root, VOICES);
+/** what is still to be downloaded for this speech model; someone who has it from before only needs the voices */
+export const missingBytes = (root: string, speech: Archive): number => [speech, VOICES].filter((a) => !installed(root, a)).reduce((n, a) => n + a.bytes, existsSync(vadFile(root)) ? 0 : VAD.bytes);
 
 /** bytes: downloaded so far, of what was missing at the start */
 export type Progress = { step: 'download'; bytes: number } | { step: 'unpack' };
 export type Fetch = (url: string, init: { headers: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
 
-export async function install(root: string, o: { fetch: Fetch; extractScript: string; onProgress(p: Progress): void; signal?: AbortSignal }): Promise<void> {
+export async function install(root: string, speech: Archive, o: { fetch: Fetch; extractScript: string; onProgress(p: Progress): void; signal?: AbortSignal }): Promise<void> {
   await fs.mkdir(root, { recursive: true });
-  const { vad } = modelPaths(root);
+  const vad = vadFile(root);
   let before = 0;
   if (!existsSync(vad)) {
     await download(VAD.url, vad, VAD, o.fetch, () => {}, o.signal);
     before += VAD.bytes;
   }
-  for (const a of ARCHIVES) {
+  for (const a of [speech, VOICES]) {
     if (installed(root, a)) continue;
     const dir = path.join(root, a.folder);
     const archive = path.join(root, path.basename(a.url));
@@ -68,7 +63,7 @@ export async function install(root: string, o: { fetch: Fetch; extractScript: st
       await fs.rm(dir, { recursive: true, force: true });
       await unpackWithScript(o.extractScript, archive, dir);
     }
-    for (const f of a.files) if (!existsSync(path.join(dir, f))) throw new Error(`The ${a.name} model is missing ${f} after unpacking. Try again.`);
+    for (const f of a.files) if (!existsSync(path.join(dir, f))) throw new Error(`The ${a.what} model is missing ${f} after unpacking. Try again.`);
     await fs.writeFile(marker(root, a), a.sha256);
     await fs.rm(archive, { force: true });
   }

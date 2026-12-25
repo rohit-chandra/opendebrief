@@ -5,6 +5,7 @@
 // On a Mac and Linux, with E2E_CHROME set to a Chrome, the packaged app also reads the names from a made-up Teams call in it
 // (scripts/call.html). Linux needs PulseAudio with the outputs "speakers" and "micfeed", the second one heard by the microphone.
 // E2E_SUMMARY=1 also writes the summary in the first way (3.3 GB, unless the model is in OPENDEBRIEF_MODELS)
+// E2E_SPEECH=light uses the light speech model instead of the most accurate one, chosen in the window
 // Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -42,6 +43,15 @@ page.on('console', (m) => console.log('window:', m.text()));
 const main = page.locator('#main');
 const says = (text, timeout) => main.filter({ hasText: text }).waitFor({ timeout });
 await page.waitForFunction(() => document.getElementById('main').textContent);
+if (process.env.E2E_SPEECH) {
+  await page.locator('#pick').click();
+  const card = page.locator(`#speech button[data-tier="${process.env.E2E_SPEECH}"]`);
+  if (await card.isEnabled()) await card.click();
+  const used = page.locator(`#speech .using button[data-tier="${process.env.E2E_SPEECH}"]`);
+  await used.waitFor({ timeout: 540_000 });
+  await page.screenshot({ path: path.join(work, 'speech.png') });
+  await page.keyboard.press('Escape');
+}
 if ((await main.textContent()).startsWith('Download')) {
   const t0 = Date.now();
   await main.click();

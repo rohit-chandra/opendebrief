@@ -1,6 +1,8 @@
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
 import type { SummaryState } from '../main/minutes';
+import type { SpeechState } from '../main/speech';
+import type { Quality } from '../model/speech';
 import type { SessionState } from '../main/session';
 import type { Os } from '../main/system';
 import type { Language } from '../languages';
@@ -26,6 +28,7 @@ export interface AppState {
   /** whether the floating recorder is on the screen */
   bar: boolean;
   summary: SummaryState;
+  speech: SpeechState;
 }
 /** what the floating recorder shows */
 export interface BarState {
@@ -43,6 +46,8 @@ export interface Bridge {
   setName(name: string): Promise<void>;
   /** use this summary model, and download it first if it isn't here */
   setModel(tier: Tier): Promise<void>;
+  /** use this speech model for English, and download it if it isn't here */
+  setSpeech(quality: Quality): Promise<void>;
   setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */
   openMeeting(dir: string): Promise<void>;
