@@ -159,7 +159,7 @@ function howItWorks() {
   const mic = node(36, 70, 214, 'mic', 'Your microphone', 'What you say', 'me');
   const sound = node(36, 184, 214, 'sound', 'Call sound', 'What they say', 'them');
   const win = node(36, 298, 214, 'window', 'Call window', 'Who is marked', 'app');
-  const text = node(322, 70, 214, 'text', 'Speech to text', 'Nemotron ASR', 'me');
+  const text = node(322, 70, 214, 'text', 'Speech to text', 'Nemotron or X-ASR', 'me');
   const voices = node(322, 184, 214, 'people', 'Voices apart', 'Nemotron Diarization', 'them');
   const names = node(322, 298, 214, 'name', 'Speaker names', 'Read, not guessed', 'app');
   const lines = node(608, 184, 160, 'lines', 'Lines', 'With names', 'app');
@@ -180,26 +180,28 @@ function services() {
   const win = node(right, 56, w, 'window', 'Call window', 'Teams, Zoom or Google Meet', 'app');
   const echo = service(left, 196, 250, 'echo', 'Echo removal', 'Leaves only your voice', 'me', [['Built with', 'WebRTC AEC3', 'As in web browsers']]);
   const speech = service(left, 392, w, 'text', 'Speech to text', 'Writes the words while you talk', 'me', [
-    ['AI model', 'Nemotron 3.5 ASR', 'NVIDIA, 0.6B, 475 MB'],
+    ['AI model', 'Nemotron Streaming', 'English, best: 464 MB'],
+    ['AI model', 'X-ASR', 'English, light: 134 MB'],
+    ['AI model', 'Nemotron 3.5 ASR', 'Other languages: 475 MB'],
     ['AI model', 'Silero VAD', 'Finds the pauses, 0.6 MB'],
   ]);
   const voices = service(mid, 392, w, 'people', 'Voice separation', 'Tells up to 8 voices apart', 'them', [
     ['AI model', 'Nemotron 3 Diarization', 'NVIDIA, 68 MB'],
   ]);
   const names = service(right, 392, w, 'name', 'Name reader', 'Who is talking, and the title', 'app', [['Built with', 'System accessibility', 'UI Automation, AX or AT-SPI']]);
-  const builder = node(220, 652, 560, 'lines', 'Transcript builder', 'Joins the words, voices and names, with a line for each speaker', 'app');
-  const live = node(left, 796, w, 'wave', 'Live transcript', 'Lines appear as people talk', 'me');
-  const files = node(mid, 796, w, 'folder', 'Meeting folder', 'Text and sound, on your disk', 'them');
-  const past = node(right, 796, w, 'restart', 'Past meetings', 'Find and read an old one', 'app');
-  const summary = service(mid, 958, w, 'bolt', 'Summary writer', 'Runs the one model you choose', 'them', [
+  const builder = node(220, 768, 560, 'lines', 'Transcript builder', 'Joins the words, voices and names, with a line for each speaker', 'app');
+  const live = node(left, 912, w, 'wave', 'Live transcript', 'Lines appear as people talk', 'me');
+  const files = node(mid, 912, w, 'folder', 'Meeting folder', 'Text and sound, on your disk', 'them');
+  const past = node(right, 912, w, 'restart', 'Past meetings', 'Find and read an old one', 'app');
+  const summary = service(mid, 1074, w, 'bolt', 'Summary writer', 'Runs the one model you choose', 'them', [
     ['AI model', 'Qwen3.5 2B', 'Low: Alibaba, 1.3 GB'],
     ['AI model', 'Gemma 4 E2B', 'Medium: Google, 3.3 GB'],
     ['AI model', 'Gemma 4 E4B', 'High: Google, 5.2 GB'],
   ]);
-  const minutes = node(right, 1042, w, 'check', 'Summary and tasks', 'For each person, with the source', 'me');
+  const minutes = node(right, 1158, w, 'check', 'Summary and tasks', 'For each person, with the source', 'me');
   const down = { from: 'bottom', to: 'top' };
-  return picture(1230, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks', {
-    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [776, 'What you get'], [938, 'After the call']].map(([y, t]) => label(left, y, t)).join(''),
+  return picture(1346, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks', {
+    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [892, 'What you get'], [1054, 'After the call']].map(([y, t]) => label(left, y, t)).join(''),
     flows: [
       flow(mic, echo, 'me', { ...down, a: -25 }),
       flow(sound, echo, 'them', { ...down, a: -110, b: 75 }),
@@ -238,7 +240,7 @@ function journey(title, steps) {
 const lineJourney = () =>
   journey('A line goes through four steps: hear, understand, match, then show and save', [
     ['1', 'Hear', 'me', [['mic', 'Two tracks', 'You, and the call'], ['echo', 'Echo removal', 'On your track'], ['window', 'Call window', 'Every 0.4 s']]],
-    ['2', 'Understand', 'them', [['wave', 'Pauses', 'Silero VAD'], ['text', 'Words', 'Nemotron 3.5 ASR'], ['people', 'Voices', 'Nemotron 3']]],
+    ['2', 'Understand', 'them', [['wave', 'Pauses', 'Silero VAD'], ['text', 'Words', 'Nemotron or X-ASR'], ['people', 'Voices', 'Nemotron 3']]],
     ['3', 'Match', 'app', [['name', 'Name first', 'From the window'], ['people', 'Then voice', 'Speaker 1, 2, 3'], ['lines', 'Cut lines', 'At a new speaker']]],
     ['4', 'Show and save', 'me', [['bolt', 'Grey text', 'Still changing'], ['check', 'White text', 'Final, with a name'], ['folder', 'Files', 'After every line']]],
   ]);

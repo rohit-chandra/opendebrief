@@ -52,7 +52,7 @@
 <rect x="285" y="193" width="40" height="40" rx="12" fill="url(#them)"/>
 <path transform="translate(293 201)" d="M4 6.5h16M4 11h11M4 15.5h14M4 20h7" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="337" y="210" font-size="16" font-weight="650" fill="#eef0fa">Words</text>
-<text x="337" y="229" font-size="12.5" fill="#aab1cf">Nemotron 3.5 ASR</text>
+<text x="337" y="229" font-size="12.5" fill="#aab1cf">Nemotron or X-ASR</text>
 </g>
 <g>
 <rect x="271" y="268" width="217" height="74" rx="18" fill="#171c35"/>

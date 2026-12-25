@@ -1,7 +1,6 @@
 // The speech engine, in its own process: decoding blocks its thread, and a crash in native code must not end the
 // recording. One model is loaded once and serves both tracks, each with its own stream.
 
-import * as path from 'node:path';
 import type { FromEngine, ToEngine, Track } from '../types';
 import { RATE, TrackText, type StreamLike, type VadLike } from './trackText';
 
@@ -29,12 +28,12 @@ let told = 0;
 function load(m: Extract<ToEngine, { t: 'load' }>): void {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const sherpa = require('sherpa-onnx-node') as { OnlineRecognizer: new (c: unknown) => Recognizer; Vad: new (c: unknown, sec: number) => VadLike };
-  const file = (name: string) => path.join(m.modelDir, name);
+  const { features, lateMs, tokens, ...transducer } = m.speech;
   const rec = new sherpa.OnlineRecognizer({
-    featConfig: { sampleRate: RATE, featureDim: 128 },
+    featConfig: { sampleRate: RATE, featureDim: features },
     modelConfig: {
-      transducer: { encoder: file('encoder.int8.onnx'), decoder: file('decoder.int8.onnx'), joiner: file('joiner.int8.onnx') },
-      tokens: file('tokens.txt'),
+      transducer,
+      tokens,
       numThreads: m.threads,
       provider: 'cpu',
       debug: 0,
@@ -49,7 +48,10 @@ function load(m: Extract<ToEngine, { t: 'load' }>): void {
         s.acceptWaveform({ sampleRate: RATE, samples });
         while (rec.isReady(s)) rec.decode(s);
       },
-      result: () => rec.getResult(s),
+      result: () => {
+        const { tokens, timestamps } = rec.getResult(s);
+        return { tokens, timestamps: timestamps.map((t) => t - lateMs / 1000) };
+      },
       reset: () => rec.reset(s),
     };
     // a low threshold: people far from their microphone are quiet, and a wrong guess only costs the model some time

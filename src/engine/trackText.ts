@@ -22,8 +22,8 @@ export interface StreamLike {
   reset(): void;
 }
 
-/** heard before the pause detector is sure, and kept so that the first word is whole */
-const PRE_ROLL_MS = 640;
+/** heard before it was clear that someone talks (Loudness takes a second), and kept so that the first word is whole */
+const PRE_ROLL_MS = 1100;
 /** silence before the first word: without it the model drops that word */
 const LEAD_MS = 500;
 /** a pause this long ends a line; the model needs about a second of it to finish its last words */
@@ -35,6 +35,38 @@ const LONG_LINE_MS = 12_000;
 const MAX_LINE_MS = 25_000;
 /** audio missing for longer than this is a hole (the computer plays nothing), written as silence up to a run's pause */
 const HOLE_MS = 40;
+/** the model writes some marks as if they were words: " ," */
+const MARKS = /^\s*[,.?!;:，。？！]+$/;
+
+/** a word, and which of the run's tokens it begins with */
+type Piece = Word & { token: number };
+
+/**
+ * A second opinion on the pause detector, which can take clear speech for silence for up to a minute. A second of sound that
+ * is nearly as loud as the speech so far counts as speech too, if it rises and falls the way speech does: a fan doesn't.
+ * A wrong yes only costs the model some time.
+ */
+class Loudness {
+  private readonly last = new Float32Array(Math.round(RATE / WINDOW));
+  private n = 0;
+  /** how loud speech is on this track, from what the pause detector was sure of */
+  private speech = 0;
+
+  isSpeech(window: Float32Array, detected: boolean): boolean {
+    let sum = 0;
+    for (const x of window) sum += x * x;
+    const now = Math.sqrt(sum / window.length);
+    this.last[this.n++ % this.last.length] = now;
+    if (detected) {
+      this.speech = this.speech ? this.speech + (now - this.speech) * 0.002 : now;
+      return true;
+    }
+    // the window itself has to be loud, or the end of every line would wait for the second to pass
+    if (now < 0.3 * this.speech || !this.speech || this.n < this.last.length) return false;
+    const mean = this.last.reduce((a, b) => a + b, 0) / this.last.length;
+    return mean > 0.3 * this.speech && Math.min(...this.last) < 0.35 * Math.max(...this.last);
+  }
+}
 
 export class TrackText {
   /** meeting time up to which audio was taken; null before the first */
@@ -42,6 +74,7 @@ export class TrackText {
   private window: Float32Array = new Float32Array(0);
   private recent: Float32Array = new Float32Array(0);
   private lastSpeech = -Infinity;
+  private readonly loudness = new Loudness();
   /** meeting time of the run's first sample given to the model */
   private runStart = 0;
   private open = false;
@@ -126,29 +159,35 @@ export class TrackText {
     const start = from - ms(this.window.length);
     let i = 0;
     for (; i + WINDOW <= all.length; i += WINDOW) {
-      this.vad.acceptWaveform(all.slice(i, i + WINDOW));
-      if (this.vad.isDetected()) this.lastSpeech = start + ms(i + WINDOW);
+      const window = all.slice(i, i + WINDOW);
+      this.vad.acceptWaveform(window);
+      if (this.loudness.isSpeech(window, this.vad.isDetected())) this.lastSpeech = start + ms(i + WINDOW);
     }
     this.window = all.slice(i);
     while (!this.vad.isEmpty()) this.vad.pop();
   }
 
-  private words(): Word[] {
+  private words(): Piece[] {
     const { tokens, timestamps } = this.stream.result();
-    const words: Word[] = [];
+    const words: Piece[] = [];
     for (let i = this.sent; i < tokens.length; i++) {
       const text = tokens[i];
       const at = Math.max(this.runStart, this.runStart + (timestamps[i] ?? 0) * 1000 - LEAD_MS);
       const last = words.at(-1);
+      if (MARKS.test(text)) {
+        // it belongs to the word before it; when that word's line was already sent, there is nothing to put it on
+        if (last?.text.trim()) last.text += text.trim();
+        continue;
+      }
       // a token starts a word when it begins with a space; two in a row are one space
-      if (!last || (/^\s/.test(text) && last.text.trim())) words.push({ text, ms: at });
-      else if (!last.text.trim()) words[words.length - 1] = { text: last.text + text.trimStart(), ms: at };
+      if (!last || (/^\s/.test(text) && last.text.trim())) words.push({ text, ms: at, token: i });
+      else if (!last.text.trim()) words[words.length - 1] = { text: last.text + text.trimStart(), ms: at, token: i };
       else last.text += text;
     }
     return words.filter((w) => w.text.trim());
   }
 
-  private read(words: Word[], quiet: number): void {
+  private read(words: Piece[], quiet: number): void {
     const text = join(words);
     if (words.length) {
       const long = this.at! - words[0].ms;
@@ -158,19 +197,16 @@ export class TrackText {
     }
     if (text !== this.partial) {
       this.partial = text;
-      this.out.partial({ track: this.track, startMs: words[0]?.ms ?? this.at!, endMs: this.at!, words });
+      this.out.partial({ track: this.track, startMs: words[0]?.ms ?? this.at!, endMs: this.at!, words: words.map(plain) });
     }
   }
 
-  private send(words: Word[], next?: Word): void {
-    const { tokens } = this.stream.result();
-    this.sent = tokens.length;
-    // the next word's pieces are the last ones
-    for (let left = next?.text.length ?? 0; left > 0; left -= tokens[this.sent].length) this.sent--;
+  private send(words: Piece[], next?: Piece): void {
+    this.sent = next?.token ?? this.stream.result().tokens.length;
     const endMs = next?.ms ?? Math.max(words.at(-1)!.ms + 200, Math.min(this.lastSpeech, this.at!));
     this.partial = '';
     this.out.partial({ track: this.track, startMs: endMs, endMs, words: [] });
-    this.out.final({ track: this.track, startMs: words[0].ms, endMs, words });
+    this.out.final({ track: this.track, startMs: words[0].ms, endMs, words: words.map(plain) });
   }
 
   private close(): void {
@@ -181,6 +217,8 @@ export class TrackText {
     this.sent = 0;
   }
 }
+
+const plain = ({ text, ms }: Piece): Word => ({ text, ms });
 
 export const join = (words: readonly Word[]): string => words.map((w) => w.text).join('').replace(/\s+/g, ' ').trim();
 

@@ -40,6 +40,7 @@
       <button id="history" class="quiet" hidden></button>
       <button id="float" class="quiet" hidden></button>
       <button id="get" class="quiet" hidden></button>
+      <button id="pick" class="quiet" hidden></button>
       <div id="settings">
         <label id="spoken">Spoken language <select id="language"></select></label>
         <label id="who">Your name in calls <input id="name" placeholder="As Teams or Zoom shows it" spellcheck="false" /></label>
@@ -48,9 +49,16 @@
     <dialog id="models" aria-labelledby="models-title">
       <h2 id="models-title">Summary model</h2>
       <p>It writes the summary and each person's tasks after the call, on this computer. A bigger model misses less, and needs more memory and time.</p>
-      <div id="tiers"></div>
-      <p id="models-error" role="alert" hidden></p>
-      <form method="dialog"><button class="quiet">Close</button></form>
+      <div class="tiers"></div>
+      <p class="problem" role="alert" hidden></p>
+      <button class="quiet close">Close</button>
+    </dialog>
+    <dialog id="speech" aria-labelledby="speech-title">
+      <h2 id="speech-title">Speech model for English</h2>
+      <p>It writes down what is said, on this computer. For other languages the app uses a third model.</p>
+      <div class="tiers"></div>
+      <p class="problem" role="alert" hidden></p>
+      <button class="quiet close">Close</button>
     </dialog>
     <script src="../dist/window.js"></script>
   </body>
