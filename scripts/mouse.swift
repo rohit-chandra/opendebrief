@@ -18,6 +18,11 @@ func pump(_ ms: Double) {
     if let e = NSApp.nextEvent(matching: .any, until: Date(timeIntervalSinceNow: 0.005), inMode: .default, dequeue: true) { NSApp.sendEvent(e) }
   }
 }
+// a busy Mac can take far longer than usual to hand over a click, which would then count for the next step
+func pumpUntilClicked(atMost ms: Double) {
+  let end = Date(timeIntervalSinceNow: ms / 1000)
+  while clicks == 0 && Date() < end { pump(20) }
+}
 func post(_ type: CGEventType, _ x: Double, _ y: Double) {
   CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: CGPoint(x: x, y: y), mouseButton: .left)?.post(tap: .cghidEventTap)
 }
@@ -41,7 +46,7 @@ for step in (arg("-Steps") ?? "").split(separator: " ") {
   case "tap":
     post(.leftMouseDown, n[0], n[1]); post(.leftMouseUp, n[0], n[1])
     // away at once: on a slow machine the pointer would stay on the dots long enough to open them
-    pump(20); post(.mouseMoved, 200, 200); pump(180)
+    pump(20); post(.mouseMoved, 200, 200); pump(180); pumpUntilClicked(atMost: 3000)
   case "drag":
     pump(900); post(.leftMouseDown, n[0], n[1]); pump(150)
     for i in 1...10 { post(.leftMouseDragged, n[0] + (n[2] - n[0]) * Double(i) / 10, n[1] + (n[3] - n[1]) * Double(i) / 10); pump(30) }
