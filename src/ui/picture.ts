@@ -7,23 +7,28 @@ export abstract class Picture {
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private last = 0;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(protected readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
     requestAnimationFrame(this.frame);
   }
+
+  /** before a frame, to put the canvas where the picture will be */
+  protected place(_dt: number, _still: boolean): void {}
 
   /** `dt`: seconds since the last frame. `flow`: the same, or 0 when the system is set to reduce motion. */
   protected abstract draw(w: number, h: number, dt: number, flow: number): void;
 
   private readonly frame = (at: number): void => {
     requestAnimationFrame(this.frame);
-    const { canvas, ctx } = this;
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
     // a 120 or 144 Hz screen gets every second frame
-    if (at - this.last < 12 || !w || !h) return;
+    if (at - this.last < 12) return;
     const dt = Math.min(at - this.last, 50) / 1000;
     this.last = at;
+    const { canvas, ctx } = this;
+    this.place(dt, this.still.matches);
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
     const scale = Math.min(devicePixelRatio, 2);
     if (canvas.width !== Math.round(w * scale) || canvas.height !== Math.round(h * scale)) {
       canvas.width = Math.round(w * scale);

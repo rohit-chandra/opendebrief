@@ -10,14 +10,16 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; overflow
 header { flex: none; height: 40px; display: flex; align-items: center; gap: 9px; padding: 0 16px; font-size: 14px; font-weight: 600; -webkit-app-region: drag; user-select: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-/* what the app has to say, with sound turning into words before a call, and the two voices beside the time during one */
+/* what the app has to say, and the globe: large before a call, small beside the time during one. #room is
+   where it goes, and src/ui/globe.ts puts its canvas there */
+#globe { position: fixed; z-index: -1; pointer-events: none; view-transition-name: globe; }
 #stage { position: relative; flex: none; min-height: 116px; display: flex; flex-direction: column; view-transition-name: stage; }
-#voices { position: absolute; top: 2px; right: 28px; width: min(300px, 100% - 200px); height: 52px; view-transition-name: voices; }
+#room { position: absolute; top: -28px; right: 26px; width: 116px; height: 116px; }
 #words { position: relative; padding: 6px 28px 0; }
 h1 { margin: 0; font-size: 34px; line-height: 1.15; font-weight: 650; letter-spacing: -0.02em; text-wrap: balance; }
 body[data-view="live"] h1 { font-variant-numeric: tabular-nums; }
 #words p { margin: 4px 0 0; color: var(--soft); text-wrap: pretty; }
-#tracks { position: relative; margin-top: auto; padding: 10px 28px 8px; display: flex; justify-content: space-between; gap: 24px; font-size: 13px; color: var(--soft); }
+#tracks { position: relative; margin-top: auto; padding: 10px 160px 8px 28px; display: flex; gap: 24px; font-size: 13px; color: var(--soft); }
 .track { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .track::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, var(--them), var(--them-2)); }
 .track.me::before { background: linear-gradient(135deg, var(--me), var(--me-2)); }
@@ -28,11 +30,11 @@ html { scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }
 body[data-view="home"] { overflow-y: auto; }
 body[data-view="home"] #stage { flex: 1 0 auto; height: auto; min-height: 0; }
 body[data-view="home"] #words { margin: 0 auto; padding: 0 28px 20px; max-width: 540px; text-align: center; }
-#writing { display: none; }
-body[data-view="home"] #writing { display: block; flex: none; width: min(620px, 100%); height: clamp(0px, 100vh - 500px, 190px); margin: auto; view-transition-name: voices; }
+body[data-view="home"] #room { position: static; flex: 1 1 0; width: 100%; height: auto; min-height: 0; }
 body[data-view="home"] #empty { margin-top: 10px; }
 body:is([data-view="done"], [data-view="past"]) #stage { height: auto; min-height: 96px; padding-bottom: 6px; }
-body:not([data-view="live"]) #voices { display: none; }
+body:is([data-view="done"], [data-view="past"]) :is(#globe, #room) { display: none; }
+body[data-view="live"] #words { padding-right: 160px; }
 
 #error, #warnings p { flex: none; margin: 0 20px 8px; padding: 10px 14px; border-radius: 10px; background: var(--raised); color: var(--soft); font-size: 14px; }
 #error { background: rgb(255 96 120 / 0.16); color: #ffc6d0; }
@@ -99,6 +101,9 @@ body:not([data-view="home"]) #settings { display: none; }
 @keyframes rise { from { opacity: 0; translate: 0 10px; } }
 @keyframes turn { to { rotate: 1turn; } }
 ::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: var(--move); }
+/* the globe moves by itself, so there is no old picture of it to fade out */
+::view-transition-old(globe):not(:only-child) { display: none; }
+::view-transition-group(globe), ::view-transition-new(globe):not(:only-child) { animation: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.25s; }
 @media (prefers-reduced-motion: reduce) { li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 header circle { stroke: var(--accent); }
