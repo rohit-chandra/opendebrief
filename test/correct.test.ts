@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -165,6 +165,28 @@ describe('the minutes after a correction', () => {
       }, 200));
     });
     expect(again.owner).toBe('Speaker 2');
+  });
+
+  it('lose a name that is taken back when the writer has answered but not yet ended', async () => {
+    const script = join(mkdtempSync(join(tmpdir(), 'od-')), 'writer.cjs');
+    writeFileSync(script, `process.on('message', ({ meeting }) => {
+      const who = meeting.lines[1].speaker ?? 'Speaker 2';
+      process.send({ t: 'done', ms: 1, minutes: { title: who, summary: who, decisions: [], tasks: [{ text: 'Send it', owner: who, due: null, line: 1 }] } }, () => setTimeout(() => process.exit(0), 1000));
+    });`);
+    const long = LINES.map((l) => ({ ...l, text: `${l.text} one two three four five six seven eight nine ten` }));
+    const dir = meeting(long);
+    const now = setSpeakers(dir, long, new Map([[1, 'Ana'], [3, 'Ana']]));
+    const w = new MinutesWriter({ root: '/none', tier: null, script, waiting: [], myName: () => '', save: () => {}, fetch: () => Promise.reject(new Error()), words: String, changed: () => {} });
+    w.state.using = 'medium';
+    w.add(dir);
+    const until = async (what: () => boolean) => {
+      for (let i = 0; i < 200 && !what(); i++) await new Promise((r) => setTimeout(r, 20));
+    };
+    await until(() => existsSync(join(dir, 'log.txt')) && read(dir, 'log.txt').includes('written in'));
+    expect(w.show(dir).meeting?.step).toBe('writing');
+    w.undo(dir, change(), now, setSpeakers(dir, now, new Map([[1, null], [3, null]])));
+    await until(() => w.show(dir).meeting?.step === 'done');
+    expect(JSON.parse(read(dir, 'minutes.json')).tasks[0].owner).toBe('Speaker 2');
   });
 });
 
