@@ -106,7 +106,7 @@ it('a short break is filled with the sound before it, fading out, and a pause st
   expect(Math.max(...out.slice(4000 + 1920))).toBe(0);
 });
 
-test('short breaks in the sound are counted, and longer pauses are not', () => {
+it('short breaks in the sound are counted, and longer pauses are not', () => {
   const cover = new Cover();
   const loud = new Float32Array(1600).fill(0.2);
   cover.fill(loud);
