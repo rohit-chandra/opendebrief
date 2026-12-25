@@ -6,7 +6,7 @@ import { ENGLISH, speechFor, usable, type Quality, type SpeechModel } from '../m
 
 export interface SpeechState {
   /** the two for English. using: it writes the next recording */
-  models: { quality: Quality; name: string; about: string; bytes: number; ready: boolean; using: boolean }[];
+  models: { quality: Quality; name: string; about: string; bytes: number; ready: boolean; using: boolean; /** the light one, on computers that are too slow for the other */ recommended: boolean }[];
   /** the one chosen for English, which may still have to be downloaded */
   choice: Quality;
   /** part: 0 to 1 */
@@ -19,7 +19,7 @@ export class Speech {
   private error: string | null = null;
 
   constructor(
-    private readonly o: { root: string; choice: Quality; save(choice: Quality): void; fetch: Fetch; extractScript: string; words(e: unknown): string; changed(): void },
+    private readonly o: { root: string; choice: Quality; usual: Quality; save(choice: Quality): void; fetch: Fetch; extractScript: string; words(e: unknown): string; changed(): void },
   ) {}
 
   /** the model that this language should get */
@@ -35,7 +35,7 @@ export class Speech {
     const now = this.now(language);
     const models = (['best', 'light'] as const).map((quality) => {
       const m = ENGLISH[quality];
-      return { quality, name: m.name, about: m.about, bytes: m.bytes, ready: hasSpeech(this.o.root, m), using: m === now };
+      return { quality, name: m.name, about: m.about, bytes: m.bytes, ready: hasSpeech(this.o.root, m), using: m === now, recommended: quality === 'light' && this.o.usual === 'light' };
     });
     return { models, choice: this.o.choice, download: this.download, error: this.error };
   }

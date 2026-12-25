@@ -49,7 +49,9 @@ not know which system it is on. The few other differences are in `src/main/syste
 | Package | A folder | A `.dmg` for Apple silicon and one for Intel, signed ad hoc | `.deb` and `.tar.gz` |
 
 **Intel Macs** get the same app with Intel versions of its parts. Microsoft no longer makes ONNX Runtime for them, so voice separation
-runs on 1.23.2 there, the last version it made, instead of 1.31.1. The summary writer uses the processor only.
+runs on 1.23.2 there, the last version it made, instead of 1.31.1. The summary writer uses the processor only. English
+starts with the light speech model (`usualSpeech` in `src/main/system.ts`): on an i7-8700B the most accurate one took 60 to 90% of the
+length of the talking with nothing else running, and the light one about 10%.
 
 **Chrome and Teams build a page's accessibility tree only when asked.** The Mac reader asks the way a screen reader does. On Linux the
 browser looks at the desktop's setting when it starts, which is why it has to be reopened once. `allow-names`

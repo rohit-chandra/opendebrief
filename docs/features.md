@@ -39,7 +39,7 @@ graphics card.
 Mistakes are words that were wrong, missed or added, in two recorded company calls of just over an hour: one from the US with 18 speakers,
 one from India. The light one did best on the US call, and the most accurate one was clearly better with Indian accents.
 
-- **It starts with the most accurate one.** Take the light one if your computer is slow or gets hot, or if the window says that the text is
+- **It starts with the most accurate one,** except on a Mac with an Intel processor, where that one can't keep up. Take the light one if your computer is slow or gets hot, or if the window says that the text is
   behind.
 - **Another one is fetched in the background.** You can keep recording with the one you have until the new one is ready.
 - **If you used OpenDebrief before,** your model keeps working. **Get the better English model** downloads the new one when you want it.
@@ -128,6 +128,10 @@ add it again.
 Browsers and call apps show their names only if the desktop's accessibility setting was on when they started. OpenDebrief turns it on
 when it opens. So after you open OpenDebrief for the first time, close and reopen your browser or call app once. Ubuntu and other desktops
 that keep their settings with dconf remember it after a restart. On any other desktop, open OpenDebrief before your browser.
+
+**On a Mac with an Intel processor** OpenDebrief starts with the [light speech model](#two-speech-models-for-english) for English, because
+the most accurate one falls behind there. Languages other than English only have the bigger model, so their text can come late too.
+Nothing is lost: the rest is written after you press Stop. The summary takes longer as well.
 
 **Limits today:** tested automatically on made-up calls on each system, not yet confirmed on real calls. On Linux desktops that use
 Wayland, a quick click right on the floating recorder's dots does not reach the app below; clicks around them do. On a Mac,
