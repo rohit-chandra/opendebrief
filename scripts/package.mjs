@@ -7,6 +7,19 @@ import { createHash } from 'node:crypto';
 import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+/** A download, tried again when the connection fails: it does now and then on GitHub's machines */
+async function get(url) {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await fetch(url);
+    } catch (e) {
+      if (tries === 4) throw e;
+      console.log(`could not reach ${new URL(url).host}, trying again`);
+      await new Promise((r) => setTimeout(r, tries * 5000));
+    }
+  }
+}
+
 const target = process.argv[2];
 const [electronName, sherpaName] = { 'win-x64': ['win32-x64', 'win-x64'], 'mac-arm64': ['darwin-arm64', 'darwin-arm64'], 'mac-x64': ['darwin-x64', 'darwin-x64'], 'linux-x64': ['linux-x64', 'linux-x64'] }[target] ?? [];
 if (!electronName) throw new Error('Say which system: win-x64, mac-arm64, mac-x64 or linux-x64');
@@ -22,7 +35,7 @@ mkdirSync(cache, { recursive: true });
 
 const zip = path.join(cache, `electron-v${version}-${electronName}.zip`);
 if (!existsSync(zip)) {
-  const res = await fetch(`https://github.com/electron/electron/releases/download/v${version}/${path.basename(zip)}`);
+  const res = await get(`https://github.com/electron/electron/releases/download/v${version}/${path.basename(zip)}`);
   if (!res.ok) throw new Error(`Electron download: HTTP ${res.status}`);
   writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
 }
@@ -107,7 +120,7 @@ async function plainNode() {
   const name = 'node-v22.24.0-linux-x64';
   const archive = path.join(cache, `${name}.tar.xz`);
   if (!existsSync(archive)) {
-    const res = await fetch(`https://nodejs.org/dist/v22.24.0/${path.basename(archive)}`);
+    const res = await get(`https://nodejs.org/dist/v22.24.0/${path.basename(archive)}`);
     if (!res.ok) throw new Error(`Node.js download: HTTP ${res.status}`);
     writeFileSync(archive, Buffer.from(await res.arrayBuffer()));
   }
@@ -124,7 +137,7 @@ async function plainNode() {
 async function cppRuntime(dir) {
   const crt = path.join(cache, 'msvc_runtime-14.51.36231-cp313-cp313-win_amd64.whl');
   if (!existsSync(crt)) {
-    const res = await fetch(`https://files.pythonhosted.org/packages/c2/6e/7ba5696e9d8c1bcb01352f06e441497c308e84f75aba598400646ab31ca7/${path.basename(crt)}`);
+    const res = await get(`https://files.pythonhosted.org/packages/c2/6e/7ba5696e9d8c1bcb01352f06e441497c308e84f75aba598400646ab31ca7/${path.basename(crt)}`);
     if (!res.ok) throw new Error(`C++ runtime download: HTTP ${res.status}`);
     writeFileSync(crt, Buffer.from(await res.arrayBuffer()));
   }

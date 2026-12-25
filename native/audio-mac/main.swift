@@ -108,6 +108,8 @@ final class Track {
   var pending: [Float] = []
   /// meeting time the device's last buffer ended at, when it says (the computer's sound does)
   var lastHeardEnd: Double?
+  /// short breaks filled with silence in this run, and how long they were together
+  var breaks = 0, brokenMs = 0.0
   var sumSq: Double = 0, count = 0
 
   /// false for a file this run did not start (never delete what is already there)
@@ -141,7 +143,7 @@ final class Track {
   }
 
   /// A new run of audio (start, resume, a rebuilt device): times follow the meeting clock again
-  func resync() { flushPending(); baseMs = nil }
+  func resync() { flushPending(); baseMs = nil; lastHeardEnd = nil }
 
   /// heardMs: when the device heard this buffer, on meeting time, if it says
   func append(_ buf: AVAudioPCMBuffer, heardMs: Double? = nil) {
@@ -149,9 +151,25 @@ final class Track {
     // the missing time becomes silence, so later audio stays on meeting time instead of sliding early.
     // Gaps between deliveries only: an output whose clock runs a little off (AirPlay) never trips it.
     if let heard = heardMs {
-      if let last = lastHeardEnd, heard - last > 250 { resync() }
+      if let last = lastHeardEnd {
+        // a busy computer skips a few buffers: they become silence at once, or every one would make later words come earlier
+        if heard - last > 250 { resync() } else if heard - last > 5, let b = silence(heard - last, like: buf) { add(b) }
+      }
       lastHeardEnd = heard + Double(buf.frameLength) / buf.format.sampleRate * 1000
     }
+    add(buf, heardMs: heardMs)
+  }
+
+  func silence(_ ms: Double, like buf: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+    let n = AVAudioFrameCount(ms / 1000 * buf.format.sampleRate)
+    guard let b = AVAudioPCMBuffer(pcmFormat: buf.format, frameCapacity: n) else { return nil }
+    b.frameLength = n
+    memset(b.floatChannelData![0], 0, Int(n) * MemoryLayout<Float>.size)
+    breaks += 1; brokenMs += ms
+    return b
+  }
+
+  func add(_ buf: AVAudioPCMBuffer, heardMs: Double? = nil) {
     if buf.format.sampleRate != srcRate {
       srcRate = buf.format.sampleRate
       conv16 = AVAudioConverter(from: buf.format, to: mono16)
@@ -227,6 +245,7 @@ final class Track {
 
   func finish(_ group: DispatchGroup) {
     flushPending()
+    if breaks > 0 { log("\(name): \(breaks) short breaks, \(Int(brokenMs)) ms together") }
     guard let writer, let input else { return }
     if writer.status != .writing { return }
     if pts == 0 { writer.cancelWriting(); try? FileManager.default.removeItem(at: url); return }
@@ -402,6 +421,15 @@ final class SystemAudio {
       guard let self, let r = SystemAudio.tapRate(self.tap), r != tapRate0 else { return }
       log("the tap's rate changed to \(Int(r)) Hz"); self.onRateChange?()
     }
+
+    // bigger pieces, about 85 ms at a time instead of 10: a busy computer has time to take them all. Only this program's
+    // own pieces change, not those of the app that plays
+    var range = AudioValueRange(), rs = UInt32(MemoryLayout<AudioValueRange>.size), ra = address(kAudioDevicePropertyBufferFrameSizeRange)
+    var frames: UInt32 = 4096
+    if AudioObjectGetPropertyData(agg, &ra, 0, nil, &rs, &range) == noErr { frames = UInt32(min(max(4096, range.mMinimum), range.mMaximum)) }
+    var ba = address(kAudioDevicePropertyBufferFrameSize)
+    err = AudioObjectSetPropertyData(agg, &ba, 0, nil, UInt32(MemoryLayout<UInt32>.size), &frames)
+    if err != noErr { log("buffer size failed: \(err)") }
 
     let onBuffer = self.onBuffer
     err = AudioDeviceCreateIOProcIDWithBlock(&proc, agg, nil) { _, inData, inTime, _, _ in
