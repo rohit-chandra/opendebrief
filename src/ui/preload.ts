@@ -11,6 +11,8 @@ const bridge: Bridge = {
   openMeeting: (dir) => ipcRenderer.invoke('meeting', dir),
   find: (query) => ipcRenderer.invoke('find', query),
   ask: (question) => ipcRenderer.invoke('ask', question),
+  correct: (lines, name) => ipcRenderer.invoke('correct', lines, name),
+  people: () => ipcRenderer.invoke('people'),
   setName: (name) => ipcRenderer.invoke('name', name),
   setLanguage: (language) => ipcRenderer.invoke('language', language),
 };

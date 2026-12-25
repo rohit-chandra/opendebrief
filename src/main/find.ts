@@ -60,6 +60,11 @@ export class Finder {
     const here = new Set(this.list.map((m) => m.dir));
     for (const dir of this.docs.keys()) if (!here.has(dir)) this.docs.delete(dir);
     await this.search(this.state.query);
+    // a name can have been corrected in the meeting that was just read
+    for (const { from } of this.state.answer?.said ?? []) {
+      for (const f of from) if (f.kind === 'line' && f.line !== null) f.who = this.docs.get(f.dir)?.doc.entries[f.line]?.who ?? f.who;
+    }
+    this.o.changed();
   }
 
   /** Forgets the search and the meetings, and gives their memory back. */

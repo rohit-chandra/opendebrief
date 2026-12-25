@@ -15,7 +15,7 @@ How OpenDebrief is built, for people who want to change it. For what it does, se
 
 ## Services and models
 
-<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks. Search and questions read every meeting" />
+<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks, and each line can be heard again and given another name. Search and questions read every meeting" />
 
 Everything in this picture runs on the user's computer. Only the AI models are downloaded, once. Of the three summary models, you
 download the one you choose, and of the speech models the one for your language.
@@ -30,6 +30,7 @@ download the one you choose, and of the speech models the one for your language.
 | Transcript builder | Joins words, voices and names into lines | Rules, no AI model |
 | Live transcript and floating recorder | Show the lines, and the dots at the bottom of the screen | Electron windows |
 | Meeting folder and past meetings | Keep the text and sound, and list old recordings | Plain files, no database |
+| Listen again | Plays one line of a finished meeting, and corrects who said it | The app's own audio player, no AI model |
 | Summary writer | Turns the lines into a summary, decisions and tasks after the call | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf), [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) or [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), run by llama.cpp |
 | Search | Finds the lines with the words you type, in every past meeting | Plain word matching, no AI model and no index on the disk |
 | Questions | Answers a question from past meetings, with quotes | The search, and the same model as the summary writer |
@@ -166,6 +167,24 @@ only those.
 - **One model at a time.** `src/main/find.ts` stops the minutes writer while a question is answered, and lets it start over afterwards.
   Starting a recording ends the answerer.
 
+## Hearing and correcting a line
+
+**Playing.** The windows can't read files. So `src/main/sound.ts` answers a scheme of the app's own: `sound://me/` and `sound://them/` are the two
+tracks of the meeting in the window, and any other address is refused. It sends only the part of the file that the player asks for, so a line an hour into a call starts at once. File time
+is meeting time, so a line's own times say what to play. `src/ui/player.ts` starts 450 ms early, because words are reported late, and stops as soon
+as the window shows anything else.
+
+**Correcting.** A name goes from the window to `correct` in `src/main/main.ts` with the places of its lines:
+
+| Step | Where | Rule |
+| --- | --- | --- |
+| 1. Check | `src/main/correct.ts` | The lines in `transcript.json` must still be those in the window |
+| 2. Save the lines | `transcript.json` | Only `speaker` changes. Fields that this version doesn't know stay |
+| 3. Save the text | `transcript.md` | Only the corrected lines are replaced, so its owner's notes stay |
+| 4. Take the name over | `src/main/minutes.ts` | Tasks and texts in `minutes.json` change, with the rules in `renamed` in `src/minutes/minutes.ts`. `minutes.md` is written again only if nobody has edited it |
+
+If the minutes are being written meanwhile, the correction waits until they are done. **Undo** goes back the same way. It is kept in memory, for the last correction only.
+
 ## Where things are
 
 | Path | What it does |
@@ -182,7 +201,9 @@ only those.
 | `src/minutes` | The summary: models, prompts, checks, and the process that writes it |
 | `src/main/system.ts` | What differs between the systems: permissions, X11 on Wayland, wording |
 | `src/main/history.ts` | Lists past meetings from their folders, and reads one again |
-| `src/main/folder.ts` | Finds a folder that can be written to |
+| `src/main/correct.ts` | Corrected names in a finished meeting's files |
+| `src/main/sound.ts` | Gives the window the sound of the open meeting |
+| `src/main/folder.ts` | Finds a folder that can be written to, and replaces a file safely |
 | `src/main/bar.ts`, `barPlace.ts` | The floating recorder: where it sits, and when it takes clicks |
 | `src/engine` | Speech to text, with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) |
 | `src/voices` | Tells voices apart |
@@ -229,7 +250,8 @@ The app's data folder is `%APPDATA%\OpenDebrief` on Windows, `~/Library/Applicat
 
 There is no index of meetings. `src/main/history.ts` looks through all three meeting places each time the list is opened, and reads again
 only the transcripts that changed. A folder counts as a meeting if it has a `transcript.json` or a date and time as its name. So
-`transcript.json` is read by later versions too: keep `startedAt`, `callTitle` and `lines` readable when you change it.
+`transcript.json` is read by later versions too: keep `startedAt`, `callTitle` and `lines` readable when you change it. In a line, `speaker` is a name from the call window or from the user. On the `me` track it is null for
+you, and on the `them` track "You" means you too: use `speakerLabel` in `src/transcript.ts` rather than `track` to say who spoke.
 
 The transcript is written to a second file that then replaces the first, so a crash never leaves half a transcript.
 
@@ -241,7 +263,7 @@ The transcript is written to a second file that then replaces the first, so a cr
   to it, the worst result is a wrong summary: the model can't do anything but answer. The same goes for questions.
 - Questions and answers are not saved anywhere.
 - Both windows are sandboxed, have a strict content security policy, and can't open other pages.
-- The window can only open meetings that the main process has just listed, not any folder.
+- The window can only open meetings that the main process has just listed, not any folder. It gets the sound of the open meeting only, and can change names only there.
 - The call window reader never reads what someone types in a field, and reads only the call app that is using the microphone.
 - In `log.txt`, names and titles from the call window are replaced by their length, so it can be shared to report a problem.
 - Voices are kept only in memory, and forgotten when a recording ends.

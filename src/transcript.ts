@@ -211,7 +211,7 @@ export class Transcript {
 
 const mine = (h: Heard): Line => ({ track: 'me', startMs: h.startMs, endMs: h.endMs, speaker: null, text: join(h.words) });
 
-export const speakerLabel = (l: Line): string => (l.track === 'me' ? 'You' : (l.speaker ?? (l.voice ? `Speaker ${l.voice}` : 'Other side')));
+export const speakerLabel = (l: Line): string => l.speaker ?? (l.track === 'me' ? 'You' : l.voice ? `Speaker ${l.voice}` : 'Other side');
 
 export function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -219,6 +219,8 @@ export function clock(ms: number): string {
   return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;
 }
 
+export const markdownLine = (l: Line): string => `**${speakerLabel(l)}** (${clock(l.startMs)}): ${l.text}`;
+
 export function markdown(title: string, lines: readonly Line[]): string {
-  return `# ${title}\n\n${lines.map((l) => `**${speakerLabel(l)}** (${clock(l.startMs)}): ${l.text}`).join('\n\n')}\n`;
+  return `# ${title}\n\n${lines.map(markdownLine).join('\n\n')}\n`;
 }

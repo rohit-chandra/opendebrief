@@ -205,9 +205,10 @@ function services() {
     ['Built with', 'Word search', 'Finds lines while you type'],
     ['AI model', 'Your summary model', 'Answers, with quotes'],
   ]);
-  const minutes = node(right, 1158, w, 'check', 'Summary and tasks', 'For each person, with the source', 'me');
+  const again = service(right, 1074, w, 'sound', 'Listen again', 'Hear a line, fix a name', 'app', [['Built with', 'The app’s player', 'Ogg Opus, AAC']]);
+  const minutes = node(right, 1244, w, 'check', 'Summary and tasks', 'For each person, with the source', 'me');
   const down = { from: 'bottom', to: 'top' };
-  return picture(1346, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary, the tasks and the answers to questions', {
+  return picture(1346, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks, the answers to questions, and listening to a line again', {
     back: [[36, 'What it hears and sees'], [372, 'On your computer'], [892, 'What you get'], [1054, 'After the call']].map(([y, t]) => label(left, y, t)).join(''),
     flows: [
       flow(mic, echo, 'me', { ...down, a: -25 }),
@@ -224,9 +225,11 @@ function services() {
       flow(files, past, 'app'),
       flow(files, summary, 'them', { ...down, label: 'the lines' }),
       flow(files, ask, 'me', { ...down, a: -90, b: 40, label: 'every meeting' }),
-      flow(summary, minutes, 'me'),
+      flow(past, again, 'app', { ...down, label: 'one meeting' }),
+      flow(again, summary, 'app', { from: 'left', to: 'right', b: -56 }),
+      flow(summary, minutes, 'me', { a: 86 }),
     ],
-    cards: [mic, sound, win, echo, speech, voices, names, builder, live, files, past, ask, summary, minutes],
+    cards: [mic, sound, win, echo, speech, voices, names, builder, live, files, past, ask, summary, again, minutes],
   });
 }
 

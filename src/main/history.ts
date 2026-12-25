@@ -34,7 +34,7 @@ export function folderTime(name: string): number | null {
   return new Date(y, mo - 1, d, h, mi, s).getTime();
 }
 
-const isLine = (l: unknown): l is Line => {
+export const isLine = (l: unknown): l is Line => {
   const x = l as Partial<Line> | null;
   return !!x && typeof x.text === 'string' && Number.isFinite(x.startMs) && Number.isFinite(x.endMs) && (x.track === 'me' || x.track === 'them') && (x.speaker === null || typeof x.speaker === 'string');
 };

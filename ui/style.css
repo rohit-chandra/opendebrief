@@ -93,7 +93,7 @@ body[data-view="past"] #past { display: block; flex: 1; min-height: 0; overflow-
 .hit .by { margin-right: 8px; color: var(--p1); font-size: 14px; font-weight: 650; }
 mark { border-radius: 3px; background: color-mix(in oklab, var(--accent) 38%, transparent); color: inherit; box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 38%, transparent); }
 .rest { padding-left: 72px; font-size: 13px; }
-li { --who: var(--p1); display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; padding-top: 18px; animation: rise 0.36s var(--out) backwards; }
+li { --who: var(--p1); display: grid; grid-template-columns: 34px 1fr auto auto; column-gap: 12px; padding-top: 18px; animation: rise 0.36s var(--out) backwards; }
 li.me { --who: var(--me); }
 li[data-hue="1"] { --who: var(--p2); }
 li[data-hue="2"] { --who: var(--p3); }
@@ -102,10 +102,10 @@ li:first-child { padding-top: 8px; }
 li.same { padding-top: 4px; }
 li.same .face, li.same .head { display: none; }
 .face { grid-row: 1 / 3; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 650; color: var(--who); background: color-mix(in oklab, var(--who) 24%, var(--ink)); }
-.head { grid-column: 2; font-size: 13px; line-height: 18px; }
+.head { grid-column: 2 / -1; font-size: 13px; line-height: 18px; }
 .who { font-weight: 650; color: var(--who); margin-right: 8px; }
 .at { color: var(--soft); font-variant-numeric: tabular-nums; }
-li p { grid-column: 2; margin: 0; font-size: 16px; overflow-wrap: anywhere; max-width: 68ch; }
+li p { grid-column: 2; grid-row: 2; margin: 0; font-size: 16px; overflow-wrap: anywhere; max-width: 68ch; }
 li.live p { color: var(--soft); }
 
 footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 20px 20px; }
@@ -210,3 +210,31 @@ dialog p { margin: 6px 0 0; color: var(--soft); font-size: 14px; text-wrap: pret
 .tier button:not(:disabled):hover { background: var(--accent); color: var(--ink); }
 .tag { margin-left: 10px; color: var(--accent-hover); font-size: 13px; font-weight: 500; }
 dialog .close { display: block; margin-left: auto; background: var(--hover); }
+
+/* hear a line again, and correct who said it */
+.head button.who { min-height: 0; margin-left: -6px; margin-right: 2px; padding: 0 6px; border-radius: 6px; background: none; font-weight: 650; }
+.head button.who:not(:disabled):hover { background: var(--raised); text-decoration: underline; text-underline-offset: 3px; }
+#lines li.heard p { cursor: pointer; border-radius: 6px; transition: background-color 0.15s ease-out, box-shadow 0.15s ease-out; }
+#lines li.heard p:hover { background: var(--raised); box-shadow: -5px 0 var(--raised), 5px 0 var(--raised); }
+#lines li.playing p, #lines li.playing p:hover { background: color-mix(in oklab, var(--who) 20%, var(--ink)); box-shadow: -5px 0 color-mix(in oklab, var(--who) 20%, var(--ink)), 5px 0 color-mix(in oklab, var(--who) 20%, var(--ink)); }
+button:is(.play, .fix) { grid-row: 2; display: grid; place-items: center; align-self: start; width: 32px; min-height: 32px; margin-top: -4px; padding: 0; border-radius: 50%; background: none; color: var(--soft); opacity: 0; transition: opacity 0.12s ease-out, background-color 0.15s ease-out, scale 0.14s ease-out; }
+button.play { margin-left: 4px; opacity: 0.5; }
+li:is(:hover, :focus-within, .playing) button:is(.play, .fix) { opacity: 1; }
+button:is(.play, .fix):hover { background: var(--hover); color: var(--fg); }
+:is(.play, .fix) svg { fill: currentColor; }
+li:not(.playing) .halt, li.playing .go { display: none; }
+li.playing button.play { color: var(--who); }
+#changed { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 20px; padding: 8px 8px 8px 16px; min-height: 52px; border-radius: 26px; background: var(--raised); font-size: 14px; }
+#change { min-width: 0; overflow-wrap: anywhere; }
+#undo { flex: none; min-height: 36px; background: var(--hover); }
+#correct .quote { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#correct label { display: block; margin-top: 18px; font-size: 13px; color: var(--soft); }
+#correct input { display: block; width: 100%; min-height: 44px; margin: 4px 0 0; background: var(--ink); font-size: 16px; }
+.people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; max-height: 132px; overflow-y: auto; padding: 3px; }
+.people button { min-height: 34px; padding: 0 14px; background: var(--hover); font-size: 14px; font-weight: 500; }
+.people button:hover { background: var(--accent); color: var(--ink); }
+.ways { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.ways button { background: var(--hover); }
+.ways button.do { margin: 0; background: var(--accent); color: var(--ink); }
+.ways button:not(.do):hover { background: #2d3459; }
+.ways button.do:hover { background: var(--accent-hover); }
