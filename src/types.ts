@@ -23,7 +23,7 @@ export interface VoiceBlock {
   voices: Uint8Array;
 }
 
-/** One line of the transcript. speaker is null while nobody could be named; voice then numbers whose voice it was, from 1. */
+/** One line of the transcript. speaker is null while nobody could be named; voice then numbers whose voice it was, from 1. On the microphone's track it is null for you, and a name only if the user says that somebody else spoke there. "You" on the other track is the user's own correction too. */
 export interface Line {
   track: Track;
   startMs: number;

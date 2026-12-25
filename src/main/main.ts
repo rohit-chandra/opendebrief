@@ -1,19 +1,25 @@
-import { app, BrowserWindow, ipcMain, nativeTheme, net, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, net, protocol, shell } from 'electron';
 import { isTier, type Tier } from '../minutes/model';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, promises as fs, readFileSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
 import { languageOf, type Language } from '../languages';
 import { hasVoices, install, missingBytes, vadFile, voicesFile, type Fetch } from '../model/install';
 import { filesOf, isQuality, type Quality, type SpeechModel } from '../model/speech';
+import type { Correction } from '../minutes/minutes';
+import { othersIn, type CallSample } from '../names/attribute';
+import { speakerLabel } from '../transcript';
+import type { Line } from '../types';
 import type { AppState } from '../ui/state';
 import { Bar } from './bar';
 import type { Spot } from './barPlace';
+import { cleanName, setSpeakers, speakerFor, suggestions } from './correct';
 import { ModelProcess, type Engine, type VoicesProcess } from './engineProcess';
 import { allowNames } from './helpers';
 import { History, readMeeting } from './history';
 import { MinutesWriter } from './minutes';
 import { finished, Session, type SessionState } from './session';
+import { answer, soundsIn } from './sound';
 import { Speech } from './speech';
 import { askPermissions, os, restartedForX11, usualSpeech, wayland } from './system';
 
@@ -89,14 +95,14 @@ let session: Session | undefined;
 /** below this, the speech and summary models don't stay loaded side by side */
 const SMALL_MEMORY = 12 * 2 ** 30;
 /** the finished meeting in the window: the one that just ended, or an old one */
-let viewing: { dir: string; state: SessionState; old: boolean } | null = null;
+let viewing: { dir: string; state: SessionState; old: boolean; last?: { change: Correction; speakers: Map<number, string | null>; kept: boolean } } | null = null;
 const history = new History();
 let engine: Engine | undefined;
 /** the model that the engine has loaded */
 let loaded: SpeechModel | undefined;
 let voices: VoicesProcess | undefined;
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, past: null, bar: false, summary: minutes.show(undefined), speech: speech.show('auto') };
+const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, bar: false, summary: minutes.show(undefined), speech: speech.show('auto') };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -117,6 +123,10 @@ function show(): void {
     state.meeting = shown?.state ?? null;
     state.folder = shown?.dir ?? null;
     state.old = shown === viewing && !!viewing?.old;
+    const finishedOne = shown === viewing ? viewing : null;
+    state.sound = finishedOne ? soundsIn(finishedOne.dir) : { me: false, them: false };
+    const last = finishedOne?.last;
+    state.corrected = last ? { from: last.change.from, to: last.change.to, lines: last.change.lines.length, kept: last.kept } : null;
     state.bar = bar?.shown ?? false;
     state.summary = minutes.show(viewing?.dir);
     state.speech = speech.show(state.language);
@@ -272,6 +282,58 @@ async function openMeeting(dir: unknown): Promise<void> {
   show();
 }
 
+/** These lines of the finished meeting in the window get another name, on the disk too */
+function correct(which: unknown, name: unknown): void {
+  if (!viewing || !free() || !Array.isArray(which) || !which.length) return;
+  const { dir, state: m } = viewing;
+  const was = m.lines;
+  const lines = [...new Set(which)].filter((i): i is number => Number.isInteger(i) && i >= 0 && i < was.length);
+  const to = cleanName(name, settings.name);
+  if (!to || lines.length !== which.length) return;
+  const from = speakerLabel(was[lines[0]]);
+  if (from === to || lines.some((i) => speakerLabel(was[i]) !== from)) return;
+  const change: Correction = { from, to, lines, all: was.every((l, i) => speakerLabel(l) !== from || lines.includes(i)) };
+  rename(new Map(lines.map((i) => [i, speakerFor(was[i], to)])), (now) => {
+    viewing!.last = { change, speakers: new Map(lines.map((i) => [i, was[i].speaker])), kept: false };
+    viewing!.last.kept = !minutes.correct(dir, change, was, now);
+  });
+}
+function undo(): void {
+  const last = viewing?.last;
+  if (!last || !free()) return;
+  const { dir, state: m } = viewing!;
+  const was = m.lines;
+  rename(last.speakers, (now) => {
+    viewing!.last = undefined;
+    minutes.undo(dir, last.change, was, now);
+  });
+}
+function rename(speakers: Map<number, string | null>, then: (now: Line[]) => void): void {
+  const { dir, state: m } = viewing!;
+  state.error = null;
+  try {
+    m.lines = setSpeakers(dir, m.lines, speakers);
+    then(m.lines);
+  } catch (e) {
+    state.error = `The name could not be saved everywhere in ${dir}: ${(e as Error).message}`;
+  }
+  show();
+}
+async function people(): Promise<string[]> {
+  if (!viewing) return [];
+  const { dir, state: m } = viewing;
+  let samples: CallSample[] = [];
+  try {
+    samples = JSON.parse(await fs.readFile(path.join(dir, 'call-window.json'), 'utf8')) as CallSample[];
+  } catch {
+    /* only the people who were heard are known then */
+  }
+  return suggestions(m.lines, othersIn(samples, { myNames: settings.name ? [settings.name] : [] }));
+}
+
+ipcMain.handle('correct', (_e, lines: unknown, name: unknown) => correct(lines, name));
+ipcMain.handle('undo', () => undo());
+ipcMain.handle('people', () => people());
 ipcMain.handle('ready', () => show());
 ipcMain.handle('setup', () => setup());
 ipcMain.handle('start', () => start());
@@ -321,12 +383,15 @@ ipcMain.handle('drop', () => bar?.drop());
 ipcMain.handle('over', () => bar?.pointer(true));
 ipcMain.handle('out', () => bar?.pointer(false));
 
+// a player asks for a piece in the middle of a file only from a source that streams
+protocol.registerSchemesAsPrivileged([{ scheme: 'sound', privileges: { standard: true, secure: true, stream: true } }]);
 if (!restartedForX11() && !app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => {
   raise();
 });
 app.whenReady().then(() => {
   nativeTheme.themeSource = 'dark';
+  protocol.handle('sound', (r) => answer(viewing?.dir, r.url, r.headers.get('range')));
   state.language = languageOf(settings.language, app.getLocale());
   need();
   if (os === 'linux') allowNames(exe('opendebrief-callwindow'));

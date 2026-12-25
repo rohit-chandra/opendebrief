@@ -9,6 +9,8 @@ const bridge: Bridge = {
   setModel: (tier) => ipcRenderer.invoke('model', tier),
   setSpeech: (quality) => ipcRenderer.invoke('speech', quality),
   openMeeting: (dir) => ipcRenderer.invoke('meeting', dir),
+  correct: (lines, name) => ipcRenderer.invoke('correct', lines, name),
+  people: () => ipcRenderer.invoke('people'),
   setName: (name) => ipcRenderer.invoke('name', name),
   setLanguage: (language) => ipcRenderer.invoke('language', language),
 };
