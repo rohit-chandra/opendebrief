@@ -1,49 +1,90 @@
-// The choice of summary model: low, medium or high.
+// The choice of summary model (low, medium or high), and of speech model for English (most accurate or light).
 
 import type { SummaryState } from '../main/minutes';
+import type { SpeechState } from '../main/speech';
 import type { Tier } from '../minutes/model';
+import type { Quality } from '../model/speech';
 import { el } from './el';
 
 export const TIER: Record<Tier, string> = { low: 'Low', medium: 'Medium', high: 'High' };
-export const progress = (s: SummaryState): string | null => (s.download ? `Downloading the ${TIER[s.download.tier].toLowerCase()} model, ${Math.floor(s.download.part * 100)}%` : null);
+export const QUALITY: Record<Quality, string> = { best: 'Most accurate', light: 'Light' };
+const percent = (part: number) => `${Math.floor(part * 100)}%`;
+export const progress = (s: SummaryState): string | null => (s.download ? `Downloading the ${TIER[s.download.tier].toLowerCase()} model, ${percent(s.download.part)}` : null);
+export function speechLabel(s: SpeechState, setup: boolean): string {
+  if (s.download) return s.download.part === 1 ? 'Unpacking the speech model' : `Downloading the speech model, ${percent(s.download.part)}`;
+  return setup || s.models.find((m) => m.quality === s.choice)!.using ? `Speech model: ${QUALITY[s.choice]}` : 'Get the better English model';
+}
 
-export class Models {
+interface Card<T extends string> {
+  id: T;
+  title: string;
+  tag?: string;
+  about: string;
+  needs: string;
+  using: boolean;
+  button: string;
+  disabled: boolean;
+}
+
+abstract class Choice<T extends string> {
   private key = '';
 
   constructor(
-    private readonly box: HTMLDialogElement,
-    private readonly choose: (tier: Tier) => void,
+    protected readonly box: HTMLDialogElement,
+    private readonly choose: (id: T) => void,
   ) {
     box.onclick = (e) => e.target === box && box.close();
+    box.querySelector<HTMLElement>('.close')!.onclick = () => box.close();
   }
 
   open(): void {
     this.box.showModal();
   }
 
-  show(s: SummaryState): void {
-    const { meeting: _, ...rest } = s;
-    const key = JSON.stringify(rest);
+  protected draw(cards: Card<T>[], problem: string | null): void {
+    const key = JSON.stringify([cards, problem]);
     if (key === this.key) return;
     this.key = key;
-    const error = this.box.querySelector<HTMLElement>('#models-error')!;
-    error.textContent = s.error ?? '';
-    error.hidden = !s.error;
+    const error = this.box.querySelector<HTMLElement>('.problem')!;
+    error.textContent = problem ?? '';
+    error.hidden = !problem;
     const had = (document.activeElement as HTMLElement | null)?.dataset.tier;
-    this.box.querySelector('#tiers')!.replaceChildren(...s.models.map((m) => this.card(s, m)));
+    this.box.querySelector('.tiers')!.replaceChildren(...cards.map((c) => this.card(c)));
     if (had) this.box.querySelector<HTMLElement>(`button[data-tier="${had}"]`)?.focus();
   }
 
-  private card(s: SummaryState, m: SummaryState['models'][number]): HTMLElement {
-    const loading = s.download?.tier === m.tier;
-    const using = s.using === m.tier;
-    const size = `${(m.bytes / 1e9).toFixed(1)} GB`;
-    const b = el('button', '', loading ? `${Math.floor(s.download!.part * 100)}%` : using ? 'In use' : m.ready ? 'Use' : `Download ${size}`) as HTMLButtonElement;
-    b.dataset.tier = m.tier;
-    b.disabled = using || !!s.download;
-    b.ariaLabel = `${TIER[m.tier]}: ${b.textContent}`;
-    b.onclick = () => this.choose(m.tier);
-    const tag = m.recommended ? [el('span', 'tag', 'Fits this computer best')] : !m.fits ? [el('span', 'tag', 'May be too big for this computer')] : [];
-    return el('div', `tier${using ? ' using' : ''}`, '', el('h3', '', TIER[m.tier], ...tag), el('p', '', m.about), el('p', 'needs', `${m.name}. Needs a computer with ${m.memory} GB of memory.`), b);
+  private card(c: Card<T>): HTMLElement {
+    const b = el('button', '', c.button) as HTMLButtonElement;
+    b.dataset.tier = c.id;
+    b.disabled = c.disabled;
+    b.ariaLabel = `${c.title}: ${c.button}`;
+    b.onclick = () => this.choose(c.id);
+    return el('div', `tier${c.using ? ' using' : ''}`, '', el('h3', '', c.title, ...(c.tag ? [el('span', 'tag', c.tag)] : [])), el('p', '', c.about), el('p', 'needs', c.needs), b);
+  }
+}
+
+export class Models extends Choice<Tier> {
+  show(s: SummaryState): void {
+    const cards = s.models.map((m) => {
+      const using = s.using === m.tier;
+      const button = s.download?.tier === m.tier ? percent(s.download.part) : using ? 'In use' : m.ready ? 'Use' : `Download ${(m.bytes / 1e9).toFixed(1)} GB`;
+      const tag = m.recommended ? 'Fits this computer best' : m.fits ? undefined : 'May be too big for this computer';
+      return { id: m.tier, title: TIER[m.tier], tag, about: m.about, needs: `${m.name}. Needs a computer with ${m.memory} GB of memory.`, using, button, disabled: using || !!s.download };
+    });
+    this.draw(cards, s.error);
+  }
+}
+
+export class SpeechModels extends Choice<Quality> {
+  /** setup: nothing is downloaded yet, so a choice only decides what the main button gets */
+  show(s: SpeechState, setup: boolean, busy: boolean): void {
+    const cards = s.models.map((m) => {
+      const chosen = s.choice === m.quality;
+      const using = setup ? chosen : m.using;
+      const size = `${Math.round(m.bytes / 1e6)} MB`;
+      const button = s.download?.quality === m.quality ? (s.download.part === 1 ? 'Unpacking' : percent(s.download.part)) : using ? (setup ? 'Chosen' : 'In use') : setup || m.ready ? 'Use' : `Download ${size}`;
+      return { id: m.quality, title: QUALITY[m.quality], about: m.about, needs: `${m.name}, ${size}.`, using, button, disabled: (using && chosen) || !!s.download || busy };
+    });
+    this.draw(cards, s.error);
   }
 }

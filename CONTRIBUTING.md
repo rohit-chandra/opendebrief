@@ -15,7 +15,7 @@ npm run package:linux # the Linux app: needs Rust, CMake, unzip, libpulse-dev, a
 npm run package:mac   # the Mac app, on a Mac with Apple silicon: needs Xcode's command line tools
 ```
 
-`npm run e2e` downloads the models (544 MB) each time. Set `OPENDEBRIEF_MODELS` to a folder that already has them to skip that:
+`npm run e2e` downloads the models (532 MB) each time. Set `OPENDEBRIEF_MODELS` to a folder that already has them to skip that:
 the app keeps its own in `models` in [its data folder](docs/architecture.md#what-is-stored-and-where).
 
 The repository uses git's SHA-256 object format, so clone it with git 2.42 or later, and in CI use `git clone` instead of

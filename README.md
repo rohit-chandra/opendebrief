@@ -38,7 +38,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. A summary, and tasks for each person
+### 1. Two speech models for English
+
+**Shipped December 25, 2026**
+
+**Most accurate** makes fewer mistakes than the model before it. **Light** needs about a seventh of the processor time, for older or
+busy computers. Clear speech is no longer skipped either. [More](docs/features.md#two-speech-models-for-english)
+
+</td><td>
+
+<img src="docs/media/speech.gif" width="460" alt="The speech model for English is changed from Most accurate to Light" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. A summary, and tasks for each person
 
 **Shipped December 24, 2026**
 
@@ -53,7 +68,7 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 
 <table><tr><td width="42%" valign="top">
 
-### 2. macOS and Linux, as well as Windows
+### 3. macOS and Linux, as well as Windows
 
 **Shipped December 24, 2026**
 
@@ -68,7 +83,7 @@ The same app on all three: both sides recorded, the live transcript, names from 
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Voices told apart
+### 4. Voices told apart
 
 **Shipped December 24, 2026**
 
@@ -83,7 +98,7 @@ eight people. [More](docs/features.md#voices-told-apart)
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Past meetings
+### 5. Past meetings
 
 **Shipped December 24, 2026 · Updated December 24, 2026**
 
@@ -96,21 +111,6 @@ Every recording in one list, with the title from Teams, Meet or Zoom when it sho
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Floating recorder
-
-**Shipped December 24, 2026**
-
-A few dots at the bottom of your screen show that OpenDebrief is recording and who is being heard. Rest the pointer on them for Stop
-and close. Quick clicks go straight through to the app below. [More](docs/features.md#floating-recorder)
-
-</td><td>
-
-<img src="docs/media/floating.gif" width="460" alt="Dots at the bottom of the screen move with the voices, and open into a small bar with a Stop button" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), [macOS](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -118,7 +118,7 @@ and close. Quick clicks go straight through to the app below. [More](docs/featur
    [releases page](https://github.com/rohit-chandra/opendebrief/releases/latest) shows its date.
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
-3. Press **Download** to get the speech and voice models (544 MB, once).
+3. Press **Download** to get the speech and voice models (532 MB, once, or 202 MB with the light speech model).
 4. Type your name as Teams or Zoom shows it, check the spoken language, join your call, then press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
@@ -140,14 +140,17 @@ Every model runs on your own computer. No graphics card or account is needed; th
 
 | Job | Model | Download | License |
 | --- | --- | --- | --- |
-| Speech to text, live | [NVIDIA Nemotron 3.5 ASR Streaming 0.6B](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b), in a [compact 8-bit version](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | 475 MB, once | [OpenMDW 1.1](https://github.com/OpenMDW/openmdw) |
+| Speech to text in English, live, **most accurate** (for most people) | [NVIDIA Nemotron Speech Streaming EN 0.6B](https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b), in a [compact 8-bit version](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | 464 MB, once | [NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/) |
+| Speech to text in English, live, **light** | [X-ASR](https://huggingface.co/GilgameshWind/X-ASR-zh-en), in a [compact 8-bit version](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | 134 MB, once | Apache 2.0 |
+| Speech to text in other languages, live | [NVIDIA Nemotron 3.5 ASR Streaming 0.6B](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b), in a [compact 8-bit version](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | 475 MB, once | [OpenMDW 1.1](https://github.com/OpenMDW/openmdw) |
 | Hearing when someone talks and pauses | [Silero VAD](https://github.com/snakers4/silero-vad) | 0.6 MB, in the same download | MIT |
 | Telling voices apart, live | [NVIDIA Nemotron 3 Diarization](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models), compact 8-bit version | 68 MB, once | [OpenMDW 1.1](https://github.com/OpenMDW/openmdw) |
 | Summary and tasks, **low** | [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), in a [compact version](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) | 1.3 GB, once | Apache 2.0 |
 | Summary and tasks, **medium** (for most people) | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf) | 3.3 GB, once | Apache 2.0 |
 | Summary and tasks, **high** | [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) | 5.2 GB, once | Apache 2.0 |
 
-You need only one of the three summary models, and the app marks the one that fits your computer. It writes after the call, never during
+You need only one speech model for English: [how the two compare](docs/features.md#two-speech-models-for-english). You also need only
+one of the three summary models, and the app marks the one that fits your computer. It writes after the call, never during
 it. [How they compare](docs/features.md#summary-and-tasks).
 
 The live speech models run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), telling voices apart with

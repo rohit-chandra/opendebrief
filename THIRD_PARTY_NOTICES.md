@@ -432,6 +432,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Nemotron 3.5 ASR Streaming 0.6B and Nemotron 3 Diarization by NVIDIA, OpenMDW License Agreement 1.1,
 https://github.com/OpenMDW/openmdw.
+Nemotron Speech Streaming EN 0.6B by NVIDIA, NVIDIA Open Model License,
+https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/. Licensed by NVIDIA Corporation under the NVIDIA
+Open Model License.
+X-ASR, Apache License 2.0, https://huggingface.co/GilgameshWind/X-ASR-zh-en.
 Silero VAD, MIT License, https://github.com/snakers4/silero-vad.
 The summary models, when one is chosen: Qwen3.5 2B by Alibaba's Qwen team, https://huggingface.co/Qwen/Qwen3.5-2B, in Unsloth's compact
 version, https://huggingface.co/unsloth/Qwen3.5-2B-GGUF, and Gemma 4 E2B and E4B by Google, https://huggingface.co/google. All are under
