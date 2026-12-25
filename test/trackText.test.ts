@@ -2,19 +2,20 @@ import { expect, it } from 'vitest';
 import { TrackText, join } from '../src/engine/trackText';
 import type { Heard } from '../src/types';
 
-/** Loud samples are speech; the "model" writes one word per 400 ms of speech, at the time it was given it. */
-function setup() {
+/** Loud samples are speech; the "model" writes one word per 400 ms of speech, at the time it was given it. deaf: from this many windows on, the pause detector hears nothing. */
+function setup(deaf = Infinity) {
   let loud = false;
+  let windows = 0;
   let given = 0;
   let words: number[] = [];
   const finals: Heard[] = [];
   const t = new TrackText(
     'them',
-    { acceptWaveform: (s) => void (loud = s[0] > 0.1), isDetected: () => loud, isEmpty: () => true, pop() {}, reset() {} },
+    { acceptWaveform: (s) => void (loud = ++windows < deaf && s.some((x) => x > 0.1)), isDetected: () => loud, isEmpty: () => true, pop() {}, reset() {} },
     {
       accept(s) {
         for (let i = 0; i < s.length; i += 160) {
-          if (s[i] > 0.1 && (!words.length || given - words.at(-1)! >= 6400 - 80)) words.push(given);
+          if (s[i] > 0.4 && (!words.length || given - words.at(-1)! >= 6400 - 80)) words.push(given);
           given += Math.min(160, s.length - i);
         }
       },
@@ -25,7 +26,9 @@ function setup() {
   );
   /** audio from..to in ms, in 100 ms pieces */
   const play = (from: number, to: number, level: number) => { for (let ms = from; ms < to; ms += 100) t.push(ms, new Float32Array(1600).fill(level)); };
-  return { t, finals, play };
+  /** speech rises and falls: 200 ms of each */
+  const talk = (from: number, to: number) => { for (let ms = from; ms < to; ms += 100) t.push(ms, new Float32Array(1600).fill(ms % 400 < 200 ? 0.5 : 0.02)); };
+  return { t, finals, play, talk };
 }
 
 it('a pause ends a line, and words keep the time they were said', () => {
@@ -92,4 +95,42 @@ it('a line cut while someone talks ends with a whole word', () => {
   expect(finals.length).toBeGreaterThan(2);
   const words = finals.map((f) => join(f.words)).join(' ').split(' ');
   expect(words.slice(0, -1)).toEqual(words.slice(0, -1).map((_, i) => `word${i}end`));
+});
+
+it('clear speech is written down also when the pause detector stops hearing it', () => {
+  const { t, finals, play, talk } = setup(300);
+  talk(0, 8000);
+  play(8000, 13_000, 0);
+  // the detector went deaf at 9.6 s
+  talk(13_000, 43_000);
+  play(43_000, 46_000, 0);
+  t.finish();
+  const late = finals.filter((f) => f.startMs > 12_000);
+  expect(late[0].startMs).toBeLessThan(13_500);
+  expect(late.at(-1)!.endMs).toBeGreaterThan(42_000);
+  expect(late.flatMap((f) => f.words).length).toBeGreaterThan(65);
+});
+
+it('a steady hum that the pause detector calls silence keeps the model busy for its first seconds at most', () => {
+  const { t, play, talk } = setup(300);
+  talk(0, 8000);
+  play(8000, 13_000, 0);
+  let given = 0;
+  for (let ms = 13_000; ms < 60_000; ms += 100) given += t.push(ms, new Float32Array(1600).fill(0.3));
+  expect(given).toBeLessThan(5);
+});
+
+it('a mark that the model writes like a word goes with the word before it', () => {
+  const tokens = [' Yes', ' ,', ' of', ' course', ' .'];
+  const finals: Heard[] = [];
+  const t = new TrackText(
+    'them',
+    { acceptWaveform() {}, isDetected: () => true, isEmpty: () => true, pop() {}, reset() {} },
+    { accept() {}, result: () => ({ tokens, timestamps: tokens.map((_, i) => 0.5 + i * 0.2) }), reset() {} },
+    { partial() {}, final: (h) => finals.push(h) },
+  );
+  t.push(0, new Float32Array(16_000));
+  t.finish();
+  expect(join(finals[0].words)).toBe('Yes, of course.');
+  expect(finals[0].words).toHaveLength(3);
 });
