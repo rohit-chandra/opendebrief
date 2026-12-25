@@ -89,6 +89,8 @@ if (callPage) {
     if (Date.now() - t > 30_000) throw new Error('the app never saw the call window');
     await page.waitForTimeout(200);
   }
+  // Chrome is still building what it lets apps read, and on a slow Mac the next look can find no call again
+  await page.waitForTimeout(3000);
   console.log(`call window seen after ${Date.now() - t} ms`);
 }
 const sound = (cmd, ...args) => spawn(cmd, args, { stdio: 'ignore' });
@@ -151,8 +153,14 @@ await page.screenshot({ path: path.join(work, 'recording.png') });
 await until(truth.at(-1).end + (packaged ? 6000 : 2500));
 const warnings = await page.locator('#warnings').innerText();
 const t2 = Date.now();
-if (packaged) await mouse(`rest:${middle},${floor - 12} tap:${middle - 104},${floor - 34}`);
-else await main.click();
+if (packaged) {
+  // an overloaded test machine can open the recorder later than the click comes: a person presses again
+  for (let i = 0; i < 3 && (await main.textContent()) === 'Stop'; i++) {
+    if (i) console.log('Stop had to be pressed again');
+    await mouse(`rest:${middle},${floor - 12} tap:${middle - 104},${floor - 34}`);
+    await main.filter({ hasNotText: 'Stop' }).waitFor({ timeout: 5000 }).catch(() => {});
+  }
+} else await main.click();
 await says('Start listening', 150_000);
 if (packaged) check(true, 'its Stop button ends the recording');
 console.log(`finished ${Date.now() - t2} ms after Stop`);

@@ -2,6 +2,7 @@
 // silence as for speech, so long silence is left out, and time is kept in pieces around what was left out.
 
 import type { VoiceBlock } from '../types';
+import { Cover } from './cover';
 import { HOP, TAIL_SAMPLES } from './diarizer';
 
 export interface DiarizerLike {
@@ -24,6 +25,7 @@ export class VoiceTrack {
   private answered = 0;
   /** silence given since the last sound */
   private quiet = Infinity;
+  private readonly cover = new Cover();
   /** from sample `from` on, the model's sound is what was heard at `ms` */
   private pieces: { from: number; ms: number }[] = [];
 
@@ -78,7 +80,7 @@ export class VoiceTrack {
     const last = this.pieces.at(-1);
     if (!last || Math.abs(last.ms + (this.fed - last.from) / 16 - ms) > 1) this.pieces.push({ from: this.fed, ms });
     this.fed += samples.length;
-    this.model.accept(samples);
+    this.model.accept(this.cover.fill(samples));
   }
 
   private answer(voices: Uint8Array): void {
