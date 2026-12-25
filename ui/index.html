@@ -27,6 +27,11 @@
     </section>
     <p id="error" role="alert" hidden></p>
     <section id="warnings"></section>
+    <div id="tabs" role="tablist" hidden>
+      <button role="tab" id="tab-summary" aria-controls="summary">Summary</button>
+      <button role="tab" id="tab-lines" aria-controls="lines">Transcript</button>
+    </div>
+    <section id="summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="0" hidden></section>
     <div id="past"></div>
     <ol id="lines" aria-label="Transcript"></ol>
     <footer>
@@ -34,11 +39,19 @@
       <button id="open" class="quiet" hidden>Open folder</button>
       <button id="history" class="quiet" hidden></button>
       <button id="float" class="quiet" hidden></button>
+      <button id="get" class="quiet" hidden></button>
       <div id="settings">
         <label id="spoken">Spoken language <select id="language"></select></label>
         <label id="who">Your name in calls <input id="name" placeholder="As Teams or Zoom shows it" spellcheck="false" /></label>
       </div>
     </footer>
+    <dialog id="models" aria-labelledby="models-title">
+      <h2 id="models-title">Summary model</h2>
+      <p>It writes the summary and each person's tasks after the call, on this computer. A bigger model misses less, and needs more memory and time.</p>
+      <div id="tiers"></div>
+      <p id="models-error" role="alert" hidden></p>
+      <form method="dialog"><button class="quiet">Close</button></form>
+    </dialog>
     <script src="../dist/window.js"></script>
   </body>
 </html>

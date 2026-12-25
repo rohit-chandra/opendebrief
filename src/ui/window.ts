@@ -3,6 +3,9 @@ import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
 import { Past } from './past';
 import type { AppState, Bridge } from './state';
+import { el } from './el';
+import { Models, progress, TIER } from './models';
+import { Summary } from './summary';
 import { ticks } from './ticks';
 import { Voices } from './voices';
 import { day, length, time } from './when';
@@ -11,6 +14,8 @@ const app = (window as unknown as { opendebrief: Bridge }).opendebrief;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const button = $<HTMLButtonElement>('main');
 const name = $<HTMLInputElement>('name');
+const tabs = { summary: $('tab-summary'), lines: $('tab-lines') };
+let tab: keyof typeof tabs = 'summary';
 const language = $<HTMLSelectElement>('language');
 const past = new Past($('past'), (dir) => void app.openMeeting(dir));
 const voices = new Voices($<HTMLCanvasElement>('voices'));
@@ -49,9 +54,9 @@ function update(s: AppState): void {
 type Meeting = NonNullable<AppState['meeting']>;
 const when = (m: Meeting) => `${day(m.startedAt)}, ${time(m.startedAt)}`;
 /** below the title of a finished meeting: when it was, unless that is the title, how long, and where it is */
-function saved(s: AppState, m: Meeting, heard: boolean): string {
-  if (!s.old) return !m.title ? (s.folder ?? '') : `${heard ? 'Transcript saved' : 'Nothing was heard. Saved'} in ${s.folder}`;
-  const facts = [...(m.title ? [when(m)] : []), ...(heard ? [length(m.lines.at(-1)!.endMs).replace('Under', m.title ? 'under' : 'Under')] : [])];
+function saved(s: AppState, m: Meeting, heard: boolean, name: string | null): string {
+  if (!s.old) return !name ? (s.folder ?? '') : `${heard ? 'Transcript saved' : 'Nothing was heard. Saved'} in ${s.folder}`;
+  const facts = [...(name ? [when(m)] : []), ...(heard ? [length(m.lines.at(-1)!.endMs).replace('Under', name ? 'under' : 'Under')] : [])];
   return facts.length ? `${facts.join(', ')}, saved in ${s.folder}` : (s.folder ?? '');
 }
 
@@ -81,12 +86,14 @@ function render(s: AppState): void {
   $('tracks').hidden = view !== 'live';
 
   const heard = !!m && (m.lines.length > 0 || m.live.me.length > 0 || m.live.them.length > 0);
-  const title = { home: s.phase === 'setup' ? 'First, get the speech and voice models' : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: m?.title ?? (s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
+  const written = s.summary.meeting?.step === 'done' ? s.summary.meeting.minutes.title : null;
+  const called = m?.title ?? written;
+  const title = { home: s.phase === 'setup' ? 'First, get the speech and voice models' : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: called ?? (s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
   if (s.phase !== 'stopping') ticks($('title'), title);
   text('empty', {
     home: s.phase === 'setup' ? 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
     live: 'Listening. Text appears here a second or two after someone speaks.',
-    done: view === 'done' ? saved(s, m!, heard) : '',
+    done: view === 'done' ? saved(s, m!, heard, called) : '',
     past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read its transcript.',
   }[view]);
   $('empty').hidden = view === 'live' && (heard || !on);
@@ -99,7 +106,38 @@ function render(s: AppState): void {
   const warnings = !m || view === 'home' || view === 'past' ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : [])];
   if (warnings.join('\n') !== [...$('warnings').children].map((p) => p.textContent).join('\n')) $('warnings').replaceChildren(...warnings.map((w) => el('p', '', w)));
   transcript(m, s.old);
+  const both = view === 'done' && heard;
+  $('tabs').hidden = !both;
+  $('summary').hidden = !both || tab !== 'summary';
+  $('lines').hidden = both && tab !== 'lines';
+  for (const [t, b] of Object.entries(tabs)) {
+    b.ariaSelected = String(t === tab);
+    b.tabIndex = t === tab ? 0 : -1;
+  }
+  if (both) summary.show(s.summary, m!.lines, called !== written);
+  models.show(s.summary);
+  $('get').hidden = view !== 'home' || s.phase !== 'idle';
+  text('get', progress(s.summary) ?? (s.summary.using ? `Summary model: ${TIER[s.summary.using]}` : 'Get summaries and tasks too'));
 }
+
+function choose(t: keyof typeof tabs): void {
+  tab = t;
+  if (state) render(state);
+}
+const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
+const summary = new Summary($('summary'), {
+  again: () => void app.call('again'),
+  choose: () => models.open(),
+  face: (who) => ({ text: who === 'Other side' ? '?' : initials(who), me: who === 'You', hue: hues.get(who) ?? 0 }),
+  // to the line in the transcript that an item came from
+  source: (line) => {
+    choose('lines');
+    const li = $('lines').children[line] as HTMLElement | undefined;
+    li?.scrollIntoView({ block: 'center' });
+    li?.classList.remove('found');
+    requestAnimationFrame(() => li?.classList.add('found'));
+  },
+});
 
 type Row = { line: Line; at: string; live: boolean };
 const hues = new Map<string, number>();
@@ -112,6 +150,8 @@ function transcript(m: AppState['meeting'], old: boolean): void {
   if (meeting !== id) {
     meeting = id;
     hues.clear();
+    // an old meeting that has no summary opens with its text
+    tab = state?.summary.meeting?.step === 'none' ? 'lines' : 'summary';
     list.replaceChildren();
   }
   if (!m) return;
@@ -160,18 +200,20 @@ function blank(): HTMLElement {
   li.append(face, head, el('p', '', ''));
   return li;
 }
-function el(tag: string, cls: string, content: string): HTMLElement {
-  const e = document.createElement(tag);
-  e.className = cls;
-  e.textContent = content;
-  return e;
-}
 function text(id: string, value: string): void {
   const e = $(id);
   if (e.textContent !== value) e.textContent = value;
 }
 
 button.onclick = () => void app.call(state?.phase === 'setup' ? 'setup' : state?.phase === 'recording' ? 'stop' : 'start');
+tabs.summary.onclick = () => choose('summary');
+tabs.lines.onclick = () => choose('lines');
+$('tabs').onkeydown = (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  choose(tab === 'summary' ? 'lines' : 'summary');
+  tabs[tab].focus();
+};
+$('get').onclick = () => models.open();
 $('open').onclick = () => void app.call('open');
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
 $('float').onclick = () => void app.call('bar');

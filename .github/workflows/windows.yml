@@ -46,7 +46,7 @@ jobs:
   windows:
     needs: build
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults: { run: { shell: pwsh } }
     steps:
       # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1; git clone handles both
@@ -85,7 +85,7 @@ jobs:
             Set-ItemProperty -Path $p -Name Value -Value Allow
           }
           Start-Sleep 5
-      - name: The whole app, from the model download to the transcript
+      - name: The whole app, from the model download to the summary
         env: { E2E_OUT: e2e }
         run: node scripts/e2e.mjs app/OpenDebrief.exe
       - name: Two real voices, told apart without names

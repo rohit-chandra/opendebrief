@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Summary and tasks](#summary-and-tasks) | What was decided, and who has to do what, when the meeting ends |
 | [Windows, macOS and Linux](#windows-macos-and-linux) | The same app on all three |
 | [Past meetings](#past-meetings) | Every recording with its title, date and time, and its transcript |
 | [Floating recorder](#floating-recorder) | Dots at the bottom of the screen while you record |
@@ -18,6 +19,37 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Summary and tasks
+
+**Shipped December 24, 2026**
+
+<img src="media/summary.gif" width="760" alt="The Summary tab shows the tasks of each person and what was decided. Pressing a quote shows it in the transcript" />
+
+When the meeting ends, OpenDebrief writes what it was about, what was decided, and who has to do what. Tasks stand under the person who
+has to do them, with yours first.
+
+- **Every task shows its source:** press the quote under a task to see that line in the transcript.
+- **Never a guessed owner:** if the call doesn't make clear who does it, the task stands under "No owner yet".
+- **Dates** are kept as they were said, such as "by Friday".
+- **Long meetings** are read in parts of about ten minutes, so a call of an hour or more works too.
+- **Older recordings too:** open one from [Past meetings](#past-meetings) and press **Write the summary**.
+- **It never slows a call down:** the summary waits while you record, and carries on after you closed the app and opened it again.
+
+It is written by a language model on your own computer, so nothing from the meeting leaves it. You choose the model the first time, and
+can change it later:
+
+<img src="media/models.png" width="500" alt="The three summary models, low, medium and high, with the one that fits this computer best marked" />
+
+| | Model | Download | Computer's memory | In our test calls |
+| --- | --- | --- | --- | --- |
+| **Low** | Qwen3.5 2B | 1.3 GB | 8 GB | Found 6 of 10 tasks in a short call and 3 of 7 in the long one, which took 9 minutes |
+| **Medium**, for most people | Gemma 4 E2B | 3.3 GB | 8 GB | Found 9 of 10 tasks in a short call, and 4 of 7 in a call of 42 minutes, which took 4 minutes |
+| **High** | Gemma 4 E4B | 5.2 GB | 16 GB | Found 8 of 10 and 6 of 7, but listed more that weren't tasks. The long call took 11 minutes |
+
+The times are from a computer with four processor cores and no graphics card. A graphics card is used if there is one.
+
+A small model makes mistakes: it can miss a task or list a remark as one. Check the tasks before you send them to anyone.
 
 ## Windows, macOS and Linux
 
@@ -76,7 +108,7 @@ a browser shows OpenDebrief its page only a few seconds after you start listenin
 
 - **Each row** shows the meeting's title, when the recording started, how long it is up to the last word, and who was heard. Without a
   title it shows how the talk began.
-- **Open one** to read its transcript. The time beside each name counts from the start of the recording. **Open folder** takes you to its
+- **Open one** to read its [summary and tasks](#summary-and-tasks) and its transcript. The time beside each name counts from the start of the recording. **Open folder** takes you to its
   files, with the sound.
 - **Older recordings are there too.** The list is read from the meetings' folders, so it also has those from before this feature. Delete
   or move a folder, and the meeting leaves the list. Rename it, and it stays.
@@ -132,7 +164,7 @@ The main window changes with the meeting:
 1. **Before:** a large **Start listening** button, and a field for your name.
 2. **During:** the time, the call app, how many people are in the call and who is talking. Beside the time, a small
    wave swells in teal with your voice and in violet with the call's sound, so you can see at once that both are heard.
-3. **After:** the whole transcript, where it is saved, **Open folder** and [**Past meetings**](#past-meetings).
+3. **After:** the summary, the whole transcript, where they are saved, **Open folder** and [**Past meetings**](#past-meetings).
 
 <img src="media/home.png" width="500" alt="The window before a meeting: Ready for your next call, and a Start listening button" />
 
@@ -240,8 +272,9 @@ The computer's sound means all of it: music or a video that you play during the 
 <img src="media/setup.gif" width="760" alt="The speech and voice models are downloaded once, and then the app is ready" />
 
 The first time, press **Download**. You get two models, one for speech and one for voices: 544 MB together, and about two minutes to
-unpack. If you have the speech model from an earlier version, only the voice model (68 MB) is downloaded. This is the only time that
-OpenDebrief uses the network, and it goes only to GitHub.
+unpack. If you have the speech model from an earlier version, only the voice model (68 MB) is downloaded. They come from
+GitHub. OpenDebrief uses the network only to download models: these, and a [summary model](#summary-and-tasks) from Hugging Face if you
+choose one.
 
 - If the download breaks off, press the button again and it carries on from there.
 - Each file is checked before it is used. One that isn't exactly the expected file is deleted.
@@ -266,6 +299,7 @@ Each meeting gets a folder in `OpenDebrief` in your Documents, named after the d
 | --- | --- |
 | `transcript.md` | The transcript, to read or paste |
 | `transcript.json` | The same, with exact times, for other programs |
+| `minutes.md`, `minutes.json` | The summary, decisions and tasks, to read or for other programs |
 | `me.ogg`, `them.ogg` | Your microphone, and the computer's sound (`.m4a` on a Mac) |
 | `call-window.json` | Who was in the call and who was talking, moment by moment |
 | `log.txt` | What happened, and the shape of the call window with names blanked out |

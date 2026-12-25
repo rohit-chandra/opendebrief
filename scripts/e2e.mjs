@@ -1,9 +1,10 @@
 // Runs the real app on a made-up call (test/call) and checks the transcript.
 //   node scripts/e2e.mjs            fake recorder and call window, any system. Set OPENDEBRIEF_MODELS to skip the model download
 //   node scripts/e2e.mjs APP        the packaged app with its own recorder: the call is played on the sound card, and the
-//                                   model is downloaded with the app's own button
+//                                   models are downloaded with the app's own buttons
 // On a Mac and Linux, with E2E_CHROME set to a Chrome, the packaged app also reads the names from a made-up Teams call in it
 // (scripts/call.html). Linux needs PulseAudio with the outputs "speakers" and "micfeed", the second one heard by the microphone.
+// E2E_SUMMARY=1 also writes the summary in the first way (3.3 GB, unless the model is in OPENDEBRIEF_MODELS)
 // Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -34,7 +35,7 @@ const check = (ok, what) => {
 
 const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: packaged ? path.join(blocked, 'meetings') : meetings };
 if (packaged) writeFileSync(blocked, '');
-if (!packaged) Object.assign(env, { OPENDEBRIEF_BIN: path.join(root, 'test/fake'), FAKE_CALL: call }, byVoice ? { FAKE_NO_CALL: '1' } : {});
+if (!packaged) Object.assign(env, { OPENDEBRIEF_BIN: path.join(root, 'test/fake'), FAKE_CALL: call, OPENDEBRIEF_NODE: process.execPath }, byVoice ? { FAKE_NO_CALL: '1' } : {});
 const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? (process.env.E2E_ARGS?.split(' ') ?? []) : ['--no-sandbox', root], env });
 const page = await app.firstWindow();
 page.on('console', (m) => console.log('window:', m.text()));
@@ -61,6 +62,7 @@ if (packaged && named) {
   await callPage.evaluate((people) => join(people), [...new Set(truth.map((l) => l.name))]);
 }
 const t1 = Date.now();
+const started = new Date().toDateString();
 await main.click();
 await says('Stop', 90_000).catch(async (e) => {
   console.log('window says:', await page.locator('body').innerText());
@@ -145,20 +147,43 @@ await says('Start listening', 150_000);
 if (packaged) check(true, 'its Stop button ends the recording');
 console.log(`finished ${Date.now() - t2} ms after Stop`);
 await page.screenshot({ path: path.join(work, 'done.png') });
+const summed = packaged || process.env.E2E_SUMMARY;
+if (summed) {
+  const panel = page.locator('#summary');
+  const start = panel.getByRole('button', { name: 'Choose a summary model' });
+  if (await start.isVisible()) {
+    await start.click();
+    await page.screenshot({ path: path.join(work, 'models.png') });
+    await page.locator('button[data-tier="medium"]').click();
+    await page.keyboard.press('Escape');
+  }
+  const t3 = Date.now();
+  await panel.getByRole('heading', { name: /Tasks|could not be written/ }).waitFor({ timeout: 900_000 });
+  console.log(`summary ready ${Math.round((Date.now() - t3) / 1000)} s after the model was chosen`);
+  await page.screenshot({ path: path.join(work, 'summary.png') });
+}
 
 // the meeting is in the list of past ones, and opens again
+await page.locator('#tab-lines').click();
 const written = await page.locator('#lines li').allInnerTexts();
 await page.locator('#history').click();
+// midnight can pass while the test runs
+const day = () => (new Date().toDateString() === started ? 'Today' : 'Yesterday');
 const row = page.locator('#past .meeting');
 await row.first().waitFor({ timeout: 10_000 });
 const listed = await row.allInnerTexts();
 if (named) check((await page.locator('#past .title').innerText()) === 'Release', "it goes by the title in the call window");
-check(listed.length === 1 && /\d:\d\d/.test(listed[0]) && (await page.locator('#past h2').innerText()) === 'Today', `it is in the list of past meetings: ${listed.join(' | ').replaceAll('\n', ', ')}`);
+check(listed.length === 1 && /\d:\d\d/.test(listed[0]) && (await page.locator('#past h2').innerText()) === day(), `it is in the list of past meetings: ${listed.join(' | ').replaceAll('\n', ', ')}`);
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(work, 'past.png') });
 await row.click();
+if (summed) {
+  await page.locator('#summary .gist').waitFor({ timeout: 10_000 });
+  check(true, 'opened again, it has its summary');
+}
+await page.locator('#tab-lines').click();
 await page.locator('#lines li').first().waitFor({ timeout: 10_000 });
-check((await page.locator(named ? '#empty' : '#title').innerText()).startsWith('Today, ') && JSON.stringify(await page.locator('#lines li').allInnerTexts()) === JSON.stringify(written), 'opened again, it has the same lines with the same times');
+check((await page.locator(named || summed ? '#empty' : '#title').innerText()).startsWith(`${day()}, `) && JSON.stringify(await page.locator('#lines li').allInnerTexts()) === JSON.stringify(written), 'opened again, it has the same lines with the same times');
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(work, 'old.png') });
 await page.locator('#history').click();
@@ -193,5 +218,17 @@ if (packaged) {
   const files = readdirSync(dir).join(' ');
   check(/\bthem\.(ogg|m4a)/.test(files) && /\bme\.(ogg|m4a)/.test(files), 'both sound tracks were saved');
   check(warnings.includes('is saved in'), `the window says where the meeting went: ${warnings.trim()}`);
+}
+// the two readers in test/voices give nobody a task
+if (summed && !byVoice) {
+  console.log(readFileSync(path.join(dir, 'minutes.md'), 'utf8'));
+  const { tasks } = JSON.parse(readFileSync(path.join(dir, 'minutes.json'), 'utf8'));
+  const has = (owner, word) => tasks.some((t) => (!owner || t.owner === owner) && t.text.toLowerCase().includes(word));
+  // on Windows and a Mac the packaged app hears only the call's side, so nothing in it is yours
+  // found by the sentence it came from: the speech model doesn't always hear "backup" in played sound
+  const backup = (t) => /failed twice|let me check/i.test(lines[t.line].text) && !/notes/i.test(t.text);
+  if (packaged) check(tasks.some(backup), 'the summary has the task about the backup');
+  else check(has('You', 'payment') && has('You', 'log'), 'the summary gives you your two tasks');
+  check(has(packaged ? null : 'Priya Shah', 'notes'), 'and the release notes to the person who took them');
 }
 process.exit(failed ? 1 : 0);

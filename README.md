@@ -25,11 +25,12 @@
 </p>
 
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
-down what is said while people talk, and puts names on the lines. No bot joins the call.
+down what is said while people talk, and puts names on the lines. When the meeting ends, it writes a summary with the tasks for each
+person. No bot joins the call.
 
 > [!NOTE]
 > This is an early test app for Windows, macOS and Linux. It checks two things on real calls: is the live transcript readable, and are the
-> speaker names right? Minutes, tasks for each person and Jira tickets are planned, not built.
+> speaker names right? Jira tickets are planned, not built.
 
 ## Recently shipped
 
@@ -37,7 +38,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. macOS and Linux, as well as Windows
+### 1. A summary, and tasks for each person
+
+**Shipped December 24, 2026**
+
+When the meeting ends, a model on your own computer writes what was discussed and decided, and who has to do what. Each task shows
+the words it came from. [More](docs/features.md#summary-and-tasks)
+
+</td><td>
+
+<img src="docs/media/summary.gif" width="460" alt="The summary of a meeting with tasks under each person. Pressing a quote shows it in the transcript" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. macOS and Linux, as well as Windows
 
 **Shipped December 24, 2026**
 
@@ -52,7 +68,7 @@ The same app on all three: both sides recorded, the live transcript, names from 
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Voices told apart
+### 3. Voices told apart
 
 **Shipped December 24, 2026**
 
@@ -67,7 +83,7 @@ eight people. [More](docs/features.md#voices-told-apart)
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Past meetings
+### 4. Past meetings
 
 **Shipped December 24, 2026 · Updated December 24, 2026**
 
@@ -82,7 +98,7 @@ Every recording in one list, with the title from Teams, Meet or Zoom when it sho
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Floating recorder
+### 5. Floating recorder
 
 **Shipped December 24, 2026**
 
@@ -92,21 +108,6 @@ and close. Quick clicks go straight through to the app below. [More](docs/featur
 </td><td>
 
 <img src="docs/media/floating.gif" width="460" alt="Dots at the bottom of the screen move with the voices, and open into a small bar with a Stop button" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. A live view that moves with the voices
-
-**Shipped December 24, 2026**
-
-A small wave beside the time: teal for you, violet for the call. It swells as each side talks, and the text appears below.
-[More](docs/features.md#live-view)
-
-</td><td>
-
-<img src="docs/media/live.gif" width="460" alt="A small coloured wave swells as people talk, and the transcript appears below" />
 
 </td></tr></table>
 
@@ -121,28 +122,36 @@ A small wave beside the time: teal for you, violet for the call. It swells as ea
 4. Type your name as Teams or Zoom shows it, check the spoken language, join your call, then press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
-6. Press **Stop**. The transcript is saved, and **Past meetings** lists it with your earlier ones.
+6. Press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
+   and the transcript.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording. Check your company's rules and the law where you are.
 
 ## How it works
 
-<img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder" />
+<img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks" />
 
 Everything in this picture runs on your computer. [The architecture page](docs/architecture.md) explains each part.
 
 ## Models
 
-Every model runs on your own computer's processor. No graphics card or account is needed.
+Every model runs on your own computer. No graphics card or account is needed; the summary uses a graphics card if there is one.
 
 | Job | Model | Download | License |
 | --- | --- | --- | --- |
 | Speech to text, live | [NVIDIA Nemotron 3.5 ASR Streaming 0.6B](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b), in a [compact 8-bit version](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | 475 MB, once | [OpenMDW 1.1](https://github.com/OpenMDW/openmdw) |
 | Hearing when someone talks and pauses | [Silero VAD](https://github.com/snakers4/silero-vad) | 0.6 MB, in the same download | MIT |
 | Telling voices apart, live | [NVIDIA Nemotron 3 Diarization](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models), compact 8-bit version | 68 MB, once | [OpenMDW 1.1](https://github.com/OpenMDW/openmdw) |
+| Summary and tasks, **low** | [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), in a [compact version](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) | 1.3 GB, once | Apache 2.0 |
+| Summary and tasks, **medium** (for most people) | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf) | 3.3 GB, once | Apache 2.0 |
+| Summary and tasks, **high** | [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) | 5.2 GB, once | Apache 2.0 |
 
-The first two run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), the third with [ONNX Runtime](https://github.com/microsoft/onnxruntime).
+You need only one of the three summary models, and the app marks the one that fits your computer. It writes after the call, never during
+it. [How they compare](docs/features.md#summary-and-tasks).
+
+The live speech models run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), telling voices apart with
+[ONNX Runtime](https://github.com/microsoft/onnxruntime), and the summary models with [llama.cpp](https://github.com/ggml-org/llama.cpp).
 Names use no model: they are read from the call window.
 
 ## Develop

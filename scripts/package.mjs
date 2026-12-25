@@ -40,6 +40,13 @@ mkdirSync(engine, { recursive: true });
 writeFileSync(path.join(engine, 'package.json'), '{"private":true}');
 execFileSync('npm', ['install', '--no-save', '--force', '--ignore-scripts', `${sherpa}@${json('node_modules/sherpa-onnx-node/package.json').version}`], { cwd: engine, stdio: 'inherit', shell: process.platform === 'win32' });
 
+// the summary model's runtime: its own folder, because npm would drop the package above. Vulkan is for graphics cards of any make
+const llama = json('node_modules/node-llama-cpp/package.json').version;
+const writer = path.join(cache, `${target}-llama`);
+mkdirSync(writer, { recursive: true });
+writeFileSync(path.join(writer, 'package.json'), '{"private":true}');
+execFileSync('npm', ['install', '--no-save', '--force', '--ignore-scripts', '--omit=optional', `node-llama-cpp@${llama}`, ...(mac ? ['mac-arm64-metal'] : [target, `${target}-vulkan`]).map((p) => `@node-llama-cpp/${p}@${llama}`)], { cwd: writer, stdio: 'inherit', shell: process.platform === 'win32' });
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 run('unzip', '-q', zip, '-d', out);
@@ -58,6 +65,9 @@ cpSync(path.join(root, 'dist'), path.join(app, 'dist'), { recursive: true, filte
 cpSync(path.join(root, 'ui'), path.join(app, 'ui'), { recursive: true });
 for (const m of ['sherpa-onnx-node', '@ennuicastr/webrtcaec3.js']) cpSync(path.join(root, 'node_modules', m), path.join(app, 'node_modules', m), { recursive: true });
 cpSync(path.join(engine, 'node_modules', sherpa), path.join(app, 'node_modules', sherpa), { recursive: true });
+// without the parts that only building llama.cpp from source needs
+const source = /node-llama-cpp[\\/]llama[\\/](gitRelease\.bundle|addon|cmake|toolchains|profiles|patches|xpack)|[\\/]\.bin([\\/]|$)|\.(d\.ts|map)$/;
+cpSync(path.join(writer, 'node_modules'), path.join(app, 'node_modules'), { recursive: true, verbatimSymlinks: true, filter: (f) => !source.test(f) });
 // of onnxruntime only what its CPU part loads
 const ort = path.join('node_modules', 'onnxruntime-node');
 const [ortDir, ...ortFiles] = {
@@ -70,6 +80,7 @@ for (const f of ['package.json', 'dist', ...['onnxruntime_binding.node', ...ortF
 cpSync(path.join(root, 'node_modules/onnxruntime-common'), path.join(app, 'node_modules/onnxruntime-common'), noMaps);
 if (target === 'win-x64') await cppRuntime(path.join(app, ort, 'bin/napi-v6', ortDir));
 cpSync(path.join(root, 'release', 'bin', target), path.join(app, 'bin'), { recursive: true });
+if (target === 'linux-x64') await plainNode();
 const notices = mac ? resources : out;
 for (const f of ['THIRD_PARTY_NOTICES.md', 'LICENSE']) cpSync(path.join(root, f), path.join(notices, f === 'LICENSE' ? 'LICENSE.OpenDebrief.txt' : f));
 
@@ -79,6 +90,24 @@ if (mac) for (const f of ['LICENSE', 'LICENSES.chromium.html']) cpSync(path.join
 if (mac) macApp();
 if (target === 'linux-x64') linuxFiles();
 console.log(`made ${out}`);
+
+/** the summary model needs more memory at once than Electron's allocator gives on Linux: see src/main/main.ts */
+async function plainNode() {
+  const name = 'node-v22.24.0-linux-x64';
+  const archive = path.join(cache, `${name}.tar.xz`);
+  if (!existsSync(archive)) {
+    const res = await fetch(`https://nodejs.org/dist/v22.24.0/${path.basename(archive)}`);
+    if (!res.ok) throw new Error(`Node.js download: HTTP ${res.status}`);
+    writeFileSync(archive, Buffer.from(await res.arrayBuffer()));
+  }
+  if (createHash('sha256').update(readFileSync(archive)).digest('hex') !== 'd97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2') {
+    rmSync(archive);
+    throw new Error('The Node.js download does not match its checksum.');
+  }
+  run('tar', '-xJf', archive, '-C', cache, `${name}/bin/node`, `${name}/LICENSE`);
+  cpSync(path.join(cache, name, 'bin', 'node'), path.join(app, 'bin', 'node'));
+  cpSync(path.join(cache, name, 'LICENSE'), path.join(out, 'LICENSE.node.txt'));
+}
 
 /** onnxruntime needs Microsoft's C++ runtime, which not every computer has: these files go beside it */
 async function cppRuntime(dir) {

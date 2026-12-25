@@ -3,6 +3,7 @@
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
 // Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (544 MB), which also films `setup`.
+// `summary` needs the medium summary model too, and downloads it if it isn't there (3.3 GB).
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -12,7 +13,7 @@ import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
 
-const NAMES = ['hero', 'setup', 'home', 'live', 'names', 'floating', 'saved', 'fallback', 'history', 'voices'];
+const NAMES = ['hero', 'setup', 'home', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'voices'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -50,7 +51,7 @@ if (wanted('history')) {
   earlier('Contract with Ana Ruiz', 3, 14, 0, 65, ['Ken Ito', 'Thanks for making time to talk about the contract.'], [null, 'Of course, where should we begin?'], ['Ana Ruiz', 'With the delivery dates, please.']);
 }
 
-const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), FAKE_MIC: 'Headset' };
+const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset' };
 delete env.OPENDEBRIEF_MEETINGS;
 const app = await _electron.launch({ executablePath: electron, args: ['--no-sandbox', '--force-device-scale-factor=2', root], env });
 const page = await app.firstWindow();
@@ -183,6 +184,37 @@ gif('live', meeting, began - 1.2, began + 13);
 gif('names', meeting, began + 9.5, began + 20.5);
 gif('saved', meeting, pressed - 1.2, meeting.end);
 
+if (wanted('models')) {
+  await main.evaluate(() => document.getElementById('models').showModal());
+  await wait(300);
+  await still('models');
+  await page.keyboard.press('Escape');
+}
+
+// the summary: filmed when it is nearly there, then a quote is pressed
+if (wanted('summary')) {
+  const panel = page.locator('#summary');
+  const choose = panel.getByRole('button', { name: 'Choose a summary model' });
+  if (await choose.isVisible()) {
+    await choose.click();
+    await page.locator('button[data-tier="medium"]').click();
+    await page.keyboard.press('Escape');
+  }
+  await panel.getByRole('heading', { name: 'Tasks' }).waitFor({ timeout: 900_000 });
+  const f = film(page);
+  await wait(3500);
+  await panel.evaluate((e) => e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' }));
+  await wait(3000);
+  await panel.evaluate((e) => e.scrollTo({ top: 0, behavior: 'smooth' }));
+  await wait(1200);
+  await panel.locator('.source').first().hover();
+  await wait(900);
+  await panel.locator('.source').first().click();
+  await wait(2800);
+  const { list, end } = await f.stop();
+  gif('summary', { list }, 0, end);
+}
+
 if (wanted('history')) {
   const f = film(page);
   await wait(900);
@@ -195,6 +227,8 @@ if (wanted('history')) {
   await rows.first().hover();
   await wait(700);
   await rows.first().click();
+  await wait(2500);
+  await page.locator('#tab-lines').click();
   await page.locator('#lines li').first().waitFor();
   await wait(3500);
   const { list, end } = await f.stop();

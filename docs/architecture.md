@@ -15,9 +15,10 @@ How OpenDebrief is built, for people who want to change it. For what it does, se
 
 ## Services and models
 
-<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads" />
+<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks" />
 
-Everything in this picture runs on the user's computer. Only the AI models are downloaded, once.
+Everything in this picture runs on the user's computer. Only the AI models are downloaded, once. Of the three summary models, you
+download the one you choose.
 
 | Service | What it does | Model or technology |
 | --- | --- | --- |
@@ -29,7 +30,8 @@ Everything in this picture runs on the user's computer. Only the AI models are d
 | Transcript builder | Joins words, voices and names into lines | Rules, no AI model |
 | Live transcript and floating recorder | Show the lines, and the dots at the bottom of the screen | Electron windows |
 | Meeting folder and past meetings | Keep the text and sound, and list old recordings | Plain files, no database |
-| Model download | Fetches the models at the first start and checks them | GitHub releases, SHA-256 |
+| Summary writer | Turns the lines into a summary, decisions and tasks after the call | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf), [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) or [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), run by llama.cpp |
+| Model download | Fetches the models and checks them | GitHub releases and Hugging Face, SHA-256 |
 
 The sizes and licenses of the models are in the [README](../README.md#models).
 
@@ -105,6 +107,25 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 | `opendebrief-callwindow` | Name reader | One recording, plus a short check every 3 seconds for the app on the microphone | Reading a window can be slow when the call app is busy |
 | Speech engine | Speech to text | From the first recording until the app closes | Decoding blocks its thread. The model takes a few seconds to load, so it stays loaded |
 | Voice model | Voice separation | From the first recording until the app closes | It must never hold up the text. Its ONNX Runtime is another version than the speech engine's, and Windows can't load both into one process |
+| Minutes writer | Summary writer | One summary, after a recording | A language model needs gigabytes of memory. Ending the process gives them back, and a graphics driver that crashes takes only this process with it |
+
+## From lines to tasks
+
+When a recording ends, `src/main/minutes.ts` puts its folder in a queue. The queue is kept in the settings, so it survives closing the
+app. It never runs during a recording: starting one ends the writer, and that meeting starts over afterwards.
+
+<img src="media/summary-steps.svg" width="100%" alt="The transcript is split into parts of about ten minutes. For each part the model is asked for tasks, missed tasks and decisions. Each answer is checked against its source line, and then the summary and the tasks are written" />
+
+- **One question at a time.** Small models answer several questions at once badly. The questions share one chat, so the transcript is
+  read only once.
+- **Held to a form.** A grammar allows only lines such as `[12] Priya Shah | Write the notes | by friday`, and only people who were in the
+  call as owners. `src/minutes/minutes.ts` has the prompts, the grammars and the checks, without any model code.
+- **Traced back.** A task without a real line number is dropped. A date counts only if somebody said it near that line.
+- **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
+- **Graphics card.** [node-llama-cpp](https://github.com/withcatai/node-llama-cpp) uses one when it can: through Metal on a Mac, and Vulkan elsewhere. If that fails, the
+  writer runs once more on the processor alone.
+- **On Linux** the writer needs a plain Node.js (`OPENDEBRIEF_NODE`, or `node` beside the helpers, which the package has). Electron's memory allocator there
+  ends a process that asks for about 2 GB at once, which the model does.
 
 ## Where things are
 
@@ -114,6 +135,8 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 | `src/main/session.ts` | One recording: connects all the parts and writes the files |
 | `src/main/helpers.ts` | Starts the two native helpers and reads their output |
 | `src/main/engineProcess.ts` | Starts the speech engine and the voice model |
+| `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
+| `src/minutes` | The summary: models, prompts, checks, and the process that writes it |
 | `src/main/system.ts` | What differs between the systems: permissions, X11 on Wayland, wording |
 | `src/main/history.ts` | Lists past meetings from their folders, and reads one again |
 | `src/main/folder.ts` | Finds a folder that can be written to |
@@ -139,6 +162,8 @@ Change one of these and both sides have to change.
 | Between | Defined in |
 | --- | --- |
 | Main process and speech engine | `ToEngine` and `FromEngine` in `src/types.ts` |
+| Main process and minutes writer | `ToWriter` and `FromWriter` in `src/minutes/writer.ts` |
+| `minutes.json` | `Minutes` in `src/minutes/minutes.ts` |
 | Main process and voice model | `ToVoices` and `FromVoices` in `src/types.ts` |
 | Main process and windows | `AppState`, `BarState` and `Bridge` in `src/ui/state.ts` |
 | Recorder's output | The comment at the top of `native/audio-win/src/main.rs`, the same on all systems; read by `FrameParser` in `src/main/helpers.ts` |
@@ -152,8 +177,8 @@ Change one of these and both sides have to change.
 | What | Where |
 | --- | --- |
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
-| Settings (your name, the spoken language, the floating recorder's place) | `settings.json` in the app's data folder |
-| Speech and voice models | `models` in the app's data folder |
+| Settings (your name, the spoken language, the floating recorder's place, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
+| Speech, voice and summary models | `models` in the app's data folder |
 
 The app's data folder is `%APPDATA%\OpenDebrief` on Windows, `~/Library/Application Support/OpenDebrief` on a Mac and
 `~/.config/OpenDebrief` on Linux.
@@ -166,7 +191,10 @@ The transcript is written to a second file that then replaces the first, so a cr
 
 ## Privacy and security
 
-- The only network request that the app makes itself is the model download from GitHub, checked against a fixed SHA-256.
+- The only network requests that the app makes itself are the model downloads, from GitHub and Hugging Face, checked against a fixed
+  SHA-256. The summary is written on the computer.
+- The transcript goes to the summary model as material to sum up. If somebody in a meeting says something that sounds like an instruction
+  to it, the worst result is a wrong summary: the model can't do anything but answer.
 - Both windows are sandboxed, have a strict content security policy, and can't open other pages.
 - The window can only open meetings that the main process has just listed, not any folder.
 - The call window reader never reads what someone types in a field, and reads only the call app that is using the microphone.
@@ -178,8 +206,10 @@ The transcript is written to a second file that then replaces the first, so a cr
 
 <img src="media/builds.svg" width="100%" alt="A push is built and tested on a real system, and main becomes the downloads. A pull request also gets a docs check" />
 
-- `npm test` covers the pure parts: names, lines, pauses, unpacking, and where the floating recorder sits.
+- `npm test` covers the pure parts: names, lines, pauses, unpacking, where the floating recorder sits, and what is kept of the summary
+  model's answers.
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
+  `E2E_SUMMARY=1` also writes the summary.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac and on Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also
   stands in for a Teams call. Ubuntu runs it twice, the second time the way it works on Wayland.

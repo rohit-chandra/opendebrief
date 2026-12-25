@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, nativeTheme, net, shell } from 'electron';
+import { isTier, type Tier } from '../minutes/model';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { cpus } from 'node:os';
+import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
 import { languageOf, type Language } from '../languages';
 import { hasSpeech, hasVoices, install, missingBytes, modelPaths, type Fetch } from '../model/install';
@@ -10,6 +11,7 @@ import type { Spot } from './barPlace';
 import { ModelProcess, type Engine, type VoicesProcess } from './engineProcess';
 import { allowNames } from './helpers';
 import { History, readMeeting } from './history';
+import { MinutesWriter } from './minutes';
 import { finished, Session, type SessionState } from './session';
 import { askPermissions, os, restartedForX11, wayland } from './system';
 
@@ -33,13 +35,13 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string; bar: Spot; language?: Language; asked: boolean } = (() => {
+const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; language?: Language; asked: boolean } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; bar?: { x?: unknown; y?: unknown } | null; language?: Language; asked?: unknown };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; language?: Language; asked?: unknown; bar?: { x?: unknown; y?: unknown } | null };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar, language: s.language, asked: s.asked === true };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, language: s.language, asked: s.asked === true };
   } catch {
-    return { name: '', bar: null, asked: false };
+    return { name: '', bar: null, waiting: [], tier: null, asked: false };
   }
 })();
 function saveSettings(): void {
@@ -47,15 +49,36 @@ function saveSettings(): void {
   writeFileSync(settingsFile, JSON.stringify(settings));
 }
 
+const minutes = new MinutesWriter({
+  root: models,
+  tier: settings.tier,
+  script: path.join(__dirname, 'writer.mjs'),
+  // on Linux, Electron replaces the memory allocator with one that ends a process asking for the 2 GB at once that a model
+  // needs, so the writer runs in a plain Node.js there
+  node: process.platform === 'linux' ? (process.env.OPENDEBRIEF_NODE ?? exe('node')) : undefined,
+  waiting: settings.waiting,
+  myName: () => settings.name,
+  save: (waiting, tier) => {
+    settings.waiting = waiting;
+    settings.tier = tier;
+    saveSettings();
+  },
+  fetch: ((url, init) => net.fetch(url, init)) as Fetch,
+  words: (e) => words(e, 'huggingface.co and hf.co'),
+  changed: () => show(),
+});
+
 let win: BrowserWindow | undefined;
 let session: Session | undefined;
+/** below this, the speech and summary models don't stay loaded side by side */
+const SMALL_MEMORY = 12 * 2 ** 30;
 /** the finished meeting in the window: the one that just ended, or an old one */
 let viewing: { dir: string; state: SessionState; old: boolean } | null = null;
 const history = new History();
 let engine: Engine | undefined;
 let voices: VoicesProcess | undefined;
 let bar: Bar | undefined;
-const state: AppState = { os, phase: hasSpeech(models) && hasVoices(models) ? 'idle' : 'setup', download: missingBytes(models), progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, past: null, bar: false };
+const state: AppState = { os, phase: hasSpeech(models) && hasVoices(models) ? 'idle' : 'setup', download: missingBytes(models), progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, past: null, bar: false, summary: minutes.show(undefined) };
 
 let queued = false;
 /** at most ten updates a second reach the window */
@@ -69,6 +92,7 @@ function show(): void {
     state.folder = shown?.dir ?? null;
     state.old = shown === viewing && !!viewing?.old;
     state.bar = bar?.shown ?? false;
+    state.summary = minutes.show(viewing?.dir);
     if (win && !win.isDestroyed()) win.webContents.send('state', state);
     const m = state.meeting;
     bar?.update({ phase: barPhase(), startedAt: m?.startedAt ?? 0, level: m?.level ?? { me: 0, them: 0 } });
@@ -85,9 +109,9 @@ const raise = () => {
   if (os === 'mac') app.focus({ steal: true });
 };
 
-const words = (e: unknown) => {
+const words = (e: unknown, hosts = 'github.com and release-assets.githubusercontent.com') => {
   const m = e instanceof Error ? e.message : String(e);
-  return /net::|fetch failed|ENOTFOUND|ECONN/.test(m) ? 'The download server could not be reached. Check your connection, or ask IT to allow github.com and release-assets.githubusercontent.com.' : m;
+  return /net::|fetch failed|ENOTFOUND|ECONN/.test(m) ? `The download server could not be reached. Check your connection, or ask IT to allow ${hosts}.` : m;
 };
 
 async function setup(): Promise<void> {
@@ -124,6 +148,7 @@ async function start(): Promise<void> {
   if (state.phase !== 'idle') return;
   state.phase = 'starting';
   state.error = null;
+  minutes.hold();
   show();
   try {
     for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Install the app again.`);
@@ -153,6 +178,7 @@ async function start(): Promise<void> {
   } catch (e) {
     state.phase = 'idle';
     state.error = words(e);
+    minutes.release();
   }
   show();
 }
@@ -164,6 +190,14 @@ async function stop(): Promise<void> {
   await session?.stop();
   state.phase = 'idle';
   viewing = session ? { dir: session.dir, state: session.state, old: false } : null;
+  if (totalmem() < SMALL_MEMORY) {
+    // the summary model needs the room, and the speech model is back in a few seconds
+    engine?.close();
+    voices?.close();
+    engine = voices = undefined;
+  }
+  if (session) minutes.add(session.dir);
+  minutes.release();
   if (state.error) {
     // the main window may be minimised, so this one says that nothing is being recorded any more
     ending = 'failed';
@@ -212,7 +246,9 @@ ipcMain.handle('ready', () => show());
 ipcMain.handle('setup', () => setup());
 ipcMain.handle('start', () => start());
 ipcMain.handle('stop', () => stop());
+ipcMain.handle('model', (_e, tier: unknown) => isTier(tier) && minutes.choose(tier));
 ipcMain.handle('open', () => viewing && shell.openPath(viewing.dir));
+ipcMain.handle('again', () => viewing && state.phase === 'idle' && minutes.add(viewing.dir));
 /** nothing is being recorded, or about to be */
 const free = () => state.phase === 'idle' || state.phase === 'setup';
 ipcMain.handle('past', () => past());
@@ -288,9 +324,12 @@ app.whenReady().then(() => {
   // the app ends with this window; the floating recorder must not keep it running
   win.on('closed', () => bar?.destroy());
   void win.loadFile(path.join(root, 'ui', 'index.html'));
+  // meetings that were still waiting when the app was closed
+  minutes.next();
 });
 app.on('window-all-closed', () => {
   engine?.close();
+  minutes.close();
   voices?.close();
   app.quit();
 });

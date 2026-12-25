@@ -163,12 +163,13 @@ function howItWorks() {
   const voices = node(322, 184, 214, 'people', 'Voices apart', 'Nemotron Diarization', 'them');
   const names = node(322, 298, 214, 'name', 'Speaker names', 'Read, not guessed', 'app');
   const lines = node(608, 184, 160, 'lines', 'Lines', 'With names', 'app');
-  const live = node(806, 112, 164, 'wave', 'Live view', 'As you talk', 'me');
-  const files = node(806, 256, 164, 'folder', 'Folder', 'Text, sound', 'them');
-  return picture(420, 'Your microphone, the call sound and the call window become lines with names, in the live view and in a folder', {
+  const live = node(806, 70, 164, 'wave', 'Live view', 'As you talk', 'me');
+  const files = node(806, 184, 164, 'folder', 'Folder', 'Text, sound', 'them');
+  const minutes = node(806, 298, 164, 'check', 'Tasks', 'After a call', 'me');
+  return picture(420, 'Your microphone, the call sound and the call window become lines with names, in the live view and in a folder. After the call they become a summary with tasks', {
     back: label(36, 42, 'Everything here runs on your computer'),
-    flows: [flow(mic, text, 'me', { b: -12 }), flow(sound, text, 'them', { a: -12, b: 14 }), flow(sound, voices, 'them', { a: 8, b: 8 }), flow(win, names, 'app'), flow(text, lines, 'me', { b: -18 }), flow(voices, lines, 'them'), flow(names, lines, 'app', { b: 18 }), flow(lines, live, 'app', { a: -12 }), flow(lines, files, 'app', { a: 12 })],
-    cards: [mic, sound, win, text, voices, names, lines, live, files],
+    flows: [flow(mic, text, 'me', { b: -12 }), flow(sound, text, 'them', { a: -12, b: 14 }), flow(sound, voices, 'them', { a: 8, b: 8 }), flow(win, names, 'app'), flow(text, lines, 'me', { b: -18 }), flow(voices, lines, 'them'), flow(names, lines, 'app', { b: 18 }), flow(lines, live, 'app', { a: -18 }), flow(lines, files, 'app'), flow(lines, minutes, 'app', { a: 18 })],
+    cards: [mic, sound, win, text, voices, names, lines, live, files, minutes],
   });
 }
 
@@ -190,9 +191,15 @@ function services() {
   const live = node(left, 796, w, 'wave', 'Live transcript', 'Lines appear as people talk', 'me');
   const files = node(mid, 796, w, 'folder', 'Meeting folder', 'Text and sound, on your disk', 'them');
   const past = node(right, 796, w, 'restart', 'Past meetings', 'Find and read an old one', 'app');
+  const summary = service(mid, 958, w, 'bolt', 'Summary writer', 'Runs the one model you choose', 'them', [
+    ['AI model', 'Qwen3.5 2B', 'Low: Alibaba, 1.3 GB'],
+    ['AI model', 'Gemma 4 E2B', 'Medium: Google, 3.3 GB'],
+    ['AI model', 'Gemma 4 E4B', 'High: Google, 5.2 GB'],
+  ]);
+  const minutes = node(right, 1042, w, 'check', 'Summary and tasks', 'For each person, with the source', 'me');
   const down = { from: 'bottom', to: 'top' };
-  return picture(900, 'The services of OpenDebrief and the models they use, from the call to the saved transcript', {
-    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [776, 'What you get']].map(([y, t]) => label(left, y, t)).join(''),
+  return picture(1230, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks', {
+    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [776, 'What you get'], [938, 'After the call']].map(([y, t]) => label(left, y, t)).join(''),
     flows: [
       flow(mic, echo, 'me', { ...down, a: -25 }),
       flow(sound, echo, 'them', { ...down, a: -110, b: 75 }),
@@ -206,18 +213,15 @@ function services() {
       flow(builder, live, 'me', { ...down, a: -190 }),
       flow(builder, files, 'them', down),
       flow(files, past, 'app'),
+      flow(files, summary, 'them', { ...down, label: 'the lines' }),
+      flow(summary, minutes, 'me'),
     ],
-    cards: [mic, sound, win, echo, speech, voices, names, builder, live, files, past],
+    cards: [mic, sound, win, echo, speech, voices, names, builder, live, files, past, summary, minutes],
   });
 }
 
-function lineJourney() {
-  const steps = [
-    ['1', 'Hear', 'me', [['mic', 'Two tracks', 'You, and the call'], ['echo', 'Echo removal', 'On your track'], ['window', 'Call window', 'Every 0.4 s']]],
-    ['2', 'Understand', 'them', [['wave', 'Pauses', 'Silero VAD'], ['text', 'Words', 'Nemotron 3.5 ASR'], ['people', 'Voices', 'Nemotron 3']]],
-    ['3', 'Match', 'app', [['name', 'Name first', 'From the window'], ['people', 'Then voice', 'Speaker 1, 2, 3'], ['lines', 'Cut lines', 'At a new speaker']]],
-    ['4', 'Show and save', 'me', [['bolt', 'Grey text', 'Still changing'], ['check', 'White text', 'Final, with a name'], ['folder', 'Files', 'After every line']]],
-  ];
+/** four steps, each with three boxes under it */
+function journey(title, steps) {
   const cards = [];
   const flows = [];
   let back = '';
@@ -228,8 +232,24 @@ function lineJourney() {
     if (i < 3) flows.push(flow({ x, y: 46, w: 56 + name.length * 9.6, h: 0 }, { x: x + 236, y: 46, w: 0, h: 0 }, tone));
     rows.forEach(([icon, t, s], j) => cards.push(node(x, 84 + j * 92, 217, icon, t, s, tone)));
   });
-  return picture(364, 'A line goes through four steps: hear, understand, match, then show and save', { back, flows, cards });
+  return picture(364, title, { back, flows, cards });
 }
+
+const lineJourney = () =>
+  journey('A line goes through four steps: hear, understand, match, then show and save', [
+    ['1', 'Hear', 'me', [['mic', 'Two tracks', 'You, and the call'], ['echo', 'Echo removal', 'On your track'], ['window', 'Call window', 'Every 0.4 s']]],
+    ['2', 'Understand', 'them', [['wave', 'Pauses', 'Silero VAD'], ['text', 'Words', 'Nemotron 3.5 ASR'], ['people', 'Voices', 'Nemotron 3']]],
+    ['3', 'Match', 'app', [['name', 'Name first', 'From the window'], ['people', 'Then voice', 'Speaker 1, 2, 3'], ['lines', 'Cut lines', 'At a new speaker']]],
+    ['4', 'Show and save', 'me', [['bolt', 'Grey text', 'Still changing'], ['check', 'White text', 'Final, with a name'], ['folder', 'Files', 'After every line']]],
+  ]);
+
+const summarySteps = () =>
+  journey('A transcript becomes tasks in four steps: split, ask, check, then write', [
+    ['1', 'Split', 'app', [['lines', 'Transcript', 'Every line'], ['box', 'Parts', 'About 10 minutes'], ['restart', 'Overlap', 'Three shared lines']]],
+    ['2', 'Ask', 'them', [['people', 'Tasks', 'Who does what'], ['restart', 'Missed any?', 'A second look'], ['bolt', 'Decisions', 'What was settled']]],
+    ['3', 'Check', 'app', [['text', 'Source line', 'Must be real'], ['name', 'Owner, date', 'As they were said'], ['check', 'Really a task?', 'One at a time']]],
+    ['4', 'Write', 'me', [['text', 'Summary', 'Of the whole call'], ['name', 'Tasks', 'For each person'], ['folder', 'Files', 'minutes.md, .json']]],
+  ]);
 
 function echo() {
   const mic = node(40, 56, 230, 'mic', 'Microphone', 'You, and some echo', 'me');
@@ -282,6 +302,7 @@ const make = {
   'how-it-works': howItWorks,
   services,
   'line-journey': lineJourney,
+  'summary-steps': summarySteps,
   echo,
   resilience,
   builds,

@@ -1,4 +1,6 @@
 import type { PastMeeting } from '../main/history';
+import type { Tier } from '../minutes/model';
+import type { SummaryState } from '../main/minutes';
 import type { SessionState } from '../main/session';
 import type { Os } from '../main/system';
 import type { Language } from '../languages';
@@ -23,6 +25,7 @@ export interface AppState {
   past: PastMeeting[] | null;
   /** whether the floating recorder is on the screen */
   bar: boolean;
+  summary: SummaryState;
 }
 /** what the floating recorder shows */
 export interface BarState {
@@ -35,9 +38,11 @@ export interface BarState {
 export interface Bridge {
   onState(fn: (s: AppState) => void): void;
   onBar(fn: (s: BarState) => void): void;
-  /** past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drag, drop: move it with the pointer. over, out: the pointer is on it. */
-  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'past' | 'home' | 'window' | 'bar' | 'drag' | 'drop' | 'over' | 'out'): Promise<void>;
+  /** again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drag, drop: move it with the pointer. over, out: the pointer is on it. */
+  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'past' | 'home' | 'window' | 'bar' | 'drag' | 'drop' | 'over' | 'out'): Promise<void>;
   setName(name: string): Promise<void>;
+  /** use this summary model, and download it first if it isn't here */
+  setModel(tier: Tier): Promise<void>;
   setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */
   openMeeting(dir: string): Promise<void>;

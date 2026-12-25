@@ -268,6 +268,14 @@ https://github.com/microsoft/onnxruntime, MIT License, Copyright (c) Microsoft C
 Microsoft Visual C++ Runtime 14.51 (`msvcp140*.dll`, `vcruntime140*.dll`), which Microsoft allows to be distributed with
 an app: https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files.
 
+## node-llama-cpp 3.22.5 and llama.cpp
+
+https://github.com/withcatai/node-llama-cpp, MIT License, Copyright (c) 2023 Gilad S. It contains
+[llama.cpp](https://github.com/ggml-org/llama.cpp), MIT License, Copyright (c) 2023-2026 The ggml authors. The licences of
+the packages they need are in their folders under `resources/app/node_modules`.
+
+The Linux package also contains Node.js 22.24.0, https://nodejs.org, whose licence is beside it in `LICENSE.node.txt`.
+
 ## Electron 45.8.2
 
 MIT License, Copyright (c) Electron contributors, Copyright (c) 2013-2020 GitHub Inc. Its licence and Chromium's are in
@@ -425,6 +433,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 Nemotron 3.5 ASR Streaming 0.6B and Nemotron 3 Diarization by NVIDIA, OpenMDW License Agreement 1.1,
 https://github.com/OpenMDW/openmdw.
 Silero VAD, MIT License, https://github.com/snakers4/silero-vad.
+The summary models, when one is chosen: Qwen3.5 2B by Alibaba's Qwen team, https://huggingface.co/Qwen/Qwen3.5-2B, in Unsloth's compact
+version, https://huggingface.co/unsloth/Qwen3.5-2B-GGUF, and Gemma 4 E2B and E4B by Google, https://huggingface.co/google. All are under
+the Apache License 2.0.
 
 ## Test speech
 
