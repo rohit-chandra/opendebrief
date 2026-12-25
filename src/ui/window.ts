@@ -2,6 +2,7 @@ import { clock, speakerLabel } from '../transcript';
 import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
 import { Correct } from './correct';
+import { Find } from './find';
 import { Past } from './past';
 import { Player } from './player';
 import type { AppState, Bridge } from './state';
@@ -19,7 +20,15 @@ const name = $<HTMLInputElement>('name');
 const tabs = { summary: $('tab-summary'), lines: $('tab-lines') };
 let tab: keyof typeof tabs = 'summary';
 const language = $<HTMLSelectElement>('language');
-const past = new Past($('past'), (dir) => void app.openMeeting(dir));
+const past = new Past($('past'), (dir) => openMeeting(dir, null));
+const find = new Find($('found'), { open: openMeeting, ask, choose: () => models.open() });
+const query = $<HTMLInputElement>('query');
+/** where the meeting that is being opened should show: a line of its transcript, or its summary */
+let jump: number | 'summary' | null = null;
+function openMeeting(dir: string, at: typeof jump): void {
+  jump = at;
+  void app.openMeeting(dir);
+}
 const globe = new Globe($<HTMLCanvasElement>('globe'), $('room'));
 let state: AppState | undefined;
 /** why a line could not be played, until something else is done */
@@ -93,8 +102,18 @@ function render(s: AppState): void {
   language.disabled = name.disabled || !!s.progress;
   $('open').hidden = view !== 'done';
   $('history').hidden = view === 'live';
-  text('history', view === 'past' ? 'Back' : 'Past meetings');
-  if (view === 'past') past.show(s.past!);
+  text('history', view === 'past' ? 'Back' : view === 'done' && s.find.query.trim() ? 'Back to results' : 'Past meetings');
+  $('find').hidden = view !== 'past' || !s.past!.length;
+  const looking = view === 'past' && !!s.find.query.trim();
+  $('found').hidden = !looking;
+  $('past').hidden = view !== 'past' || looking;
+  if (view === 'past') {
+    past.show(s.past!);
+    find.show(s.find, s.summary);
+  }
+  // what is being typed is newer than what the app knows
+  if (document.activeElement !== query) query.value = s.find.query;
+  $<HTMLButtonElement>('ask').disabled = !query.value.trim();
   $('float').hidden = !on;
   text('float', s.bar ? 'Hide floating recorder' : 'Show floating recorder');
   $('call').hidden = !on;
@@ -111,7 +130,7 @@ function render(s: AppState): void {
     home: s.phase === 'setup' ? other ? 'It runs on this computer, like the one for English, and is downloaded once.' : 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
     live: 'Listening. Text appears here a second or two after someone speaks.',
     done: view === 'done' ? saved(s, m!, heard, called) : '',
-    past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read its transcript.',
+    past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read it, or ask a question about all of them.',
   }[view]);
   $('empty').hidden = view === 'live' && (heard || !on);
 
@@ -125,6 +144,14 @@ function render(s: AppState): void {
   if (warnings.join('\n') !== [...$('warnings').children].map((p) => p.textContent).join('\n')) $('warnings').replaceChildren(...warnings.map((w) => el('p', '', w)));
   const done = view === 'done' && s.phase !== 'starting';
   transcript(m, s.old, done ? s : null);
+  if (view === 'live') jump = null;
+  if (view === 'done' && jump !== null) {
+    tab = jump === 'summary' ? 'summary' : 'lines';
+    const line = jump;
+    jump = null;
+    // once the tab is on the screen
+    if (line !== 'summary') queueMicrotask(() => source(line));
+  }
   const both = view === 'done' && heard;
   $('tabs').hidden = !both;
   $('summary').hidden = !both || tab !== 'summary';
@@ -150,6 +177,20 @@ function render(s: AppState): void {
   text('get', progress(s.summary) ?? (s.summary.using ? `Summary model: ${TIER[s.summary.using]}` : 'Get summaries and tasks too'));
 }
 
+/** to the line in the transcript that something came from */
+function source(line: number): void {
+  choose('lines');
+  const li = $('lines').children[line] as HTMLElement | undefined;
+  li?.scrollIntoView({ block: 'center' });
+  li?.classList.remove('found');
+  requestAnimationFrame(() => li?.classList.add('found'));
+}
+
+function ask(question: string): void {
+  clearTimeout(typing);
+  void app.ask(question);
+}
+
 function choose(t: keyof typeof tabs): void {
   tab = t;
   if (state) render(state);
@@ -160,14 +201,7 @@ const summary = new Summary($('summary'), {
   again: () => void app.call('again'),
   choose: () => models.open(),
   face: (who) => ({ text: who === 'Other side' ? '?' : initials(who), me: who === 'You', hue: hues.get(who) ?? 0 }),
-  // to the line in the transcript that an item came from
-  source: (line) => {
-    choose('lines');
-    const li = $('lines').children[line] as HTMLElement | undefined;
-    li?.scrollIntoView({ block: 'center' });
-    li?.classList.remove('found');
-    requestAnimationFrame(() => li?.classList.add('found'));
-  },
+  source,
 });
 
 type Row = { line: Line; at: string; live: boolean };
@@ -299,6 +333,21 @@ $('get').onclick = () => models.open();
 $('pick').onclick = () => speech.open();
 $('open').onclick = () => void app.call('open');
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
+let typing: number | undefined;
+query.oninput = () => {
+  $<HTMLButtonElement>('ask').disabled = !query.value.trim();
+  clearTimeout(typing);
+  typing = window.setTimeout(() => void app.find(query.value), 120);
+};
+$('find').onsubmit = (e) => {
+  e.preventDefault();
+  if (query.value.trim()) ask(query.value);
+};
+document.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'f' || !(e.ctrlKey || e.metaKey) || $('find').hidden) return;
+  e.preventDefault();
+  query.select();
+});
 $('undo').onclick = () => void app.call('undo');
 $('float').onclick = () => void app.call('bar');
 language.append(...languages());

@@ -157,8 +157,8 @@ describe('the minutes after a correction', () => {
     // corrected before the writer read the transcript, taken back while it writes: it starts again
     const again = await run((w, dir, c) => {
       const now = setSpeakers(dir, long, ana);
-      w.hold();
-      w.release();
+      w.hold('recording');
+      w.release('recording');
       return new Promise<void>((r) => setTimeout(() => {
         w.undo(dir, c, now, setSpeakers(dir, now, none));
         r();

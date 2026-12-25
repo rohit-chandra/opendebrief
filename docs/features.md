@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Search and ask your past meetings](#search-and-ask-your-past-meetings) | Find any line, or ask a question and get an answer with quotes |
 | [Hear a line again, and correct a name](#hear-a-line-again-and-correct-a-name) | Click a line to play it, press a name to put it right |
 | [Two speech models for English](#two-speech-models-for-english) | The most accurate one, or a light one for older computers |
 | [Summary and tasks](#summary-and-tasks) | What was decided, and who has to do what, when the meeting ends |
@@ -21,6 +22,58 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Search and ask your past meetings
+
+**Shipped December 25, 2026**
+
+<img src="media/ask.gif" width="760" alt="A question about past meetings gets a short answer with a quote. Pressing the quote opens the transcript at that line" />
+
+Open **Past meetings**. The field at the top does two things:
+
+| | Search | Ask |
+| --- | --- | --- |
+| **How** | Type a word or a few | Type a question, then press **Ask** or Enter |
+| **You get** | Every meeting with those words, and the lines they are in | One to three sentences, each with the quotes it comes from |
+| **Takes** | No time: it follows your typing | 10 to 15 seconds in our tests, on 4 processor cores without a graphics card |
+| **Needs** | Nothing | A [summary model](#summary-and-tasks), the same one that writes your summaries |
+
+**Press any line or quote** to open that meeting at that place. **Back to results** brings you back to where you were.
+
+### Search
+
+<img src="media/search.gif" width="760" alt="While a word is typed, the lines with it appear under each meeting, with the word marked" />
+
+- It looks in what was said, and in titles, names, summaries, tasks and decisions.
+- Capitals and accents don't matter, and the start of a word is enough: `pric` finds *price* and *pricing*.
+- With several words, a meeting needs all of them. If none has them all, you see the closest ones, and the app says so.
+- Ctrl+F, or Command+F on a Mac, goes to the field.
+
+### Questions you can ask
+
+| To find out | For example |
+| --- | --- |
+| A fact | *How long must we keep the logs?* |
+| A decision | *What did we decide about pricing?* |
+| Your tasks | *What do I have to do this week?* |
+| Someone else's | *What did Ken promise?* |
+| A whole meeting | *What was the last meeting about?* |
+
+You don't need the exact words: a question about *pricing* also finds *forty five dollars per seat*. If a later meeting changed
+something, the later one should count, and with **Medium** it did in our tests.
+
+**Good to know**
+
+- Nothing leaves your computer. The model reads only the passages that fit your question, not every meeting.
+- It is a small model and can be wrong, so check the quote. With **Medium**, 20 of 21 test questions about 44 meetings were answered right.
+  **Low** sometimes gives an old price or date when a later meeting changed it. A sentence that matches nothing in your meetings is left out.
+- If your meetings don't have the answer, it says so. It can also miss one that is there: try other words, or search.
+- Each question stands alone. It doesn't remember the one before.
+- *Yesterday*, *last week* and *last meeting* are understood in English only.
+- You can't search or ask while recording. A summary that is being written waits, and starts again after your question.
+- Meetings without a transcript can't be found.
+
+*These meetings are made up; the answer is what the model wrote. While it reads, the film runs four times as fast: the wait was 5.5 seconds.*
 
 ## Hear a line again, and correct a name
 
@@ -188,6 +241,7 @@ a browser shows OpenDebrief its page only a few seconds after you start listenin
   title it shows how the talk began.
 - **Open one** to read its [summary and tasks](#summary-and-tasks) and its transcript. The time beside each name counts from the start of the recording. [Click a line](#hear-a-line-again-and-correct-a-name)
   to hear it. **Open folder** takes you to its files.
+- **Search them, or ask a question** about all of them: [how](#search-and-ask-your-past-meetings).
 - **Older recordings are there too.** The list is read from the meetings' folders, so it also has those from before this feature. Delete
   or move a folder, and the meeting leaves the list. Rename it, and it stays.
 - **Recordings that broke off** are listed as well, so that you can find their sound.
@@ -205,7 +259,7 @@ Recordings made before titles were added don't get one. The folder on your compu
 
 The list isn't available while a meeting is being recorded.
 
-**Limits today:** titles have been tested on made-up call windows, not yet on real calls. There is no search. Meetings that you move out of OpenDebrief's folders
+**Limits today:** titles have been tested on made-up call windows, not yet on real calls. Meetings that you move out of OpenDebrief's folders
 aren't found.
 
 *The first meeting in this GIF was recorded in the app. The earlier ones are made up.*
