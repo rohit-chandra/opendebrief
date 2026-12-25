@@ -54,7 +54,22 @@ accounts too, because it never needs your sign-in. [More](docs/features.md#start
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Two speech models for English
+### 2. Nothing missed, from the first second
+
+**Shipped December 25, 2026**
+
+Recording begins the moment you press Start, while the models are still loading. A slow computer now finishes the text after the call,
+to the last word, and you can already start the next one. [More](docs/features.md#nothing-missed)
+
+</td><td>
+
+<img src="docs/media/catchup.gif" width="460" alt="After Stop, the window says how much is still to be written, and the missing lines appear one by one" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. Two speech models for English
 
 **Shipped December 25, 2026**
 
@@ -69,7 +84,7 @@ busy computers. Clear speech is no longer skipped either. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 3. A summary, and tasks for each person
+### 4. A summary, and tasks for each person
 
 **Shipped December 24, 2026**
 
@@ -84,7 +99,7 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 
 <table><tr><td width="42%" valign="top">
 
-### 4. macOS and Linux, as well as Windows
+### 5. macOS and Linux, as well as Windows
 
 **Shipped December 24, 2026 · Updated December 25, 2026**
 
@@ -94,21 +109,6 @@ The same app on all three, and on Macs with an Intel processor too: both sides r
 </td><td>
 
 <img src="docs/media/linux.gif" width="460" alt="OpenDebrief on a Linux desktop writes down a call, with the floating recorder at the bottom of the screen" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Voices told apart
-
-**Shipped December 24, 2026**
-
-No name in the call window? Each person still gets their own label, live, by the sound of their voice: Speaker 1, Speaker 2, up to
-eight people. [More](docs/features.md#voices-told-apart)
-
-</td><td>
-
-<img src="docs/media/voices.gif" width="460" alt="Two people take turns, and their lines are labelled Speaker 1 and Speaker 2" />
 
 </td></tr></table>
 

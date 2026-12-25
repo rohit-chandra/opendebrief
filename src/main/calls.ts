@@ -134,8 +134,9 @@ export class Calls {
         return this.host.stop(why);
       }
       if (call) this.recorded = this.done = call;
-    } else if (phase === 'idle') {
-      this.recorded = null;
+    } else if (phase === 'idle' || phase === 'stopping') {
+      // the next call can begin while the last one is still being written down
+      if (phase === 'idle') this.recorded = null;
       if (!call || call === this.done) return;
       // it can be over before the recording has begun
       this.recorded = this.done = call;

@@ -273,6 +273,14 @@ const summarySteps = () =>
     ['4', 'Write', 'me', [['text', 'Summary', 'Of the whole call'], ['name', 'Tasks', 'For each person'], ['folder', 'Files', 'minutes.md, .json']]],
   ]);
 
+const nothingMissed = () =>
+  journey('Four steps: start, call, stop, rest. The sound is recorded from the first second, and the text follows to the last word', [
+    ['1', 'Start', 'me', [['mic', 'Sound', 'Recorded at once'], ['box', 'Models', 'Load beside it'], ['restart', 'Early words', 'Wait their turn']]],
+    ['2', 'Call', 'them', [['text', 'Text', 'As fast as it can'], ['bolt', 'Behind?', 'The window says so'], ['folder', 'Files', 'After every line']]],
+    ['3', 'Stop', 'app', [['sound', 'Sound', 'Saved in full'], ['text', 'Text goes on', 'To the last word'], ['mic', 'Next call', 'Can start already']]],
+    ['4', 'Rest', 'me', [['lines', 'Summary', 'Once text is done'], ['people', 'Models stay', '5 minutes more'], ['check', 'Memory', '1.1 GB given back']]],
+  ]);
+
 function echo() {
   const mic = node(40, 56, 230, 'mic', 'Microphone', 'You, and some echo', 'me');
   const sound = node(40, 186, 230, 'sound', 'Computer sound', 'The call', 'them');
@@ -291,7 +299,8 @@ function resilience() {
     ['text', 'Speech to text crashes', 'sound', 'The sound is still recorded', 'And the window tells you'],
     ['people', 'Voice separation fails', 'lines', 'The text goes on', 'Without new voice labels'],
     ['sound', 'Microphone unplugged', 'mic', 'Another one is used', 'If there is one'],
-    ['window', 'App closed too early', 'folder', 'The meeting is saved first', 'Then the app closes'],
+    ['bolt', 'Computer too slow', 'text', 'The text is finished later', 'And the next call can start'],
+    ['window', 'App closed too early', 'folder', 'The meeting is saved first', 'Text too, then the app closes'],
   ];
   const cards = [];
   const flows = rows.map(([i1, t1, i2, t2, s2], j) => {
@@ -300,7 +309,7 @@ function resilience() {
     cards.push(a, b);
     return flow(a, b, 'me');
   });
-  return picture(534, 'What happens when a part breaks: the recorder restarts, the sound is still recorded, the text goes on, another microphone is used, and the meeting is saved', {
+  return picture(624, 'What happens when a part breaks: the recorder restarts, the sound is still recorded, the text goes on, another microphone is used, a slow computer finishes the text later, and the meeting is saved', {
     back: label(120, 44, 'What breaks') + label(560, 44, 'What happens'),
     flows,
     cards,
@@ -326,6 +335,7 @@ const make = {
   'call-signs': callSigns,
   'line-journey': lineJourney,
   'summary-steps': summarySteps,
+  'nothing-missed': nothingMissed,
   echo,
   resilience,
   builds,

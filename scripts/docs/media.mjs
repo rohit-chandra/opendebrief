@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
 
-const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'voices'];
+const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'voices', 'catchup'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -53,7 +53,7 @@ if (wanted('history')) {
 
 /** the made-up call goes on while this file exists, and the app notices it; without it, the call is started by hand */
 const inCall = path.join(work, 'in-a-call');
-const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall };
+const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
 delete env.OPENDEBRIEF_MEETINGS;
 const app = await _electron.launch({ executablePath: electron, args: ['--no-sandbox', '--force-device-scale-factor=2', root], env });
 const page = await app.firstWindow();
@@ -322,5 +322,25 @@ if (wanted('voices')) {
   gif('voices', await f.stop(), 5, 17.5);
   await main.click();
   await says('Start listening', 150_000);
+}
+
+// a computer that can't keep up, made so on purpose: the text goes on after Stop
+if (wanted('catchup')) {
+  await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '' }), path.join(root, 'test/call'));
+  writeFileSync(path.join(work, 'slow'), '110');
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
+  await main.click();
+  await says('Stop');
+  await wait(24_000);
+  const f = film(page);
+  await wait(3000);
+  await main.click();
+  await says('Start listening');
+  await page.locator('#tabs').waitFor({ timeout: 150_000 });
+  await wait(1500);
+  await page.locator('#tab-lines').click();
+  await wait(6000);
+  const { list, end } = await f.stop();
+  gif('catchup', { list }, 0, end, end / 12);
 }
 await finish();

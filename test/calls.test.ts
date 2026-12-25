@@ -277,6 +277,19 @@ process.stdin.on('end', () => process.exit(0)).resume();
     await until(() => host.did.length === 2);
   }, 30_000);
 
+  it('starts with the next call while the last one is still being written down', async () => {
+    const host = setup();
+    host.say([TEAMS], call);
+    host.calls.turn(true);
+    await until(() => host.did.length === 1);
+    host.say([], none);
+    await until(() => host.did.length === 2);
+    host.phase = 'stopping';
+    host.say([TEAMS], call);
+    await until(() => host.did.length === 3);
+    expect(host.did).toEqual([`start ${TEAMS}`, 'stop', `start ${TEAMS}`]);
+  }, 30_000);
+
   it('does not try again and again when recording fails', async () => {
     const host = setup(true);
     host.say([TEAMS], call);

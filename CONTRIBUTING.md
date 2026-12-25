@@ -16,6 +16,8 @@ npm run package:mac   # the Mac app for Apple silicon, on a Mac: needs Xcode's c
 npm run package:mac-intel   # the same for Macs with an Intel processor
 ```
 
+`E2E_SLOW=200 npm run e2e` plays a computer that is too slow, to check that no text is lost.
+
 `npm run e2e` downloads the models (532 MB) each time. Set `OPENDEBRIEF_MODELS` to a folder that already has them to skip that:
 the app keeps its own in `models` in [its data folder](docs/architecture.md#what-is-stored-and-where).
 
