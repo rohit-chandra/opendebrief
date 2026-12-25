@@ -200,9 +200,12 @@ function services() {
   ]);
   const again = service(left, 1130, 250, 'sound', 'Listen again', 'Hear a line, fix a name', 'me', [['Built with', 'The app’s player', 'Ogg Opus, AAC']]);
   const minutes = node(right, 1158, w, 'check', 'Summary and tasks', 'For each person, with the source', 'me');
+  const review = service(right, 1400, w, 'check', 'Ticket review', 'You approve each one', 'app', [['Built with', 'The app’s window', 'Title, person and day']]);
+  const connect = service(mid, 1400, w, 'branch', 'Jira connection', 'Sends what you approved', 'them', [['Built with', 'OAuth 2.1 and MCP', 'Company single sign-on']]);
+  const jira = node(left, 1428, 250, 'box', 'Your company’s Jira', 'On Atlassian’s cloud', 'calm');
   const down = { from: 'bottom', to: 'top' };
-  return picture(1346, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks, and listening to a line again', {
-    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [892, 'What you get'], [1054, 'After the call']].map(([y, t]) => label(left, y, t)).join(''),
+  return picture(1556, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks, listening to a line again, and Jira tickets', {
+    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [892, 'What you get'], [1054, 'After the call'], [1380, 'Leaves your computer, if you connect Jira']].map(([y, t]) => label(left, y, t)).join(''),
     flows: [
       flow(mic, echo, 'me', { ...down, a: -25 }),
       flow(sound, echo, 'them', { ...down, a: -110, b: 75 }),
@@ -220,8 +223,11 @@ function services() {
       flow(files, again, 'me', { ...down, a: -60, label: 'the sound' }),
       flow(again, summary, 'me', { b: 0 }),
       flow(summary, minutes, 'me'),
+      flow(minutes, review, 'app', { ...down, label: 'the tasks' }),
+      flow(review, connect, 'app', { from: 'left', to: 'right' }),
+      flow(connect, jira, 'them', { from: 'left', to: 'right' }),
     ],
-    cards: [mic, sound, win, echo, speech, voices, names, builder, live, files, past, summary, again, minutes],
+    cards: [mic, sound, win, echo, speech, voices, names, builder, live, files, past, summary, again, minutes, review, connect, jira],
   });
 }
 
@@ -254,6 +260,14 @@ const summarySteps = () =>
     ['2', 'Ask', 'them', [['people', 'Tasks', 'Who does what'], ['restart', 'Missed any?', 'A second look'], ['bolt', 'Decisions', 'What was settled']]],
     ['3', 'Check', 'app', [['text', 'Source line', 'Must be real'], ['name', 'Owner, date', 'As they were said'], ['check', 'Really a task?', 'One at a time']]],
     ['4', 'Write', 'me', [['text', 'Summary', 'Of the whole call'], ['name', 'Tasks', 'For each person'], ['folder', 'Files', 'minutes.md, .json']]],
+  ]);
+
+const jiraSteps = () =>
+  journey('Tasks become Jira tickets in four steps: sign in once, review, create, then keep', [
+    ['1', 'Sign in once', 'app', [['window', 'Your browser', 'Atlassian’s page'], ['people', 'Your company', 'Single sign-on'], ['check', 'You allow it', 'For your site']]],
+    ['2', 'Review', 'me', [['lines', 'Tick or untick', 'Each task'], ['name', 'Person', 'Exact names only'], ['text', 'Title and day', 'Change anything']]],
+    ['3', 'Create', 'them', [['branch', 'One by one', 'Never twice'], ['text', 'With the words', 'Or without them'], ['restart', 'Refused?', 'You see why']]],
+    ['4', 'Keep', 'me', [['check', 'Ticket number', 'Beside the task'], ['folder', 'tickets.json', 'In the folder'], ['window', 'One click', 'Opens it in Jira']]],
   ]);
 
 function echo() {
@@ -308,6 +322,7 @@ const make = {
   services,
   'line-journey': lineJourney,
   'summary-steps': summarySteps,
+  'jira-steps': jiraSteps,
   echo,
   resilience,
   builds,

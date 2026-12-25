@@ -27,11 +27,11 @@
 
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
 down what is said while people talk, and puts names on the lines. When the meeting ends, it writes a summary with the tasks for each
-person. No bot joins the call.
+person, and turns the ones you approve into Jira tickets. No bot joins the call.
 
 > [!NOTE]
 > This is an early test app for Windows, macOS and Linux. It checks two things on real calls: is the live transcript readable, and are the
-> speaker names right? Jira tickets are planned, not built.
+> speaker names right?
 
 ## Recently shipped
 
@@ -39,7 +39,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Hear a line again, and correct a name
+### 1. Jira tickets from the tasks
+
+**Shipped December 25, 2026**
+
+Review the tasks of a meeting, change what you like, and create the ones you approve in Jira. You sign in through your browser, with your company's
+single sign-on such as a Microsoft work account. [More](docs/features.md#jira-tickets-from-tasks)
+
+</td><td>
+
+<img src="docs/media/tickets.gif" width="460" alt="Three tasks of a meeting are reviewed and become Jira tickets" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Hear a line again, and correct a name
 
 **Shipped December 25, 2026**
 
@@ -54,7 +69,7 @@ everywhere at once. The summary and its tasks follow. [More](docs/features.md#he
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Two speech models for English
+### 3. Two speech models for English
 
 **Shipped December 25, 2026**
 
@@ -69,7 +84,7 @@ busy computers. Clear speech is no longer skipped either. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 3. A summary, and tasks for each person
+### 4. A summary, and tasks for each person
 
 **Shipped December 24, 2026**
 
@@ -84,7 +99,7 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 
 <table><tr><td width="42%" valign="top">
 
-### 4. macOS and Linux, as well as Windows
+### 5. macOS and Linux, as well as Windows
 
 **Shipped December 24, 2026 · Updated December 25, 2026**
 
@@ -94,21 +109,6 @@ The same app on all three, and on Macs with an Intel processor too: both sides r
 </td><td>
 
 <img src="docs/media/linux.gif" width="460" alt="OpenDebrief on a Linux desktop writes down a call, with the floating recorder at the bottom of the screen" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Voices told apart
-
-**Shipped December 24, 2026**
-
-No name in the call window? Each person still gets their own label, live, by the sound of their voice: Speaker 1, Speaker 2, up to
-eight people. [More](docs/features.md#voices-told-apart)
-
-</td><td>
-
-<img src="docs/media/voices.gif" width="460" alt="Two people take turns, and their lines are labelled Speaker 1 and Speaker 2" />
 
 </td></tr></table>
 
@@ -124,7 +124,8 @@ eight people. [More](docs/features.md#voices-told-apart)
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
 6. Press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
-   and the transcript. Click a line to hear it, and press a wrong name to correct it.
+   and the transcript.
+7. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on). Click a line to hear it, and press a wrong name to correct it.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording. Check your company's rules and the law where you are.

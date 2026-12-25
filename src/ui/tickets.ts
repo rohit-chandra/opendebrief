@@ -87,9 +87,9 @@ export class Tickets {
       el('div', 'fields', '', this.siteField, field('Project', this.project.box), this.typeField),
       this.list,
       el('label', 'check', '', this.quote, el('span', '', 'Put the words that were said into each ticket')),
-      this.go,
     );
     box.querySelector('.body')!.append(this.note, this.form);
+    box.querySelector('.foot')!.prepend(this.go);
     // with braces: a handler that returns false undoes the click, and the boxes in here could not be ticked
     box.onclick = (e) => {
       if (e.target === box) box.close();
@@ -125,6 +125,7 @@ export class Tickets {
     const made = s.tickets.filter((t) => t?.key).length;
     this.heading.textContent = made && made === this.rows.length ? `${many(made, 'ticket')} in Jira` : 'Create Jira tickets';
     if (s.step === 'in') this.fill(s);
+    else this.go.hidden = true;
   }
 
   private noted = '';

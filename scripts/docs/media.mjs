@@ -210,7 +210,7 @@ if (jira) {
   await wait(800);
   await page.getByRole('option', { name: 'Tom Berg' }).click();
   await wait(900);
-  await press(box.locator('.form > button.do'));
+  await press(box.locator('.foot button.do'));
   await box.getByRole('heading', { name: '3 tickets in Jira' }).waitFor();
   await wait(2000);
   await press(box.locator('.close'));

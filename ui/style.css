@@ -200,7 +200,7 @@ button.link { min-height: 0; padding: 0; background: none; color: var(--accent-h
 .row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px 12px; align-items: center; padding: 14px 16px; border-radius: 14px; background: color-mix(in oklab, var(--ink) 55%, var(--raised)); transition: opacity 0.2s ease-out; }
 .row > :is(.fields, .said, .problem) { grid-column: 2 / -1; }
 .row.off > :not(input, .problem) { opacity: 0.6; }
-.row.made .fields { display: none; }
+#tickets .row.made .fields { display: none; }
 .row textarea.title { font: inherit; font-size: 16px; font-weight: 600; color: var(--fg); min-height: 36px; padding: 6px 10px; margin-left: -10px !important; border: 0; background: none !important; resize: none; field-sizing: content; }
 .row textarea.title:is(:hover, :focus):not(:disabled) { background: var(--ink) !important; }
 .row textarea.title:disabled { opacity: 1; }
@@ -211,7 +211,9 @@ button.link { min-height: 0; padding: 0; background: none; color: var(--accent-h
 #tickets input[type="checkbox"]:checked { background: var(--accent); }
 #tickets input[type="checkbox"]:checked::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border: solid var(--ink); border-width: 0 2.5px 2.5px 0; rotate: 45deg; }
 .check { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--soft); cursor: pointer; }
-#tickets .form > button.do { position: sticky; bottom: 0; box-shadow: 0 6px 24px 6px var(--raised); }
+#tickets { padding-bottom: 0; }
+#tickets .foot { position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; margin: 0 -24px; padding: 14px 24px 20px; background: var(--raised); }
+#tickets .foot button.do { margin: 0; }
 #tickets button.do:disabled { background: var(--hover); color: var(--soft); }
 .options { position: fixed; margin: 0; padding: 6px; border: 0; border-radius: 12px; overflow-y: auto; background: var(--hover); color: var(--fg); font-size: 14px; list-style: none; box-shadow: 0 12px 32px rgb(6 8 18 / 0.6); scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
 .options li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 8px; animation: none; cursor: pointer; }
