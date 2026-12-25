@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
 
-const NAMES = ['hero', 'setup', 'home', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'voices', 'catchup'];
+const NAMES = ['hero', 'setup', 'home', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'voices', 'correct', 'catchup'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -293,7 +293,7 @@ if (wanted('fallback')) {
 }
 
 // two real people and no call window: told apart by voice
-if (wanted('voices')) {
+if (wanted('voices') || wanted('correct')) {
   await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '1' }), path.join(root, 'test/voices'));
   await main.click();
   await says('Stop');
@@ -302,6 +302,32 @@ if (wanted('voices')) {
   gif('voices', await f.stop(), 5, 17.5);
   await main.click();
   await says('Start listening', 150_000);
+}
+// a line is played, and then the first speaker gets a name
+if (wanted('correct')) {
+  await page.locator('#tab-lines').click();
+  const li = page.locator('#lines li');
+  await wait(700);
+  const f = film(page);
+  await wait(900);
+  await li.nth(1).locator('p').hover();
+  await wait(700);
+  await li.nth(1).locator('p').click();
+  await wait(3200);
+  await li.nth(1).locator('.play').click();
+  await wait(700);
+  await li.first().locator('.who').hover();
+  await wait(600);
+  await li.first().locator('.who').click();
+  await wait(1000);
+  await page.locator('#correct input').pressSequentially('Priya Shah', { delay: 90 });
+  await wait(800);
+  await page.locator('#correct .do').hover();
+  await wait(500);
+  await page.locator('#correct .do').click();
+  await wait(3500);
+  const { list, end } = await f.stop();
+  gif('correct', { list }, 0, end);
 }
 
 // a computer that can't keep up, made so on purpose: the text goes on after Stop

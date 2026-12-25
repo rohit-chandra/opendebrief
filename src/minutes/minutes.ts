@@ -285,6 +285,30 @@ function alike(a: { text: string; line: number }, b: { text: string; line: numbe
   return both / Math.max(x.size, y.size) >= (a.line === b.line ? 0.5 : 0.85);
 }
 
+/** Lines that got another name after the meeting. all: no line has the old name any more */
+export interface Correction {
+  from: string;
+  to: string;
+  lines: readonly number[];
+  all: boolean;
+}
+/** The minutes with a corrected name. Tasks of the old name move when they come from a corrected line, and all of them when nobody has that name now. */
+export function renamed(m: Minutes, c: Correction): Minutes {
+  const owner = (t: Task) => (t.owner === c.from && (c.all || c.lines.includes(t.line)) ? c.to : t.owner);
+  // in a text, "you" and "the other side" are also ordinary words
+  const whole = c.all && c.from !== 'You' && c.from !== 'Other side' ? new RegExp(`(?<![\\p{L}\\p{N}])${c.from.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'gu') : null;
+  const text = (s: string) => (whole ? s.replace(whole, () => c.to) : s);
+  return { ...m, title: text(m.title), summary: text(m.summary), decisions: m.decisions.map((d) => ({ ...d, text: text(d.text) })), tasks: m.tasks.map((t) => ({ ...t, text: text(t.text), owner: owner(t) })) };
+}
+/** The same minutes with the names and texts they had before */
+export const namedAsBefore = (m: Minutes, before: Minutes): Minutes => ({
+  ...m,
+  title: before.title,
+  summary: before.summary,
+  decisions: m.decisions.map((d, i) => ({ ...d, text: before.decisions[i].text })),
+  tasks: m.tasks.map((t, i) => ({ ...t, text: before.tasks[i].text, owner: before.tasks[i].owner })),
+});
+
 /** Tasks under the person who has them: you first, then the others as they came up, then those without an owner */
 export function byPerson(tasks: readonly Task[]): { owner: string | null; tasks: Task[] }[] {
   const owners = [...new Set(tasks.map((t) => t.owner))];
