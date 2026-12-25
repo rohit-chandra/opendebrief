@@ -360,5 +360,6 @@ Windows' Controlled folder access, a Mac's privacy settings and some security so
 
 - The transcript is written again after every line and the sound about every second, so a crash costs very little.
 - When a busy computer breaks up the call's sound for a moment, the voices are still told apart: the tiny gaps are filled before OpenDebrief compares voices.
+- When a call app on a Mac is too busy to answer at once, OpenDebrief waits a little and asks again, so that names keep coming.
 - The recorder starts again by itself, up to three times, and the parts become one file.
 - If something is missing, such as a microphone or the computer's sound, the window says so and the rest goes on.
