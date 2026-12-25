@@ -7,7 +7,7 @@ import { el } from './el';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
 import { Summary } from './summary';
 import { ticks } from './ticks';
-import { Voices } from './voices';
+import { Globe } from './globe';
 import { day, length, time } from './when';
 
 const app = (window as unknown as { opendebrief: Bridge }).opendebrief;
@@ -18,7 +18,7 @@ const tabs = { summary: $('tab-summary'), lines: $('tab-lines') };
 let tab: keyof typeof tabs = 'summary';
 const language = $<HTMLSelectElement>('language');
 const past = new Past($('past'), (dir) => void app.openMeeting(dir));
-const voices = new Voices($<HTMLCanvasElement>('voices'));
+const globe = new Globe($<HTMLCanvasElement>('globe'), $('room'));
 let state: AppState | undefined;
 
 const LABEL: Record<AppState['phase'], string> = { setup: 'Download', idle: 'Start listening', starting: 'Loading the speech model', recording: 'Stop', stopping: 'Finishing the transcript' };
@@ -100,7 +100,8 @@ function render(s: AppState): void {
   }[view]);
   $('empty').hidden = view === 'live' && (heard || !on);
 
-  voices.set(on && m ? m.level : view === 'home' ? null : { me: 0, them: 0 });
+  globe.set(on && m ? m.level : { me: 0, them: 0 }, !!s.progress || s.phase === 'starting');
+  globe.show(view === 'home' || view === 'live' ? view : 'none');
   if (on && m) {
     text('mic', m.mic ?? 'Microphone');
     text('call', callText(s));

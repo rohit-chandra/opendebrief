@@ -134,7 +134,8 @@ app. It never runs during a recording: starting one ends the writer, and that me
   read only once.
 - **Held to a form.** A grammar allows only lines such as `[12] Priya Shah | Write the notes | by friday`, and only people who were in the
   call as owners. `src/minutes/minutes.ts` has the prompts, the grammars and the checks, without any model code.
-- **Traced back.** A task without a real line number is dropped. A date counts only if somebody said it near that line.
+- **Traced back.** A task without a real line number is dropped. If the model names one line and another has nearly all the words of the
+  task, the task gets that one. A date counts only if somebody said it near that line.
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
 - **Graphics card.** [node-llama-cpp](https://github.com/withcatai/node-llama-cpp) uses one when it can: through Metal on a Mac with Apple silicon, and Vulkan elsewhere. If that fails, the
   writer runs once more on the processor alone.

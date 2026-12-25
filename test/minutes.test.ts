@@ -30,6 +30,15 @@ describe('what the model answers', () => {
     expect(decisions).toEqual([{ text: 'Release on Monday', line: 3 }]);
   });
 
+  it('gets the line that has its words when the model names another one, and only then', () => {
+    const said = [line('Priya Shah', 'Good morning. I still see a problem with the payment form'), line('Tom Berg', 'The database backup failed twice this week, so somebody should look at it', 1), line('You', 'I can take that', 2)];
+    const from = (n: number, text: string) => kept({ title: '', summary: '', decisions: [], tasks: [{ line: n, owner: 'nobody', due: '-', text }] }, { ...meeting, lines: said }, [0, 3]).tasks[0].line;
+    expect(from(1, 'Look at the database backup')).toBe(1);
+    // the line where somebody takes a task often doesn't name it, and a line that has some of the words keeps it
+    expect(from(3, 'Repair the payment page tomorrow')).toBe(2);
+    expect(from(1, 'Fix the payment form')).toBe(0);
+  });
+
   it('says the same thing once', () => {
     const t = (text: string, line: number, owner: string | null = 'You') => ({ text, line, owner, due: null });
     expect(once([t('Check the backup logs', 4), t('Check the logs of the backup', 4), t('Book a room', 2), t('Book a room', 2, 'Tom Berg')]).map((x) => [x.line, x.owner])).toEqual([[2, 'You'], [2, 'Tom Berg'], [4, 'You']]);

@@ -150,7 +150,12 @@ await float.filter({ hasText: 'Hide' }).waitFor({ timeout: 5000 });
 check((await where()).shown, 'and shown again');
 await until(14_000);
 await page.screenshot({ path: path.join(work, 'recording.png') });
+// what the moving pictures cost: speech recognition needs the processor too
+const windows = () => app.evaluate(({ app: a }) => a.getAppMetrics().filter((m) => m.type === 'Tab' || m.type === 'GPU').map((m) => [m.pid, m.type, m.cpu.cumulativeCPUUsage ?? 0]));
+const [before, from] = [new Map((await windows()).map(([pid, , sec]) => [pid, sec])), Date.now()];
 await until(truth.at(-1).end + (packaged ? 6000 : 2500));
+const share = (await windows()).map(([pid, type, sec]) => `${type} ${Math.round(((sec - (before.get(pid) ?? 0)) / (Date.now() - from)) * 100_000)}%`);
+console.log(`the windows while recording, as part of one core: ${share.join(', ')}`);
 const warnings = await page.locator('#warnings').innerText();
 const t2 = Date.now();
 if (packaged) {
@@ -218,9 +223,9 @@ console.log(readFileSync(path.join(dir, 'log.txt'), 'utf8'));
 console.log(work, readdirSync(dir).join(' '));
 
 const words = (s) => s.toLowerCase().replace(/[^a-z' ]/g, '').split(/\s+/).filter(Boolean);
-const share = (want, got) => want.filter((w) => got.includes(w)).length / want.length;
+const part = (want, got) => want.filter((w) => got.includes(w)).length / want.length;
 const them = words(lines.filter((l) => l.track === 'them').map((l) => l.text).join(' '));
-check(share(truth.filter((l) => l.track === 'them').flatMap((l) => words(l.text)), them) > 0.85, 'the other side was written down');
+check(part(truth.filter((l) => l.track === 'them').flatMap((l) => words(l.text)), them) > 0.85, 'the other side was written down');
 if (byVoice) {
   const people = [...new Set(truth.map((l) => l.name))];
   const said = lines.map((l) => l.voice).filter((v, i, all) => v !== all[i - 1]);

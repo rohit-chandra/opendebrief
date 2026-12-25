@@ -196,20 +196,22 @@ If you share your whole screen, others see it too.
 
 ## Live view
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 25, 2026**
 
-<img src="media/live.gif" width="760" alt="A small coloured wave swells as people talk, and the transcript appears below" />
+<img src="media/live.gif" width="760" alt="The globe of light moves beside the time when the call starts, and ripples as people talk, with the transcript below" />
 
 The main window changes with the meeting:
 
-1. **Before:** a large **Start listening** button, and a field for your name.
-2. **During:** the time, the call app, how many people are in the call and who is talking. Beside the time, a small
-   wave swells in teal with your voice and in violet with the call's sound, so you can see at once that both are heard.
+1. **Before:** a large **Start listening** button, and a field for your name. Above it turns a globe of light, made of two
+   thousand points that ripple slowly. It isn't listening yet. It turns faster while the app gets ready.
+2. **During:** the time, the call app, how many people are in the call and who is talking. The globe
+   moves beside the time and follows the real sound: teal when you talk, violet when the call does, and wilder when it is louder.
+   So you can see at once that both are heard.
 3. **After:** the summary, the whole transcript, where they are saved, **Open folder** and [**Past meetings**](#past-meetings).
 
-<img src="media/home.png" width="500" alt="The window before a meeting: Ready for your next call, and a Start listening button" />
+<img src="media/home.gif" width="500" alt="The window before a meeting: a turning globe of light above a Start listening button" />
 
-If your system is set to reduce motion, the wave stops flowing and only grows and shrinks with the voices.
+If your system is set to reduce motion, the globe doesn't turn or ripple. It only grows, shrinks and changes colour with the voices.
 
 ## Voices told apart
 
