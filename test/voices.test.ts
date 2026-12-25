@@ -105,3 +105,17 @@ it('a short break is filled with the sound before it, fading out, and a pause st
   expect(out[2399]).toBeLessThan(0.8);
   expect(Math.max(...out.slice(4000 + 1920))).toBe(0);
 });
+
+describe('short breaks in the sound', () => {
+  it('are counted, and longer pauses are not', () => {
+    const cover = new Cover();
+    const loud = new Float32Array(1600).fill(0.2);
+    cover.fill(loud);
+    for (const samples of [800, 16, 8000, 320]) {
+      cover.fill(new Float32Array(samples));
+      cover.fill(loud);
+    }
+    // 50 ms and 20 ms; not 1 ms, which is part of the sound, nor half a second, which is a pause
+    expect(cover.breaks).toBe(2);
+  });
+});

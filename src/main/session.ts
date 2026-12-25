@@ -196,6 +196,7 @@ export class Session {
       this.state.lines = this.text.lines(this.names.timeline());
       this.changed();
     } else if (m.t === 'error') this.noVoices(m.message);
+    else if (m.t === 'ended' && m.breaks) this.log(`short breaks in the call's sound: ${m.breaks}`);
   }
 
   private noVoices(why: string): void {

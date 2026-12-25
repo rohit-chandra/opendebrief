@@ -61,6 +61,10 @@ export class VoiceTrack {
     if (this.at !== null && nowMs - this.at > IDLE_MS) this.push(nowMs, new Float32Array(0));
   }
 
+  get breaks(): number {
+    return this.cover.breaks;
+  }
+
   finish(): void {
     if (this.at !== null) this.feed(this.at, new Float32Array(this.tail));
   }

@@ -1,6 +1,7 @@
 // The speech engine, in its own process: decoding blocks its thread, and a crash in native code must not end the
 // recording. One model is loaded once and serves both tracks, each with its own stream.
 
+import { constants, setPriority } from 'node:os';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import type { Language } from '../languages';
@@ -17,6 +18,10 @@ interface Recognizer {
   decode(s: OnlineStream): void;
   getResult(s: OnlineStream): { tokens: string[]; timestamps: number[] };
 }
+
+// The call and its recording come first. Loading a model and catching up take all of a slow computer, and a sound that breaks up
+// can't be repaired later, while text can wait
+setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
 
 setFlagsFromString('--expose-gc');
 const collect = runInNewContext('gc') as () => void;
