@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
 | [Two speech models for English](#two-speech-models-for-english) | The most accurate one, or a light one for older computers |
 | [Summary and tasks](#summary-and-tasks) | What was decided, and who has to do what, when the meeting ends |
 | [Windows, macOS and Linux](#windows-macos-and-linux) | The same app on all three |
@@ -20,6 +21,35 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Nothing missed
+
+**Shipped December 25, 2026**
+
+<img src="media/catchup.gif" width="760" alt="After Stop, the window says how much is still to be written, and the missing lines appear one by one" />
+
+The sound is recorded from the moment you press **Start listening**, and every bit of it is written down, also on a slow computer.
+
+<img src="media/nothing-missed.svg" width="100%" alt="Four steps. Start: sound is recorded at once while the models load. Call: the text follows as fast as it can. Stop: the sound is saved and the text goes on to the last word, while the next call can start. Rest: the summary is written, and after five minutes the memory is given back" />
+
+| | Before | Now |
+| --- | --- | --- |
+| **You press Start** | Recording began once the models were loaded, a few seconds later | It begins at once. The first words appear when the models are ready |
+| **The computer is slow** | Text that wasn't written two minutes after **Stop** was left out | The app goes on until all of it is there |
+| **The next call begins** | You had to wait for the text of the last one | After ten seconds at most, you can start. Its text comes after the last call's |
+| **You close the window** | The app waited two minutes at most | The window goes away, and the app ends when the text is complete |
+| **No call for 5 minutes** | The models kept about 1.1 GB of memory until you closed the app | They give it back, and load again when you press **Start listening** |
+
+- **While text is still being written,** the window says how much is left. The summary begins when it is complete.
+- **Words are timed right in every call.** From the second stretch of talk on, they could be timed up to half a second late, which gave a
+  word to the wrong person now and then.
+- **If a model can't be loaded or stops,** the sound is still recorded, and the window tells you.
+- **With less than 12 GB of memory,** the models are let go right after each call, to leave room for the summary.
+
+**Limits today:** if the computer shuts down while text is still being written, the rest stays unwritten. The sound is saved, but the app can't
+turn a saved recording into text yet.
+
+*This GIF is the real app, slowed down on purpose so that it can't keep up, and played faster.*
 
 ## Two speech models for English
 
@@ -292,8 +322,8 @@ still be missed or misheard.
 A line ends after a pause of about a second. Someone who never pauses still gets a new line at the end of a sentence after 12 seconds,
 or after 25 seconds at the latest, always between two words.
 
-If the computer can't keep up, the window says how many seconds behind it is. Nothing is lost: the rest is written after you press
-**Stop**.
+If the computer can't keep up, the window says how many seconds behind it is. [Nothing is lost](#nothing-missed): the rest is written
+after you press **Stop**, however long it takes.
 
 ## Two sound tracks and echo removal
 
@@ -358,7 +388,7 @@ Windows' Controlled folder access, a Mac's privacy settings and some security so
 
 **Shipped December 24, 2026 · Updated December 25, 2026**
 
-<img src="media/resilience.svg" width="100%" alt="If the recorder crashes it starts again, if the speech engine crashes the sound is still recorded, if the voice model crashes the text goes on, if the microphone is unplugged another one is used, and if the app is closed the meeting is saved first" />
+<img src="media/resilience.svg" width="100%" alt="If the recorder crashes it starts again, if the speech engine crashes the sound is still recorded, if the voice model crashes the text goes on, if the microphone is unplugged another one is used, a slow computer finishes the text later, and if the app is closed the meeting is saved first" />
 
 - The transcript is written again after every line and the sound about every second, so a crash costs very little.
 - When a busy computer breaks up the call's sound for a moment, the voices are still told apart: the tiny gaps are filled before OpenDebrief compares voices.

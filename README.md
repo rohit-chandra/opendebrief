@@ -39,7 +39,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Two speech models for English
+### 1. Nothing missed, from the first second
+
+**Shipped December 25, 2026**
+
+Recording begins the moment you press Start, while the models are still loading. A slow computer now finishes the text after the call,
+to the last word, and you can already start the next one. [More](docs/features.md#nothing-missed)
+
+</td><td>
+
+<img src="docs/media/catchup.gif" width="460" alt="After Stop, the window says how much is still to be written, and the missing lines appear one by one" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Two speech models for English
 
 **Shipped December 25, 2026**
 
@@ -54,7 +69,7 @@ busy computers. Clear speech is no longer skipped either. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A summary, and tasks for each person
+### 3. A summary, and tasks for each person
 
 **Shipped December 24, 2026**
 
@@ -69,7 +84,7 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 
 <table><tr><td width="42%" valign="top">
 
-### 3. macOS and Linux, as well as Windows
+### 4. macOS and Linux, as well as Windows
 
 **Shipped December 24, 2026 · Updated December 25, 2026**
 
@@ -84,7 +99,7 @@ The same app on all three, and on Macs with an Intel processor too: both sides r
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Voices told apart
+### 5. Voices told apart
 
 **Shipped December 24, 2026**
 
@@ -94,21 +109,6 @@ eight people. [More](docs/features.md#voices-told-apart)
 </td><td>
 
 <img src="docs/media/voices.gif" width="460" alt="Two people take turns, and their lines are labelled Speaker 1 and Speaker 2" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Past meetings
-
-**Shipped December 24, 2026 · Updated December 24, 2026**
-
-Every recording in one list, with the title from Teams, Meet or Zoom when it shows one, and the date, time, length and people. Open one to read its transcript, with a time on each line.
-[More](docs/features.md#past-meetings)
-
-</td><td>
-
-<img src="docs/media/history.gif" width="460" alt="A list of past meetings, grouped by day. One is opened and shows its transcript" />
 
 </td></tr></table>
 
