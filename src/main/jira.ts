@@ -63,7 +63,8 @@ export interface Safe {
 
 /** a key is renewed this long before it ends */
 const EARLY_MS = 2 * 60_000;
-export const JIRA_SERVER = 'https://mcp.atlassian.com/v2/mcp';
+// without tools=all the server names only a few tools, and those for projects and people are not among them
+export const JIRA_SERVER = 'https://mcp.atlassian.com/v2/mcp?tools=all';
 /** what the transcript calls people it has no name for */
 const NOBODY = /^(Speaker \d+|Other side)$/;
 const clean = (s: string) => s.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim();

@@ -169,7 +169,8 @@ A key is renewed two minutes before it ends, by one request at a time, because e
 user is asked to sign in again. Signing out revokes it.
 
 **Asking Jira** (`src/jira/mcp.ts`, `src/jira/jira.ts`). Atlassian has renamed its tools before. So the app reads the server's list of tools, takes the first
-name it knows, and sends only what that tool says it takes.
+name it knows, and sends only what that tool says it takes. The address ends in `?tools=all`: without it the server names only a few tools, and leaves
+the others for a language model to look up.
 
 **Never twice.** A ticket is written to `tickets.json` *before* it is sent, without a number, and gets its number afterwards.
 

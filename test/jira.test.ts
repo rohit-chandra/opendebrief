@@ -6,7 +6,7 @@ import { fitted, listIn } from '../src/jira/jira';
 import { reason } from '../src/jira/mcp';
 import { trusted, type Fetch } from '../src/jira/oauth';
 import { dayOf, description, samePerson, ticketsOf, type Ticket } from '../src/jira/tickets';
-import { JiraAccount, type Meeting } from '../src/main/jira';
+import { JIRA_SERVER, JiraAccount, type Meeting } from '../src/main/jira';
 import type { Line } from '../src/types';
 // @ts-expect-error plain JavaScript, shared with the scripts
 import { atlassian, throughBrowser, TOOLS } from './jira/atlassian.mjs';
@@ -31,7 +31,8 @@ const lock = { lock: (t: string) => Buffer.from(t).toString('base64'), open: (t:
 const account = (o: { fetch?: Fetch; safe?: { lock(t: string): string | null; open(t: string): string | null } } = {}) =>
   new JiraAccount({
     data,
-    server: server.url,
+    // the app's own address, but on the stand-in
+    server: server.origin + new URL(JIRA_SERVER).pathname + new URL(JIRA_SERVER).search,
     fetch: o.fetch ?? fetch,
     safe: o.safe ?? lock,
     open: (url) => {

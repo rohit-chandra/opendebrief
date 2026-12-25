@@ -2,7 +2,7 @@
 // small Jira behind it. Its addresses and answers for the sign-in were compared with the real
 // one on December 25, 2026. It is as strict as that: an app must register, come back to the exact address it
 // registered, prove itself with PKCE, and use each refresh key once. Unknown or missing arguments are errors.
-//   node test/jira/atlassian.mjs [port]     to try the app by hand: OPENDEBRIEF_JIRA=http://127.0.0.1:PORT/v2/mcp npm start
+//   node test/jira/atlassian.mjs [port]     to try the app by hand: OPENDEBRIEF_JIRA='http://127.0.0.1:PORT/v2/mcp?tools=all' npm start
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
@@ -18,6 +18,9 @@ export const TOOLS = [
   tool('listJiraIssueAssignableUsers', { cloudId: str, projectKey: str, query: str, maxResults: num }, ['cloudId', 'projectKey']),
   tool('createJiraIssue', { cloudId: str, projectKey: str, issueType: str, summary: str, description: str, contentFormat: { type: 'string', enum: ['markdown', 'html'] }, assignee: str, additional_fields: { type: 'object' } }, ['cloudId', 'projectKey', 'issueType', 'summary']),
 ];
+
+/** the server names only these, unless its address has ?tools=all */
+const PRIMARY = ['getAccessibleAtlassianResources', 'atlassianUserInfo', 'createJiraIssue'];
 
 export async function atlassian(port = 0) {
   const jira = {
@@ -141,7 +144,8 @@ export async function atlassian(port = 0) {
     if (m.id === undefined) return a.writeHead(202).end();
     if (m.method === 'tools/list') {
       const from = Number(m.params?.cursor ?? 0);
-      return answer({ tools: jira.tools.slice(from, from + 4), ...(from + 4 < jira.tools.length ? { nextCursor: String(from + 4) } : {}) });
+      const all = url.searchParams.get('tools') === 'all' ? jira.tools : jira.tools.filter((t) => PRIMARY.includes(t.name));
+      return answer({ tools: all.slice(from, from + 4), ...(from + 4 < all.length ? { nextCursor: String(from + 4) } : {}) });
     }
     const said = (data) => answer({ content: [{ type: 'text', text: JSON.stringify({ data }) }] });
     const refuse = (error) => answer({ isError: true, content: [{ type: 'text', text: typeof error === 'string' ? error : JSON.stringify(error) }] });
@@ -175,7 +179,7 @@ export async function atlassian(port = 0) {
   });
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   origin = `http://127.0.0.1:${server.address().port}`;
-  jira.url = `${origin}/v2/mcp`;
+  jira.url = `${origin}/v2/mcp?tools=all`;
   jira.origin = origin;
   jira.close = () => (server.closeAllConnections(), server.close());
   return jira;
@@ -199,5 +203,5 @@ export async function throughBrowser(url, allow = true) {
 
 if (process.argv[1] === import.meta.filename) {
   const { url } = await atlassian(Number(process.argv[2] ?? 0));
-  console.log(`OPENDEBRIEF_JIRA=${url}`);
+  console.log(`OPENDEBRIEF_JIRA='${url}'`);
 }
