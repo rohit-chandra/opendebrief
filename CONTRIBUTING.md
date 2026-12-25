@@ -46,10 +46,11 @@ repository, these rules win:
    that both stay as they were: `https://raw.githubusercontent.com/rohit-chandra/opendebrief/<full commit>/docs/media/<file>`,
    with the newest commit of `main` for before, and the pushed commit of your branch for after.
 5. **Pictures only the pull request needs:** paste them into the description on github.com, or use `gh` 2.99 or later with
-   `--attach`. Where neither works, as in Claude's cloud sessions, commit them in `.github/pr-media/`, push, link them by that
-   commit, and delete the folder in the next commit. Keep them under 500 KB together, because they stay in the history.
+   `--attach`. Neither works in Claude's cloud sessions. There, show pictures from `docs/media`, and describe the rest in a table or
+   a `diff` block. Don't commit pictures only for a description.
 6. **One-way doors here:** anything that publishes a build, changes how recordings are saved or read, or deletes a user's files.
-7. When the pull request changes, update its description too, then open each picture link to check that it loads.
+7. When the pull request changes, update its description too, then read it back from GitHub and check
+   that each picture is still there: cloud sessions can turn a picture into plain text.
 
 The skills are unchanged copies. To update one, copy it again and change its commit in `THIRD_PARTY_NOTICES.md`.
 
