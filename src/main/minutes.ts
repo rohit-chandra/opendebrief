@@ -33,7 +33,8 @@ export class MinutesWriter {
   readonly state: SummaryState;
   private readonly states = new Map<string, MinutesState>();
   private child?: ChildProcess;
-  private held = false;
+  /** what the computer is needed for now, more than for this */
+  private readonly held = new Set<'recording' | 'question'>();
   /** the writer was ended here, not by a fault */
   private ended = false;
   /** false once the graphics card let a writer down */
@@ -62,18 +63,18 @@ export class MinutesWriter {
     this.next();
   }
 
-  /** A recording needs the computer for itself: what was being written starts over afterwards. */
-  hold(): void {
-    this.held = true;
+  /** A recording needs the computer for itself, and so does a question: what was being written starts over afterwards. */
+  hold(by: 'recording' | 'question'): void {
+    this.held.add(by);
     this.ended = !!this.child;
     this.child?.kill();
   }
-  release(): void {
-    this.held = false;
+  release(by: 'recording' | 'question'): void {
+    this.held.delete(by);
     this.next();
   }
   close(): void {
-    this.hold();
+    this.hold('recording');
   }
 
   /** Uses this model from now on, and downloads it first if it isn't here. The other models stay. */
@@ -102,13 +103,22 @@ export class MinutesWriter {
     this.next();
   }
 
+  /** some meeting still waits for its summary, and could get it */
+  get waiting(): boolean {
+    return !!this.state.using && this.o.waiting.length > 0;
+  }
+  /** the file of the model in use, once it is here */
+  get file(): string | null {
+    return this.state.using && modelFile(this.o.root, modelOf(this.state.using));
+  }
+
   private save(): void {
     this.o.save(this.o.waiting, this.state.using);
   }
 
   next(): void {
     this.o.changed();
-    if (this.held || this.child || !this.state.using) return;
+    if (this.held.size || this.child || !this.state.using) return;
     const dir = this.o.waiting[0];
     if (!dir) return;
     let meeting: Meeting;
@@ -200,13 +210,17 @@ export class MinutesWriter {
 
 /** what an earlier run of the app wrote */
 function saved(dir: string): MinutesState {
+  const minutes = savedMinutes(dir);
+  return minutes ? { step: 'done', minutes } : { step: 'none' };
+}
+export function savedMinutes(dir: string): Minutes | null {
   try {
     const m = JSON.parse(readFileSync(path.join(dir, 'minutes.json'), 'utf8')) as Partial<Minutes>;
-    if (typeof m.title === 'string' && typeof m.summary === 'string' && Array.isArray(m.tasks) && Array.isArray(m.decisions)) return { step: 'done', minutes: m as Minutes };
+    if (typeof m.title === 'string' && typeof m.summary === 'string' && Array.isArray(m.tasks) && Array.isArray(m.decisions)) return m as Minutes;
   } catch {
     /* there is none, or it can't be read */
   }
-  return { step: 'none' };
+  return null;
 }
 
 function read(dir: string, myName: string): Meeting {

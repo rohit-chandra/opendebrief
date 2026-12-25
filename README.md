@@ -27,7 +27,7 @@
 
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
 down what is said while people talk, and puts names on the lines. When the meeting ends, it writes a summary with the tasks for each
-person. No bot joins the call.
+person. Later you can search all your meetings, or ask them a question. No bot joins the call.
 
 > [!NOTE]
 > This is an early test app for Windows, macOS and Linux. It checks two things on real calls: is the live transcript readable, and are the
@@ -39,7 +39,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Two speech models for English
+### 1. Search and ask your past meetings
+
+**Shipped December 25, 2026**
+
+Type a word and see every line that has it. Or ask, such as "What did we decide about pricing?", and get a short answer with
+the quotes it comes from. All on your own computer. [More](docs/features.md#search-and-ask-your-past-meetings)
+
+</td><td>
+
+<img src="docs/media/ask.gif" width="460" alt="A question about past meetings gets a short answer with a quote. Pressing the quote opens the transcript at that line" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Two speech models for English
 
 **Shipped December 25, 2026**
 
@@ -54,7 +69,7 @@ busy computers. Clear speech is no longer skipped either. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A summary, and tasks for each person
+### 3. A summary, and tasks for each person
 
 **Shipped December 24, 2026**
 
@@ -69,7 +84,7 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 
 <table><tr><td width="42%" valign="top">
 
-### 3. macOS and Linux, as well as Windows
+### 4. macOS and Linux, as well as Windows
 
 **Shipped December 24, 2026 · Updated December 25, 2026**
 
@@ -84,7 +99,7 @@ The same app on all three, and on Macs with an Intel processor too: both sides r
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Voices told apart
+### 5. Voices told apart
 
 **Shipped December 24, 2026**
 
@@ -94,21 +109,6 @@ eight people. [More](docs/features.md#voices-told-apart)
 </td><td>
 
 <img src="docs/media/voices.gif" width="460" alt="Two people take turns, and their lines are labelled Speaker 1 and Speaker 2" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Past meetings
-
-**Shipped December 24, 2026 · Updated December 24, 2026**
-
-Every recording in one list, with the title from Teams, Meet or Zoom when it shows one, and the date, time, length and people. Open one to read its transcript, with a time on each line.
-[More](docs/features.md#past-meetings)
-
-</td><td>
-
-<img src="docs/media/history.gif" width="460" alt="A list of past meetings, grouped by day. One is opened and shows its transcript" />
 
 </td></tr></table>
 
@@ -125,13 +125,14 @@ Every recording in one list, with the title from Teams, Meet or Zoom when it sho
    Without names, people are told apart by voice.
 6. Press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
    and the transcript.
+7. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording. Check your company's rules and the law where you are.
 
 ## How it works
 
-<img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks" />
+<img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks, and answers to your questions" />
 
 Everything in this picture runs on your computer. [The architecture page](docs/architecture.md) explains each part.
 
@@ -152,7 +153,7 @@ Every model runs on your own computer. No graphics card or account is needed; th
 
 You need only one speech model for English: [how the two compare](docs/features.md#two-speech-models-for-english). You also need only
 one of the three summary models, and the app marks the one that fits your computer. It writes after the call, never during
-it. [How they compare](docs/features.md#summary-and-tasks).
+it, and also answers your questions about past meetings. [How they compare](docs/features.md#summary-and-tasks).
 
 The live speech models run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), telling voices apart with
 [ONNX Runtime](https://github.com/microsoft/onnxruntime), and the summary models with [llama.cpp](https://github.com/ggml-org/llama.cpp).

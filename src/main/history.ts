@@ -75,6 +75,12 @@ export async function readMeeting(dir: string): Promise<OldMeeting | null> {
   };
 }
 
+/** a different answer means that the meeting has to be read again */
+export async function changed(dir: string): Promise<string> {
+  const at = (name: string) => fs.stat(path.join(dir, name)).then((s) => s.mtimeMs, () => 0);
+  return (await Promise.all(['transcript.json', 'minutes.json'].map(at))).join();
+}
+
 export class History {
   /** what was read before, until one of its files changes */
   private readonly known = new Map<string, { key: string; row: PastMeeting | null }>();
@@ -93,8 +99,7 @@ export class History {
   }
 
   private async row(dir: string): Promise<PastMeeting | null> {
-    const changed = (name: string) => fs.stat(path.join(dir, name)).then((s) => s.mtimeMs, () => 0);
-    const key = (await Promise.all(['transcript.json', 'minutes.json'].map(changed))).join();
+    const key = await changed(dir);
     const before = this.known.get(dir);
     if (before?.key === key) return before.row;
     const meeting = await readMeeting(dir);

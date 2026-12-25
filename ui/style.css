@@ -56,6 +56,43 @@ body[data-view="past"] #past { display: block; flex: 1; min-height: 0; overflow-
 .meeting .title { font-weight: 600; }
 .meeting .long, .meeting .people, .meeting .nothing { color: var(--soft); }
 .meeting .long, .meeting .people { font-size: 13px; }
+
+/* search and questions */
+#find { flex: none; display: flex; gap: 8px; margin: 4px 28px 8px; }
+#query:focus-visible { outline-offset: -2px; }
+#query { flex: 1; min-width: 0; width: auto; min-height: 44px; margin: 0; padding: 0 18px; border-radius: 22px; font-size: 15px; }
+#query::-webkit-search-cancel-button { cursor: pointer; }
+#ask { background: var(--accent); color: var(--ink); }
+#ask:not(:disabled):hover { background: var(--accent-hover); }
+#ask:disabled { background: var(--raised); color: var(--soft); }
+#found { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 28px 28px; mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 28px), transparent); scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }
+#found p { margin: 0; text-wrap: pretty; overflow-wrap: anywhere; }
+#found .soft, #found .count, #found .rest, #found .facts { color: var(--soft); }
+.answer { margin: 8px 0 20px; padding: 18px 20px 20px; border-radius: 16px; background: var(--raised); }
+.answer h2 { margin: 0 0 10px; font-size: 18px; line-height: 1.3; font-weight: 650; text-wrap: balance; overflow-wrap: anywhere; }
+.answer p { font-size: 16px; max-width: 68ch; }
+#found .answer p.soft { margin-top: 6px; font-size: 14px; }
+#found .answer p.fine { margin-top: 16px; font-size: 13px; }
+.said + .said { margin-top: 14px; }
+.answer button.source { margin-top: 4px; }
+.answer button.source:hover { background: var(--hover); }
+.answer button.source span { display: block; white-space: normal; font-size: 13px; }
+.answer progress, .answer progress::-webkit-progress-bar { background: var(--hover); }
+.answer progress:indeterminate { background: linear-gradient(90deg, var(--hover), var(--accent), var(--hover)) 0 / 200% 100%; }
+.answer .progress p { color: var(--soft); font-size: 14px; }
+.count { font-size: 13px; }
+.results section { margin-top: 14px; }
+.which { display: block; width: calc(100% + 24px); min-height: 0; margin: 0 -12px; padding: 6px 12px; border-radius: 12px; background: none; text-align: left; }
+.which:hover, .hit:hover { background: var(--raised); }
+.which .title { margin-right: 10px; font-size: 16px; font-weight: 650; }
+.which .facts { font-size: 13px; font-weight: 400; }
+.hit { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 8px; align-items: baseline; width: calc(100% + 24px); min-height: 0; margin: 0 -12px; padding: 6px 12px; border-radius: 12px; background: none; font-weight: 400; text-align: left; overflow-wrap: anywhere; }
+.hit:not(:disabled):active, .which:not(:disabled):active { scale: 0.99; }
+.hit:focus-visible, .which:focus-visible { outline-offset: -2px; }
+.hit .at { font-size: 13px; }
+.hit .by { margin-right: 8px; color: var(--p1); font-size: 14px; font-weight: 650; }
+mark { border-radius: 3px; background: color-mix(in oklab, var(--accent) 38%, transparent); color: inherit; box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 38%, transparent); }
+.rest { padding-left: 72px; font-size: 13px; }
 li { --who: var(--p1); display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; padding-top: 18px; animation: rise 0.36s var(--out) backwards; }
 li.me { --who: var(--me); }
 li[data-hue="1"] { --who: var(--p2); }

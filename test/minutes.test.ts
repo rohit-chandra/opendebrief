@@ -95,12 +95,12 @@ describe('the queue', () => {
     const [a, b, short] = [dir('a', talk), dir('b', talk), dir('short', lines.slice(0, 2))];
     w.add(a);
     expect(step(a)).toBe('writing');
-    w.hold();
+    w.hold('recording');
     w.add(b);
     w.add(short);
     await vi.waitFor(() => expect(step(a)).toBe('waiting'));
     expect(saved()).toEqual([short, b, a]);
-    w.release();
+    w.release('recording');
     await vi.waitFor(() => expect([step(a), step(b), step(short)]).toEqual(['done', 'done', 'short']), 5000);
     expect(saved()).toEqual([]);
     expect(readFileSync(join(a, 'minutes.md'), 'utf8')).toContain('# Ttrue');
