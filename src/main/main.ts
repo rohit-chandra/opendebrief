@@ -16,6 +16,7 @@ import type { Spot } from './barPlace';
 import { cleanName, setSpeakers, speakerFor, suggestions } from './correct';
 import { ModelProcess } from './engineProcess';
 import { allowNames } from './helpers';
+import { Finder } from './find';
 import { History, readMeeting } from './history';
 import { MinutesWriter } from './minutes';
 import { KEEP_MS, Models } from './models';
@@ -58,13 +59,14 @@ function saveSettings(): void {
   writeFileSync(settingsFile, JSON.stringify(settings));
 }
 
+// on Linux, Electron replaces the memory allocator with one that ends a process asking for the 2 GB at once that a language
+// model needs, so those processes run in a plain Node.js there
+const plainNode = process.platform === 'linux' ? (process.env.OPENDEBRIEF_NODE ?? exe('node')) : undefined;
 const minutes = new MinutesWriter({
   root: models,
   tier: settings.tier,
   script: path.join(__dirname, 'writer.mjs'),
-  // on Linux, Electron replaces the memory allocator with one that ends a process asking for the 2 GB at once that a model
-  // needs, so the writer runs in a plain Node.js there
-  node: process.platform === 'linux' ? (process.env.OPENDEBRIEF_NODE ?? exe('node')) : undefined,
+  node: plainNode,
   waiting: settings.waiting,
   myName: () => settings.name,
   save: (waiting, tier) => {
@@ -74,6 +76,16 @@ const minutes = new MinutesWriter({
   },
   fetch: ((url, init) => net.fetch(url, init)) as Fetch,
   words: (e) => words(e, 'huggingface.co and hf.co'),
+  changed: () => show(),
+});
+
+const finder = new Finder({
+  script: path.join(__dirname, 'answerer.mjs'),
+  node: plainNode,
+  model: () => minutes.file,
+  hold: () => minutes.hold('question'),
+  release: () => minutes.release('question'),
+  waiting: () => minutes.waiting,
   changed: () => show(),
 });
 
@@ -109,7 +121,7 @@ const loaded = new Models({
   keepMs: totalmem() < SMALL_MEMORY ? 0 : KEEP_MS,
 });
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, bar: false, summary: minutes.show(undefined), speech: speech.show('auto') };
+const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, summary: minutes.show(undefined), speech: speech.show('auto') };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -196,7 +208,8 @@ async function start(): Promise<void> {
   if (state.phase !== 'idle') return;
   state.phase = 'starting';
   state.error = null;
-  minutes.hold();
+  minutes.hold('recording');
+  finder.close();
   show();
   try {
     for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Install the app again.`);
@@ -276,7 +289,7 @@ async function end(s: Session): Promise<void> {
 function settle(): void {
   if (!free() || writing.size) return;
   loaded.rest();
-  minutes.release();
+  minutes.release('recording');
 }
 
 /** the window was closed; opening the app again takes that back */
@@ -296,6 +309,7 @@ async function past(): Promise<void> {
   // a recording can have been started meanwhile
   if (!free()) return;
   state.past = list;
+  void finder.open(list);
   viewing = null;
   if (!state.progress) state.error = null;
   show();
@@ -383,7 +397,13 @@ ipcMain.handle('ready', () => show());
 ipcMain.handle('setup', () => setup());
 ipcMain.handle('start', () => start());
 ipcMain.handle('stop', () => stop());
-ipcMain.handle('model', (_e, tier: unknown) => isTier(tier) && minutes.choose(tier));
+ipcMain.handle('model', async (_e, tier: unknown) => {
+  if (!isTier(tier)) return;
+  await minutes.choose(tier);
+  finder.ready();
+});
+ipcMain.handle('find', (_e, query: unknown) => typeof query === 'string' && state.past && free() && finder.search(query));
+ipcMain.handle('ask', (_e, question: unknown) => typeof question === 'string' && state.past && free() && finder.ask(question));
 ipcMain.handle('speech', (_e, quality: unknown) => {
   if (!isQuality(quality) || state.progress) return;
   const done = speech.choose(quality, state.phase === 'setup');
@@ -399,6 +419,7 @@ ipcMain.handle('meeting', (_e, dir: unknown) => openMeeting(dir));
 ipcMain.handle('home', () => {
   if (!free()) return;
   viewing = state.past = null;
+  finder.close();
   show();
 });
 ipcMain.handle('name', (_e, name: unknown) => {
@@ -482,5 +503,6 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => {
   loaded.close();
   minutes.close();
+  finder.close();
   app.quit();
 });

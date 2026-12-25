@@ -4,7 +4,7 @@
 //                                   models are downloaded with the app's own buttons
 // On a Mac and Linux, with E2E_CHROME set to a Chrome, the packaged app also reads the names from a made-up Teams call in it
 // (scripts/call.html). Linux needs PulseAudio with the outputs "speakers" and "micfeed", the second one heard by the microphone.
-// E2E_SUMMARY=1 also writes the summary in the first way (3.3 GB, unless the model is in OPENDEBRIEF_MODELS)
+// E2E_SUMMARY=1 also writes the summary and answers a question in the first way (3.3 GB, unless the model is in OPENDEBRIEF_MODELS)
 // E2E_SPEECH=light uses the light speech model instead of the most accurate one, chosen in the window
 // E2E_SLOW=200 plays a computer that can't keep up (that many ms more for each tenth of a second): the text must still be complete
 // Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
@@ -206,6 +206,8 @@ if (summed) {
 // the meeting is in the list of past ones, and opens again
 await page.locator('#tab-lines').click();
 const written = await page.locator('#lines li').allInnerTexts();
+// without the names: Speaker 1 is not a word that was said
+const spoken = (await page.locator('#lines li p').allTextContents()).join(' ');
 await page.locator('#history').click();
 // midnight can pass while the test runs
 const day = () => (new Date().toDateString() === started ? 'Today' : 'Yesterday');
@@ -216,6 +218,35 @@ if (named) check((await page.locator('#past .title').innerText()) === 'Release',
 check(listed.length === 1 && /\d:\d\d/.test(listed[0]) && (await page.locator('#past h2').innerText()) === day(), `it is in the list of past meetings: ${listed.join(' | ').replaceAll('\n', ', ')}`);
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(work, 'past.png') });
+
+// search: a word that was said leads to its line
+const query = page.locator('#query');
+const [word] = /[a-z]{7,}/i.exec(spoken) ?? /[a-z]{4,}/i.exec(spoken);
+const start = word.toLowerCase().slice(0, -1);
+await query.fill(start.toUpperCase());
+await page.locator('.hit').first().waitFor({ timeout: 10_000 });
+check((await page.locator('.hit mark').first().innerText()).toLowerCase().startsWith(start), `search finds "${word}"`);
+await page.screenshot({ path: path.join(work, 'search.png') });
+await page.locator('.hit').first().click();
+const foundLine = page.locator('#lines li.found');
+await foundLine.waitFor({ timeout: 10_000 });
+check((await foundLine.innerText()).toLowerCase().includes(start), 'and opens the transcript at its line');
+await page.locator('#history').filter({ hasText: 'Back to results' }).click();
+await page.locator('.hit').first().waitFor({ timeout: 10_000 });
+if (summed && !byVoice) {
+  const t4 = Date.now();
+  await query.fill('Who will write the release notes?');
+  await query.press('Enter');
+  await page.locator('.answer .fine, .answer button.do, .answer:has-text("don’t seem to say")').first().waitFor({ timeout: 400_000 });
+  console.log(`answered in ${Math.round((Date.now() - t4) / 1000)} s: ${(await page.locator('.answer').innerText()).replaceAll('\n', ' | ')}`);
+  await page.screenshot({ path: path.join(work, 'answer.png') });
+  check(/notes/i.test(await page.locator('.answer .source').first().innerText({ timeout: 5000 }).catch(() => '')), 'a question gets an answer with the right quote');
+  await page.locator('.answer .source').first().click();
+  await page.locator('body[data-view="done"]').waitFor({ timeout: 10_000 });
+  await page.locator('#history').click();
+}
+await query.fill('');
+await row.first().waitFor({ timeout: 10_000 });
 await row.click();
 if (summed) {
   await page.locator('#summary .gist').waitFor({ timeout: 10_000 });

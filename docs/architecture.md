@@ -15,7 +15,7 @@ How OpenDebrief is built, for people who want to change it. For what it does, se
 
 ## Services and models
 
-<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks, and each line can be heard again and given another name" />
+<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks, and each line can be heard again and given another name. Search and questions read every meeting" />
 
 Everything in this picture runs on the user's computer. Only the AI models are downloaded, once. Of the three summary models, you
 download the one you choose, and of the speech models the one for your language.
@@ -32,6 +32,8 @@ download the one you choose, and of the speech models the one for your language.
 | Meeting folder and past meetings | Keep the text and sound, and list old recordings | Plain files, no database |
 | Listen again | Plays one line of a finished meeting, and corrects who said it | The app's own audio player, no AI model |
 | Summary writer | Turns the lines into a summary, decisions and tasks after the call | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf), [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) or [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), run by llama.cpp |
+| Search | Finds the lines with the words you type, in every past meeting | Plain word matching, no AI model and no index on the disk |
+| Questions | Answers a question from past meetings, with quotes | The search, and the same model as the summary writer |
 | Model download | Fetches the models and checks them | GitHub releases and Hugging Face, SHA-256 |
 
 The sizes and licenses of the models are in the [README](../README.md#models).
@@ -134,12 +136,13 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 
 | Process | Services in it | Lives | Why it is separate |
 | --- | --- | --- | --- |
-| Main process | Echo removal, transcript builder, past meetings, model download | As long as the app | Owns the state, the files and the other processes |
+| Main process | Echo removal, transcript builder, past meetings, search, model download | As long as the app | Owns the state, the files and the other processes |
 | Main window, floating recorder | Live transcript | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
 | `opendebrief-audio` | Sound capture | One recording | Native sound, different on each system. Started again after a crash, up to 3 times |
 | `opendebrief-callwindow` | Name reader | One recording, plus a short check every 3 seconds for the app on the microphone | Reading a window can be slow when the call app is busy. On a Mac it waits up to a second for each answer, and reads again within a second and a half |
 | Speech engine | Speech to text | From a recording until 5 minutes after the last one | Decoding blocks its thread. The model takes a few seconds to load, so it stays for calls that follow each other. Ending the process gives its memory back |
 | Voice model | Voice separation | From a recording until 5 minutes after the last one | It must never hold up the text. Its ONNX Runtime is another version than the speech engine's, and Windows can't load both into one process |
+| Answerer | Questions | From a question until 3 minutes after the last one | The same reasons as the minutes writer. It stays a while because loading the model takes seconds and one question often follows another |
 | Minutes writer | Summary writer | One summary, after a recording | A language model needs gigabytes of memory. Ending the process gives them back, and a graphics driver that crashes takes only this process with it |
 
 ## From lines to tasks
@@ -160,6 +163,27 @@ app. It never runs during a recording: starting one ends the writer, and that me
   writer runs once more on the processor alone.
 - **On Linux** the writer needs a plain Node.js (`OPENDEBRIEF_NODE`, or `node` beside the helpers, which the package has). Electron's memory allocator there
   ends a process that asks for about 2 GB at once, which the model does.
+
+## From a question to an answer
+
+<img src="media/ask-steps.svg" width="100%" alt="A question is answered in four steps. Ask: the question, other words for it, and its time and kind. Find: every meeting is searched line by line, rare words count most, and the best passages are taken with the lines around them. Answer: the summary model writes a short answer with a line number for each sentence. Check: each sentence is compared with its line and shown with a quote that opens it" />
+
+A meeting archive is far bigger than what a small model can read, so the app first finds the few passages that matter, and the model reads
+only those.
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| **Ask** | `src/ask/ask.ts` | The model suggests up to eight other words, so that "pricing" also finds "dollars". Plain rules read the time ("last week") and the kind of question (tasks, decisions, a whole meeting), because a small model makes those up |
+| **Find** | `src/find/find.ts` | Every line gets points for the words in it and near it. Rare words count most, the model's guesses less than your own words. Titles, summaries, tasks and decisions count too |
+| **Answer** | `src/ask/answerer.ts` | The model gets about 5,500 characters of passages, with a number for each line. A grammar makes it end each sentence with the numbers of its lines, or answer `none`. After a `none` it reads the two best passages once more |
+| **Check** | `src/ask/ask.ts` | A sentence that shares no words with its lines gets the line that fits, or is left out |
+
+- **No index on the disk.** The transcripts are read into memory when the list of past meetings opens, and only those that changed are read
+  again. Leaving the list or starting a recording frees that memory. Searching 20,000 lines takes about 20 ms.
+- **No second model.** Models made for finding similar text would be one more download, and their numbers for each meeting would
+  have to be kept up to date.
+- **One model at a time.** `src/main/find.ts` stops the minutes writer while a question is answered, and lets it start over afterwards.
+  Starting a recording ends the answerer.
 
 ## Hearing and correcting a line
 
@@ -190,6 +214,9 @@ If the minutes are being written meanwhile, the correction waits until they are 
 | `src/main/models.ts` | Loads both for a recording, and lets them go afterwards |
 | `src/main/speech.ts` | The choice of speech model for English, and its download |
 | `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
+| `src/main/find.ts` | Search and questions: reads the meetings, and runs the answerer |
+| `src/find` | Compares words, and finds lines and passages. No model |
+| `src/ask` | Questions: prompts, checks, and the process that answers |
 | `src/minutes` | The summary: models, prompts, checks, and the process that writes it |
 | `src/main/system.ts` | What differs between the systems: permissions, X11 on Wayland, wording |
 | `src/main/history.ts` | Lists past meetings from their folders, and reads one again |
@@ -219,6 +246,7 @@ Change one of these and both sides have to change.
 | --- | --- |
 | Main process and speech engine | `ToEngine` and `FromEngine` in `src/types.ts` |
 | Main process and minutes writer | `ToWriter` and `FromWriter` in `src/minutes/writer.ts` |
+| Main process and answerer | `ToAnswerer` and `FromAnswerer` in `src/ask/answerer.ts` |
 | `minutes.json` | `Minutes` in `src/minutes/minutes.ts` |
 | Main process and voice model | `ToVoices` and `FromVoices` in `src/types.ts` |
 | Main process and windows | `AppState`, `BarState` and `Bridge` in `src/ui/state.ts` |
@@ -251,7 +279,8 @@ The transcript is written to a second file that then replaces the first, so a cr
 - The only network requests that the app makes itself are the model downloads, from GitHub and Hugging Face, checked against a fixed
   SHA-256. The summary is written on the computer.
 - The transcript goes to the summary model as material to sum up. If somebody in a meeting says something that sounds like an instruction
-  to it, the worst result is a wrong summary: the model can't do anything but answer.
+  to it, the worst result is a wrong summary: the model can't do anything but answer. The same goes for questions.
+- Questions and answers are not saved anywhere.
 - Both windows are sandboxed, have a strict content security policy, and can't open other pages.
 - The window can only open meetings that the main process has just listed, not any folder. It gets the sound of the open meeting only, and can change names only there.
 - The call window reader never reads what someone types in a field, and reads only the call app that is using the microphone.
@@ -264,9 +293,9 @@ The transcript is written to a second file that then replaces the first, so a cr
 <img src="media/builds.svg" width="100%" alt="A push is built and tested on a real system, and main becomes the downloads. A pull request also gets a docs check" />
 
 - `npm test` covers the pure parts: names, lines, pauses, unpacking, where the floating recorder sits, and what is kept of the summary
-  model's answers.
+  model's answers. `test/find.test.ts` covers search, and everything about a question but the model.
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
-  `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary.
+  `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
   `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also

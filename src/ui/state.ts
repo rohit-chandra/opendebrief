@@ -1,3 +1,4 @@
+import type { FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
 import type { SummaryState } from '../main/minutes';
@@ -29,6 +30,8 @@ export interface AppState {
   corrected: { from: string; to: string; lines: number; kept: boolean } | null;
   /** the list of past meetings, while it is open */
   past: PastMeeting[] | null;
+  /** the search in the past meetings; it stays while one of them is read */
+  find: FindState;
   /** whether the floating recorder is on the screen */
   bar: boolean;
   summary: SummaryState;
@@ -57,6 +60,10 @@ export interface Bridge {
   setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */
   openMeeting(dir: string): Promise<void>;
+  /** look for these words in the past meetings */
+  find(query: string): Promise<void>;
+  /** answer this from the past meetings */
+  ask(question: string): Promise<void>;
   /** these lines of the finished meeting in the window were said by this person. Their places in it, all with the same name so far */
   correct(lines: number[], name: string): Promise<void>;
   /** the names to choose from: who was heard, and who else was in the call */

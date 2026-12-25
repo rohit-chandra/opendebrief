@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" width="1000" height="420" role="img" aria-label="Your microphone, the call sound and the call window become lines with names, in the live view and in a folder. After the call they become a summary with tasks" font-family="'Schibsted Grotesk','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif">
-<title>Your microphone, the call sound and the call window become lines with names, in the live view and in a folder. After the call they become a summary with tasks</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" width="1000" height="420" role="img" aria-label="Your microphone, the call sound and the call window become lines with names, in the live view and in a folder. After the call they become a summary with tasks, and answers to your questions" font-family="'Schibsted Grotesk','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif">
+<title>Your microphone, the call sound and the call window become lines with names, in the live view and in a folder. After the call they become a summary with tasks, and answers to your questions</title>
 <style>.flow{stroke-dasharray:0 44;animation:flow 1.8s linear infinite}@keyframes flow{to{stroke-dashoffset:-44}}@media(prefers-reduced-motion:reduce){.flow{animation:none;opacity:0}}</style>
 <defs><linearGradient id="me" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38e8d4"/><stop offset="1" stop-color="#36b5ff"/></linearGradient><linearGradient id="them" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7f8bff"/><stop offset="1" stop-color="#b86bff"/></linearGradient><linearGradient id="app" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8b8cff"/><stop offset="1" stop-color="#a99bff"/></linearGradient><linearGradient id="calm" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d95b8"/><stop offset="1" stop-color="#aab1cf"/></linearGradient><linearGradient id="stop" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff6078"/><stop offset="1" stop-color="#ff8a6b"/></linearGradient>
 <radialGradient id="g1" cx="0" cy="0" r="1" gradientTransform="translate(40 420) scale(520 378)" gradientUnits="userSpaceOnUse"><stop stop-color="#38e8d4" stop-opacity=".17"/><stop offset="1" stop-color="#38e8d4" stop-opacity="0"/></radialGradient>
@@ -13,9 +13,10 @@
 <path d="M536,107C586.4,107 557.6,203 608,203" fill="none" stroke="#38e8d4" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-1.48s" d="M536,107C586.4,107 557.6,203 608,203" fill="none" stroke="#38e8d4" stroke-width="5" stroke-linecap="round"/><circle cx="608" cy="203" r="4.5" fill="#38e8d4"/>
 <path d="M536,221C566.24,221 577.76,221 608,221" fill="none" stroke="#7f8bff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.05s" d="M536,221C566.24,221 577.76,221 608,221" fill="none" stroke="#7f8bff" stroke-width="5" stroke-linecap="round"/><circle cx="608" cy="221" r="4.5" fill="#7f8bff"/>
 <path d="M536,335C586.4,335 557.6,239 608,239" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.42s" d="M536,335C586.4,335 557.6,239 608,239" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="608" cy="239" r="4.5" fill="#8b8cff"/>
-<path d="M768,203C811.3638559171114,203 762.6361440828886,107 806,107" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.79s" d="M768,203C811.3638559171114,203 762.6361440828886,107 806,107" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="806" cy="107" r="4.5" fill="#8b8cff"/>
-<path d="M768,221C796,221 778,221 806,221" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-1.16s" d="M768,221C796,221 778,221 806,221" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="806" cy="221" r="4.5" fill="#8b8cff"/>
-<path d="M768,239C811.3638559171114,239 762.6361440828886,335 806,335" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-1.53s" d="M768,239C811.3638559171114,239 762.6361440828886,335 806,335" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="806" cy="335" r="4.5" fill="#8b8cff"/>
+<path d="M768,197C817.6737677250277,197 756.3262322749723,85 806,85" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.79s" d="M768,197C817.6737677250277,197 756.3262322749723,85 806,85" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="806" cy="85" r="4.5" fill="#8b8cff"/>
+<path d="M768,213C796,213 778,179 806,179" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-1.16s" d="M768,213C796,213 778,179 806,179" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="806" cy="179" r="4.5" fill="#8b8cff"/>
+<path d="M768,229C796,229 778,273 806,273" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-1.53s" d="M768,229C796,229 778,273 806,273" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="806" cy="273" r="4.5" fill="#8b8cff"/>
+<path d="M768,245C821.6680463590767,245 752.3319536409233,367 806,367" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.10s" d="M768,245C821.6680463590767,245 752.3319536409233,367 806,367" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="806" cy="367" r="4.5" fill="#8b8cff"/>
 <g>
 <rect x="36" y="70" width="214" height="74" rx="18" fill="#171c35"/>
 <rect x="36" y="70" width="214" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
@@ -80,31 +81,40 @@
 <text x="674" y="237" font-size="12.5" fill="#aab1cf">With names</text>
 </g>
 <g>
-<rect x="806" y="70" width="164" height="74" rx="18" fill="#171c35"/>
-<rect x="806" y="70" width="164" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
-<rect x="806.75" y="70.75" width="162.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
-<rect x="820" y="87" width="40" height="40" rx="12" fill="url(#me)"/>
-<path transform="translate(828 95)" d="M3 12h.01M6.5 9v6M10 5.5v13M13.5 8v8M17 10v4M20.5 12h.01" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="872" y="104" font-size="16" font-weight="650" fill="#eef0fa">Live view</text>
-<text x="872" y="123" font-size="12.5" fill="#aab1cf">As you talk</text>
+<rect x="806" y="48" width="164" height="74" rx="18" fill="#171c35"/>
+<rect x="806" y="48" width="164" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
+<rect x="806.75" y="48.75" width="162.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="820" y="65" width="40" height="40" rx="12" fill="url(#me)"/>
+<path transform="translate(828 73)" d="M3 12h.01M6.5 9v6M10 5.5v13M13.5 8v8M17 10v4M20.5 12h.01" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="872" y="82" font-size="16" font-weight="650" fill="#eef0fa">Live view</text>
+<text x="872" y="101" font-size="12.5" fill="#aab1cf">As you talk</text>
 </g>
 <g>
-<rect x="806" y="184" width="164" height="74" rx="18" fill="#171c35"/>
-<rect x="806" y="184" width="164" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
-<rect x="806.75" y="184.75" width="162.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
-<rect x="820" y="201" width="40" height="40" rx="12" fill="url(#them)"/>
-<path transform="translate(828 209)" d="M3.5 18.5v-12h6l2 2.5h9v9.5z" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="872" y="218" font-size="16" font-weight="650" fill="#eef0fa">Folder</text>
-<text x="872" y="237" font-size="12.5" fill="#aab1cf">Text, sound</text>
+<rect x="806" y="142" width="164" height="74" rx="18" fill="#171c35"/>
+<rect x="806" y="142" width="164" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
+<rect x="806.75" y="142.75" width="162.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="820" y="159" width="40" height="40" rx="12" fill="url(#them)"/>
+<path transform="translate(828 167)" d="M3.5 18.5v-12h6l2 2.5h9v9.5z" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="872" y="176" font-size="16" font-weight="650" fill="#eef0fa">Folder</text>
+<text x="872" y="195" font-size="12.5" fill="#aab1cf">Text, sound</text>
 </g>
 <g>
-<rect x="806" y="298" width="164" height="74" rx="18" fill="#171c35"/>
-<rect x="806" y="298" width="164" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
-<rect x="806.75" y="298.75" width="162.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
-<rect x="820" y="315" width="40" height="40" rx="12" fill="url(#me)"/>
-<path transform="translate(828 323)" d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="872" y="332" font-size="16" font-weight="650" fill="#eef0fa">Tasks</text>
-<text x="872" y="351" font-size="12.5" fill="#aab1cf">After a call</text>
+<rect x="806" y="236" width="164" height="74" rx="18" fill="#171c35"/>
+<rect x="806" y="236" width="164" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
+<rect x="806.75" y="236.75" width="162.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="820" y="253" width="40" height="40" rx="12" fill="url(#me)"/>
+<path transform="translate(828 261)" d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="872" y="270" font-size="16" font-weight="650" fill="#eef0fa">Tasks</text>
+<text x="872" y="289" font-size="12.5" fill="#aab1cf">After a call</text>
+</g>
+<g>
+<rect x="806" y="330" width="164" height="74" rx="18" fill="#171c35"/>
+<rect x="806" y="330" width="164" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
+<rect x="806.75" y="330.75" width="162.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="820" y="347" width="40" height="40" rx="12" fill="url(#them)"/>
+<path transform="translate(828 355)" d="M4 5.5h16v11h-8.5L7 20.5v-4H4zM8 9.5h8M8 12.7h5" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="872" y="364" font-size="16" font-weight="650" fill="#eef0fa">Answers</text>
+<text x="872" y="383" font-size="12.5" fill="#aab1cf">On old calls</text>
 </g>
 
 
