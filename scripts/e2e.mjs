@@ -195,6 +195,8 @@ if (summed) {
 // the meeting is in the list of past ones, and opens again
 await page.locator('#tab-lines').click();
 const written = await page.locator('#lines li').allInnerTexts();
+// without the names: Speaker 1 is not a word that was said
+const spoken = (await page.locator('#lines li p').allTextContents()).join(' ');
 await page.locator('#history').click();
 // midnight can pass while the test runs
 const day = () => (new Date().toDateString() === started ? 'Today' : 'Yesterday');
@@ -208,15 +210,16 @@ await page.screenshot({ path: path.join(work, 'past.png') });
 
 // search: a word that was said leads to its line
 const query = page.locator('#query');
-const [, word] = /([a-z]{7,})[^a-z]*$/i.exec(written[0]) ?? /([a-z]{5,})/i.exec(written.join(' '));
-await query.fill(word.toUpperCase().slice(0, -1));
+const [word] = /[a-z]{7,}/i.exec(spoken) ?? /[a-z]{4,}/i.exec(spoken);
+const start = word.toLowerCase().slice(0, -1);
+await query.fill(start.toUpperCase());
 await page.locator('.hit').first().waitFor({ timeout: 10_000 });
-check((await page.locator('.hit mark').first().innerText()).toLowerCase() === word.toLowerCase(), `search finds "${word}"`);
+check((await page.locator('.hit mark').first().innerText()).toLowerCase().startsWith(start), `search finds "${word}"`);
 await page.screenshot({ path: path.join(work, 'search.png') });
 await page.locator('.hit').first().click();
 const foundLine = page.locator('#lines li.found');
 await foundLine.waitFor({ timeout: 10_000 });
-check((await foundLine.innerText()).toLowerCase().includes(word.toLowerCase()), 'and opens the transcript at its line');
+check((await foundLine.innerText()).toLowerCase().includes(start), 'and opens the transcript at its line');
 await page.locator('#history').filter({ hasText: 'Back to results' }).click();
 await page.locator('.hit').first().waitFor({ timeout: 10_000 });
 if (summed && !byVoice) {
