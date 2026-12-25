@@ -66,4 +66,4 @@ export type ToVoices =
   | { t: 'idle'; ms: number }
   | { t: 'end' };
 
-export type FromVoices = { t: 'loaded' } | { t: 'voices'; block: VoiceBlock } | { t: 'ended'; /** short breaks in the call's sound */ breaks?: number } | { t: 'error'; message: string };
+export type FromVoices = { t: 'loaded' } | { t: 'voices'; block: VoiceBlock } | { t: 'ended'; /** seconds at which the call's sound had short breaks */ breaks?: number[] } | { t: 'error'; message: string };

@@ -136,11 +136,13 @@ export class Session {
     });
     // its sound comes later than this, and waits if a model is still loading
     this.engine.use(this.atEngine);
+    void this.engine.load().then(() => this.log('speech model ready'), () => {});
     this.log(`spoken language: ${this.language}, speech model: ${this.model}`);
     this.engine.send({ t: 'begin', language: this.language });
     if (this.voices) {
       this.voices.use(this.atVoices);
       this.voices.send({ t: 'begin' });
+      void this.voices.load().then(() => this.log('voice model ready'), () => {});
     }
     void this.findCall();
     this.poll = setInterval(() => void this.findCall(), 3000);
@@ -196,7 +198,7 @@ export class Session {
       this.state.lines = this.text.lines(this.names.timeline());
       this.changed();
     } else if (m.t === 'error') this.noVoices(m.message);
-    else if (m.t === 'ended' && m.breaks) this.log(`short breaks in the call's sound: ${m.breaks}`);
+    else if (m.t === 'ended' && m.breaks?.length) this.log(`short breaks in the call's sound, at these seconds: ${m.breaks.join(' ')}`);
   }
 
   private noVoices(why: string): void {

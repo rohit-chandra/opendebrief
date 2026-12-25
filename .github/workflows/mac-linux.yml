@@ -172,6 +172,13 @@ jobs:
       - name: Two real voices, told apart without names
         env: { E2E_OUT: e2e-voices, E2E_CALL: test/voices }
         run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" node scripts/e2e.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
+      - name: (Temporary) how the models should load on a slow Mac
+        if: always()
+        run: |
+          for i in 1 2 3 4; do for how in together after; do
+            echo "=== $how $i"
+            OPENDEBRIEF_LOAD=$how E2E_OUT=e2e-$how-$i E2E_CALL=test/voices OPENDEBRIEF_MODELS="$PWD/e2e/data/models" node scripts/e2e.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief || echo "=== failed"
+          done; done
       - uses: actions/upload-artifact@v7
         if: always()
         with:

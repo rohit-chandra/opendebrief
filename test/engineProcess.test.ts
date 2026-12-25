@@ -52,6 +52,23 @@ describe('a model process', () => {
     expect(u.exits).toBe(0);
   });
 
+  it('can wait for another model, and misses nothing meanwhile, also if that one fails', async () => {
+    for (const begin of [() => model().load(), () => Promise.reject(new Error('no'))]) {
+      const other = begin();
+      let over = false;
+      other.then(() => (over = true), () => (over = true));
+      const m = model();
+      const u = user();
+      const loaded = m.load(other).then(() => over);
+      m.use(u);
+      m.send({ t: 'audio', n: 1 });
+      await m.end(u, { t: 'end' });
+      expect(await loaded).toBe(true);
+      expect(u.got).toEqual([1]);
+      expect(u.exits).toBe(0);
+    }
+  });
+
   it('keeps two recordings apart when the second begins before the first is written down', async () => {
     const m = model();
     const [a, b] = [user(), user()];
