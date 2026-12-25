@@ -118,7 +118,7 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 | Main process | Echo removal, transcript builder, past meetings, model download | As long as the app | Owns the state, the files and the other processes |
 | Main window, floating recorder | Live transcript | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
 | `opendebrief-audio` | Sound capture | One recording | Native sound, different on each system. Started again after a crash, up to 3 times |
-| `opendebrief-callwindow` | Name reader | One recording, plus a short check every 3 seconds for the app on the microphone | Reading a window can be slow when the call app is busy |
+| `opendebrief-callwindow` | Name reader | One recording, plus a short check every 3 seconds for the app on the microphone | Reading a window can be slow when the call app is busy. On a Mac it waits up to a second for each answer, and reads again within a second and a half |
 | Speech engine | Speech to text | From the first recording until the app closes | Decoding blocks its thread. The model takes a few seconds to load, so it stays loaded |
 | Voice model | Voice separation | From the first recording until the app closes | It must never hold up the text. Its ONNX Runtime is another version than the speech engine's, and Windows can't load both into one process |
 | Minutes writer | Summary writer | One summary, after a recording | A language model needs gigabytes of memory. Ending the process gives them back, and a graphics driver that crashes takes only this process with it |

@@ -100,9 +100,17 @@ func resetTrees() {
   enhanced = []
 }
 
+/// An app was asked something in this reading and didn't answer in time: what is missing then may still be there
+var unanswered = false
+/// How long an app may take to answer one question. Chrome on a busy Mac needs more than the 0.3 s this was: its window
+/// list came back empty, which read as a call that was gone.
+let answerSeconds: Float = 1
+
 func axAttr(_ e: AXUIElement, _ name: String) -> AnyObject? {
   var v: AnyObject?
-  return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
+  let err = AXUIElementCopyAttributeValue(e, name as CFString, &v)
+  if err == .cannotComplete { unanswered = true }
+  return err == .success ? v : nil
 }
 func axText(_ v: AnyObject?) -> String? {
   guard let s = v as? String, !s.isEmpty else { return nil }
@@ -197,7 +205,7 @@ func hasCallControl(_ w: AXUIElement, budget: Int = 1500) -> Bool {
     note = "search unavailable (\(err.rawValue))"
   }
   var left = budget, queue = [w], pages = 0
-  while !queue.isEmpty && left > 0 {
+  while !queue.isEmpty && left > 0 && Date() < readDeadline {
     let e = queue.removeFirst(); left -= 1
     let role = axText(axAttr(e, kAXRoleAttribute)) ?? ""
     if (role == "AXButton" || role == "AXMenuItem" || role == "AXCheckBox") && isCallControl(e) { return true }
@@ -294,14 +302,18 @@ func callWindowOutOfSight(_ app: AXUIElement, _ pid: pid_t) -> Bool {
 func watchCalls(every: Int, ids: [String]) -> Never {
   // the app closes stdin to stop the watch (and a crash closes it too)
   DispatchQueue.global().async { _ = FileHandle.standardInput.readDataToEndOfFile(); DispatchQueue.main.sync { resetTrees() }; exit(0) }
+  // for every element; the limit set on one app counts for that app's own questions only
+  AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), answerSeconds)
   while true {
     let started = Date()
     readDeadline = started.addingTimeInterval(2)
+    unanswered = false
     out(reading(ids, at: Int(started.timeIntervalSince1970 * 1000)))
-    // a slow app (a big page) is read less often, so the reading never takes much of the Mac
+    // a slow app (a big page) is read less often, so the reading never takes much of the Mac. But never less than about
+    // every second and a half after a reading: a longer gap can hide a whole turn of someone who speaks
     let took = Date().timeIntervalSince(started)
     // the run loop turns meanwhile, so the frontmost app stays current
-    RunLoop.current.run(until: Date(timeIntervalSinceNow: max(Double(every) / 1000, took * 2)))
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: max(Double(every) / 1000, min(1.5, took * 2))))
   }
 }
 
@@ -315,7 +327,7 @@ func reading(_ ids: [String], at t: Int) -> [String: Any] {
   for r in running {
     guard let id = r.bundleIdentifier else { continue }
     let app = AXUIElementCreateApplication(r.processIdentifier)
-    AXUIElementSetMessagingTimeout(app, 0.3)
+    AXUIElementSetMessagingTimeout(app, answerSeconds)
     askTree(app, r)
     let wins = callWindows(app, r, id)
     if wins.isEmpty { continue }
@@ -336,6 +348,8 @@ func reading(_ ids: [String], at t: Int) -> [String: Any] {
     }
     return ["t": t, "app": id, "windows": windows]
   }
+  // no answer is not the same as no call, and says nothing about where the window is
+  if unanswered { return ["t": t, "error": "the call app is too busy to answer"] }
   // how the windows were looked at, so a log can say why a call was missed
   var o: [String: Any] = ["t": t, "error": running.isEmpty ? "not-running" : lastControlLook.isEmpty ? "no-call-window" : "no-call-window (\(lastControlLook))"]
   // the call window is still there, out of accessibility's sight: on another desktop or in full screen
