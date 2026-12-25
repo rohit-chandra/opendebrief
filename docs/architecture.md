@@ -1,6 +1,6 @@
 # Architecture
 
-**Last updated December 24, 2026**
+**Last updated December 25, 2026**
 
 How OpenDebrief is built, for people who want to change it. For what it does, see [features.md](features.md).
 
@@ -46,7 +46,10 @@ not know which system it is on. The few other differences are in `src/main/syste
 | Call window reader | `native/call-window`, Rust | `native/call-window-mac`, Swift | `native/call-window`, Rust |
 | Sound files | Ogg Opus | AAC in `.m4a` | Ogg Opus |
 | Asks for permission | No | Microphone, system audio, Accessibility | No, but turns on the desktop's accessibility setting |
-| Package | A folder | `.dmg`, signed ad hoc | `.deb` and `.tar.gz` |
+| Package | A folder | A `.dmg` for Apple silicon and one for Intel, signed ad hoc | `.deb` and `.tar.gz` |
+
+**Intel Macs** get the same app with Intel versions of its parts. Microsoft no longer makes ONNX Runtime for them, so voice separation
+runs on 1.23.2 there, the last version it made, instead of 1.31.1. The summary writer uses the processor only.
 
 **Chrome and Teams build a page's accessibility tree only when asked.** The Mac reader asks the way a screen reader does. On Linux the
 browser looks at the desktop's setting when it starts, which is why it has to be reopened once. `allow-names`
@@ -122,7 +125,7 @@ app. It never runs during a recording: starting one ends the writer, and that me
   call as owners. `src/minutes/minutes.ts` has the prompts, the grammars and the checks, without any model code.
 - **Traced back.** A task without a real line number is dropped. A date counts only if somebody said it near that line.
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
-- **Graphics card.** [node-llama-cpp](https://github.com/withcatai/node-llama-cpp) uses one when it can: through Metal on a Mac, and Vulkan elsewhere. If that fails, the
+- **Graphics card.** [node-llama-cpp](https://github.com/withcatai/node-llama-cpp) uses one when it can: through Metal on a Mac with Apple silicon, and Vulkan elsewhere. If that fails, the
   writer runs once more on the processor alone.
 - **On Linux** the writer needs a plain Node.js (`OPENDEBRIEF_NODE`, or `node` beside the helpers, which the package has). Electron's memory allocator there
   ends a process that asks for about 2 GB at once, which the model does.
@@ -211,7 +214,7 @@ The transcript is written to a second file that then replaces the first, so a cr
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
   `E2E_SUMMARY=1` also writes the summary.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
-- `.github/workflows/mac-linux.yml` does the same on a Mac and on Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also
+- `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also
   stands in for a Teams call. Ubuntu runs it twice, the second time the way it works on Wayland.
 - `.github/workflows/release.yml` runs after a build of `main` has passed. It puts that build on the releases page under the same file
   name each time, and the download buttons in the README point there.

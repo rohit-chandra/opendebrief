@@ -47,13 +47,13 @@ can change it later:
 | **Medium**, for most people | Gemma 4 E2B | 3.3 GB | 8 GB | Found 9 of 10 tasks in a short call, and 4 of 7 in a call of 42 minutes, which took 4 minutes |
 | **High** | Gemma 4 E4B | 5.2 GB | 16 GB | Found 8 of 10 and 6 of 7, but listed more that weren't tasks. The long call took 11 minutes |
 
-The times are from a computer with four processor cores and no graphics card. A graphics card is used if there is one.
+The times are from a computer with four processor cores and no graphics card. A graphics card is used if there is one, but not on a Mac with an Intel processor.
 
 A small model makes mistakes: it can miss a task or list a remark as one. Check the tasks before you send them to anyone.
 
 ## Windows, macOS and Linux
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 25, 2026**
 
 <img src="media/linux.gif" width="760" alt="OpenDebrief on a Linux desktop writes down a call, with the floating recorder at the bottom of the screen" />
 
@@ -62,7 +62,7 @@ Everything on this page works on all three systems, except where it says otherwi
 | | Needs |
 | --- | --- |
 | Windows | 64-bit Intel or AMD |
-| macOS | Apple silicon (M1 or newer), macOS 14.4 or newer |
+| macOS | Apple silicon (M1 or newer) or an Intel processor, macOS 14.4 or newer |
 | Linux | 64-bit Intel or AMD, PulseAudio or PipeWire, and Ubuntu 22.04, Debian 12 or newer |
 
 ### Install on Windows
@@ -72,7 +72,10 @@ Everything on this page works on all three systems, except where it says otherwi
 
 ### Install on macOS
 
-1. Download [OpenDebrief-mac-arm64.dmg](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg).
+1. In the Apple menu, open **About This Mac**. If it says **Chip**, download
+   [OpenDebrief-mac-arm64.dmg](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg).
+   If it says **Processor** with Intel, download
+   [OpenDebrief-mac-x64.dmg](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-x64.dmg).
 2. Open it and drag OpenDebrief to Applications.
 3. Open OpenDebrief. It isn't signed with an Apple developer certificate yet, so macOS stops it the first time. Go to System Settings,
    Privacy & Security, and press **Open Anyway**.

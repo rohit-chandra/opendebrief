@@ -254,7 +254,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 ```
 
-## sherpa-onnx-node, sherpa-onnx-win-x64, sherpa-onnx-darwin-arm64 and sherpa-onnx-linux-x64 2.0.4
+## sherpa-onnx-node, sherpa-onnx-win-x64, sherpa-onnx-darwin-arm64, sherpa-onnx-darwin-x64 and sherpa-onnx-linux-x64 2.0.4
 
 https://github.com/k2-fsa/sherpa-onnx, Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0. Each
 system's package contains ONNX Runtime, https://github.com/microsoft/onnxruntime, MIT License, Copyright (c) Microsoft Corporation.
@@ -262,7 +262,7 @@ system's package contains ONNX Runtime, https://github.com/microsoft/onnxruntime
 `src/voices/diarizer.ts` is a changed TypeScript version of sherpa-onnx's `nemotron-diarization.cc`, Apache License 2.0,
 Copyright (c) 2026 Xiaomi Corporation, Copyright (c) 2026 Pingfeng Luo.
 
-## onnxruntime-node and onnxruntime-common 1.31.1
+## onnxruntime-node and onnxruntime-common 1.31.1 (1.23.2 in the Mac app for Intel processors)
 
 https://github.com/microsoft/onnxruntime, MIT License, Copyright (c) Microsoft Corporation. Beside it are files of the
 Microsoft Visual C++ Runtime 14.51 (`msvcp140*.dll`, `vcruntime140*.dll`), which Microsoft allows to be distributed with

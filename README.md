@@ -3,9 +3,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip"><img src="docs/media/download-windows.svg" width="250" alt="Download for Windows" /></a>
-  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg"><img src="docs/media/download-macos.svg" width="250" alt="Download for macOS" /></a>
-  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.deb"><img src="docs/media/download-linux.svg" width="250" alt="Download for Linux" /></a>
+  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip"><img src="docs/media/download-windows.svg" width="200" alt="Download for Windows" /></a>
+  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg"><img src="docs/media/download-macos.svg" width="200" alt="Download for Macs with Apple silicon" /></a>
+  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-x64.dmg"><img src="docs/media/download-macos-intel.svg" width="200" alt="Download for Macs with an Intel processor" /></a>
+  <a href="https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.deb"><img src="docs/media/download-linux.svg" width="200" alt="Download for Linux" /></a>
 </p>
 
 <p align="center">
@@ -55,9 +56,9 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 
 ### 2. macOS and Linux, as well as Windows
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 25, 2026**
 
-The same app on all three: both sides recorded, the live transcript, names from the call window, and the floating recorder.
+The same app on all three, and on Macs with an Intel processor too: both sides recorded, the live transcript, names from the call window, and the floating recorder.
 [More](docs/features.md#windows-macos-and-linux)
 
 </td><td>
@@ -113,8 +114,8 @@ and close. Quick clicks go straight through to the app below. [More](docs/featur
 
 ## Try it
 
-1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), [macOS](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
-   [Linux](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.deb). It is the newest build that passed its tests. The
+1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
+   [Intel](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-x64.dmg), or [Linux](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.deb). It is the newest build that passed its tests. The
    [releases page](https://github.com/rohit-chandra/opendebrief/releases/latest) shows its date.
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.

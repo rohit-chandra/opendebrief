@@ -308,6 +308,7 @@ const make = {
   builds,
   'download-windows': () => button('Windows', '64-bit, zip', WINDOWS, 'me', false),
   'download-macos': () => button('macOS', 'Apple silicon, dmg', APPLE, 'app', false),
+  'download-macos-intel': () => button('macOS', 'Intel, dmg', APPLE, 'app', false),
   'download-linux': () => button('Linux', '64-bit, deb', LINUX, 'them', false),
 };
 /** file name to its content; the docs check compares these with what is in docs/media */
