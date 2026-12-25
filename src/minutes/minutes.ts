@@ -166,21 +166,37 @@ function dueOf(due: string, near: readonly Line[]): string | null {
   return said.length && words.length <= 8 && said.every((w) => heard.has(w)) && !words.some((w) => PERSONAL.has(w)) ? due.trim() : null;
 }
 
-/** Keeps what can be traced back: an item needs a line of this part, and a date must have been said near it. */
+/** A small model sometimes finds a task and gives the number of another line. When a line has nearly all the words of the item, and
+    the one it named has less than half as many, it is that line. */
+const NEARLY_ALL = 0.75;
+function sourceOf(text: string, named: number, lines: readonly Line[], [from, to]: [number, number]): number {
+  const words = [...new Set(plain(text))].filter((w) => !SMALL.has(w));
+  if (words.length < 3) return named;
+  const share = (i: number) => {
+    const said = new Set(plain(lines[i].text));
+    return words.filter((w) => said.has(w)).length / words.length;
+  };
+  let best = named;
+  for (let i = from; i < to; i++) if (share(i) > share(best)) best = i;
+  return share(best) >= NEARLY_ALL && share(named) < share(best) / 2 ? best : named;
+}
+
 const capital = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+/** Keeps what can be traced back: an item needs a line of this part, and a date must have been said near it. */
 export function kept(a: PartAnswer, m: Meeting, [from, to]: [number, number]): Pick<Minutes, 'tasks' | 'decisions'> {
   const at = (n: number) => (Number.isInteger(n) && n > from && n <= to ? n - 1 : null);
   const tasks: Task[] = [];
   for (const t of a.tasks) {
-    const line = at(t.line);
+    const named = at(t.line);
     const what = capital(t.text.trim());
-    if (line === null || !what) continue;
+    if (named === null || !what) continue;
+    const line = sourceOf(what, named, m.lines, [from, to]);
     const task: Task = { text: what, owner: ownerOf(t.owner, m, m.lines[line]), due: dueOf(t.due, m.lines.slice(Math.max(0, line - 3), line + 4)), line };
     if (!copied(task, m.lines)) tasks.push(task);
   }
   const decisions = a.decisions.flatMap((d) => {
-    const line = at(d.line);
-    return line === null || !d.text.trim() ? [] : [{ text: capital(d.text.trim()), line }];
+    const named = at(d.line);
+    return named === null || !d.text.trim() ? [] : [{ text: capital(d.text.trim()), line: sourceOf(d.text, named, m.lines, [from, to]) }];
   });
   return { tasks, decisions };
 }

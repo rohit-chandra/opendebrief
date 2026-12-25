@@ -129,10 +129,15 @@ if ((await main.textContent()).startsWith('Download')) {
   gif('setup', { list }, 0, end, Math.max(1, end / 9));
 }
 await wait(600);
-await still('home');
+if (wanted('home')) {
+  const f = film(page);
+  await wait(6000);
+  gif('home', await f.stop(), 0, 6);
+}
 // the light speech model is chosen, and then the first one again for the films below
 if (wanted('speech')) {
   const card = (tier) => page.locator(`#speech button[data-tier="${tier}"]`);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
   const f = film(page);
   await wait(1200);
   await page.locator('#pick').hover();
@@ -148,6 +153,7 @@ if (wanted('speech')) {
   await wait(1800);
   const { list, end } = await f.stop();
   gif('speech', { list }, 0, end);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.locator('#pick').click();
   await card('best').click();
   await page.keyboard.press('Escape');

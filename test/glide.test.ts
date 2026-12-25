@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Glide } from '../src/ui/voices';
+import { Glide } from '../src/ui/glide';
 
 const run = (hz: number, sec: number, to: number, g = new Glide()) => {
   const all: number[] = [];
