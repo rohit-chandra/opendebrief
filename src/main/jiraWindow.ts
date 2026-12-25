@@ -1,7 +1,7 @@
 // Between the window and the Jira account. The window is not trusted with addresses or keys: it can only pick from what it was shown.
 
 import { ipcMain, net, safeStorage, shell } from 'electron';
-import type { Person, Project } from '../jira/jira';
+import type { Board, Person, Project } from '../jira/jira';
 import { JIRA_SERVER, JiraAccount, type Draft, type Meeting } from './jira';
 
 const word = (x: unknown): string => (typeof x === 'string' ? x.slice(0, 1000) : '');
@@ -38,10 +38,16 @@ export function jiraAccount(o: { data: string; raise(): void; changed(): void; m
   ipcMain.handle('jira-set', (_e, what: unknown, value: unknown) => {
     if (what === 'site') return jira.site(value);
     if (what === 'type') return jira.type(value);
+    if (what === 'sprint') return jira.sprint(value);
+    if (what === 'board') {
+      const b = value as Partial<Board> | null;
+      return jira.board(b && Number.isSafeInteger(b.id) && word(b.name) ? { id: b.id!, name: word(b.name) } : null);
+    }
     const p = value as Partial<Project> | null;
     if (what === 'project' && word(p?.key)) return jira.project({ key: word(p!.key), name: word(p!.name) });
   });
   ipcMain.handle('jira-projects', (_e, search: unknown): Promise<Project[]> => jira.projects(word(search)));
+  ipcMain.handle('jira-boards', (_e, search: unknown): Promise<Board[]> => jira.boards(word(search)));
   ipcMain.handle('jira-people', (_e, search: unknown): Promise<Person[]> => jira.people(word(search)));
   ipcMain.handle('jira-match', (_e, names: unknown) => jira.match(Array.isArray(names) ? names.slice(0, 50).map(word).filter(Boolean) : []));
   ipcMain.handle('jira-create', (_e, dir: unknown, order: unknown) => {

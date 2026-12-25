@@ -203,6 +203,7 @@ const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
   jira: (what) => void app.jira(what),
   set: (what, value) => void app.setJira(what, value),
   projects: (search) => app.findProjects(search),
+  boards: (search) => app.findBoards(search),
   people: (search) => app.findPeople(search),
   match: (names) => app.matchPeople(names),
   create: (dir, order) => void app.createTickets(dir, order),

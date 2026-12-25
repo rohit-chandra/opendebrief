@@ -12,6 +12,7 @@ const bridge: Bridge = {
   jira: (what) => ipcRenderer.invoke('jira', what),
   setJira: (what, value) => ipcRenderer.invoke('jira-set', what, value),
   findProjects: (search) => ipcRenderer.invoke('jira-projects', search),
+  findBoards: (search) => ipcRenderer.invoke('jira-boards', search),
   findPeople: (search) => ipcRenderer.invoke('jira-people', search),
   matchPeople: (names) => ipcRenderer.invoke('jira-match', names),
   createTickets: (dir, order) => ipcRenderer.invoke('jira-create', dir, order),

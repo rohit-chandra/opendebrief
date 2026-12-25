@@ -44,7 +44,7 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 **Shipped December 25, 2026**
 
-Review the tasks of a meeting, change what you like, and create the ones you approve in Jira. You sign in through your browser, with your company's
+Review the tasks of a meeting, change what you like, and create the ones you approve in Jira, on the board and in the sprint you choose. You sign in through your browser, with your company's
 single sign-on such as a Microsoft work account. [More](docs/features.md#jira-tickets-from-tasks)
 
 </td><td>

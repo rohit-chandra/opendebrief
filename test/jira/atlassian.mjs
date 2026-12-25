@@ -17,10 +17,14 @@ export const TOOLS = [
   tool('listJiraProjectIssueTypesMetadata', { cloudId: str, projectIdOrKey: str, maxResults: num }, ['cloudId', 'projectIdOrKey']),
   tool('listJiraIssueAssignableUsers', { cloudId: str, projectKey: str, query: str, maxResults: num }, ['cloudId', 'projectKey']),
   tool('createJiraIssue', { cloudId: str, projectKey: str, issueType: str, summary: str, description: str, contentFormat: { type: 'string', enum: ['markdown', 'html'] }, assignee: str, additional_fields: { type: 'object' } }, ['cloudId', 'projectKey', 'issueType', 'summary']),
+  tool('listJiraBoards', { cloudId: str, projectKeyOrId: str, name: str, maxResults: num }, ['cloudId']),
+  tool('listJiraBoardSprints', { cloudId: str, boardId: num, state: { type: 'string', enum: ['active', 'future', 'closed'] }, maxResults: num }, ['cloudId', 'boardId']),
+  tool('transitionJiraIssue', { cloudId: str, issueIdOrKey: str, transitionId: str, sprintId: num }, ['cloudId', 'issueIdOrKey']),
+  tool('manageJiraSprint', { cloudId: str, action: { type: 'string', enum: ['create', 'addIssues', 'start', 'update', 'close'] }, sprintId: num, issueKeys: { type: 'object' } }, ['cloudId', 'action']),
 ];
 
 /** the server names only these, unless its address has ?tools=all */
-const PRIMARY = ['getAccessibleAtlassianResources', 'atlassianUserInfo', 'createJiraIssue'];
+const PRIMARY = ['getAccessibleAtlassianResources', 'atlassianUserInfo', 'createJiraIssue', 'transitionJiraIssue'];
 
 export async function atlassian(port = 0) {
   const jira = {
@@ -31,6 +35,14 @@ export async function atlassian(port = 0) {
     tools: TOOLS,
     sites: [{ cloudId: 'site-1', name: 'northwind', url: '', products: ['jira', 'confluence'] }],
     projects: [{ key: 'WEB', name: 'Website' }, { key: 'APP', name: 'Mobile app' }, { key: 'OPS', name: 'Operations' }],
+    /** sprints null: a board without them */
+    boards: [
+      { id: 11, name: 'Website team', project: 'WEB', sprints: [{ id: 41, name: 'Sprint 7', state: 'closed' }, { id: 42, name: 'Sprint 8', state: 'active' }, { id: 43, name: 'Sprint 9', state: 'future' }] },
+      { id: 12, name: 'Website support', project: 'WEB', sprints: null },
+      { id: 21, name: 'App team', project: 'APP', sprints: [] },
+    ],
+    /** called before a ticket goes into a sprint, like onCreate */
+    onPlan: () => {},
     types: [{ name: 'Epic', subtask: false }, { name: 'Task', subtask: false }, { name: 'Bug', subtask: false }, { name: 'Sub-task', subtask: true }],
     users: [
       { accountId: 'u-sam', displayName: 'Sam Lee', active: true },
@@ -162,6 +174,26 @@ export async function atlassian(port = 0) {
     if (/IssueTypesMetadata$/.test(name)) return said({ issueTypes: jira.types });
     // Jira looks for names that begin with each of the words
     if (name === 'listJiraIssueAssignableUsers') return said({ users: jira.users.filter((u) => (x.query ?? '').split(/\s+/).every((w) => has(u.displayName, w))) });
+    if (name === 'listJiraBoards') return said({ values: jira.boards.filter((b) => (!x.projectKeyOrId || b.project === x.projectKeyOrId) && has(b.name, x.name)).slice(0, x.maxResults).map((b) => ({ id: b.id, name: b.name, type: b.sprints ? 'scrum' : 'kanban', location: { projectKey: b.project } })) });
+    if (name === 'listJiraBoardSprints') {
+      const b = jira.boards.find((i) => i.id === x.boardId);
+      if (!b) return refuse({ errorMessages: ['Board does not exist or you do not have permission to see it.'] });
+      if (!b.sprints) return refuse({ errorMessages: ['The board does not support sprints'], errors: {} });
+      return said({ values: b.sprints.filter((s) => !x.state || s.state === x.state) });
+    }
+    if (name === 'transitionJiraIssue' || name === 'manageJiraSprint') {
+      try {
+        if (jira.onPlan(x) === 'break') return q.socket.destroy();
+      } catch (e) {
+        return refuse(e.answer ?? e.message);
+      }
+      for (const k of x.issueKeys ?? [x.issueIdOrKey]) {
+        const ticket = jira.tickets.find((i) => i.key === k);
+        if (!ticket || !x.sprintId) return refuse('Nothing to do');
+        ticket.sprint = x.sprintId;
+      }
+      return said({ ok: true });
+    }
     if (name === 'createJiraIssue') {
       let then;
       try {

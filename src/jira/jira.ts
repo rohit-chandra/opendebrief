@@ -12,6 +12,15 @@ export interface Project {
   key: string;
   name: string;
 }
+export interface Board {
+  id: number;
+  name: string;
+}
+export interface Sprint {
+  id: number;
+  name: string;
+  active: boolean;
+}
 export interface Person {
   id: string;
   name: string;
@@ -36,7 +45,8 @@ export function fitted(tool: Tool, values: Values): Record<string, unknown> {
   for (const [names, value] of values) {
     const name = props ? names.find((n) => n in props) : names[0];
     const allowed = name && props?.[name].enum;
-    if (name && value !== null && value !== undefined && (!allowed || allowed.includes(value)) && (value !== '' || tool.inputSchema?.required?.includes(name))) out[name] = value;
+    const type = name && props?.[name].type;
+    if (name && value !== null && value !== undefined && (!allowed || allowed.includes(value)) && (value !== '' || tool.inputSchema?.required?.includes(name))) out[name] = type === 'string' && typeof value === 'number' ? String(value) : type === 'array' && !Array.isArray(value) ? [value] : value;
   }
   return out;
 }
@@ -49,7 +59,7 @@ const str = (...all: unknown[]): string => all.find((x): x is string => typeof x
 export function listIn(x: unknown, depth = 0): Obj[] {
   if (Array.isArray(x)) return x.map(obj);
   const o = obj(x);
-  for (const k of ['values', 'resources', 'projects', 'spaces', 'issueTypes', 'workItemTypes', 'users', 'results', 'items', 'nodes', 'data', 'result']) if (o[k] && depth < 4) {
+  for (const k of ['values', 'resources', 'projects', 'spaces', 'boards', 'sprints', 'issueTypes', 'workItemTypes', 'users', 'results', 'items', 'nodes', 'data', 'result']) if (o[k] && depth < 4) {
     const inner = listIn(o[k], depth + 1);
     if (inner.length) return inner;
   }
@@ -105,6 +115,45 @@ export class Jira {
     return all.filter((p, i) => all.findIndex((x) => x.id === p.id) === i);
   }
 
+  /** the boards that show this project. Of a company with many, those whose name has the words */
+  async boards(site: string, project: string, search: string): Promise<Board[]> {
+    const names = ['projectKeyOrId', 'projectIdOrKey', 'projectKey', 'project'];
+    const answer = await this.use(['listJiraBoards'], [[['cloudId'], site], [names, project], [['name', 'boardName', 'query', 'searchString', 'search'], search], [['maxResults', 'limit'], BOARDS]]);
+    const tool = (await this.mcp.list()).find((t) => t.name === 'listJiraBoards');
+    const asked = names.some((n) => n in (tool?.inputSchema?.properties ?? {}));
+    return listIn(answer).flatMap((b) => {
+      const id = Number(str(b.id, b.boardId));
+      const at = str(obj(b.location).projectKey, b.projectKey);
+      // a server that can't be asked for one project's boards sends those of all of them
+      return id && str(b.name) && (asked || !at || at === project) ? [{ id, name: str(b.name) }] : [];
+    });
+  }
+
+  /** The running sprints of a board and then the next ones. null: this board has no sprints. */
+  async sprints(site: string, board: number): Promise<Sprint[] | null> {
+    const of = async (state: 'active' | 'future') =>
+      listIn(await this.use(['listJiraBoardSprints'], [[['cloudId'], site], [['boardId', 'board'], board], [['state', 'states'], state], [['maxResults', 'limit'], 50]])).flatMap((s) => {
+        const id = Number(str(s.id, s.sprintId));
+        return id && str(s.name) && (!s.state || str(s.state).toLowerCase() === state) ? [{ id, name: str(s.name), active: state === 'active' }] : [];
+      });
+    try {
+      return [...(await of('active')), ...(await of('future'))];
+    } catch (e) {
+      if (e instanceof Refused && /not support sprints/i.test(e.message)) return null;
+      throw e;
+    }
+  }
+
+  /** Puts a ticket into a sprint. Doing it twice does no harm. */
+  async plan(site: string, key: string, sprint: number): Promise<void> {
+    const tools = await this.mcp.list();
+    const names = ['sprintId', 'sprint', 'targetSprintId'];
+    // the same tool changes a ticket's status, so it is only used if it surely knows sprints
+    const move = tools.find((t) => t.name === 'transitionJiraIssue' && names.some((n) => n in (t.inputSchema?.properties ?? {})));
+    if (move) await this.mcp.call(move.name, fitted(move, [[['cloudId'], site], [['issueIdOrKey', 'issueKey'], key], [names, sprint]]));
+    else await this.use(['manageJiraSprint'], [[['cloudId'], site], [['action'], 'addIssues'], [names, sprint], [['issueKeys', 'issueIdsOrKeys', 'issues', 'issueIds'], [key]]]);
+  }
+
   /** The new ticket's key. Refused: there is none, and why. Unsure: look in Jira. */
   async create(t: NewTicket): Promise<string> {
     const answer = await this.use(
@@ -128,6 +177,9 @@ export class Jira {
     throw new Unsure('Jira did not say which ticket it made.');
   }
 }
+
+/** the most boards asked for at once */
+export const BOARDS = 50;
 
 const CLOSED = 'Your company\'s Atlassian settings don\'t let apps create Jira tickets. Ask your Atlassian admin to allow "write_jira" under "Atlassian MCP server".';
 

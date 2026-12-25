@@ -322,6 +322,131 @@ describe('making tickets', () => {
   });
 });
 
+describe('boards and sprints', () => {
+  const team = { id: 11, name: 'Website team' };
+  const [running, next] = [{ id: 42, name: 'Sprint 8', active: true }, { id: 43, name: 'Sprint 9', active: false }];
+  const made = () => server.tickets.map((t: { key: string; sprint?: number }) => [t.key, t.sprint ?? null]);
+
+  it("offers the project's own boards, and the sprints that are not over", async () => {
+    const a = await ready();
+    expect(a.state).toMatchObject({ boards: [team, { id: 12, name: 'Website support' }], board: null, sprints: null, sprint: null });
+    expect(await a.boards('SUPP')).toEqual([{ id: 12, name: 'Website support' }]);
+    await a.board(team);
+    expect(a.state).toMatchObject({ board: team, sprints: [running, next], sprint: null, reading: false });
+  });
+
+  it('puts tickets into the chosen sprint, and into the backlog without one', async () => {
+    const a = await ready();
+    const m = meeting();
+    await a.board(team);
+    await a.create(m, { drafts: drafts(0), quote: false });
+    a.sprint(43);
+    await a.create(m, { drafts: drafts(1), quote: false });
+    expect(made()).toEqual([['WEB-231', null], ['WEB-232', 43]]);
+    a.sprint(999); // not one it was shown
+    expect(a.state.sprint).toBeNull();
+  });
+
+  it('chooses the only board, and says when a board has no sprints', async () => {
+    const a = await ready();
+    await a.project({ key: 'APP', name: 'Mobile app' });
+    expect(a.state).toMatchObject({ board: { id: 21 }, sprints: [], type: 'Task' });
+    await a.project({ key: 'WEB', name: 'Website' });
+    await a.board({ id: 12, name: 'Website support' });
+    expect(a.state).toMatchObject({ board: { id: 12 }, sprints: null, error: null, reading: false });
+    await a.project({ key: 'OPS', name: 'Operations' });
+    expect(a.state).toMatchObject({ boards: [], board: null, type: 'Task' });
+  });
+
+  it('remembers them, and moves on with the running sprint', async () => {
+    const a = await ready();
+    await a.board(team);
+    a.sprint(42);
+    const again = async () => {
+      const b = account();
+      await b.load();
+      return b.state;
+    };
+    expect(await again()).toMatchObject({ board: team, sprint: running });
+    server.boards[0].sprints = [{ id: 42, name: 'Sprint 8', state: 'closed' }, { id: 43, name: 'Sprint 9', state: 'active' }];
+    expect((await again()).sprint).toEqual({ ...next, active: true });
+    server.boards[0].sprints = [{ id: 44, name: 'Sprint 10', state: 'future' }];
+    expect((await again()).sprint).toBeNull();
+  });
+
+  it('does not take a sprint that was planned for later as the running one', async () => {
+    const a = await ready();
+    await a.board(team);
+    a.sprint(43);
+    server.boards[0].sprints = [{ id: 50, name: 'Other', state: 'active' }];
+    const b = account();
+    await b.load();
+    expect(b.state.sprint).toBeNull();
+  });
+
+  it('keeps the ticket when the sprint refuses it, and never makes a second one', async () => {
+    const a = await ready();
+    const m = meeting();
+    await a.board(team);
+    a.sprint(42);
+    a.show(m.dir, tasks);
+    server.onPlan = () => {
+      throw new Error('The sprint is over.');
+    };
+    await a.create(m, { drafts: drafts(0), quote: false });
+    expect(a.state.problems[0]).toBe('WEB-231 is made, but not in Sprint 8: The sprint is over. Move it there in Jira.');
+    expect(inFile(m)[0].key).toBe('WEB-231');
+    await a.create(m, { drafts: drafts(0), quote: false });
+    expect(server.tickets).toHaveLength(1);
+  });
+
+  it('tries the sprint once more when the connection breaks', async () => {
+    const a = await ready();
+    await a.board(team);
+    a.sprint(42);
+    let n = 0;
+    server.onPlan = () => (n++ ? undefined : 'break');
+    await a.create(meeting(), { drafts: drafts(0), quote: false });
+    expect(made()).toEqual([['WEB-231', 42]]);
+    expect(a.state.problems).toEqual({});
+  });
+
+  it('uses the other tool when the usual one knows no sprints, and never changes a status', async () => {
+    server.tools = TOOLS.map((t: { name: string }) => (t.name === 'transitionJiraIssue' ? { name: t.name, inputSchema: { properties: { issueIdOrKey: {}, transitionId: {} }, required: [] } } : t));
+    const a = await ready();
+    await a.board(team);
+    a.sprint(42);
+    await a.create(meeting(), { drafts: drafts(0), quote: false });
+    expect(made()).toEqual([['WEB-231', 42]]);
+    expect(server.asked.join()).not.toContain('transitionJiraIssue');
+  });
+
+  it('works without boards when the company or the server does not offer them', async () => {
+    server.tools = TOOLS.filter((t: { name: string }) => !/Board|Sprint/.test(t.name));
+    const a = await ready();
+    expect(a.state).toMatchObject({ boards: [], error: null, type: 'Task' });
+    await a.create(meeting(), { drafts: drafts(0), quote: false });
+    expect(server.tickets).toHaveLength(1);
+  });
+
+  it('leaves out the boards of other projects when the server sends all', async () => {
+    server.tools = TOOLS.map((t: { name: string; inputSchema: object }) => (t.name === 'listJiraBoards' ? { name: t.name, inputSchema: { type: 'object', properties: { cloudId: { type: 'string' } }, required: ['cloudId'] } } : t));
+    expect((await ready()).state.boards.map((b) => b.id)).toEqual([11, 12]);
+  });
+
+  it('drops the answer for a board that was changed meanwhile', async () => {
+    const a = await ready();
+    const slow = a.board(team);
+    const other = a.board({ id: 12, name: 'Website support' });
+    await Promise.all([slow, other]);
+    expect(a.state).toMatchObject({ board: { id: 12 }, sprints: null, reading: false });
+    const late = a.board(team);
+    await a.project({ key: 'OPS', name: 'Operations' });
+    await late;
+    expect(a.state).toMatchObject({ project: { key: 'OPS' }, board: null, sprints: null, reading: false });
+  });
+});
+
 describe('who a name is in Jira', () => {
   it('fills in you and exact names only', async () => {
     server.users.push({ accountId: 'u-t2', displayName: 'Tom Berg', active: true });

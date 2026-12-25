@@ -172,6 +172,10 @@ user is asked to sign in again. Signing out revokes it.
 name it knows, and sends only what that tool says it takes. The address ends in `?tools=all`: without it the server names only a few tools, and leaves
 the others for a language model to look up.
 
+**Boards and sprints.** Jira makes a ticket in a project, not on a board. So the ticket is made first and then moved into the chosen sprint, with a second
+request. If that fails, the ticket stays and the window says so. The move is the one request that is sent again after a broken connection, because doing
+it twice changes nothing.
+
 **Never twice.** A ticket is written to `tickets.json` *before* it is sent, without a number, and gets its number afterwards.
 
 | What happens | In `tickets.json` | Sent again by itself? |
@@ -288,7 +292,7 @@ Change one of these and both sides have to change.
 | --- | --- |
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
 | Settings (your name, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
-| The Jira sign-in, encrypted, and the last project | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
+| The Jira sign-in, encrypted, and the last project, board and sprint | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
 | Speech, voice and summary models | `models` in the app's data folder |
 
 The app's data folder is `%APPDATA%\OpenDebrief` on Windows, `~/Library/Application Support/OpenDebrief` on a Mac and
