@@ -129,7 +129,11 @@ if ((await main.textContent()).startsWith('Download')) {
   gif('setup', { list }, 0, end, Math.max(1, end / 9));
 }
 await wait(600);
-await still('home');
+if (wanted('home')) {
+  const f = film(page);
+  await wait(6000);
+  gif('home', await f.stop(), 0, 6);
+}
 const finish = async () => {
   await app.close();
   await Promise.all(jobs);

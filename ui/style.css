@@ -10,7 +10,7 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; overflow
 header { flex: none; height: 40px; display: flex; align-items: center; gap: 9px; padding: 0 16px; font-size: 14px; font-weight: 600; -webkit-app-region: drag; user-select: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-/* what the app has to say, and the two voices: large before a call, a small strip beside the time during one */
+/* what the app has to say, with sound turning into words before a call, and the two voices beside the time during one */
 #stage { position: relative; flex: none; min-height: 116px; display: flex; flex-direction: column; view-transition-name: stage; }
 #voices { position: absolute; top: 2px; right: 28px; width: min(300px, 100% - 200px); height: 52px; view-transition-name: voices; }
 #words { position: relative; padding: 6px 28px 0; }
@@ -23,12 +23,16 @@ body[data-view="live"] h1 { font-variant-numeric: tabular-nums; }
 .track.me::before { background: linear-gradient(135deg, var(--me), var(--me-2)); }
 #mic { overflow: hidden; text-overflow: ellipsis; opacity: 0.8; }
 
-body[data-view="home"] #stage { flex: 1; height: auto; min-height: 0; }
+/* in a low window the picture gives way first, then the page scrolls */
+html { scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }
+body[data-view="home"] { overflow-y: auto; }
+body[data-view="home"] #stage { flex: 1 0 auto; height: auto; min-height: 0; }
 body[data-view="home"] #words { margin: 0 auto; padding: 0 28px 20px; max-width: 540px; text-align: center; }
-body[data-view="home"] #voices { position: relative; inset: auto; flex: 0 1 170px; width: min(560px, 100%); height: 170px; min-height: 0; margin: auto; }
+#writing { display: none; }
+body[data-view="home"] #writing { display: block; flex: none; width: min(620px, 100%); height: clamp(0px, 100vh - 500px, 190px); margin: auto; view-transition-name: voices; }
 body[data-view="home"] #empty { margin-top: 10px; }
 body:is([data-view="done"], [data-view="past"]) #stage { height: auto; min-height: 96px; padding-bottom: 6px; }
-body:is([data-view="done"], [data-view="past"]) #voices { display: none; }
+body:not([data-view="live"]) #voices { display: none; }
 
 #error, #warnings p { flex: none; margin: 0 20px 8px; padding: 10px 14px; border-radius: 10px; background: var(--raised); color: var(--soft); font-size: 14px; }
 #error { background: rgb(255 96 120 / 0.16); color: #ffc6d0; }
