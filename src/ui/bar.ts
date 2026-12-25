@@ -45,7 +45,8 @@ const drop = () => {
   void app.call('drop');
 };
 grip.onpointerdown = (e) => {
-  if (e.button || !bar.classList.contains('open')) return;
+  // whether it can be dragged is for the app to say: on a busy computer a press can come before the news that this has opened
+  if (e.button) return;
   grip.setPointerCapture(e.pointerId);
   grip.classList.add('held');
   void app.dragBar(e.clientX, e.clientY);

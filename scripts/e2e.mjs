@@ -143,6 +143,8 @@ const mouse = async (steps, shot) => {
   return JSON.stringify([JSON.parse(stdout)].flat());
 };
 if (packaged) {
+  // started by itself, it shows its buttons for a moment
+  await bar.locator('#bar:not(.open)').waitFor({ timeout: 15_000 });
   await bar.screenshot({ path: path.join(work, 'floating.png') });
   // on the dots, then on the empty parts of its window
   const past = await mouse(`tap:${middle},${floor - 12} tap:${home.x + 8},${floor - 12} tap:${middle},${home.y + 8} rest:200,200`, 'desktop.png');
