@@ -21,6 +21,39 @@ the app keeps its own in `models` in [its data folder](docs/architecture.md#what
 The repository uses git's SHA-256 object format, so clone it with git 2.42 or later, and in CI use `git clone` instead of
 `actions/checkout`.
 
+## Write the pull request
+
+A reviewer should understand a pull request in one scroll, before reading any code. These skills say how, and every pull request
+follows them. AI agents read them first; people can too:
+
+- [`pr`](.claude/skills/pr/SKILL.md), by Matt Pocock, gives the sections: **Summary**, **Evidence** and **Merge Danger**.
+- [`visual-pr`](.claude/skills/visual-pr/SKILL.md), by Cristian Crețu, says what goes in them: a summary of 120 words at most, before and
+  after pictures with captions, edge cases, and scripts that make the pictures.
+- GitHub's Awesome Copilot also has a plugin called `visual-pr`. Its four skills are about the pictures themselves:
+  [`pr-screenshots`](.claude/skills/pr-screenshots/SKILL.md) for placing them, and, when you need them,
+  [`ui-screenshots`](.claude/skills/ui-screenshots/SKILL.md) for taking them,
+  [`image-annotations`](.claude/skills/image-annotations/SKILL.md) for pointing at what changed, and
+  [`screen-recording`](.claude/skills/screen-recording/SKILL.md) for GIFs.
+
+[The template](.github/pull_request_template.md) puts them together. Where the skills disagree with each other or with this
+repository, these rules win:
+
+1. **Sections:** use the template's. The figures and the table of edge cases that `visual-pr` describes go under Evidence.
+2. **No Mermaid**, also in descriptions. Use a small tree, a `diff` block, a table or a picture.
+3. **The main before and after stay visible**, not folded away. When the change is hard to spot, point at it with
+   `image-annotations`, but never draw on the pictures in `docs/media`. Take screenshots at double size, so that they stay sharp.
+4. **Pictures from `docs/media`:** most changes to the app already have one there. Link the old one and the new one by commit, so
+   that both stay as they were: `https://raw.githubusercontent.com/rohit-chandra/opendebrief/<full commit>/docs/media/<file>`,
+   with the newest commit of `main` for before, and the pushed commit of your branch for after.
+5. **Pictures only the pull request needs:** paste them into the description on github.com, or use `gh` 2.99 or later with
+   `--attach`. Neither works in Claude's cloud sessions. There, show pictures from `docs/media`, and describe the rest in a table or
+   a `diff` block. Don't commit pictures only for a description.
+6. **One-way doors here:** anything that publishes a build, changes how recordings are saved or read, or deletes a user's files.
+7. When the pull request changes, update its description too, then read it back from GitHub and check
+   that each picture is still there: cloud sessions can turn a picture into plain text.
+
+The skills are unchanged copies. To update one, copy it again and change its commit in `THIRD_PARTY_NOTICES.md`.
+
 ## Keep the docs current
 
 Each pull request that changes the app updates the docs in the same pull request:
