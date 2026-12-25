@@ -39,7 +39,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Two speech models for English
+### 1. Hear a line again, and correct a name
+
+**Shipped December 25, 2026**
+
+Click any line of a finished meeting to hear it. If the wrong person stands beside it, press the name and type the right one: for one line, or
+everywhere at once. The summary and its tasks follow. [More](docs/features.md#hear-a-line-again-and-correct-a-name)
+
+</td><td>
+
+<img src="docs/media/correct.gif" width="460" alt="A line is played, and then Speaker 1 becomes Priya Shah in every line" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Two speech models for English
 
 **Shipped December 25, 2026**
 
@@ -54,7 +69,7 @@ busy computers. Clear speech is no longer skipped either. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A summary, and tasks for each person
+### 3. A summary, and tasks for each person
 
 **Shipped December 24, 2026**
 
@@ -69,7 +84,7 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 
 <table><tr><td width="42%" valign="top">
 
-### 3. macOS and Linux, as well as Windows
+### 4. macOS and Linux, as well as Windows
 
 **Shipped December 24, 2026 · Updated December 25, 2026**
 
@@ -84,7 +99,7 @@ The same app on all three, and on Macs with an Intel processor too: both sides r
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Voices told apart
+### 5. Voices told apart
 
 **Shipped December 24, 2026**
 
@@ -94,21 +109,6 @@ eight people. [More](docs/features.md#voices-told-apart)
 </td><td>
 
 <img src="docs/media/voices.gif" width="460" alt="Two people take turns, and their lines are labelled Speaker 1 and Speaker 2" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Past meetings
-
-**Shipped December 24, 2026 · Updated December 24, 2026**
-
-Every recording in one list, with the title from Teams, Meet or Zoom when it shows one, and the date, time, length and people. Open one to read its transcript, with a time on each line.
-[More](docs/features.md#past-meetings)
-
-</td><td>
-
-<img src="docs/media/history.gif" width="460" alt="A list of past meetings, grouped by day. One is opened and shows its transcript" />
 
 </td></tr></table>
 
@@ -124,7 +124,7 @@ Every recording in one list, with the title from Teams, Meet or Zoom when it sho
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
 6. Press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
-   and the transcript.
+   and the transcript. Click a line to hear it, and press a wrong name to correct it.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording. Check your company's rules and the law where you are.
