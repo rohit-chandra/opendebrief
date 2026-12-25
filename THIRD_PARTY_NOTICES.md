@@ -441,3 +441,6 @@ Unchanged copies, each with its license, under the MIT License:
   `688f28b1fffc493a91d0d92f4a41ec1a8a853194`. License: `.claude/skills/pr/LICENSE`.
 - `.claude/skills/visual-pr`: Copyright (c) 2026 Cristian Crețu, https://github.com/cristicretu/pr-skill, commit
   `ec12ee08fcdeb361cba946407473db9090b242ce`. License: `.claude/skills/visual-pr/LICENSE`.
+- `.claude/skills/pr-screenshots`, `ui-screenshots`, `image-annotations` and `screen-recording`: Copyright GitHub, Inc.,
+  https://github.com/github/awesome-copilot (plugin `visual-pr`), commit `72b50b3a8e3730d0d4f715cb8202740894414f74`.
+  License: `LICENSE` in each folder.
