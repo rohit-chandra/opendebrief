@@ -134,7 +134,8 @@ The same app on all three, and on Macs with an Intel processor too: both sides r
 
 <img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks" />
 
-Everything in this picture runs on your computer. [The architecture page](docs/architecture.md) explains each part.
+Everything in this picture runs on your computer. Only if you connect Jira, the tickets you approve go to your company's Jira
+([what is sent](docs/features.md#if-something-goes-wrong)). [The architecture page](docs/architecture.md) explains each part.
 
 ## Models
 
