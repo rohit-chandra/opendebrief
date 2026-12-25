@@ -40,8 +40,11 @@ async function open() {
   page.on('console', (m) => console.log('window:', m.text()));
   page.on('pageerror', (e) => check(false, `the window has an error: ${e.message}`));
   // the pages that the app opens in the person's browser are kept here instead
-  await app.evaluate(({ shell }) => {
+  await app.evaluate(({ shell, safeStorage }) => {
     globalThis.opened = [];
+    // test machines with Linux have no keyring; the rest of the way is the same with this key
+    if (process.platform === 'linux' && !safeStorage.isEncryptionAvailable()) safeStorage.setUsePlainTextEncryption(true);
+    if (process.platform === 'linux') safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
     shell.openExternal = async (url) => void globalThis.opened.push(url);
   });
   await page.locator('#history').click();
@@ -125,17 +128,16 @@ await shot(page, 'summary');
 await app.close();
 
 const kept = JSON.parse(readFileSync(path.join(work, 'data/jira.json'), 'utf8'));
-check(!/refresh|access/i.test(JSON.stringify(kept)), 'no key is saved in plain text');
+check(!!kept.keys && !/refresh|access/i.test(JSON.stringify(kept) + Buffer.from(kept.keys, 'base64')), 'the key is saved, but not in plain text');
 ({ app, page, next, box } = await open());
 check((await page.locator('#summary .made').allInnerTexts()).join() === 'WEB-232,WEB-231,WEB-233', 'opened again, the tasks still have their tickets');
 await page.getByRole('button', { name: 'Create Jira tickets' }).click();
-if (kept.keys) {
-  await box.getByText('Signed in as Sam Lee').waitFor();
-  check((await project.inputValue()) === 'Website', 'still signed in, with the same project');
-} else {
-  check(process.platform === 'linux', 'only a Linux desktop without a keyring asks to sign in again');
-  await box.getByRole('button', { name: 'Sign in to Jira' }).waitFor();
-}
+await box.getByText('Signed in as Sam Lee').waitFor();
+await page.waitForFunction(() => document.querySelector('#tickets [aria-label=Project]').value === 'Website');
+check(true, 'still signed in, with the same project');
+await box.getByRole('button', { name: 'Sign out' }).click();
+await box.getByRole('button', { name: 'Sign in to Jira' }).waitFor();
+check(!('keys' in JSON.parse(readFileSync(path.join(work, 'data/jira.json'), 'utf8'))), 'signing out forgets the key');
 await app.close();
 await chrome?.close();
 jira.close();

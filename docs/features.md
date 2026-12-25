@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Hear a line again, and correct a name](#hear-a-line-again-and-correct-a-name) | Click a line to play it, press a name to put it right |
 | [Two speech models for English](#two-speech-models-for-english) | The most accurate one, or a light one for older computers |
 | [Summary and tasks](#summary-and-tasks) | What was decided, and who has to do what, when the meeting ends |
 | [Windows, macOS and Linux](#windows-macos-and-linux) | The same app on all three |
@@ -20,6 +21,42 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Hear a line again, and correct a name
+
+**Shipped December 25, 2026**
+
+<img src="media/correct.gif" width="760" alt="A line is clicked and played. Then the name Speaker 1 is pressed, Priya Shah is typed, and both lines of Speaker 1 change" />
+
+Not sure what was said, or who said it? In a finished meeting, open the **Transcript** tab.
+
+| To | Do this |
+| --- | --- |
+| **Hear a line** | Click its text, or ▶ beside it. It stops at the end of the line. Click again to stop earlier |
+| **Correct a name** | Press the name above the text, then pick someone from the call or type a name |
+| **Correct one line** among several from the same person | Point at the line and press the pencil |
+| **Take it back** | Press **Undo** at the bottom, until you leave the meeting or correct another name |
+
+**Here, or everywhere.** You choose each time. **Change all 12 of Speaker 2** gives a voice its real name throughout the meeting. **Change this
+line** is for a line that went to the wrong person.
+
+**What changes with the name:**
+
+- **The transcript**, in the app and in `transcript.md` and `transcript.json`. Notes that you added to `transcript.md` stay.
+- **The tasks:** those from the corrected lines move to the right person. If you changed the name everywhere, all of that person's tasks move, and
+  the summary's text gets the new name too.
+- **A summary that is still being written** gets the new name when it is ready.
+- **`minutes.md`**, unless you have changed that file yourself, for example by ticking off tasks. Then it keeps the old name, and the app says so.
+
+To have the whole summary made again from the corrected transcript, press **Write it again** at the end of the Summary tab.
+
+It works for older recordings too, from [Past meetings](#past-meetings). The sound is played from the meeting's folder on your computer, and what you
+play never ends up in a recording: it stops when you press **Start listening**.
+
+**Limits today:** a line can't be split, so if two people share one, it gets one name. Each line plays only its own side of the call: your
+microphone or the others. A corrected voice is not recognised in the next meeting. If you delete or move the sound files, lines can no longer be played.
+
+*The two people in this GIF are real, reading for [LibriSpeech](https://www.openslr.org/12) (CC BY 4.0). The name is made up.*
 
 ## Two speech models for English
 
@@ -141,7 +178,7 @@ a browser shows OpenDebrief its page only a few seconds after you start listenin
 
 ## Past meetings
 
-**Shipped December 24, 2026 · Updated December 24, 2026**
+**Shipped December 24, 2026 · Updated December 25, 2026**
 
 <img src="media/history.gif" width="760" alt="A list of past meetings, grouped by day. One is opened and shows its transcript with a time on each line" />
 
@@ -149,8 +186,8 @@ a browser shows OpenDebrief its page only a few seconds after you start listenin
 
 - **Each row** shows the meeting's title, when the recording started, how long it is up to the last word, and who was heard. Without a
   title it shows how the talk began.
-- **Open one** to read its [summary and tasks](#summary-and-tasks) and its transcript. The time beside each name counts from the start of the recording. **Open folder** takes you to its
-  files, with the sound.
+- **Open one** to read its [summary and tasks](#summary-and-tasks) and its transcript. The time beside each name counts from the start of the recording. [Click a line](#hear-a-line-again-and-correct-a-name)
+  to hear it. **Open folder** takes you to its files.
 - **Older recordings are there too.** The list is read from the meetings' folders, so it also has those from before this feature. Delete
   or move a folder, and the meeting leaves the list. Rename it, and it stays.
 - **Recordings that broke off** are listed as well, so that you can find their sound.
@@ -168,7 +205,7 @@ Recordings made before titles were added don't get one. The folder on your compu
 
 The list isn't available while a meeting is being recorded.
 
-**Limits today:** titles have been tested on made-up call windows, not yet on real calls. There is no search, and the sound can't be played in the app. Meetings that you move out of OpenDebrief's folders
+**Limits today:** titles have been tested on made-up call windows, not yet on real calls. There is no search. Meetings that you move out of OpenDebrief's folders
 aren't found.
 
 *The first meeting in this GIF was recorded in the app. The earlier ones are made up.*
@@ -240,7 +277,7 @@ It uses about 300 MB of memory and, on a 2.3 GHz server processor, about a fifth
 - People who share your microphone are all "You".
 
 In a 62-minute test call put together from recordings of seven real people, 984 of 988 turns got the right voice. Nobody talked over
-anyone there, so expect more mistakes in real calls.
+anyone there, so expect more mistakes in real calls. After the call you can [give a voice its name](#hear-a-line-again-and-correct-a-name).
 
 *The two people in this GIF are real, reading for [LibriSpeech](https://www.openslr.org/12) (CC BY 4.0).*
 
@@ -271,7 +308,7 @@ For names to work:
 | Google Meet | Chrome, Edge, Brave or Firefox |
 
 **Limits today:** this has been tested automatically only on made-up Teams windows, not yet confirmed on real calls. If
-names are missing, `log.txt` in the meeting's folder shows why.
+names are missing, `log.txt` in the meeting's folder shows why. After the call you can [correct any name](#hear-a-line-again-and-correct-a-name).
 
 ## Live transcript
 

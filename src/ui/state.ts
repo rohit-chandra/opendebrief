@@ -25,6 +25,10 @@ export interface AppState {
   meeting: SessionState | null;
   /** the meeting was opened from the list of past meetings */
   old: boolean;
+  /** which tracks of it have their sound */
+  sound: Record<Track, boolean>;
+  /** the last name corrected in it, which can be taken back. kept: minutes.md still has the old one, because its owner changed that file */
+  corrected: { from: string; to: string; lines: number; kept: boolean } | null;
   /** the list of past meetings, while it is open */
   past: PastMeeting[] | null;
   /** whether the floating recorder is on the screen */
@@ -44,8 +48,8 @@ export interface BarState {
 export interface Bridge {
   onState(fn: (s: AppState) => void): void;
   onBar(fn: (s: BarState) => void): void;
-  /** again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drop: the pointer let go of it. over, out: the pointer is on it. */
-  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'past' | 'home' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
+  /** undo: take the last corrected name back. again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drop: the pointer let go of it. over, out: the pointer is on it. */
+  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
   /** the floating recorder is held here, in its window, and follows the pointer until `drop` */
   dragBar(x: number, y: number): Promise<void>;
   setName(name: string): Promise<void>;
@@ -67,4 +71,8 @@ export interface Bridge {
   createTickets(dir: string, order: Order): Promise<void>;
   /** open this task's ticket in the browser */
   openTicket(task: number): Promise<void>;
+  /** these lines of the finished meeting in the window were said by this person. Their places in it, all with the same name so far */
+  correct(lines: number[], name: string): Promise<void>;
+  /** the names to choose from: who was heard, and who else was in the call */
+  people(): Promise<string[]>;
 }

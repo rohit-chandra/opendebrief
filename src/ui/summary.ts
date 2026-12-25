@@ -30,12 +30,12 @@ export class Summary {
   ) {}
 
   /** titled: the window's own title is taken, so the meeting's goes on top of the summary */
-  show(s: SummaryState, lines: readonly Line[], titled: boolean, tickets: readonly (Ticket | null)[]): void {
+  show(s: SummaryState, lines: readonly Line[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[]): void {
     const m = s.meeting;
-    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.length, titled, tickets.map((t) => t?.key)]);
+    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), titled, corrected, tickets.map((t) => t?.key)]);
     if (key === this.key) return;
     this.key = key;
-    this.box.replaceChildren(...this.content(s, m, lines, titled, tickets));
+    this.box.replaceChildren(...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.note('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
   }
 
   private content(s: SummaryState, m: SummaryState['meeting'], lines: readonly Line[], titled: boolean, tickets: readonly (Ticket | null)[]): Node[] {

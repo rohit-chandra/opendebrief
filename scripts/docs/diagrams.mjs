@@ -198,9 +198,10 @@ function services() {
     ['AI model', 'Gemma 4 E2B', 'Medium: Google, 3.3 GB'],
     ['AI model', 'Gemma 4 E4B', 'High: Google, 5.2 GB'],
   ]);
+  const again = service(left, 1130, 250, 'sound', 'Listen again', 'Hear a line, fix a name', 'me', [['Built with', 'The app’s player', 'Ogg Opus, AAC']]);
   const minutes = node(right, 1158, w, 'check', 'Summary and tasks', 'For each person, with the source', 'me');
   const down = { from: 'bottom', to: 'top' };
-  return picture(1346, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks', {
+  return picture(1346, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks, and listening to a line again', {
     back: [[36, 'What it hears and sees'], [372, 'On your computer'], [892, 'What you get'], [1054, 'After the call']].map(([y, t]) => label(left, y, t)).join(''),
     flows: [
       flow(mic, echo, 'me', { ...down, a: -25 }),
@@ -216,9 +217,11 @@ function services() {
       flow(builder, files, 'them', down),
       flow(files, past, 'app'),
       flow(files, summary, 'them', { ...down, label: 'the lines' }),
+      flow(files, again, 'me', { ...down, a: -60, label: 'the sound' }),
+      flow(again, summary, 'me', { b: 0 }),
       flow(summary, minutes, 'me'),
     ],
-    cards: [mic, sound, win, echo, speech, voices, names, builder, live, files, past, summary, minutes],
+    cards: [mic, sound, win, echo, speech, voices, names, builder, live, files, past, summary, again, minutes],
   });
 }
 

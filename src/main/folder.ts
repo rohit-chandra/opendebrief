@@ -1,5 +1,11 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
+
+/** Written to a second file that then takes the first one's place, so a crash never leaves half of one. */
+export function replaceFile(file: string, text: string): void {
+  writeFileSync(`${file}.tmp`, text);
+  renameSync(`${file}.tmp`, file);
+}
 
 /**
  * Makes the meeting's folder in the first place that can be written to. Windows can refuse an app Documents: Controlled
