@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a script without types
-import { keyOf, matters, passedRun, rustKeyOf } from '../scripts/ci/tested.mjs';
+import { keyOf, matters, passedRun, rustKeyOf, waits } from '../scripts/ci/tested.mjs';
 
 const all = ['windows', 'linux', 'mac-arm64', 'mac-x64'];
 const who = (file: string) => all.filter((s) => matters(s, file));
@@ -18,6 +18,12 @@ describe('what needs a new test', () => {
     expect(who('native/call-window/src/main.rs')).toEqual(['windows', 'linux']);
     expect(who('native/audio-mac/main.swift')).toEqual(['mac-arm64', 'mac-x64']);
     expect(who('.github/workflows/windows.yml')).toEqual(['windows']);
+  });
+  it('Apple silicon waits for main, unless started by hand', () => {
+    const left = (event: string, ref: string) => all.filter((s) => waits(s, event, ref));
+    expect(left('push', 'refs/heads/some-branch')).toEqual(['mac-arm64']);
+    expect(left('push', 'refs/heads/main')).toEqual([]);
+    expect(left('workflow_dispatch', 'refs/heads/some-branch')).toEqual([]);
   });
   it('the key follows the content, not the order or the docs', () => {
     const files = [['src/a.ts', '1'], ['ui/b.css', '2'], ['README.md', '3']];

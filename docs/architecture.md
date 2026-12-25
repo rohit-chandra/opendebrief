@@ -232,6 +232,8 @@ The transcript is written to a second file that then replaces the first, so a cr
 - Both first run `scripts/ci/tested.mjs`, so that the same app is never tested twice. A test that passes leaves a mark named after the
   content of every file that can change that system's app. A later run with the same content, such as `main` after a merge or a change
   to the docs, uses the apps from that run instead. Each system has its own mark, so a change to the Mac helper tests only the Macs.
+- Branches are tested on Windows, Linux and a Mac with an Intel processor. `main` also tests one with Apple silicon. Until that passes,
+  the Mac and Linux downloads stay as they were.
 - `.github/workflows/release.yml` runs after a build of `main` has passed. It puts that build on the releases page under the same file
   name each time, and the download buttons in the README point there.
 - `.github/workflows/docs.yml` fails a pull request that changes the app but not the docs. See

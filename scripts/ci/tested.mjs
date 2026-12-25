@@ -2,6 +2,7 @@
 //   node scripts/ci/tested.mjs windows              or: linux mac-arm64 mac-x64
 // The files that can change a system's app or its test make a key. When that system's test passes, its workflow leaves an artifact
 // called passed-SYSTEM-KEY. A later run with the same key, on any branch, uses the apps from that run and tests nothing.
+// A Mac with Apple silicon is tested only on main, before its download is published: GitHub often has none free for hours.
 // Anything unclear (no answer from GitHub, apps that expired) means: test again. So does starting the workflow by hand.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -9,11 +10,12 @@ import { appendFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** native: its folders there. apps: the artifacts its test leaves. rust: it has helpers in Rust. job: how the Mac jobs differ */
+/** native: its folders there. apps: the artifacts its test leaves. rust: it has helpers in Rust. job: how the Mac jobs differ.
+ *  late: tested on main, not on other branches */
 export const systems = {
   windows: { workflow: 'windows.yml', native: ['audio-win', 'call-window'], apps: ['OpenDebrief-win-x64'], rust: true },
   linux: { workflow: 'mac-linux.yml', native: ['audio-linux', 'call-window'], apps: ['OpenDebrief-linux-x64.deb', 'OpenDebrief-linux-x64.tar.gz'], rust: true },
-  'mac-arm64': { workflow: 'mac-linux.yml', native: ['audio-mac', 'call-window-mac'], apps: ['OpenDebrief-mac-arm64.dmg'], job: { title: 'Apple silicon', runner: 'macos-15', make: 'package:mac', app: 'OpenDebrief-mac-arm64' } },
+  'mac-arm64': { workflow: 'mac-linux.yml', native: ['audio-mac', 'call-window-mac'], apps: ['OpenDebrief-mac-arm64.dmg'], late: true, job: { title: 'Apple silicon', runner: 'macos-15', make: 'package:mac', app: 'OpenDebrief-mac-arm64' } },
   // GitHub has Macs with an Intel processor until autumn 2027
   'mac-x64': { workflow: 'mac-linux.yml', native: ['audio-mac', 'call-window-mac'], apps: ['OpenDebrief-mac-x64.dmg'], job: { title: 'Intel', runner: 'macos-15-intel', make: 'package:mac-intel', app: 'OpenDebrief-mac-x64' } },
 };
@@ -26,6 +28,9 @@ export function matters(system, file) {
   if (file.startsWith('native/')) return native.includes(file.split('/')[1]);
   return !/^(docs|scripts\/docs|\.claude)\/|^[^/]+\.md$/.test(file);
 }
+
+/** Is this system left for main? Not when someone starts the workflow by hand */
+export const waits = (system, event, ref) => !!systems[system].late && event !== 'workflow_dispatch' && ref !== 'refs/heads/main';
 
 /** files: [path, what identifies its content] */
 const hash = (files) => createHash('sha256').update(files.map((f) => f.join(' ')).sort().join('\n')).digest('hex').slice(0, 32);
@@ -55,6 +60,10 @@ function main(names) {
   const test = { windows: '', linux: '', mac: [] };
   const reuse = [];
   for (const name of names) {
+    if (waits(name, event, ref)) {
+      console.log(`${name}: to be tested on main, before its download is published`);
+      continue;
+    }
     const key = keyOf(name, files);
     const rust = systems[name].rust ? rustKeyOf(name, files) : '';
     let run;
