@@ -432,3 +432,12 @@ Silero VAD, MIT License, https://github.com/snakers4/silero-vad.
 heard in it. `test/voices` was put together from two recordings (1089-134686-0001 and 1221-135766-0001) of
 LibriSpeech, http://www.openslr.org/12, CC BY 4.0, V. Panayotov, G. Chen, D. Povey and S. Khudanpur: cut, repeated and
 changed in level.
+
+## Skills for writing pull requests (in the repository only, not in the app)
+
+Unchanged copies, each with its license, under the MIT License:
+
+- `.claude/skills/pr`: Copyright (c) 2026 Matt Pocock, https://github.com/mattpocock/skills, commit
+  `688f28b1fffc493a91d0d92f4a41ec1a8a853194`. License: `.claude/skills/pr/LICENSE`.
+- `.claude/skills/visual-pr`: Copyright (c) 2026 Cristian Crețu, https://github.com/cristicretu/pr-skill, commit
+  `ec12ee08fcdeb361cba946407473db9090b242ce`. License: `.claude/skills/visual-pr/LICENSE`.
