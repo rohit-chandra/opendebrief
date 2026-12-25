@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { Cover } from '../src/voices/cover';
 import { Diarizer, HOP, selectFrames, VOICES, type ModelRun } from '../src/voices/diarizer';
 import { VoiceTimeline } from '../src/voices/timeline';
 import { VoiceTrack, type DiarizerLike } from '../src/voices/voiceTrack';
@@ -84,4 +85,23 @@ it('keeps places for every voice, not only the loudest', () => {
   const kept = selectFrames(probs);
   expect(kept).toHaveLength(264);
   expect(kept.filter((i) => i >= 360 && i < 400).length).toBeGreaterThan(20);
+});
+
+it('a short break is filled with the sound before it, fading out, and a pause stays silent', () => {
+  const cover = new Cover();
+  const tone = Float32Array.from({ length: 1600 }, (_, i) => 0.5 * Math.sin(i / 5) + 0.6);
+  const whole = new Float32Array(1600 + 800 + 1600 + 8000);
+  whole.set(tone, 0);
+  whole.set(tone, 2400);
+  // one sample of nothing is part of the sound
+  whole[100] = 0;
+  const out: number[] = [];
+  for (let i = 0; i < whole.length; i += 700) out.push(...cover.fill(whole.subarray(i, i + 700)));
+  expect(out).toHaveLength(whole.length);
+  expect(out.slice(0, 1600)).toEqual([...whole.slice(0, 1600)]);
+  expect(out.slice(2400, 4000)).toEqual([...tone]);
+  expect(Math.max(...out.slice(1640, 1800))).toBeGreaterThan(0.9);
+  expect(out[2399]).toBeGreaterThan(0.05);
+  expect(out[2399]).toBeLessThan(0.8);
+  expect(Math.max(...out.slice(4000 + 1920))).toBe(0);
 });

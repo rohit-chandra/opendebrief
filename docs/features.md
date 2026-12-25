@@ -356,10 +356,11 @@ Windows' Controlled folder access, a Mac's privacy settings and some security so
 
 ## Keeps going when something breaks
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 25, 2026**
 
 <img src="media/resilience.svg" width="100%" alt="If the recorder crashes it starts again, if the speech engine crashes the sound is still recorded, if the voice model crashes the text goes on, if the microphone is unplugged another one is used, and if the app is closed the meeting is saved first" />
 
 - The transcript is written again after every line and the sound about every second, so a crash costs very little.
+- When a busy computer breaks up the call's sound for a moment, the voices are still told apart: the tiny gaps are filled before OpenDebrief compares voices.
 - The recorder starts again by itself, up to three times, and the parts become one file.
 - If something is missing, such as a microphone or the computer's sound, the window says so and the rest goes on.

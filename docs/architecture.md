@@ -102,6 +102,8 @@ button. The one seen longest is saved as `callTitle` in `transcript.json`. Title
 **Voices.** `src/voices/diarizer.ts` runs Nemotron 3 Diarization on ONNX Runtime and keeps its memory of up to eight voices, which has a
 fixed size. It is a TypeScript version of sherpa-onnx's code, because the npm release of sherpa-onnx can't run this model yet. It takes
 1.4 seconds at a time and remembers less recent sound than the publisher suggests, which costs about 40% as much.
+On a busy computer the sound can have breaks of a few hundredths of a second, which make the model take one person for another.
+`src/voices/cover.ts` fills them for this model only, with the last sound before them, fading out.
 `src/voices/voiceTrack.ts` leaves out long silence and puts the answers on meeting time. `src/transcript.ts` gives each word a voice,
 allowing for the 240 ms by which Nemotron 3.5 reports words late. The other models are earlier or later than that, so the speech engine
 first corrects their times by `lateMs`. A name wins over a voice, and a voice that was named for four
