@@ -83,7 +83,7 @@ export class SpeechModels extends Choice<Quality> {
       const using = setup ? chosen : m.using;
       const size = `${Math.round(m.bytes / 1e6)} MB`;
       const button = s.download?.quality === m.quality ? (s.download.part === 1 ? 'Unpacking' : percent(s.download.part)) : using ? (setup ? 'Chosen' : 'In use') : setup || m.ready ? 'Use' : `Download ${size}`;
-      return { id: m.quality, title: QUALITY[m.quality], about: m.about, needs: `${m.name}, ${size}.`, using, button, disabled: (using && chosen) || !!s.download || busy };
+      return { id: m.quality, title: QUALITY[m.quality], tag: m.recommended ? 'Fits this computer best' : undefined, about: m.about, needs: `${m.name}, ${size}.`, using, button, disabled: (using && chosen) || !!s.download || busy };
     });
     this.draw(cards, s.error);
   }

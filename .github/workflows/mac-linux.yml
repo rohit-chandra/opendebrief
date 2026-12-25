@@ -65,8 +65,16 @@ jobs:
             e2e*/data/meetings
 
   mac:
-    runs-on: macos-15
-    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Apple silicon, runner: macos-15, make: 'package:mac', app: OpenDebrief-mac-arm64 }
+          # GitHub has Macs with an Intel processor until autumn 2027
+          - { name: Intel, runner: macos-15-intel, make: 'package:mac-intel', app: OpenDebrief-mac-x64 }
+    name: mac (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     steps:
       # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1; git clone handles both
       - name: Get the code
@@ -78,9 +86,9 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npm run package:mac
+      - run: npm run ${{ matrix.make }}
       - uses: actions/upload-artifact@v7
-        with: { path: release/OpenDebrief-mac-arm64.dmg, archive: false, retention-days: 30 }
+        with: { path: 'release/${{ matrix.app }}.dmg', archive: false, retention-days: 30 }
       - name: The permissions a person would give
         run: |
           # nobody can press Allow here, so the answers are written where macOS keeps them (possible only on these machines)
@@ -98,14 +106,14 @@ jobs:
           sudo killall tccd || true
       - name: The whole app, from the model download to the summary
         env: { E2E_OUT: e2e, E2E_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome }
-        run: node scripts/e2e.mjs release/OpenDebrief-mac-arm64/OpenDebrief.app/Contents/MacOS/OpenDebrief
+        run: node scripts/e2e.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
       - name: Two real voices, told apart without names
         env: { E2E_OUT: e2e-voices, E2E_CALL: test/voices }
-        run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" node scripts/e2e.mjs release/OpenDebrief-mac-arm64/OpenDebrief.app/Contents/MacOS/OpenDebrief
+        run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" node scripts/e2e.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: mac-test-result
+          name: test-result-${{ matrix.app }}
           path: |
             e2e*/*.png
             e2e*/data/meetings
