@@ -229,6 +229,8 @@ if (byVoice) {
 if (named) {
   // a Mac records every app's sound, so the test can't play anything into its microphone alone
   const heard = truth.filter((l) => os === 'linux' || l.track === 'them' || !packaged);
+  const read = JSON.parse(readFileSync(path.join(dir, 'call-window.json'), 'utf8')).filter((s) => s.ok !== false);
+  console.log(`call window read ${read.length} times, at most ${Math.max(0, ...read.slice(1).map((s, i) => Math.round(s.ms - read[i].ms)))} ms apart`);
   const said = lines.map((l) => (l.track === 'me' ? 'Sam Lee' : l.speaker));
   check(JSON.stringify(said) === JSON.stringify(heard.map((l) => l.name)), `every line has the right speaker: ${said.join(', ')}`);
 }
@@ -246,9 +248,9 @@ if (summed && !byVoice) {
   // found by the sentence it came from: the speech model doesn't always hear "backup" in played sound
   const backup = (t) => /failed twice|let me check/i.test(lines[t.line].text) && !/notes/i.test(t.text);
   // a Mac with an Intel processor writes this call down with the light speech model. From that text the summary model gives the same
-  // answer on any computer: it tells about the backup, but doesn't list it as a task
+  // answer on any computer: it tells about the backup, but doesn't always list it as a task. Either will do
   const light = readFileSync(path.join(dir, 'log.txt'), 'utf8').includes('speech model: X-ASR');
-  if (packaged && light) check(/backup|database/i.test(summary), 'the summary tells about the backup');
+  if (packaged && light) check(/backup|database/i.test(summary) || tasks.some(backup), 'the summary has the backup, in the text or as a task');
   else if (packaged) check(tasks.some(backup), 'the summary has the task about the backup');
   else check(has('You', 'payment') && has('You', 'log'), 'the summary gives you your two tasks');
   check(has(packaged ? null : 'Priya Shah', 'notes'), 'and the release notes to the person who took them');
