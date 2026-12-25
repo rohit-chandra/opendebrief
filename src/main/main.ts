@@ -316,7 +316,7 @@ ipcMain.handle('bar', () => {
   else if (state.phase === 'recording') bar?.show(win);
   show();
 });
-ipcMain.handle('drag', () => bar?.drag());
+ipcMain.handle('drag', (_e, x: unknown, y: unknown) => typeof x === 'number' && typeof y === 'number' && bar?.drag({ x: Math.round(x), y: Math.round(y) }));
 ipcMain.handle('drop', () => bar?.drop());
 ipcMain.handle('over', () => bar?.pointer(true));
 ipcMain.handle('out', () => bar?.pointer(false));

@@ -45,7 +45,7 @@ grip.onpointerdown = (e) => {
   if (e.button || !bar.classList.contains('open')) return;
   grip.setPointerCapture(e.pointerId);
   grip.classList.add('held');
-  void app.call('drag');
+  void app.dragBar(e.clientX, e.clientY);
 };
 grip.onpointerup = drop;
 grip.onlostpointercapture = drop;

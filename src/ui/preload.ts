@@ -5,6 +5,7 @@ const bridge: Bridge = {
   onState: (fn) => void ipcRenderer.on('state', (_e, s: AppState) => fn(s)),
   onBar: (fn) => void ipcRenderer.on('bar', (_e, s: BarState) => fn(s)),
   call: (what) => ipcRenderer.invoke(what),
+  dragBar: (x, y) => ipcRenderer.invoke('drag', x, y),
   setModel: (tier) => ipcRenderer.invoke('model', tier),
   setSpeech: (quality) => ipcRenderer.invoke('speech', quality),
   openMeeting: (dir) => ipcRenderer.invoke('meeting', dir),
