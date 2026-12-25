@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
 
-const NAMES = ['hero', 'setup', 'home', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'voices'];
+const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'voices'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -51,7 +51,9 @@ if (wanted('history')) {
   earlier('Contract with Ana Ruiz', 3, 14, 0, 65, ['Ken Ito', 'Thanks for making time to talk about the contract.'], [null, 'Of course, where should we begin?'], ['Ana Ruiz', 'With the delivery dates, please.']);
 }
 
-const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset' };
+/** the made-up call goes on while this file exists, and the app notices it; without it, the call is started by hand */
+const inCall = path.join(work, 'in-a-call');
+const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall };
 delete env.OPENDEBRIEF_MEETINGS;
 const app = await _electron.launch({ executablePath: electron, args: ['--no-sandbox', '--force-device-scale-factor=2', root], env });
 const page = await app.firstWindow();
@@ -134,6 +136,24 @@ if (wanted('home')) {
   await wait(6000);
   gif('home', await f.stop(), 0, 6);
 }
+// nobody presses anything: the call begins and ends, and the app follows
+if (wanted('calls')) {
+  const f = film(page);
+  await wait(2200);
+  writeFileSync(inCall, '');
+  await says('Stop');
+  await wait(9500);
+  rmSync(inCall);
+  const left = f.since();
+  await says('Start listening', 150_000);
+  await wait(2500);
+  const { list, end } = await f.stop();
+  console.log(`the call was over after ${left.toFixed(1)} of ${end.toFixed(1)} s`);
+  gif('calls', { list }, 0, end);
+  await page.evaluate(() => window.opendebrief.call('home'));
+  await wait(600);
+}
+await app.evaluate(() => void delete process.env.FAKE_MEETING);
 // the light speech model is chosen, and then the first one again for the films below
 if (wanted('speech')) {
   const card = (tier) => page.locator(`#speech button[data-tier="${tier}"]`);

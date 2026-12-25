@@ -39,7 +39,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Two speech models for English
+### 1. Starts and stops with your calls
+
+**Shipped December 25, 2026**
+
+Join a Teams, Zoom or Meet call and OpenDebrief starts by itself. Leave, and it stops and writes the summary. It works with company
+accounts too, because it never needs your sign-in. [More](docs/features.md#starts-and-stops-with-your-calls)
+
+</td><td>
+
+<img src="docs/media/calls.gif" width="460" alt="Nobody presses anything: a call begins, the app starts to write it down, and when the call ends it stops" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Two speech models for English
 
 **Shipped December 25, 2026**
 
@@ -54,7 +69,7 @@ busy computers. Clear speech is no longer skipped either. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A summary, and tasks for each person
+### 3. A summary, and tasks for each person
 
 **Shipped December 24, 2026**
 
@@ -69,7 +84,7 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 
 <table><tr><td width="42%" valign="top">
 
-### 3. macOS and Linux, as well as Windows
+### 4. macOS and Linux, as well as Windows
 
 **Shipped December 24, 2026 · Updated December 25, 2026**
 
@@ -84,7 +99,7 @@ The same app on all three, and on Macs with an Intel processor too: both sides r
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Voices told apart
+### 5. Voices told apart
 
 **Shipped December 24, 2026**
 
@@ -97,21 +112,6 @@ eight people. [More](docs/features.md#voices-told-apart)
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Past meetings
-
-**Shipped December 24, 2026 · Updated December 24, 2026**
-
-Every recording in one list, with the title from Teams, Meet or Zoom when it shows one, and the date, time, length and people. Open one to read its transcript, with a time on each line.
-[More](docs/features.md#past-meetings)
-
-</td><td>
-
-<img src="docs/media/history.gif" width="460" alt="A list of past meetings, grouped by day. One is opened and shows its transcript" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -120,14 +120,16 @@ Every recording in one list, with the title from Teams, Meet or Zoom when it sho
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
 3. Press **Download** to get the speech and voice models (532 MB, once, or 202 MB with the light speech model).
-4. Type your name as Teams or Zoom shows it, check the spoken language, join your call, then press **Start listening**. Headphones give the best result.
+4. Type your name as Teams or Zoom shows it, and check the spoken language. Keep OpenDebrief open, minimised if you like, and join your
+   call: it starts by itself. You can also press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
-6. Press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
+6. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
    and the transcript.
 
 > [!IMPORTANT]
-> Other people on the call are not told that you are recording. Check your company's rules and the law where you are.
+> Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with
+> my calls**. Check your company's rules and the law where you are.
 
 ## How it works
 

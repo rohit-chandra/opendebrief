@@ -2,7 +2,6 @@
 //! AT-SPI, one JSON line per reading (the same shape as call-window-mac's). Linux only.
 
 use std::fs;
-use std::io::Read;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
@@ -12,11 +11,7 @@ use crate::call::{call_window, is_call_tree, kind, now_ms, Kind};
 
 /// The watch: read the apps asked about every `every_ms`, until the app closes stdin (or dies, which closes it too)
 pub fn watch(every_ms: u64, ids: &[String]) -> ! {
-    std::thread::spawn(|| {
-        let mut sink = Vec::new();
-        let _ = std::io::stdin().read_to_end(&mut sink);
-        std::process::exit(0);
-    });
+    crate::end_with_stdin();
     let every = every_ms.max(100);
     // the bus is found and connected once: a reading every 400 ms must not pay for a handshake each time
     let mut a11y: Option<A11y> = None;

@@ -8,11 +8,13 @@ import { hasVoices, install, missingBytes, vadFile, voicesFile, type Fetch } fro
 import { filesOf, isQuality, type Quality, type SpeechModel } from '../model/speech';
 import type { AppState } from '../ui/state';
 import { Bar } from './bar';
+import { Calls } from './calls';
 import type { Spot } from './barPlace';
 import { ModelProcess, type Engine, type VoicesProcess } from './engineProcess';
 import { allowNames } from './helpers';
 import { History, readMeeting } from './history';
 import { MinutesWriter } from './minutes';
+import { CALL_APPS } from '../names/tracker';
 import { finished, Session, type SessionState } from './session';
 import { Speech } from './speech';
 import { askPermissions, os, restartedForX11, usualSpeech, wayland } from './system';
@@ -37,13 +39,13 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean } = (() => {
+const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean; auto: boolean } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; bar?: { x?: unknown; y?: unknown } | null };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; bar?: { x?: unknown; y?: unknown } | null };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false };
   } catch {
-    return { name: '', bar: null, waiting: [], tier: null, speech: usualSpeech, asked: false };
+    return { name: '', bar: null, waiting: [], tier: null, speech: usualSpeech, asked: false, auto: true };
   }
 })();
 function saveSettings(): void {
@@ -96,7 +98,7 @@ let engine: Engine | undefined;
 let loaded: SpeechModel | undefined;
 let voices: VoicesProcess | undefined;
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, past: null, bar: false, summary: minutes.show(undefined), speech: speech.show('auto') };
+const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, past: null, bar: false, auto: settings.auto, summary: minutes.show(undefined), speech: speech.show('auto') };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -105,6 +107,16 @@ function need(): void {
   state.phase = speech.now(state.language) && (hasVoices(models) || noVoicesYet) ? 'idle' : 'setup';
   state.download = missingBytes(models, speech.wanted(state.language));
 }
+
+/** starts and stops with the calls, while the user wants that */
+const calls = new Calls(exe('opendebrief-callwindow'), {
+  phase: () => state.phase,
+  start: (id) => void start(CALL_APPS[id].name),
+  stop: (why) => {
+    session?.log(`the call is over: ${why}`);
+    void stop();
+  },
+});
 
 let queued = false;
 /** at most ten updates a second reach the window */
@@ -122,12 +134,15 @@ function show(): void {
     state.speech = speech.show(state.language);
     if (win && !win.isDestroyed()) win.webContents.send('state', state);
     const m = state.meeting;
-    bar?.update({ phase: barPhase(), startedAt: m?.startedAt ?? 0, level: m?.level ?? { me: 0, them: 0 } });
+    bar?.update({ phase: barPhase(), began, startedAt: m?.startedAt ?? 0, level: m?.level ?? { me: 0, them: 0 } });
   }, 100);
 }
 
 /** set when a recording ends, until the floating recorder has said so */
 let ending: 'saved' | 'failed' | null = null;
+/** set for a moment when a recording has started by itself, so that the floating recorder says so */
+let began = false;
+const BEGAN_MS = 6000;
 const barPhase = () => ending ?? (state.phase === 'stopping' ? 'saving' : 'recording');
 const raise = () => {
   win?.show();
@@ -169,7 +184,8 @@ async function setup(): Promise<void> {
   show();
 }
 
-async function start(): Promise<void> {
+/** by: the call app whose call started this, or nothing when the user did */
+async function start(by?: string): Promise<void> {
   if (state.phase !== 'idle') return;
   state.phase = 'starting';
   state.error = null;
@@ -198,19 +214,34 @@ async function start(): Promise<void> {
       void stop();
     });
     if (noVoices) session.noVoices(noVoices.message);
+    session.follow = calls;
     await session.start();
+    if (by) session.log(`started by itself: a call in ${by}`);
     state.phase = 'recording';
     viewing = null;
     state.past = null;
     ending = null;
     bar?.hide();
     bar?.show(win);
+    if (by) sayBegan();
   } catch (e) {
     state.phase = 'idle';
     state.error = words(e);
     minutes.release();
   }
   show();
+}
+
+/** Nobody pressed anything, so the recorder opens for a moment: it says what is happening, and Stop is right there. */
+function sayBegan(): void {
+  const about = session;
+  began = true;
+  bar?.pin();
+  setTimeout(() => {
+    began = false;
+    if (session === about && state.phase === 'recording') bar?.unpin();
+    show();
+  }, BEGAN_MS);
 }
 
 async function stop(): Promise<void> {
@@ -299,6 +330,13 @@ ipcMain.handle('name', (_e, name: unknown) => {
   state.name = settings.name = name.trim().slice(0, 100);
   saveSettings();
 });
+ipcMain.handle('auto', (_e, on: unknown) => {
+  if (typeof on !== 'boolean') return;
+  state.auto = settings.auto = on;
+  saveSettings();
+  calls.turn(on);
+  show();
+});
 ipcMain.handle('language', (_e, language: unknown) => {
   if (state.progress) return show();
   state.language = settings.language = languageOf(language, app.getLocale());
@@ -366,8 +404,10 @@ app.whenReady().then(() => {
   void win.loadFile(path.join(root, 'ui', 'index.html'));
   // meetings that were still waiting when the app was closed
   minutes.next();
+  calls.turn(settings.auto);
 });
 app.on('window-all-closed', () => {
+  calls.turn(false);
   engine?.close();
   minutes.close();
   voices?.close();

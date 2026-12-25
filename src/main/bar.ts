@@ -69,6 +69,11 @@ export class Bar {
     this.send();
   }
 
+  /** they go in again, unless the pointer is on them */
+  unpin(): void {
+    this.pinned = false;
+  }
+
   update(s: Omit<BarState, 'open'>): void {
     this.last = { ...s, open: this.hover.open };
     if (this.shown) this.send();

@@ -27,12 +27,16 @@ export interface AppState {
   past: PastMeeting[] | null;
   /** whether the floating recorder is on the screen */
   bar: boolean;
+  /** recording starts and stops with the user's calls */
+  auto: boolean;
   summary: SummaryState;
   speech: SpeechState;
 }
 /** what the floating recorder shows */
 export interface BarState {
   phase: 'recording' | 'saving' | 'saved' | 'failed';
+  /** it has just started by itself */
+  began: boolean;
   startedAt: number;
   level: Record<Track, number>;
   /** its buttons are out */
@@ -50,6 +54,8 @@ export interface Bridge {
   setModel(tier: Tier): Promise<void>;
   /** use this speech model for English, and download it if it isn't here */
   setSpeech(quality: Quality): Promise<void>;
+  /** start and stop with the user's calls */
+  setAuto(on: boolean): Promise<void>;
   setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */
   openMeeting(dir: string): Promise<void>;

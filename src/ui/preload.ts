@@ -10,6 +10,7 @@ const bridge: Bridge = {
   setSpeech: (quality) => ipcRenderer.invoke('speech', quality),
   openMeeting: (dir) => ipcRenderer.invoke('meeting', dir),
   setName: (name) => ipcRenderer.invoke('name', name),
+  setAuto: (on) => ipcRenderer.invoke('auto', on),
   setLanguage: (language) => ipcRenderer.invoke('language', language),
 };
 contextBridge.exposeInMainWorld('opendebrief', bridge);

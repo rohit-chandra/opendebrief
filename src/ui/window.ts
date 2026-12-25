@@ -17,6 +17,7 @@ const name = $<HTMLInputElement>('name');
 const tabs = { summary: $('tab-summary'), lines: $('tab-lines') };
 let tab: keyof typeof tabs = 'summary';
 const language = $<HTMLSelectElement>('language');
+const auto = $<HTMLInputElement>('auto');
 const past = new Past($('past'), (dir) => void app.openMeeting(dir));
 const globe = new Globe($<HTMLCanvasElement>('globe'), $('room'));
 let state: AppState | undefined;
@@ -74,6 +75,7 @@ function render(s: AppState): void {
   $('error').hidden = !s.error;
   if (document.activeElement !== name) name.value = s.name;
   name.disabled = s.phase !== 'idle' && s.phase !== 'setup';
+  auto.checked = s.auto;
   language.value = s.language;
   language.disabled = name.disabled || !!s.progress;
   $('open').hidden = view !== 'done';
@@ -93,7 +95,7 @@ function render(s: AppState): void {
   const title = { home: s.phase === 'setup' ? (other ? 'This language needs another model' : 'First, get the speech and voice models') : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: called ?? (s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
   if (s.phase !== 'stopping') ticks($('title'), title);
   text('empty', {
-    home: s.phase === 'setup' ? other ? 'It runs on this computer, like the one for English, and is downloaded once.' : 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
+    home: s.phase === 'setup' ? other ? 'It runs on this computer, like the one for English, and is downloaded once.' : 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : s.auto ? 'Join a Teams, Zoom or Meet call and OpenDebrief starts by itself. It stops when the call ends.' : 'Join your call, then press Start listening. Headphones give the best result.',
     live: 'Listening. Text appears here a second or two after someone speaks.',
     done: view === 'done' ? saved(s, m!, heard, called) : '',
     past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read its transcript.',
@@ -227,6 +229,7 @@ $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
 $('float').onclick = () => void app.call('bar');
 language.append(...languages());
 language.onchange = () => void app.setLanguage(language.value);
+auto.onchange = () => void app.setAuto(auto.checked);
 name.onchange = () => void app.setName(name.value);
 app.onState(update);
 void app.call('ready');

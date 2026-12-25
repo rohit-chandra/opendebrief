@@ -3,7 +3,6 @@
 //! UI Automation needs no permission. Chromium (Meet in Chrome or Edge, and the new Teams, which is Edge's WebView2)
 //! gives its page's elements with their DOM classes as ClassName; Zoom gives its own controls.
 
-use std::io::Read;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Map, Value};
@@ -132,11 +131,7 @@ fn node(el: &IUIAutomationElement, depth: usize, budget: &mut i32) -> Value {
 
 /// The watch: read the apps asked about every `every_ms`, until Yogurt closes stdin (or dies, which closes it too)
 pub fn watch(every_ms: u64, ids: &[String]) -> ! {
-    std::thread::spawn(|| {
-        let mut sink = Vec::new();
-        let _ = std::io::stdin().read_to_end(&mut sink);
-        std::process::exit(0);
-    });
+    crate::end_with_stdin();
     let every = every_ms.max(100);
     let ids: Vec<String> = ids.iter().map(|id| id.to_lowercase()).collect();
     let mut uia: Option<Uia> = None;

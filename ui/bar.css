@@ -43,6 +43,8 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 #bar:not([data-phase="recording"]) #stop, #bar:not([data-phase="recording"]) #time { display: none; }
 #bar.open:not([data-phase="recording"]) #grip { left: 18px; justify-content: flex-start; }
 #bar.open:not([data-phase="recording"]) #note { display: block; }
+#bar.open.began #note { display: block; animation: in 0.25s 0.06s var(--out) backwards; }
+#bar.open.began #time { display: none; }
 #bar[data-phase="failed"] #dots i { background: var(--stop); }
 
 @keyframes in { from { opacity: 0; filter: blur(3px); } }
