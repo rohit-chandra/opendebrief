@@ -39,7 +39,7 @@ graphics card.
 Mistakes are words that were wrong, missed or added, in two recorded company calls of just over an hour: one from the US with 18 speakers,
 one from India. The light one did best on the US call, and the most accurate one was clearly better with Indian accents.
 
-- **It starts with the most accurate one.** Take the light one if your computer is slow or gets hot, or if the window says that the text is
+- **It starts with the most accurate one,** except on a Mac with an Intel processor, where that one can't keep up. Take the light one if your computer is slow or gets hot, or if the window says that the text is
   behind.
 - **Another one is fetched in the background.** You can keep recording with the one you have until the new one is ready.
 - **If you used OpenDebrief before,** your model keeps working. **Get the better English model** downloads the new one when you want it.
@@ -81,13 +81,13 @@ can change it later:
 | **Medium**, for most people | Gemma 4 E2B | 3.3 GB | 8 GB | Found 9 of 10 tasks in a short call, and 4 of 7 in a call of 42 minutes, which took 4 minutes |
 | **High** | Gemma 4 E4B | 5.2 GB | 16 GB | Found 8 of 10 and 6 of 7, but listed more that weren't tasks. The long call took 11 minutes |
 
-The times are from a computer with four processor cores and no graphics card. A graphics card is used if there is one.
+The times are from a computer with four processor cores and no graphics card. A graphics card is used if there is one, but not on a Mac with an Intel processor.
 
 A small model makes mistakes: it can miss a task or list a remark as one. Check the tasks before you send them to anyone.
 
 ## Windows, macOS and Linux
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 25, 2026**
 
 <img src="media/linux.gif" width="760" alt="OpenDebrief on a Linux desktop writes down a call, with the floating recorder at the bottom of the screen" />
 
@@ -96,7 +96,7 @@ Everything on this page works on all three systems, except where it says otherwi
 | | Needs |
 | --- | --- |
 | Windows | 64-bit Intel or AMD |
-| macOS | Apple silicon (M1 or newer), macOS 14.4 or newer |
+| macOS | Apple silicon (M1 or newer) or an Intel processor, macOS 14.4 or newer |
 | Linux | 64-bit Intel or AMD, PulseAudio or PipeWire, and Ubuntu 22.04, Debian 12 or newer |
 
 ### Install on Windows
@@ -106,7 +106,10 @@ Everything on this page works on all three systems, except where it says otherwi
 
 ### Install on macOS
 
-1. Download [OpenDebrief-mac-arm64.dmg](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg).
+1. In the Apple menu, open **About This Mac**. If it says **Chip**, download
+   [OpenDebrief-mac-arm64.dmg](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg).
+   If it says **Processor** with Intel, download
+   [OpenDebrief-mac-x64.dmg](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-x64.dmg).
 2. Open it and drag OpenDebrief to Applications.
 3. Open OpenDebrief. It isn't signed with an Apple developer certificate yet, so macOS stops it the first time. Go to System Settings,
    Privacy & Security, and press **Open Anyway**.
@@ -125,6 +128,10 @@ add it again.
 Browsers and call apps show their names only if the desktop's accessibility setting was on when they started. OpenDebrief turns it on
 when it opens. So after you open OpenDebrief for the first time, close and reopen your browser or call app once. Ubuntu and other desktops
 that keep their settings with dconf remember it after a restart. On any other desktop, open OpenDebrief before your browser.
+
+**On a Mac with an Intel processor** OpenDebrief starts with the [light speech model](#two-speech-models-for-english) for English, because
+the most accurate one falls behind there. Languages other than English only have the bigger model, so their text can come late too.
+Nothing is lost: the rest is written after you press Stop. The summary takes longer as well.
 
 **Limits today:** tested automatically on made-up calls on each system, not yet confirmed on real calls. On Linux desktops that use
 Wayland, a quick click right on the floating recorder's dots does not reach the app below; clicks around them do. On a Mac,

@@ -15,7 +15,7 @@ import { History, readMeeting } from './history';
 import { MinutesWriter } from './minutes';
 import { finished, Session, type SessionState } from './session';
 import { Speech } from './speech';
-import { askPermissions, os, restartedForX11, wayland } from './system';
+import { askPermissions, os, restartedForX11, usualSpeech, wayland } from './system';
 
 const root = path.join(__dirname, '..');
 // tests point these somewhere else
@@ -41,9 +41,9 @@ const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null;
   try {
     const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; bar?: { x?: unknown; y?: unknown } | null };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : 'best', language: s.language, asked: s.asked === true };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true };
   } catch {
-    return { name: '', bar: null, waiting: [], tier: null, speech: 'best', asked: false };
+    return { name: '', bar: null, waiting: [], tier: null, speech: usualSpeech, asked: false };
   }
 })();
 function saveSettings(): void {
@@ -73,6 +73,7 @@ const minutes = new MinutesWriter({
 const speech = new Speech({
   root: models,
   choice: settings.speech,
+  usual: usualSpeech,
   save: (choice) => {
     settings.speech = choice;
     saveSettings();
@@ -315,7 +316,7 @@ ipcMain.handle('bar', () => {
   else if (state.phase === 'recording') bar?.show(win);
   show();
 });
-ipcMain.handle('drag', () => bar?.drag());
+ipcMain.handle('drag', (_e, x: unknown, y: unknown) => typeof x === 'number' && typeof y === 'number' && bar?.drag({ x: Math.round(x), y: Math.round(y) }));
 ipcMain.handle('drop', () => bar?.drop());
 ipcMain.handle('over', () => bar?.pointer(true));
 ipcMain.handle('out', () => bar?.pointer(false));

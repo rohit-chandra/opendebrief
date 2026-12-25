@@ -41,8 +41,10 @@ export interface BarState {
 export interface Bridge {
   onState(fn: (s: AppState) => void): void;
   onBar(fn: (s: BarState) => void): void;
-  /** again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drag, drop: move it with the pointer. over, out: the pointer is on it. */
-  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'past' | 'home' | 'window' | 'bar' | 'drag' | 'drop' | 'over' | 'out'): Promise<void>;
+  /** again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drop: the pointer let go of it. over, out: the pointer is on it. */
+  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'past' | 'home' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
+  /** the floating recorder is held here, in its window, and follows the pointer until `drop` */
+  dragBar(x: number, y: number): Promise<void>;
   setName(name: string): Promise<void>;
   /** use this summary model, and download it first if it isn't here */
   setModel(tier: Tier): Promise<void>;

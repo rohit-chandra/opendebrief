@@ -12,7 +12,8 @@ npm run e2e           # the real app on a made-up call, on any system
 E2E_CALL=test/voices npm run e2e   # the same on two real people, told apart by voice
 npm run package:win   # the Windows app, made on Linux: needs Rust, CMake, unzip and mingw-w64
 npm run package:linux # the Linux app: needs Rust, CMake, unzip, libpulse-dev, and dpkg-deb for the .deb
-npm run package:mac   # the Mac app, on a Mac with Apple silicon: needs Xcode's command line tools
+npm run package:mac   # the Mac app for Apple silicon, on a Mac: needs Xcode's command line tools
+npm run package:mac-intel   # the same for Macs with an Intel processor
 ```
 
 `npm run e2e` downloads the models (532 MB) each time. Set `OPENDEBRIEF_MODELS` to a folder that already has them to skip that:

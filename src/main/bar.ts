@@ -79,12 +79,10 @@ export class Bar {
     this.over = on;
   }
 
-  /** the pointer is pressed on it: it follows until `drop` */
-  drag(): void {
-    if (!this.shown || !this.win) return;
-    const p = screen.getCursorScreenPoint();
-    const b = this.win.getBounds();
-    this.grab = { x: p.x - b.x, y: p.y - b.y };
+  /** The pointer is pressed on it: it follows until `drop`. at: where on the window it was pressed; on a busy computer the pointer
+   * has already moved on by the time this is called. */
+  drag(at: { x: number; y: number }): void {
+    if (this.shown && this.win) this.grab = at;
   }
 
   drop(): void {

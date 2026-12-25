@@ -1,9 +1,13 @@
 // What differs between Windows, a Mac and Linux, outside the helpers.
 
+import type { Quality } from '../model/speech';
 import { app, systemPreferences } from 'electron';
 
 export type Os = 'windows' | 'mac' | 'linux';
 export const os: Os = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
+/** The English speech model to start with. On a Mac with an Intel processor the most accurate one takes almost as long as the talking
+ * itself (measured on an i7-8700B: 0.6 to 0.9 of it, with nothing else running), so the text falls behind; the light one takes a tenth. */
+export const usualSpeech: Quality = process.platform === 'darwin' && process.arch === 'x64' ? 'light' : 'best';
 
 const env = process.env;
 /** a Wayland desktop, where an app can't ask where the pointer is, even through XWayland */
