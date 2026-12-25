@@ -72,7 +72,7 @@ something, the later one should count, and with **Medium** it did in our tests.
 - You can't search or ask while recording. A summary that is being written waits, and starts again after your question.
 - Meetings without a transcript can't be found.
 
-*These meetings are made up; the answer is what the model wrote. While it reads, the film runs four times as fast: that took 8 seconds.*
+*These meetings are made up; the answer is what the model wrote. While it reads, the film runs four times as fast: the wait was 5.5 seconds.*
 
 ## Two speech models for English
 
