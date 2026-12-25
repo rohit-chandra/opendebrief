@@ -173,3 +173,49 @@ dialog p { margin: 6px 0 0; color: var(--soft); font-size: 14px; text-wrap: pret
 .tier button:not(:disabled):hover { background: var(--accent); color: var(--ink); }
 .tag { margin-left: 10px; color: var(--accent-hover); font-size: 13px; font-weight: 500; }
 dialog .close { display: block; margin-left: auto; background: var(--hover); }
+
+/* Jira tickets */
+#summary .tasks { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-top: 28px; }
+#summary .tasks h2 { margin: 0; }
+button.jira { min-height: 36px; padding: 0 16px; border-radius: 18px; background: var(--accent); color: var(--ink); font-size: 14px; }
+button.jira:hover { background: var(--accent-hover); }
+button.made { min-height: 0; margin-left: 10px; padding: 0 10px; border-radius: 10px; background: color-mix(in oklab, var(--me) 18%, var(--ink)); color: var(--me); font-size: 13px; line-height: 22px; font-variant-numeric: tabular-nums; }
+button.made:hover { background: color-mix(in oklab, var(--me) 30%, var(--ink)); }
+button.link { min-height: 0; padding: 0; background: none; color: var(--accent-hover); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+#tickets { width: min(680px, calc(100vw - 32px)); }
+#tickets .note { padding: 6px 0 20px; }
+#tickets .note h3 { margin: 16px 0 0; font-size: 17px; }
+#tickets .fine { margin-top: 18px; font-size: 13px; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.acts button.do { margin: 0; }
+.acts button.quiet { background: var(--hover); }
+#tickets .fields { display: flex; flex-wrap: wrap; gap: 12px; }
+#tickets .form > .fields { margin-top: 16px; }
+.field { flex: 1 1 150px; min-width: 0; display: grid; gap: 4px; color: var(--soft); font-size: 13px; }
+.field:first-child { flex-grow: 2; }
+#tickets :is(input:not([type="checkbox"]), select, textarea) { width: 100%; min-width: 0; margin: 0; border-radius: 10px; background: var(--ink); }
+#tickets select { border-right-color: var(--ink); }
+#tickets :disabled { opacity: 0.75; }
+.rows { display: grid; gap: 10px; margin: 18px 0; }
+.row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px 12px; align-items: center; padding: 14px 16px; border-radius: 14px; background: color-mix(in oklab, var(--ink) 55%, var(--raised)); transition: opacity 0.2s ease-out; }
+.row > :is(.fields, .said, .problem) { grid-column: 2 / -1; }
+.row.off > :not(input, .problem) { opacity: 0.6; }
+.row.made .fields { display: none; }
+.row textarea.title { font: inherit; font-size: 16px; font-weight: 600; color: var(--fg); min-height: 36px; padding: 6px 10px; margin-left: -10px !important; border: 0; background: none !important; resize: none; field-sizing: content; }
+.row textarea.title:is(:hover, :focus):not(:disabled) { background: var(--ink) !important; }
+.row textarea.title:disabled { opacity: 1; }
+.row .said { margin: 0; font-size: 13px; }
+.row.sending { animation: wait 1.2s ease-in-out infinite alternate; }
+@keyframes wait { to { opacity: 0.55; } }
+#tickets input[type="checkbox"] { appearance: none; flex: none; display: grid; place-items: center; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; border-radius: 7px; background: var(--hover); cursor: pointer; }
+#tickets input[type="checkbox"]:checked { background: var(--accent); }
+#tickets input[type="checkbox"]:checked::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border: solid var(--ink); border-width: 0 2.5px 2.5px 0; rotate: 45deg; }
+.check { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--soft); cursor: pointer; }
+#tickets .form > button.do { position: sticky; bottom: 0; box-shadow: 0 6px 24px 6px var(--raised); }
+#tickets button.do:disabled { background: var(--hover); color: var(--soft); }
+.options { position: fixed; margin: 0; padding: 6px; border: 0; border-radius: 12px; overflow-y: auto; background: var(--hover); color: var(--fg); font-size: 14px; list-style: none; box-shadow: 0 12px 32px rgb(6 8 18 / 0.6); scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
+.options li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 8px; animation: none; cursor: pointer; }
+.options li span, .options .say { color: var(--soft); }
+.options .say { cursor: default; }
+.options li[role="option"]:is(:hover, [aria-selected="true"]) { background: color-mix(in oklab, var(--accent) 34%, var(--hover)); }
+@media (prefers-reduced-motion: reduce) { .row.sending { animation: none; } }

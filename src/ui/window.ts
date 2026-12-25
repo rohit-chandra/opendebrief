@@ -6,6 +6,7 @@ import type { AppState, Bridge } from './state';
 import { el } from './el';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
 import { Summary } from './summary';
+import { Tickets } from './tickets';
 import { ticks } from './ticks';
 import { Globe } from './globe';
 import { day, length, time } from './when';
@@ -117,7 +118,8 @@ function render(s: AppState): void {
     b.ariaSelected = String(t === tab);
     b.tabIndex = t === tab ? 0 : -1;
   }
-  if (both) summary.show(s.summary, m!.lines, called !== written);
+  if (both) summary.show(s.summary, m!.lines, called !== written, s.jira.tickets);
+  tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
   models.show(s.summary);
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
   $('pick').hidden = view !== 'home' || s.language !== 'en' || (s.phase !== 'idle' && s.phase !== 'setup');
@@ -132,10 +134,21 @@ function choose(t: keyof typeof tabs): void {
 }
 const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
 const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
+const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
+  jira: (what) => void app.jira(what),
+  set: (what, value) => void app.setJira(what, value),
+  projects: (search) => app.findProjects(search),
+  people: (search) => app.findPeople(search),
+  match: (names) => app.matchPeople(names),
+  create: (dir, order) => void app.createTickets(dir, order),
+  open: (task) => void app.openTicket(task),
+});
 const summary = new Summary($('summary'), {
   again: () => void app.call('again'),
   choose: () => models.open(),
   face: (who) => ({ text: who === 'Other side' ? '?' : initials(who), me: who === 'You', hue: hues.get(who) ?? 0 }),
+  tickets: () => tickets.open(),
+  ticket: (task) => void app.openTicket(task),
   // to the line in the transcript that an item came from
   source: (line) => {
     choose('lines');

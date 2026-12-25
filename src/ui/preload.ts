@@ -9,6 +9,13 @@ const bridge: Bridge = {
   setModel: (tier) => ipcRenderer.invoke('model', tier),
   setSpeech: (quality) => ipcRenderer.invoke('speech', quality),
   openMeeting: (dir) => ipcRenderer.invoke('meeting', dir),
+  jira: (what) => ipcRenderer.invoke('jira', what),
+  setJira: (what, value) => ipcRenderer.invoke('jira-set', what, value),
+  findProjects: (search) => ipcRenderer.invoke('jira-projects', search),
+  findPeople: (search) => ipcRenderer.invoke('jira-people', search),
+  matchPeople: (names) => ipcRenderer.invoke('jira-match', names),
+  createTickets: (dir, order) => ipcRenderer.invoke('jira-create', dir, order),
+  openTicket: (task) => ipcRenderer.invoke('jira-open', task),
   setName: (name) => ipcRenderer.invoke('name', name),
   setLanguage: (language) => ipcRenderer.invoke('language', language),
 };
