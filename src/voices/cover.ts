@@ -19,6 +19,8 @@ export class Cover {
   private recent: Float32Array = new Float32Array(0);
   /** samples of nothing so far */
   private silent = 0;
+  /** how many short breaks there were: many of them mean that the computer was too busy to record well */
+  breaks = 0;
 
   /** The same sound with its breaks filled; the samples given stay as they are. */
   fill(samples: Float32Array): Float32Array {
@@ -34,6 +36,7 @@ export class Cover {
         this.recent = new Float32Array(0);
         if (this.piece.length) for (let i = from, n = before; i < to && n < FADE; i++, n++) out[i] = this.piece[n % PIECE] * (1 - n / FADE);
       } else {
+        if (this.silent >= BREAK && this.silent < FADE && this.piece.length) this.breaks++;
         const gap = this.silent < BREAK ? this.silent : 0;
         this.recent = concat(concat(this.recent, new Float32Array(gap)), samples.subarray(from, to)).slice(-PIECE);
         this.silent = 0;
