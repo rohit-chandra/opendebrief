@@ -1,7 +1,7 @@
 // One recording: the recorder, the call window reader, the echo canceller and the speech engine together, and the
 // files they leave. Nothing here talks to the network.
 
-import { appendFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { aec3, loadAec3 } from '../audio/aec3';
 import { createEchoCancel } from '../audio/aec';
@@ -10,7 +10,7 @@ import { markdown, Transcript } from '../transcript';
 import type { Language } from '../languages';
 import type { FromEngine, FromVoices, Line, Track } from '../types';
 import type { Engine, User, VoicesProcess } from './engineProcess';
-import { meetingFolder } from './folder';
+import { meetingFolder, replaceFile } from './folder';
 import { micApps, startRecorder, watchCall, type Recorder } from './helpers';
 import { NO_MIC, NO_SOUND } from './system';
 
@@ -233,7 +233,7 @@ export class Session {
     this.changed();
   }
 
-  /** The files are written again after each line, through a second file, so a crash never leaves half of one. */
+  /** The files are written again after each line. */
   private write(done = false): void {
     const samples = this.names.timeline();
     this.state.lines = this.text.lines(samples, done);
@@ -244,10 +244,8 @@ export class Session {
   }
 
   private save(name: string, text: string): void {
-    const file = path.join(this.dir, name);
     try {
-      writeFileSync(`${file}.tmp`, text);
-      renameSync(`${file}.tmp`, file);
+      replaceFile(path.join(this.dir, name), text);
     } catch (e) {
       this.warn(`Could not save ${name}: ${(e as Error).message}`);
     }

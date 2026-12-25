@@ -234,6 +234,39 @@ await page.locator('#lines li').first().waitFor({ timeout: 10_000 });
 check((await page.locator(named || summed ? '#empty' : '#title').innerText()).startsWith(`${day()}, `) && JSON.stringify(await page.locator('#lines li').allInnerTexts()) === JSON.stringify(written), 'opened again, it has the same lines with the same times');
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(work, 'old.png') });
+
+// a line is heard again, on its own
+const files = path.join(meetings, readdirSync(meetings)[0]);
+const saved = () => JSON.parse(readFileSync(path.join(files, 'transcript.json'), 'utf8')).lines;
+const first = page.locator('#lines li').first();
+await first.locator('.play').click();
+const pressed = Date.now();
+let audible = false;
+await page.waitForTimeout(100);
+while (Date.now() - pressed < 40_000 && (await first.evaluate((e) => e.classList.contains('playing')))) {
+  audible ||= await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.webContents.isCurrentlyAudible()));
+  await page.waitForTimeout(100);
+}
+const [took, long] = [Date.now() - pressed, saved()[0].endMs - saved()[0].startMs];
+const silent = (await page.locator('#changed').isVisible()) ? await page.locator('#change').innerText() : '';
+check(audible && !silent && took >= long && took < long + 6000, `a line of ${long} ms can be heard again, and stops by itself: ${took} ms ${silent}`);
+
+// its speaker gets another name, everywhere, and back
+const who = await first.locator('.who').innerText();
+const names = () => page.locator('#lines .who').allTextContents();
+const namesBefore = await names();
+const [jsonBefore, mdBefore] = [JSON.stringify(saved()), readFileSync(path.join(files, 'transcript.md'), 'utf8')];
+await first.locator('.who').click();
+await page.locator('#correct input').fill('Ana Ruiz');
+await page.screenshot({ path: path.join(work, 'correct.png') });
+const every = page.locator('#correct .ways button', { hasText: `of ${who}` });
+await ((await every.count()) ? every : page.locator('#correct .ways button').first()).click();
+await page.locator('#undo').waitFor({ timeout: 10_000 });
+check(JSON.stringify(await names()) === JSON.stringify(namesBefore.map((n) => (n === who ? 'Ana Ruiz' : n))), `a name can be corrected: ${await page.locator('#change').innerText()}`);
+check(saved()[0].speaker === 'Ana Ruiz' && readFileSync(path.join(files, 'transcript.md'), 'utf8') === mdBefore.replaceAll(`**${who}** (`, '**Ana Ruiz** ('), 'the files have it too');
+await page.locator('#undo').click();
+await page.locator('#undo').waitFor({ state: 'hidden', timeout: 10_000 });
+check(JSON.stringify(await names()) === JSON.stringify(namesBefore) && JSON.stringify(saved()) === jsonBefore && readFileSync(path.join(files, 'transcript.md'), 'utf8') === mdBefore, 'and it can be taken back');
 await page.locator('#history').click();
 await row.first().waitFor({ timeout: 10_000 });
 await page.locator('#history').click();

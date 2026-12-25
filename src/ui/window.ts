@@ -1,7 +1,9 @@
 import { clock, speakerLabel } from '../transcript';
 import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
+import { Correct } from './correct';
 import { Past } from './past';
+import { Player } from './player';
 import type { AppState, Bridge } from './state';
 import { el } from './el';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
@@ -21,6 +23,19 @@ const auto = $<HTMLInputElement>('auto');
 const past = new Past($('past'), (dir) => void app.openMeeting(dir));
 const globe = new Globe($<HTMLCanvasElement>('globe'), $('room'));
 let state: AppState | undefined;
+/** why a line could not be played, until something else is done */
+let silent = '';
+const player = new Player({
+  changed: () => playing(),
+  failed: (why) => {
+    silent = why;
+    if (state) render(state);
+  },
+});
+const correct = new Correct($<HTMLDialogElement>('correct'), {
+  people: () => app.people(),
+  save: (lines, name) => void app.correct(lines, name),
+});
 
 const LABEL: Record<AppState['phase'], string> = { setup: 'Download', idle: 'Start listening', starting: 'Starting', recording: 'Stop', stopping: 'Finishing the transcript' };
 
@@ -111,7 +126,9 @@ function render(s: AppState): void {
   }
   const warnings = !m || view === 'home' || view === 'past' ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : []), ...(view === 'done' && m.writing ? [`Still writing down the last ${left(m.behindMs)}. You can start your next call meanwhile, or close the window: nothing is lost.`] : [])];
   if (warnings.join('\n') !== [...$('warnings').children].map((p) => p.textContent).join('\n')) $('warnings').replaceChildren(...warnings.map((w) => el('p', '', w)));
-  transcript(m, s.old);
+  // names can be corrected once no more lines come
+  const done = view === 'done' && s.phase !== 'starting' && !m?.writing;
+  transcript(m, s.old, done ? s : null);
   const both = view === 'done' && heard && !m.writing;
   $('tabs').hidden = !both;
   $('summary').hidden = !both || tab !== 'summary';
@@ -120,7 +137,15 @@ function render(s: AppState): void {
     b.ariaSelected = String(t === tab);
     b.tabIndex = t === tab ? 0 : -1;
   }
-  if (both) summary.show(s.summary, m!.lines, called !== written);
+  // what is played must be in sight, and never go into a recording
+  if (!done || $('lines').hidden) player.stop();
+  if (!done) correct.close();
+  if (!done) silent = '';
+  $('changed').hidden = !both || !(silent || s.corrected);
+  $('undo').hidden = !!silent;
+  const c = s.corrected;
+  text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
+  if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected);
   models.show(s.summary);
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
   $('pick').hidden = view !== 'home' || s.language !== 'en' || (s.phase !== 'idle' && s.phase !== 'setup');
@@ -153,16 +178,19 @@ const summary = new Summary($('summary'), {
 const left = (ms: number) => (ms < 90_000 ? `${Math.max(1, Math.round(ms / 1000))} seconds` : `${Math.round(ms / 60_000)} minutes`);
 
 type Row = { line: Line; at: string; live: boolean };
+const ICONS = { play: '<path class="go" d="M5 3.2v9.6L12.8 8z"/><path class="halt" d="M4 4h8v8H4z"/>', fix: '<path d="M10.6 2.6 13.4 5.4 5.6 13.2 2.4 13.6 2.8 10.4z"/>' };
 const hues = new Map<string, number>();
 let meeting = '';
 
 /** Rows are kept and changed in place, so text can be selected and only new lines move. */
-function transcript(m: AppState['meeting'], old: boolean): void {
+function transcript(m: AppState['meeting'], old: boolean, done: AppState | null): void {
   const list = $('lines');
   const id = m ? `${m.startedAt} ${old}` : '';
   if (meeting !== id) {
     meeting = id;
     hues.clear();
+    player.stop();
+    silent = '';
     // an old meeting that has no summary opens with its text
     tab = state?.summary.meeting?.step === 'none' ? 'lines' : 'summary';
     list.replaceChildren();
@@ -177,22 +205,64 @@ function transcript(m: AppState['meeting'], old: boolean): void {
   rows.forEach((r, i) => {
     const li = (list.children[i] as HTMLElement | undefined) ?? list.appendChild(blank());
     const who = speakerLabel(r.line);
-    if ((r.line.speaker || r.line.voice) && !hues.has(who)) hues.set(who, hues.size % 4);
-    const key = [who, r.at, r.line.text, r.live, before === who].join('\n');
+    if (who !== 'You' && (r.line.speaker || r.line.voice) && !hues.has(who)) hues.set(who, hues.size % 4);
+    const key = [who, r.at, r.line.text, !!done, !!done?.sound[r.line.track], r.live, before === who].join('\n');
     before = who;
     if (li.dataset.key === key) return;
     li.dataset.key = key;
-    li.className = `${r.line.track}${r.live ? ' live' : ''}${key.endsWith('true') ? ' same' : ''}`;
+    li.className = `${who === 'You' ? 'me' : 'them'}${r.live ? ' live' : ''}${key.endsWith('true') ? ' same' : ''}`;
     li.dataset.hue = String(hues.get(who) ?? 0);
-    const [face, head, p] = li.children;
+    const [face, head, p, play, fix] = li.children as unknown as HTMLElement[];
     face.textContent = r.line.track === 'them' && !r.line.speaker ? String(r.line.voice ?? '?') : initials(who);
-    head.children[0].textContent = who;
+    const name = head.children[0] as HTMLButtonElement;
+    name.textContent = who;
+    name.disabled = !done;
+    name.title = done ? 'Correct this name' : '';
     head.children[1].textContent = r.at;
     p.textContent = r.line.text;
+    fix.hidden = !done;
+    play.hidden = !done?.sound[r.line.track];
+    li.classList.toggle('heard', !play.hidden);
+    fix.ariaLabel = `Correct who said this at ${r.at}`;
+    play.ariaLabel = `Play the line at ${r.at}`;
   });
   while (list.children.length > rows.length) list.lastChild!.remove();
+  // a row that was just drawn again can be the one that is playing
+  if (player.line !== null) playing();
   if (atEnd) list.scrollTop = list.scrollHeight;
 }
+
+/** marks the line that is played */
+function playing(): void {
+  const now = player.line === null ? null : ($('lines').children[player.line] as HTMLElement | undefined);
+  for (const li of $('lines').querySelectorAll('.playing')) if (li !== now) sounding(li, false);
+  if (now) sounding(now, true);
+}
+function sounding(li: Element, on: boolean): void {
+  li.classList.toggle('playing', on);
+  const play = li.querySelector('.play')!;
+  play.ariaLabel = play.ariaLabel!.replace(/^\w+/, on ? 'Stop' : 'Play');
+}
+$('lines').onclick = (e) => {
+  const at = e.target as HTMLElement;
+  const li = at.closest('li');
+  const lines = state?.meeting?.lines;
+  if (!li || !lines || state!.meeting!.writing || document.body.dataset.view !== 'done') return;
+  const i = [...$('lines').children].indexOf(li);
+  if (at.closest('.fix')) return void correct.open(lines, [i]);
+  if (at.closest('.who')) {
+    // the name stands above all the lines up to the next one
+    const next = lines.findIndex((l, j) => j > i && speakerLabel(l) !== speakerLabel(lines[i]));
+    return void correct.open(lines, lines.slice(i, next < 0 ? undefined : next).map((_, k) => i + k));
+  }
+  // text can still be selected, to copy it
+  if (!at.closest('.play') && (!at.closest('p') || !getSelection()!.isCollapsed)) return;
+  if (!state!.sound[lines[i].track]) return;
+  silent = '';
+  if (player.line === i) player.stop();
+  else player.play(meeting, lines[i], i);
+  render(state!);
+};
 
 const initials = (who: string) => {
   const w = who.split(/\s+/).filter((x) => /^\p{L}/u.test(x));
@@ -209,9 +279,15 @@ function blank(): HTMLElement {
   const face = el('span', 'face', '');
   face.ariaHidden = 'true';
   const head = el('div', 'head', '');
-  head.append(el('span', 'who', ''), el('span', 'at', ''));
-  li.append(face, head, el('p', '', ''));
+  head.append(el('button', 'who', ''), el('span', 'at', ''));
+  li.append(face, head, el('p', '', ''), icon('play'), icon('fix'));
   return li;
+}
+function icon(which: keyof typeof ICONS): HTMLElement {
+  const b = el('button', which, '');
+  b.innerHTML = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">${ICONS[which]}</svg>`;
+  b.title = which === 'fix' ? 'Correct who said this' : '';
+  return b;
 }
 function text(id: string, value: string): void {
   const e = $(id);
@@ -230,6 +306,7 @@ $('get').onclick = () => models.open();
 $('pick').onclick = () => speech.open();
 $('open').onclick = () => void app.call('open');
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
+$('undo').onclick = () => void app.call('undo');
 $('float').onclick = () => void app.call('bar');
 language.append(...languages());
 language.onchange = () => void app.setLanguage(language.value);

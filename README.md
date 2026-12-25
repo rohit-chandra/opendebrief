@@ -69,7 +69,22 @@ to the last word, and you can already start the next one. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Two speech models for English
+### 3. Hear a line again, and correct a name
+
+**Shipped December 25, 2026**
+
+Click any line of a finished meeting to hear it. If the wrong person stands beside it, press the name and type the right one: for one line, or
+everywhere at once. The summary and its tasks follow. [More](docs/features.md#hear-a-line-again-and-correct-a-name)
+
+</td><td>
+
+<img src="docs/media/correct.gif" width="460" alt="A line is played, and then Speaker 1 becomes Priya Shah in every line" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 4. Two speech models for English
 
 **Shipped December 25, 2026**
 
@@ -84,7 +99,7 @@ busy computers. Clear speech is no longer skipped either. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 4. A summary, and tasks for each person
+### 5. A summary, and tasks for each person
 
 **Shipped December 24, 2026**
 
@@ -94,21 +109,6 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 </td><td>
 
 <img src="docs/media/summary.gif" width="460" alt="The summary of a meeting with tasks under each person. Pressing a quote shows it in the transcript" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. macOS and Linux, as well as Windows
-
-**Shipped December 24, 2026 · Updated December 25, 2026**
-
-The same app on all three, and on Macs with an Intel processor too: both sides recorded, the live transcript, names from the call window, and the floating recorder.
-[More](docs/features.md#windows-macos-and-linux)
-
-</td><td>
-
-<img src="docs/media/linux.gif" width="460" alt="OpenDebrief on a Linux desktop writes down a call, with the floating recorder at the bottom of the screen" />
 
 </td></tr></table>
 
@@ -125,7 +125,7 @@ The same app on all three, and on Macs with an Intel processor too: both sides r
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
 6. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
-   and the transcript.
+   and the transcript. Click a line to hear it, and press a wrong name to correct it.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with

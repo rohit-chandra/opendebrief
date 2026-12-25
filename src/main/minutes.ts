@@ -2,15 +2,16 @@
 // model, for a call to end, for the app to be opened again) are remembered by their folder.
 
 import { fork, type ChildProcess } from 'node:child_process';
-import { appendFileSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
 import { fits, getModel, hasModel, modelFile, modelOf, MODELS, recommended, type Tier } from '../minutes/model';
-import { minutesMarkdown, peopleOf, tooShort, type Meeting, type Minutes } from '../minutes/minutes';
+import { minutesMarkdown, namedAsBefore, peopleOf, renamed, tooShort, type Correction, type Meeting, type Minutes } from '../minutes/minutes';
 import type { FromWriter, ToWriter } from '../minutes/writer';
 import type { Fetch } from '../model/install';
 import { othersIn, type CallSample } from '../names/attribute';
 import type { Line } from '../types';
+import { replaceFile } from './folder';
 
 /** none: nobody has asked for this meeting's summary yet */
 export type MinutesState = { step: 'none' } | { step: 'waiting' } | { step: 'writing'; part: number; of: number } | { step: 'short' } | { step: 'failed'; why: string } | { step: 'done'; minutes: Minutes };
@@ -33,6 +34,11 @@ export class MinutesWriter {
   readonly state: SummaryState;
   private readonly states = new Map<string, MinutesState>();
   private child?: ChildProcess;
+  /** the folder of the meeting that the writer is at, and the names corrected since it read the transcript */
+  private at?: string;
+  private late: Correction[] = [];
+  /** the minutes as they were before a correction, for taking it back */
+  private readonly before = new WeakMap<Correction, Minutes>();
   private held = false;
   /** the writer was ended here, not by a fault */
   private ended = false;
@@ -65,6 +71,50 @@ export class MinutesWriter {
     this.save();
     this.states.set(dir, { step: 'waiting' });
     this.next();
+  }
+
+  /** Takes a corrected name over into the minutes. was, now: the transcript before and after. False if minutes.md keeps the old name, because its owner has changed that file. */
+  correct(dir: string, c: Correction, was: readonly Line[], now: readonly Line[]): boolean {
+    const s = this.states.get(dir);
+    // the writer has the old name, and gets the new one when it is done
+    if (dir === this.at) this.late.push(c);
+    if (s?.step !== 'done') return true;
+    this.before.set(c, s.minutes);
+    return this.put(dir, s.minutes, renamed(s.minutes, c), was, now);
+  }
+
+  undo(dir: string, c: Correction, was: readonly Line[], now: readonly Line[]): boolean {
+    const s = this.states.get(dir);
+    if (dir === this.at) {
+      if (this.late.includes(c)) this.late = this.late.filter((x) => x !== c);
+      else {
+        // it is being written with the name that is now taken back
+        this.ended = true;
+        this.child?.kill();
+      }
+      return true;
+    }
+    if (s?.step !== 'done') return true;
+    const before = this.before.get(c);
+    if (before) return this.put(dir, s.minutes, namedAsBefore(s.minutes, before), was, now);
+    this.add(dir);
+    return true;
+  }
+
+  private put(dir: string, old: Minutes, minutes: Minutes, was: readonly Line[], now: readonly Line[]): boolean {
+    replaceFile(path.join(dir, 'minutes.json'), JSON.stringify(minutes, null, 2));
+    this.states.set(dir, { step: 'done', minutes });
+    const md = path.join(dir, 'minutes.md');
+    let text: string;
+    try {
+      text = readFileSync(md, 'utf8');
+    } catch {
+      return true;
+    }
+    // ticked boxes and notes are worth more than the names
+    if (text !== minutesMarkdown(old, was)) return false;
+    replaceFile(md, minutesMarkdown(minutes, now));
+    return true;
   }
 
   /** A recording needs the computer for itself: what was being written starts over afterwards. */
@@ -138,6 +188,8 @@ export class MinutesWriter {
     const gpu = this.gpu;
     const child = fork(this.o.script, [], { ...(this.o.node ? { execPath: this.o.node } : {}), stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
     this.child = child;
+    this.at = dir;
+    this.late = [];
     this.states.set(dir, { step: 'writing', part: 1, of: 1 });
     let done: Minutes | undefined;
     let why = '';
@@ -168,10 +220,15 @@ export class MinutesWriter {
     child.on('close', (code) => {
       clearTimeout(silent);
       this.child = undefined;
+      this.at = undefined;
       if (done) {
         try {
-          write(dir, 'minutes.json', JSON.stringify(done, null, 2));
-          write(dir, 'minutes.md', minutesMarkdown(done, meeting.lines));
+          for (const c of this.late) {
+            this.before.set(c, done);
+            done = renamed(done, c);
+          }
+          replaceFile(path.join(dir, 'minutes.json'), JSON.stringify(done, null, 2));
+          replaceFile(path.join(dir, 'minutes.md'), minutesMarkdown(done, this.late.length ? read(dir, '').lines : meeting.lines));
         } catch (e) {
           return this.finish(dir, { step: 'failed', why: `The summary could not be saved: ${(e as Error).message}` });
         }
@@ -223,10 +280,4 @@ function read(dir: string, myName: string): Meeting {
     /* only the people who spoke are known then */
   }
   return { lines, people: peopleOf(lines, othersIn(samples, { myNames: myName ? [myName] : [] })), me: myName || (samples.findLast((s) => s.me)?.me ?? null) };
-}
-
-function write(dir: string, name: string, text: string): void {
-  const file = path.join(dir, name);
-  writeFileSync(`${file}.tmp`, text);
-  renameSync(`${file}.tmp`, file);
 }
