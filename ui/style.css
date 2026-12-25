@@ -145,13 +145,13 @@ progress:indeterminate::-webkit-progress-bar { background: none; }
 @keyframes sweep { from { background-position: 200% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { progress:indeterminate { animation: none; } }
 
-/* the choice of summary model */
+/* the choice of summary and speech model */
 dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); padding: 24px; border: 0; border-radius: 20px; background: var(--raised); color: var(--fg); overflow-y: auto; }
 dialog::backdrop { background: rgb(6 8 18 / 0.68); }
 dialog h2 { margin: 0; font-size: 20px; font-weight: 650; }
 dialog p { margin: 6px 0 0; color: var(--soft); font-size: 14px; text-wrap: pretty; }
-#models-error { color: #ffc6d0; }
-#tiers { display: grid; gap: 8px; margin: 18px 0; }
+.problem { color: #ffc6d0; }
+.tiers { display: grid; gap: 8px; margin: 18px 0; }
 .tier { display: grid; grid-template-columns: 1fr auto; column-gap: 20px; align-items: center; padding: 14px 16px; border-radius: 12px; background: var(--ink); }
 .tier.using { outline: 2px solid var(--accent); }
 .tier h3 { margin: 0; font-size: 16px; font-weight: 650; }
@@ -161,5 +161,4 @@ dialog p { margin: 6px 0 0; color: var(--soft); font-size: 14px; text-wrap: pret
 .tier button { grid-column: 2; grid-row: 1 / 4; min-width: 92px; background: var(--hover); }
 .tier button:not(:disabled):hover { background: var(--accent); color: var(--ink); }
 .tag { margin-left: 10px; color: var(--accent-hover); font-size: 13px; font-weight: 500; }
-dialog form { display: flex; justify-content: flex-end; }
-dialog form button { background: var(--hover); }
+dialog .close { display: block; margin-left: auto; background: var(--hover); }

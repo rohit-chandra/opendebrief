@@ -33,8 +33,18 @@ export interface Line {
   text: string;
 }
 
+/** A speech model on the disk. features: how finely it wants the sound's pitch split. lateMs: how much later than Nemotron 3.5 it says a word was spoken */
+export interface SpeechFiles {
+  encoder: string;
+  decoder: string;
+  joiner: string;
+  tokens: string;
+  features: number;
+  lateMs: number;
+}
+
 export type ToEngine =
-  | { t: 'load'; modelDir: string; vad: string; threads: number }
+  | { t: 'load'; speech: SpeechFiles; vad: string; threads: number }
   | { t: 'begin'; language: Language }
   | { t: 'audio'; track: Track; ms: number; samples: Float32Array }
   | { t: 'end' };
