@@ -228,6 +228,9 @@ The transcript is written to a second file that then replaces the first, so a cr
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also
   stands in for a Teams call. Ubuntu runs it twice, the second time the way it works on Wayland.
+- Both first run `scripts/ci/tested.mjs`, so that the same app is never tested twice. A test that passes leaves a mark named after the
+  content of every file that can change that system's app. A later run with the same content, such as `main` after a merge or a change
+  to the docs, uses the apps from that run instead. Each system has its own mark, so a change to the Mac helper tests only the Macs.
 - `.github/workflows/release.yml` runs after a build of `main` has passed. It puts that build on the releases page under the same file
   name each time, and the download buttons in the README point there.
 - `.github/workflows/docs.yml` fails a pull request that changes the app but not the docs. See

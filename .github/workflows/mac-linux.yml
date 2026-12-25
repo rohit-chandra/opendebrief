@@ -8,26 +8,76 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: mac-linux-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  linux:
-    # the oldest Ubuntu the app runs on: programs built here need its C library or a newer one
-    runs-on: ubuntu-22.04
-    timeout-minutes: 45
+  look:
+    name: What still needs testing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      linux: ${{ steps.look.outputs.linux }}
+      mac: ${{ steps.look.outputs.mac }}
+      reuse: ${{ steps.look.outputs.reuse }}
     steps:
-      # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1; git clone handles both
+      # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1
       - name: Get the code
         env: { TOKEN: '${{ github.token }}' }
         run: |
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
-          git -c http.extraheader="$auth" clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git init --quiet --object-format=sha256 .
+          git -c http.extraheader="$auth" fetch --quiet --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          git log -1 --format=%H
+      - id: look
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: node scripts/ci/tested.mjs linux mac-arm64 mac-x64
+
+  # On main only: the apps from the run that passed, so that release.yml publishes the very files that were tested
+  reuse:
+    name: Tested already (${{ matrix.app }})
+    needs: look
+    if: needs.look.outputs.reuse != '[]'
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.look.outputs.reuse) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: '${{ matrix.app }}', path: got, run-id: '${{ matrix.run }}', github-token: '${{ github.token }}' }
+      - uses: actions/upload-artifact@v7
+        with: { path: 'got/${{ matrix.app }}', archive: false, retention-days: 30 }
+
+  linux:
+    needs: look
+    if: needs.look.outputs.linux
+    # the oldest Ubuntu the app runs on: programs built here need its C library or a newer one
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1
+      - name: Get the code
+        env: { TOKEN: '${{ github.token }}' }
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git init --quiet --object-format=sha256 .
+          git -c http.extraheader="$auth" fetch --quiet --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
           git log -1 --format=%H
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
+      # the libraries only: this repository's own code is newer than what is saved, so it is always built
+      - uses: actions/cache@v6
+        with:
+          key: ${{ fromJSON(needs.look.outputs.linux).rust }}
+          path: |
+            ~/.cargo/registry
+            native/*/target
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libpulse-dev cmake pkg-config pulseaudio pulseaudio-utils at-spi2-core dbus-x11 xvfb openbox picom xdotool x11-utils imagemagick ffmpeg
@@ -64,24 +114,31 @@ jobs:
             e2e*/*.png
             e2e*/data/meetings
 
+      # last, so that it is there only when everything above passed: see scripts/ci/tested.mjs
+      - run: echo "$GITHUB_SHA" > passed.txt
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        with: { name: 'passed-linux-${{ fromJSON(needs.look.outputs.linux).key }}', path: passed.txt, retention-days: 30, overwrite: true }
+
   mac:
+    needs: look
+    if: needs.look.outputs.mac != '[]'
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: Apple silicon, runner: macos-15, make: 'package:mac', app: OpenDebrief-mac-arm64 }
-          # GitHub has Macs with an Intel processor until autumn 2027
-          - { name: Intel, runner: macos-15-intel, make: 'package:mac-intel', app: OpenDebrief-mac-x64 }
-    name: mac (${{ matrix.name }})
+        include: ${{ fromJSON(needs.look.outputs.mac) }}
+    name: mac (${{ matrix.title }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
-      # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1; git clone handles both
+      # this repository uses SHA-256 object names, which actions/checkout fetches as SHA-1
       - name: Get the code
         env: { TOKEN: '${{ github.token }}' }
         run: |
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
-          git -c http.extraheader="$auth" clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git init --quiet --object-format=sha256 .
+          git -c http.extraheader="$auth" fetch --quiet --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
           git log -1 --format=%H
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
@@ -117,3 +174,8 @@ jobs:
           path: |
             e2e*/*.png
             e2e*/data/meetings
+      # last, so that it is there only when everything above passed: see scripts/ci/tested.mjs
+      - run: echo "$GITHUB_SHA" > passed.txt
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        with: { name: 'passed-${{ matrix.name }}-${{ matrix.key }}', path: passed.txt, retention-days: 30, overwrite: true }

@@ -55,6 +55,17 @@ repository, these rules win:
 
 The skills are unchanged copies. To update one, copy it again and change its commit in `THIRD_PARTY_NOTICES.md`.
 
+## Keep the tests fast
+
+A full test on Windows, Linux and both kinds of Mac takes about 10 minutes, longer when GitHub has no free Mac. CI skips a system
+whose app has already passed with the same files ([how](docs/architecture.md#tests-and-builds)), so:
+
+1. Collect fixes and push them together. A new push cancels the running test and starts it again.
+2. Bring in `main` once, right before merging, not each time it moves. Then `main` has the same files as your branch, and the apps
+   you tested are published without another test.
+3. If one system failed for a reason outside the app, such as no free Mac, re-run only the failed jobs.
+4. To test everything again anyway, start the workflow by hand: Actions, the workflow, "Run workflow".
+
 ## Keep the docs current
 
 Each pull request that changes the app updates the docs in the same pull request:
