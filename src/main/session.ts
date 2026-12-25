@@ -61,6 +61,8 @@ export class Session {
   private watch?: { ids: string; stop(): void };
   private poll?: NodeJS.Timeout;
   private stopped = false;
+  /** how hard the speech model worked, for the log */
+  private speed?: { audioSec: number; decodeSec: number; behindMs: number };
   private readonly ended: Partial<Record<'engine' | 'voices', () => void>> = {};
   private readonly date: string;
   private readonly echo;
@@ -165,6 +167,7 @@ export class Session {
       this.write();
     } else if (m.t === 'speed') {
       this.state.behindMs = m.behindMs;
+      this.speed = { ...m, behindMs: Math.max(m.behindMs, this.speed?.behindMs ?? 0) };
     } else if (m.t === 'error') {
       this.log(`speech engine: ${m.message}`);
       this.warn(`The speech engine had a problem: ${m.message}`);
@@ -199,6 +202,7 @@ export class Session {
     this.write(true);
     const them = this.state.lines.filter((l) => l.track === 'them');
     this.log(`done: ${this.state.lines.length} lines, ${them.filter((l) => l.speaker).length} of ${them.length} from the other side named, ${new Set(them.map((l) => l.voice).filter(Boolean)).size} other voices told apart`);
+    if (this.speed) this.log(`speech to text: ${this.speed.decodeSec.toFixed(1)} s of work for ${this.speed.audioSec.toFixed(1)} s of talking, at most ${Math.round(this.speed.behindMs)} ms behind`);
     this.engine.onMessage = () => {};
     this.engine.onExit = () => {};
     if (this.voices) {

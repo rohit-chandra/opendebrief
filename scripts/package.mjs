@@ -1,16 +1,16 @@
 // Makes the app for one system in release/: Electron, the app and its two helpers (scripts/build-helpers.mjs first).
 //   node scripts/package.mjs win-x64     a folder, on any system
 //   node scripts/package.mjs linux-x64   a folder, a .tar.gz of it, and a .deb where dpkg-deb is (Debian, Ubuntu)
-//   node scripts/package.mjs mac-arm64   OpenDebrief.app and a .dmg, on a Mac
+//   node scripts/package.mjs mac-arm64   OpenDebrief.app and a .dmg, on a Mac; mac-x64 for Macs with an Intel processor
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const target = process.argv[2];
-const [electronName, sherpaName] = { 'win-x64': ['win32-x64', 'win-x64'], 'mac-arm64': ['darwin-arm64', 'darwin-arm64'], 'linux-x64': ['linux-x64', 'linux-x64'] }[target] ?? [];
-if (!electronName) throw new Error('Say which system: win-x64, mac-arm64 or linux-x64');
-const mac = target === 'mac-arm64';
+const [electronName, sherpaName] = { 'win-x64': ['win32-x64', 'win-x64'], 'mac-arm64': ['darwin-arm64', 'darwin-arm64'], 'mac-x64': ['darwin-x64', 'darwin-x64'], 'linux-x64': ['linux-x64', 'linux-x64'] }[target] ?? [];
+if (!electronName) throw new Error('Say which system: win-x64, mac-arm64, mac-x64 or linux-x64');
+const mac = target.startsWith('mac-');
 
 const root = path.resolve(import.meta.dirname, '..');
 const json = (p) => JSON.parse(readFileSync(path.join(root, p), 'utf8'));
@@ -45,7 +45,7 @@ const llama = json('node_modules/node-llama-cpp/package.json').version;
 const writer = path.join(cache, `${target}-llama`);
 mkdirSync(writer, { recursive: true });
 writeFileSync(path.join(writer, 'package.json'), '{"private":true}');
-execFileSync('npm', ['install', '--no-save', '--force', '--ignore-scripts', '--omit=optional', `node-llama-cpp@${llama}`, ...(mac ? ['mac-arm64-metal'] : [target, `${target}-vulkan`]).map((p) => `@node-llama-cpp/${p}@${llama}`)], { cwd: writer, stdio: 'inherit', shell: process.platform === 'win32' });
+execFileSync('npm', ['install', '--no-save', '--force', '--ignore-scripts', '--omit=optional', `node-llama-cpp@${llama}`, ...(target === 'mac-arm64' ? ['mac-arm64-metal'] : target === 'mac-x64' ? ['mac-x64'] : [target, `${target}-vulkan`]).map((p) => `@node-llama-cpp/${p}@${llama}`)], { cwd: writer, stdio: 'inherit', shell: process.platform === 'win32' });
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
@@ -70,14 +70,16 @@ const source = /node-llama-cpp[\\/]llama[\\/](gitRelease\.bundle|addon|cmake|too
 cpSync(path.join(writer, 'node_modules'), path.join(app, 'node_modules'), { recursive: true, verbatimSymlinks: true, filter: (f) => !source.test(f) });
 // of onnxruntime only what its CPU part loads
 const ort = path.join('node_modules', 'onnxruntime-node');
+const ortFrom = target === 'mac-x64' ? intelOrt() : root;
 const [ortDir, ...ortFiles] = {
   'win-x64': ['win32/x64', 'onnxruntime.dll'],
   'mac-arm64': ['darwin/arm64', 'libonnxruntime.1.dylib'],
+  'mac-x64': ['darwin/x64', 'libonnxruntime.1.23.2.dylib'],
   'linux-x64': ['linux/x64', 'libonnxruntime.so.1'],
 }[target];
 const noMaps = { recursive: true, filter: (p) => !p.endsWith('.map') };
-for (const f of ['package.json', 'dist', ...['onnxruntime_binding.node', ...ortFiles].map((n) => `bin/napi-v6/${ortDir}/${n}`)]) cpSync(path.join(root, ort, f), path.join(app, ort, f), noMaps);
-cpSync(path.join(root, 'node_modules/onnxruntime-common'), path.join(app, 'node_modules/onnxruntime-common'), noMaps);
+for (const f of ['package.json', 'dist', ...['onnxruntime_binding.node', ...ortFiles].map((n) => `bin/napi-v6/${ortDir}/${n}`)]) cpSync(path.join(ortFrom, ort, f), path.join(app, ort, f), noMaps);
+cpSync(path.join(ortFrom, 'node_modules/onnxruntime-common'), path.join(app, 'node_modules/onnxruntime-common'), noMaps);
 if (target === 'win-x64') await cppRuntime(path.join(app, ort, 'bin/napi-v6', ortDir));
 cpSync(path.join(root, 'release', 'bin', target), path.join(app, 'bin'), { recursive: true });
 if (target === 'linux-x64') await plainNode();
@@ -90,6 +92,15 @@ if (mac) for (const f of ['LICENSE', 'LICENSES.chromium.html']) cpSync(path.join
 if (mac) macApp();
 if (target === 'linux-x64') linuxFiles();
 console.log(`made ${out}`);
+
+/** the last onnxruntime that Microsoft made for Macs with an Intel processor; it gives the same voices as the newer one */
+function intelOrt() {
+  const dir = path.join(cache, 'mac-x64-onnxruntime');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, 'package.json'), '{"private":true}');
+  execFileSync('npm', ['install', '--no-save', '--ignore-scripts', 'onnxruntime-node@1.23.2'], { cwd: dir, stdio: 'inherit' });
+  return dir;
+}
 
 /** the summary model needs more memory at once than Electron's allocator gives on Linux: see src/main/main.ts */
 async function plainNode() {
