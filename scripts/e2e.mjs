@@ -97,9 +97,14 @@ const sound = (cmd, ...args) => spawn(cmd, args, { stdio: 'ignore' });
 if (packaged && os === 'linux') for (const [track, device] of [['them', 'speakers'], ['me', 'micfeed']]) sound('paplay', '--latency-msec=50', `--device=${device}`, path.join(call, `${track}.wav`));
 if (packaged && os === 'darwin' && !callPage) sound('afplay', path.join(call, 'them.wav'));
 if (packaged && os === 'win32') spawn('powershell', ['-NoProfile', '-Command', `(New-Object Media.SoundPlayer '${path.join(call, 'them.wav')}').PlaySync()`], { stdio: 'ignore' });
-const heardFrom = Date.now();
-// on a Mac the call's page plays the sound: a player started here begins at a moment nobody knows
-await callPage?.evaluate((a) => play(...a), [truth, heardFrom, os === 'darwin' ? `file://${path.join(call, 'them.wav')}` : null]);
+let heardFrom = Date.now();
+// on a Mac the call's page plays the sound: a player started here begins at a moment nobody knows. It starts after the
+// clicks below: they cover the page with a window and take all of a small Mac, and then the page marks speakers late
+const talk = async () => {
+  heardFrom = Date.now();
+  await callPage.evaluate((a) => play(...a), [truth, heardFrom, os === 'darwin' ? `file://${path.join(call, 'them.wav')}` : null]);
+};
+if (callPage && os !== 'darwin') await talk();
 const until = (ms) => page.waitForTimeout(Math.max(0, heardFrom + ms - Date.now()));
 
 // the floating recorder
@@ -148,6 +153,7 @@ if (packaged) {
 }
 await float.filter({ hasText: 'Hide' }).waitFor({ timeout: 5000 });
 check((await where()).shown, 'and shown again');
+if (callPage && os === 'darwin') await talk();
 await until(14_000);
 await page.screenshot({ path: path.join(work, 'recording.png') });
 // what the moving pictures cost: speech recognition needs the processor too

@@ -106,10 +106,22 @@ var unanswered = false
 /// list came back empty, which read as a call that was gone.
 let answerSeconds: Float = 1
 
+/// Seconds of this reading in which the app kept a question waiting: it was busy with something else, not with us
+var stalled = 0.0
+/// one question to an app, and how long it took to answer
+func ask(_ question: () -> AXError) -> AXError {
+  let from = DispatchTime.now().uptimeNanoseconds
+  let err = question()
+  let took = Double(DispatchTime.now().uptimeNanoseconds - from) / 1e9
+  // a long answer can also be work: Chromium's search of a big page takes a while
+  if took > 0.3 { stalled += took }
+  if err == .cannotComplete { unanswered = true }
+  return err
+}
+
 func axAttr(_ e: AXUIElement, _ name: String) -> AnyObject? {
   var v: AnyObject?
-  let err = AXUIElementCopyAttributeValue(e, name as CFString, &v)
-  if err == .cannotComplete { unanswered = true }
+  let err = ask { AXUIElementCopyAttributeValue(e, name as CFString, &v) }
   return err == .success ? v : nil
 }
 func axText(_ v: AnyObject?) -> String? {
@@ -127,7 +139,7 @@ func axCopy(_ e: AXUIElement, depth: Int, maxDepth: Int, budget: inout Int, zoom
   budget -= 1
   if Date() > readDeadline { budget = 0 }
   var raw: CFArray?
-  AXUIElementCopyMultipleAttributeValues(e, axKeys as CFArray, AXCopyMultipleAttributeOptions(rawValue: 0), &raw)
+  _ = ask { AXUIElementCopyMultipleAttributeValues(e, axKeys as CFArray, AXCopyMultipleAttributeOptions(rawValue: 0), &raw) }
   let vals = (raw as? [AnyObject]) ?? []
   // a missing attribute comes back as an AXValue error: only real values count
   func at(_ i: Int) -> AnyObject? {
@@ -187,7 +199,7 @@ var lastControlLook = ""
 func searchButtons(_ e: AXUIElement) -> (AXError, [AXUIElement]) {
   let predicate: [String: Any] = ["AXSearchKey": "AXButtonSearchKey", "AXResultsLimit": 500, "AXDirection": "AXDirectionNext", "AXImmediateDescendantsOnly": false, "AXVisibleOnly": false]
   var found: AnyObject?
-  let err = AXUIElementCopyParameterizedAttributeValue(e, "AXUIElementsForSearchPredicate" as CFString, predicate as CFTypeRef, &found)
+  let err = ask { AXUIElementCopyParameterizedAttributeValue(e, "AXUIElementsForSearchPredicate" as CFString, predicate as CFTypeRef, &found) }
   return (err, (found as? [AXUIElement]) ?? [])
 }
 
@@ -304,25 +316,37 @@ func watchCalls(every: Int, ids: [String]) -> Never {
   DispatchQueue.global().async { _ = FileHandle.standardInput.readDataToEndOfFile(); DispatchQueue.main.sync { resetTrees() }; exit(0) }
   // for every element; the limit set on one app counts for that app's own questions only
   AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), answerSeconds)
+  var slowSaid = 0
   while true {
     let started = Date()
     readDeadline = started.addingTimeInterval(2)
     unanswered = false
+    stalled = 0
     out(reading(ids, at: Int(started.timeIntervalSince1970 * 1000)))
     // a slow app (a big page) is read less often, so the reading never takes much of the Mac. But never less than about
-    // every second and a half after a reading: a longer gap can hide a whole turn of someone who speaks
+    // every second and a half after a reading: a longer gap can hide a whole turn of someone who speaks. Time it only kept
+    // us waiting is no work we gave it, so that is not paused for
     let took = Date().timeIntervalSince(started)
+    if took > 1 && slowSaid < 5 {
+      slowSaid += 1
+      FileHandle.standardError.write(String(format: "a reading took %.1f s, %.1f s of it waiting for the app\n", took, stalled).data(using: .utf8)!)
+    }
     // the run loop turns meanwhile, so the frontmost app stays current
-    RunLoop.current.run(until: Date(timeIntervalSinceNow: max(Double(every) / 1000, min(1.5, took * 2))))
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: max(Double(every) / 1000, min(1.5, max(0, took - stalled) * 2))))
   }
 }
 
+/// the apps asked about, at the last reading
+var lastApps: [NSRunningApplication] = []
 /// The frontmost of the apps asked about that shows a call, else the first one that does
 func reading(_ ids: [String], at t: Int) -> [String: Any] {
   if !AXIsProcessTrusted() { return ["t": t, "error": "not-trusted"] }
   lastControlLook = ""
   let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
-  let apps = ids.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
+  // the system's list of running apps can come back empty for a moment on a busy Mac
+  let listed = ids.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
+  let apps = listed.isEmpty ? lastApps.filter { !$0.isTerminated } : listed
+  lastApps = apps
   let running = apps.filter { $0.processIdentifier == front } + apps.filter { $0.processIdentifier != front }
   for r in running {
     guard let id = r.bundleIdentifier else { continue }
@@ -340,13 +364,16 @@ func reading(_ ids: [String], at t: Int) -> [String: Any] {
     callWindowNumbers[r.processIdentifier] = Set(wins.compactMap(windowNumber))
     let zoom = id == "us.zoom.xos"
     var budget = zoom ? 1500 : 4000
+    let copying = Date(), stalledBefore = stalled
     let windows = wins.prefix(4).map { w -> [String: Any] in
       var o: [String: Any] = ["tree": axCopy(w, depth: 0, maxDepth: zoom ? 14 : 40, budget: &budget, zoom: zoom)]
       if let title = axText(axAttr(w, kAXTitleAttribute)) { o["title"] = title }
       if let x = axText(axAttr(w, kAXIdentifierAttribute)) { o["id"] = x }
       return o
     }
-    return ["t": t, "app": id, "windows": windows]
+    // what was read is from when the app answered, which can be seconds after the reading began
+    let read = Date().addingTimeInterval(-max(0, Date().timeIntervalSince(copying) - (stalled - stalledBefore)))
+    return ["t": Int(read.timeIntervalSince1970 * 1000), "app": id, "windows": windows]
   }
   // no answer is not the same as no call, and says nothing about where the window is
   if unanswered { return ["t": t, "error": "the call app is too busy to answer"] }
