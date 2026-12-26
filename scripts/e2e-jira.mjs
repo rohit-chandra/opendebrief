@@ -99,6 +99,19 @@ const days = await Promise.all([0, 1].map((n) => row(n).locator('input[type=date
 check(days.join() === '2026-12-23,2026-12-23', `days are counted from the meeting: ${days}`);
 await shot(page, 'review');
 
+const board = box.getByRole('combobox', { name: 'Board' });
+await board.click();
+await page.getByRole('option', { name: 'Website support' }).click();
+await box.getByText('This board has no sprints').waitFor();
+await board.click();
+await page.getByRole('option', { name: 'Website team' }).click();
+const sprint = box.getByLabel('Sprint');
+await sprint.waitFor();
+check((await sprint.locator('option').allInnerTexts()).join() === 'Backlog, no sprint,Sprint 8 (running),Sprint 9' && (await sprint.inputValue()) === '', 'a board shows its sprints, and nothing goes into one unless it is chosen');
+await sprint.selectOption('Sprint 9');
+await box.getByText('The tickets wait in Sprint 9.').waitFor();
+await shot(page, 'sprint');
+
 // two changes, one left out, and one that Jira refuses the first time
 await row(1).locator('textarea').click();
 await page.keyboard.press('End');
@@ -121,6 +134,7 @@ await shot(page, 'made');
 await box.getByRole('button', { name: 'Create 1 ticket in Jira' }).click();
 await row(2).getByRole('button', { name: 'Open WEB-233' }).waitFor();
 check(jira.tickets.length === 3 && jira.tickets[2].assignee === 'u-tom', 'the refused one goes through the second time, alone');
+check(jira.tickets.every((t) => t.sprint === 43), 'every ticket is in the chosen sprint');
 await page.keyboard.press('Escape');
 await page.locator('#summary .made').first().click();
 check((await next(2)) === `${jira.origin}/browse/WEB-232`, 'the ticket next to a task opens in the browser');
@@ -134,7 +148,9 @@ check((await page.locator('#summary .made').allInnerTexts()).join() === 'WEB-232
 await page.getByRole('button', { name: 'Create Jira tickets' }).click();
 await box.getByText('Signed in as Sam Lee').waitFor();
 await page.waitForFunction(() => document.querySelector('#tickets [aria-label=Project]').value === 'Website');
-check(true, 'still signed in, with the same project');
+// the board's sprints come a moment after the project
+await box.getByText('The tickets wait in Sprint 9.').waitFor();
+check((await box.getByLabel('Sprint').inputValue()) === '43', 'still signed in, with the same project, board and sprint');
 await box.getByRole('button', { name: 'Sign out' }).click();
 await box.getByRole('button', { name: 'Sign in to Jira' }).waitFor();
 check(!('keys' in JSON.parse(readFileSync(path.join(work, 'data/jira.json'), 'utf8'))), 'signing out forgets the key');

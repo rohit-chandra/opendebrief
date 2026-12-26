@@ -118,7 +118,7 @@ You do this once. OpenDebrief never sees your password, and can do in Jira only 
 
 ### Review and create
 
-<img src="media/tickets.png" width="560" alt="The review: the project and kind of ticket on top, then for each task a tick, its title, the person, the day and the words it came from" />
+<img src="media/tickets.png" width="560" alt="The review: the project, kind of ticket, board and sprint on top, then for each task a tick, its title, the person, the day and the words it came from" />
 
 | You can | How |
 | --- | --- |
@@ -128,7 +128,21 @@ You do this once. OpenDebrief never sees your password, and can do in Jira only 
 | **Set the day** | Filled in when the words are clear, such as "by Friday". With "next Friday" or "soon" you choose |
 | **Keep the quote out of Jira** | Take away the tick at **Put the words that were said into each ticket** |
 
-Each ticket gets its number beside the task. Click the number to open it in Jira. The project and kind of ticket are remembered for the next meeting.
+Each ticket gets its number beside the task. Click the number to open it in Jira. Your choices of project, kind of ticket, board and sprint are remembered for the next meeting.
+
+### Choose the board and the sprint
+
+In Jira a ticket belongs to a project, and a board shows the tickets of one or more projects. So you choose the project first, then one of its boards.
+Both the board and the sprint are up to you: without them, tickets go to the project as usual.
+
+| You choose | Where the tickets go |
+| --- | --- |
+| **No board**, or **Backlog, no sprint** | Into the project. On a board with sprints they wait in the backlog |
+| **The running sprint** | Into the sprint at once, so your team sees them on the board today. Next time, the sprint that runs then is chosen |
+| **A later sprint** | Into that sprint, until it starts |
+| **A board without sprints** | Into the project. The board shows every ticket that matches its filter |
+
+A project with a single board has it chosen already. If Jira doesn't let a ticket into the sprint, the ticket is still made, and you see which one to move.
 
 ### If something goes wrong
 

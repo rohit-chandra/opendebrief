@@ -235,7 +235,13 @@ if (jira) {
   await project.pressSequentially('web', { delay: 130 });
   await wait(700);
   await project.press('Enter');
-  await wait(2600);
+  await wait(1500);
+  await box.getByRole('combobox', { name: 'Board' }).click();
+  await wait(900);
+  await page.getByRole('option', { name: 'Website team' }).click();
+  await wait(1100);
+  await box.getByLabel('Sprint').selectOption('Sprint 8 (running)');
+  await wait(1800);
   await still('tickets');
   const last = box.locator('.row').nth(2);
   await box.evaluate((e) => e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' }));

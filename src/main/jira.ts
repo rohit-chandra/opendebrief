@@ -3,7 +3,7 @@
 
 import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
-import { Jira, type Person, type Project, type Site } from '../jira/jira';
+import { BOARDS, Jira, type Board, type Person, type Project, type Site, type Sprint } from '../jira/jira';
 import { Mcp, Refused, Unsure } from '../jira/mcp';
 import { giveBack, renew, SignedOut, signIn, type Fetch, type Keys } from '../jira/oauth';
 import { description, isTicket, samePerson, ticketsOf, type Ticket } from '../jira/tickets';
@@ -33,6 +33,15 @@ export interface JiraState {
   project: Project | null;
   types: string[];
   type: string | null;
+  /** the project's boards, or the first of very many */
+  boards: Board[];
+  board: Board | null;
+  /** null: the board has none */
+  sprints: Sprint[] | null;
+  /** where the tickets go. null: they wait in the backlog */
+  sprint: Sprint | null;
+  /** reading the board's sprints */
+  reading: boolean;
   /** the sign-in is kept for the next time the app opens */
   kept: boolean;
   /** for the meeting in the window, one for each task */
@@ -54,6 +63,9 @@ interface Saved {
   site?: Site;
   project?: Project;
   type?: string;
+  board?: Board;
+  /** as it was when it was chosen: the running one stands for the running one of the day */
+  sprint?: Sprint;
 }
 /** the system's own safe for passwords. null: it has none, so the sign-in is not kept */
 export interface Safe {
@@ -69,8 +81,10 @@ export const JIRA_SERVER = 'https://mcp.atlassian.com/v2/mcp?tools=all';
 const NOBODY = /^(Speaker \d+|Other side)$/;
 const clean = (s: string) => s.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim();
 
+const NO_BOARD: Pick<JiraState, 'boards' | 'board' | 'sprints' | 'sprint' | 'reading'> = { boards: [], board: null, sprints: null, sprint: null, reading: false };
+
 export class JiraAccount {
-  readonly state: JiraState = { step: 'out', error: null, me: null, sites: [], site: null, project: null, types: [], type: null, kept: true, tickets: [], sending: [], problems: {} };
+  readonly state: JiraState = { step: 'out', error: null, me: null, sites: [], site: null, project: null, types: [], type: null, ...NO_BOARD, kept: true, tickets: [], sending: [], problems: {} };
   private readonly file: string;
   private saved: Saved = {};
   private keys: Keys | null = null;
@@ -190,7 +204,7 @@ export class JiraAccount {
     this.renewing = undefined;
     delete this.saved.keys;
     this.save();
-    Object.assign(this.state, { step: 'out', error, me: null, sites: [], site: null, project: null, types: [], type: null, problems: {} });
+    Object.assign(this.state, { step: 'out', error, me: null, sites: [], site: null, project: null, types: [], type: null, ...NO_BOARD, problems: {} });
     this.o.changed();
   }
 
@@ -198,7 +212,7 @@ export class JiraAccount {
     const site = this.state.sites.find((s) => s.id === id);
     if (!site || site === this.state.site || this.state.sending.length) return;
     this.picking++;
-    Object.assign(this.state, { site, project: null, types: [], type: null, problems: {} });
+    Object.assign(this.state, { site, project: null, types: [], type: null, ...NO_BOARD, problems: {} });
     this.o.changed();
   }
 
@@ -206,15 +220,21 @@ export class JiraAccount {
     const { site } = this.state;
     if (!site || !this.jira || this.state.sending.length) return;
     const pick = ++this.picking;
-    Object.assign(this.state, { project, types: [], type: null, error: null, problems: {} });
+    Object.assign(this.state, { project, types: [], type: null, ...NO_BOARD, error: null, problems: {} });
     this.o.changed();
     try {
-      const types = await this.jira.types(site.id, project.key);
+      const { jira } = this;
+      // without its boards a project still takes tickets
+      const [types, boards] = await Promise.all([jira.types(site.id, project.key), jira.boards(site.id, project.key, '').catch((e: unknown) => (this.log(`boards: ${said(e)}`), []))]);
       if (pick !== this.picking) return;
       if (!types.length) throw new Refused(`Jira shows no kinds of ticket for ${project.name}. You may not be allowed to make tickets there.`);
       this.state.types = types;
-      const last = this.saved.project?.key === project.key ? this.saved.type : undefined;
-      this.type(types.find((t) => t === last) ?? types.find((t) => t.toLowerCase() === 'task') ?? types[0]);
+      const last = this.saved.project?.key === project.key && this.saved.site?.id === site.id ? this.saved : {};
+      this.state.boards = boards;
+      const board = last.board ?? (boards.length === 1 ? boards[0] : null);
+      if (board) await this.board(board, last.sprint);
+      if (pick !== this.picking) return;
+      this.type(types.find((t) => t === last.type) ?? types.find((t) => t.toLowerCase() === 'task') ?? types[0]);
     } catch (e) {
       if (pick !== this.picking) return;
       this.state.project = null;
@@ -227,9 +247,54 @@ export class JiraAccount {
     const { site, project, types } = this.state;
     if (!site || !project || !types.includes(type as string)) return;
     this.state.type = type as string;
-    Object.assign(this.saved, { site, project, type });
-    this.save();
+    this.remember();
     this.o.changed();
+  }
+
+  /** null: no board, so no sprint either. last: the sprint that was chosen the time before */
+  async board(board: Board | null, last?: Sprint): Promise<void> {
+    const { site } = this.state;
+    if (!site || !this.jira || !this.state.project || this.state.sending.length) return;
+    const pick = this.picking;
+    Object.assign(this.state, { board, sprints: null, sprint: null, reading: !!board, error: null });
+    this.remember();
+    this.o.changed();
+    if (!board) return;
+    const mine = () => pick === this.picking && this.state.board === board;
+    try {
+      const sprints = await this.jira.sprints(site.id, board.id);
+      if (!mine()) return;
+      this.state.sprints = sprints;
+      this.state.sprint = sprints?.find((s) => s.id === last?.id) ?? (last?.active ? sprints?.find((s) => s.active) : undefined) ?? null;
+    } catch (e) {
+      if (!mine()) return;
+      this.state.board = null;
+      this.failed(e);
+    }
+    this.state.reading = false;
+    this.remember();
+    this.o.changed();
+  }
+  /** null: the backlog */
+  sprint(id: unknown): void {
+    if (this.state.sending.length || this.state.reading) return;
+    this.state.sprint = this.state.sprints?.find((s) => s.id === id) ?? null;
+    this.remember();
+    this.o.changed();
+  }
+  async boards(search: string): Promise<Board[]> {
+    const { project, boards } = this.state;
+    const has = (b: Board) => b.name.toLowerCase().includes(search.toLowerCase());
+    if (!project || !search || boards.length < BOARDS) return boards.filter(has);
+    return (await this.look((jira, site) => jira.boards(site, project.key, search))).filter(has);
+  }
+
+  /** for the next meeting. Not before the kind of ticket is known: until then the choice before this one counts */
+  private remember(): void {
+    const { site, project, type, board, sprint, reading } = this.state;
+    if (!site || !project || !type || reading) return;
+    Object.assign(this.saved, { site, project, type, board: board ?? undefined, sprint: sprint ?? undefined });
+    this.save();
   }
 
   async projects(search: string): Promise<Project[]> {
@@ -262,9 +327,9 @@ export class JiraAccount {
 
   /** Makes the approved tickets, one after the other. Each is written down before it is sent, so that not even a crash can make it twice. */
   async create(meeting: Meeting, order: Order): Promise<void> {
-    const { site, project, type } = this.state;
+    const { site, project, type, sprint } = this.state;
     const { jira } = this;
-    if (!jira || !site || !project || !type || this.state.sending.length) return;
+    if (!jira || !site || !project || !type || this.state.reading || this.state.sending.length) return;
     const { dir } = meeting;
     const tasks = meeting.minutes.tasks;
     const problem = (task: number, why: string) => {
@@ -279,7 +344,7 @@ export class JiraAccount {
       this.o.changed();
       await jira.allowed();
       for (const d of drafts) {
-        await this.createOne(jira, meeting, d, before[d.task], order.quote, { site, project: project.key, type }, problem);
+        await this.createOne(jira, meeting, d, before[d.task], order.quote, { site, project: project.key, type, sprint }, problem);
         this.state.sending = this.state.sending.filter((t) => t !== d.task);
         this.o.changed();
       }
@@ -290,7 +355,7 @@ export class JiraAccount {
     this.o.changed();
   }
 
-  private async createOne(jira: Jira, meeting: Meeting, d: Draft, before: Ticket | null, quote: boolean, to: { site: Site; project: string; type: string }, problem: (task: number, why: string) => void): Promise<void> {
+  private async createOne(jira: Jira, meeting: Meeting, d: Draft, before: Ticket | null, quote: boolean, to: { site: Site; project: string; type: string; sprint: Sprint | null }, problem: (task: number, why: string) => void): Promise<void> {
     const task = meeting.minutes.tasks[d.task];
     const title = clean(d.title).slice(0, 255);
     if (!title) return problem(d.task, 'A ticket needs a title.');
@@ -314,6 +379,17 @@ export class JiraAccount {
       return problem(d.task, `${said(e)}${/required/i.test(said(e)) ? ' Choose another kind of ticket, or make this one in Jira.' : ''}`);
     }
     this.note(meeting.dir, [...others, { ...mark, key, url: `${to.site.url}/browse/${key}` }]);
+    if (!to.sprint) return;
+    try {
+      await jira.plan(to.site.id, key, to.sprint.id).catch((e: unknown) => {
+        if (e instanceof Unsure) return jira.plan(to.site.id, key, to.sprint!.id);
+        throw e;
+      });
+    } catch (e) {
+      this.log(`sprint: ${said(e)}`);
+      problem(d.task, `${key} is made, but not in ${to.sprint.name}: ${said(e)} Move it there in Jira.`);
+      if (e instanceof SignedOut) throw e;
+    }
   }
 
   private note(dir: string, tickets: Ticket[]): void {

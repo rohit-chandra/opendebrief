@@ -3,7 +3,7 @@
 import type { JiraState, Order } from '../main/jira';
 import type { Minutes } from '../minutes/minutes';
 import { dayOf } from '../jira/tickets';
-import type { Person, Project } from '../jira/jira';
+import type { Board, Person, Project } from '../jira/jira';
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { el } from './el';
@@ -11,8 +11,9 @@ import { Pick, type Item } from './pick';
 
 export interface TicketWays {
   jira(what: 'load' | 'signIn' | 'page' | 'cancel' | 'signOut'): void;
-  set(what: 'site' | 'type' | 'project', value: string | Project): void;
+  set(what: 'site' | 'type' | 'project' | 'board' | 'sprint', value: string | number | Project | Board | null): void;
   projects(search: string): Promise<Project[]>;
+  boards(search: string): Promise<Board[]>;
   people(search: string): Promise<Person[]>;
   match(names: string[]): Promise<Record<string, Person | null>>;
   create(dir: string, order: Order): void;
@@ -56,6 +57,12 @@ export class Tickets {
   private readonly project: Pick;
   private readonly site = el('select', '', '') as HTMLSelectElement;
   private readonly type = el('select', '', '') as HTMLSelectElement;
+  private readonly board: Pick;
+  private readonly sprint = el('select', '', '') as HTMLSelectElement;
+  private readonly boardField: HTMLElement;
+  private readonly sprintField = field('Sprint', this.sprint);
+  /** what the choice of a board and a sprint means */
+  private readonly place = el('p', 'fine', '');
   private readonly quote = el('input', '', '') as HTMLInputElement;
   private readonly go: HTMLButtonElement;
   private readonly account = el('p', 'account', '');
@@ -72,6 +79,9 @@ export class Tickets {
     private readonly ways: TicketWays,
   ) {
     this.project = new Pick('Project', null, async (s) => (await ways.projects(s)).map(shown), (i) => i && ways.set('project', { key: i.id, name: i.name }));
+    this.board = new Pick('Board', 'No board', async (s) => (await ways.boards(s)).map(item), (i) => ways.set('board', i && { id: Number(i.id), name: i.name }));
+    this.boardField = field('Board', this.board.box);
+    this.sprint.onchange = () => ways.set('sprint', this.sprint.value ? Number(this.sprint.value) : null);
     this.site.onchange = () => ways.set('site', this.site.value);
     this.type.onchange = () => ways.set('type', this.type.value);
     this.quote.type = 'checkbox';
@@ -84,7 +94,8 @@ export class Tickets {
       'form',
       '',
       this.account,
-      el('div', 'fields', '', this.siteField, field('Project', this.project.box), this.typeField),
+      el('div', 'fields', '', this.siteField, field('Project', this.project.box), this.typeField, this.boardField, this.sprintField),
+      this.place,
       this.list,
       el('label', 'check', '', this.quote, el('span', '', 'Put the words that were said into each ticket')),
     );
@@ -160,10 +171,18 @@ export class Tickets {
     options(this.type, s.types.map((t) => [t, t]), s.type);
     this.typeField.hidden = !s.types.length;
     this.project.set(s.project && shown(s.project));
+    this.boardField.hidden = !s.boards.length && !s.board;
+    this.board.set(s.board && item(s.board));
+    this.sprintField.hidden = !s.sprints;
+    if (s.sprints) options(this.sprint, [['', 'Backlog, no sprint'], ...s.sprints.map((x): [string, string] => [String(x.id), x.active ? `${x.name} (running)` : x.name])], String(s.sprint?.id ?? ''));
+    const place = !s.board ? '' : s.reading ? 'Reading the board’s sprints' : !s.sprints ? 'This board has no sprints. New tickets show on it if they match its filter.' : s.sprint?.active ? 'The tickets join the running sprint at once.' : s.sprint ? `The tickets wait in ${s.sprint.name}.` : 'The tickets wait in the backlog until someone plans them.';
+    if (this.place.textContent !== place) this.place.textContent = place;
+    this.place.hidden = !place;
+    this.board.input.disabled = this.sprint.disabled = busy;
     this.site.disabled = this.type.disabled = this.project.input.disabled = this.quote.disabled = busy;
-    const place = s.type ? `${s.site?.id} ${s.project?.key}` : '';
-    if (place && place !== this.matched) {
-      this.matched = place;
+    const people = s.type ? `${s.site?.id} ${s.project?.key}` : '';
+    if (people && people !== this.matched) {
+      this.matched = people;
       void this.match();
     }
     this.rows.forEach((r, i) => {
@@ -196,7 +215,7 @@ export class Tickets {
     this.go.hidden = !left;
     const blank = this.rows.some((r) => r.on.checked && !r.title.value.trim());
     this.go.textContent = s.sending.length ? `Creating ${many(s.sending.length, 'ticket')}` : !s.project ? 'Choose a project' : !n ? 'Nothing is ticked' : blank ? 'A ticket needs a title' : `Create ${many(n, 'ticket')} in Jira`;
-    this.go.disabled = !!s.sending.length || !s.type || !n || blank;
+    this.go.disabled = !!s.sending.length || !s.type || s.reading || !n || blank;
     this.quote.parentElement!.hidden = !left;
   }
 
@@ -266,9 +285,10 @@ export class Tickets {
   }
 }
 
+const item = (b: Board): Item => ({ id: String(b.id), name: b.name });
 const shown = (p: Project): Item => ({ id: p.key, name: p.name, more: p.key });
 
 function options(select: HTMLSelectElement, all: [value: string, text: string][], chosen: string | null | undefined): void {
   if ([...select.options].map((o) => o.value).join('\n') !== all.map(([v]) => v).join('\n')) select.replaceChildren(...all.map(([v, t]) => new Option(t, v)));
-  if (chosen && select.value !== chosen) select.value = chosen;
+  if (chosen !== null && chosen !== undefined && select.value !== chosen) select.value = chosen;
 }
