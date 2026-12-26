@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
 | [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
 | [Jira tickets from tasks](#jira-tickets-from-tasks) | Review the tasks of a meeting, and create the ones you approve in Jira |
 | [Search and ask your past meetings](#search-and-ask-your-past-meetings) | Find any line, or ask a question and get an answer with quotes |
@@ -24,6 +25,48 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Starts and stops with your calls
+
+**Shipped December 25, 2026**
+
+<img src="media/calls.gif" width="760" alt="Nobody presses anything: a call begins, the app starts to write it down, and when the call ends it stops and saves" />
+
+Join a call in Teams, Zoom or Google Meet, and OpenDebrief starts to listen. Leave it, and it stops, saves the transcript and writes the
+[summary](#summary-and-tasks). OpenDebrief has to be open; minimised is fine.
+
+<img src="media/call-signs.svg" width="100%" alt="A recording starts when the call app has the microphone and its window shows a call that can be left. It stops when the microphone is let go and the call is gone or quiet" />
+
+**You always see it.** When it starts by itself, the [floating recorder](#floating-recorder) opens for a few seconds with the word
+"Recording" and a **Stop** button.
+
+| What happens | What OpenDebrief does |
+| --- | --- |
+| You are on the page before joining | Waits until you have joined |
+| You mute yourself, minimise the call or look at another tab | Goes on recording |
+| The connection drops for a moment | Goes on recording |
+| You press **Stop** during the call | Leaves that call alone, and starts again with the next one |
+| Your next call follows right after | Makes a new recording for it |
+| You pressed **Start listening** yourself | Stops when the call ends. Without a call, it goes on until you press **Stop** |
+| A browser uses the microphone for something else | Nothing |
+
+**Company accounts** work like any other, also when you sign in through your company (single sign-on, such as a Microsoft work account).
+OpenDebrief doesn't join the call or connect to your account, so there is nothing to sign in to and nothing for IT to approve there. It only sees that
+the call is open on your screen.
+
+**To turn it off,** switch off **Start and stop with my calls** in the main window. Then only the buttons start and stop a recording.
+
+**Limits today:**
+
+- Tested on made-up calls, not yet confirmed on real ones or with a real company account.
+- It works while OpenDebrief is open. Closing its window ends it.
+- If you join with the microphone blocked, it may start only once you unmute.
+- Two calls that follow each other within about five seconds can end up in one recording.
+- After you leave a call by switching to another tab, it can take 20 seconds until it stops, and up to a minute with Teams if Teams
+  keeps the microphone.
+- On a Mac, calls in a browser are noticed only after you have allowed **Accessibility**. The first **Start listening** asks for it.
+
+*The GIF is the real app on a made-up Teams call.*
 
 ## Nothing missed
 
@@ -374,6 +417,7 @@ take its colours: teal to blue for you, blue to violet for the call.
 - **It stays out of the way:** it never takes the keyboard, and quick clicks go through it to the app below.
 - **Close it:** closing only hides it, and the recording goes on. **Show floating recorder** in the main window brings it back.
 - **Move it:** open it and drag it anywhere. Its place is remembered. Dropped near the bottom middle, it goes back there.
+- **It says when it [started by itself](#starts-and-stops-with-your-calls):** it opens for six seconds, with **Stop** at hand.
 - **It says how it ended:** "Finishing the transcript", then "Transcript saved". If the recording stops by itself, it says so and stays
   until you close it.
 

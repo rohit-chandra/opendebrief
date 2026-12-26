@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 494" width="1000" height="494" role="img" aria-label="A recording starts when a call app has the microphone and its window shows a call that can be left. It stops when the app has let go of the microphone and the call is gone from the window or quiet" font-family="'Schibsted Grotesk','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif">
+<title>A recording starts when a call app has the microphone and its window shows a call that can be left. It stops when the app has let go of the microphone and the call is gone from the window or quiet</title>
+<style>.flow{stroke-dasharray:0 44;animation:flow 1.8s linear infinite}@keyframes flow{to{stroke-dashoffset:-44}}@media(prefers-reduced-motion:reduce){.flow{animation:none;opacity:0}}</style>
+<defs><linearGradient id="me" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38e8d4"/><stop offset="1" stop-color="#36b5ff"/></linearGradient><linearGradient id="them" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7f8bff"/><stop offset="1" stop-color="#b86bff"/></linearGradient><linearGradient id="app" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8b8cff"/><stop offset="1" stop-color="#a99bff"/></linearGradient><linearGradient id="calm" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d95b8"/><stop offset="1" stop-color="#aab1cf"/></linearGradient><linearGradient id="stop" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff6078"/><stop offset="1" stop-color="#ff8a6b"/></linearGradient>
+<radialGradient id="g1" cx="0" cy="0" r="1" gradientTransform="translate(40 494) scale(520 444.6)" gradientUnits="userSpaceOnUse"><stop stop-color="#38e8d4" stop-opacity=".17"/><stop offset="1" stop-color="#38e8d4" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx="0" cy="0" r="1" gradientTransform="translate(960 0) scale(560 494)" gradientUnits="userSpaceOnUse"><stop stop-color="#b05cff" stop-opacity=".2"/><stop offset="1" stop-color="#b05cff" stop-opacity="0"/></radialGradient></defs>
+<rect width="1000" height="494" rx="28" fill="#0d1020"/><rect width="1000" height="494" rx="28" fill="url(#g1)"/><rect width="1000" height="494" rx="28" fill="url(#g2)"/>
+<text x="30" y="42" font-size="13" font-weight="600" fill="#8f97b8">When you join</text><text x="30" y="272" font-size="13" font-weight="600" fill="#8f97b8">When the call ends</text>
+<path d="M280,103C320.1182452258321,103 329.8817547741679,135 370,135" fill="none" stroke="#38e8d4" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.00s" d="M280,103C320.1182452258321,103 329.8817547741679,135 370,135" fill="none" stroke="#38e8d4" stroke-width="5" stroke-linecap="round"/><circle cx="370" cy="135" r="4.5" fill="#38e8d4"/>
+<path d="M280,195C320.1182452258321,195 329.8817547741679,163 370,163" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.37s" d="M280,195C320.1182452258321,195 329.8817547741679,163 370,163" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="370" cy="163" r="4.5" fill="#8b8cff"/>
+<path d="M620,149C657.8,149 672.2,149 710,149" fill="none" stroke="#38e8d4" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.74s" d="M620,149C657.8,149 672.2,149 710,149" fill="none" stroke="#38e8d4" stroke-width="5" stroke-linecap="round"/><circle cx="710" cy="149" r="4.5" fill="#38e8d4"/>
+<path d="M280,333C320.1182452258321,333 329.8817547741679,365 370,365" fill="none" stroke="#38e8d4" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-1.11s" d="M280,333C320.1182452258321,333 329.8817547741679,365 370,365" fill="none" stroke="#38e8d4" stroke-width="5" stroke-linecap="round"/><circle cx="370" cy="365" r="4.5" fill="#38e8d4"/>
+<path d="M280,425C320.1182452258321,425 329.8817547741679,393 370,393" fill="none" stroke="#8b8cff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-1.48s" d="M280,425C320.1182452258321,425 329.8817547741679,393 370,393" fill="none" stroke="#8b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="370" cy="393" r="4.5" fill="#8b8cff"/>
+<path d="M620,379C657.8,379 672.2,379 710,379" fill="none" stroke="#7f8bff" stroke-opacity=".32" stroke-width="2"/><path class="flow" style="animation-delay:-0.05s" d="M620,379C657.8,379 672.2,379 710,379" fill="none" stroke="#7f8bff" stroke-width="5" stroke-linecap="round"/><circle cx="710" cy="379" r="4.5" fill="#7f8bff"/>
+<g>
+<rect x="30" y="66" width="250" height="74" rx="18" fill="#171c35"/>
+<rect x="30" y="66" width="250" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
+<rect x="30.75" y="66.75" width="248.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="44" y="83" width="40" height="40" rx="12" fill="url(#me)"/>
+<path transform="translate(52 91)" d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="96" y="100" font-size="16" font-weight="650" fill="#eef0fa">Microphone in use</text>
+<text x="96" y="119" font-size="12.5" fill="#aab1cf">By the call app</text>
+</g>
+<g>
+<rect x="30" y="158" width="250" height="74" rx="18" fill="#171c35"/>
+<rect x="30" y="158" width="250" height="74" rx="18" fill="url(#app)" fill-opacity=".09"/>
+<rect x="30.75" y="158.75" width="248.5" height="72.5" rx="17.25" fill="none" stroke="url(#app)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="44" y="175" width="40" height="40" rx="12" fill="url(#app)"/>
+<path transform="translate(52 183)" d="M3.5 5.5h17v13h-17zM3.5 9.5h17M6.3 7.5h.01M8.8 7.5h.01" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="96" y="192" font-size="16" font-weight="650" fill="#eef0fa">A call in the window</text>
+<text x="96" y="211" font-size="12.5" fill="#aab1cf">It can be left</text>
+</g>
+<g>
+<rect x="370" y="112" width="250" height="74" rx="18" fill="#171c35"/>
+<rect x="370" y="112" width="250" height="74" rx="18" fill="url(#app)" fill-opacity=".09"/>
+<rect x="370.75" y="112.75" width="248.5" height="72.5" rx="17.25" fill="none" stroke="url(#app)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="384" y="129" width="40" height="40" rx="12" fill="url(#app)"/>
+<path transform="translate(392 137)" d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="436" y="146" font-size="16" font-weight="650" fill="#eef0fa">You are in a call</text>
+<text x="436" y="165" font-size="12.5" fill="#aab1cf">Both signs are there</text>
+</g>
+<g>
+<rect x="710" y="112" width="260" height="74" rx="18" fill="#171c35"/>
+<rect x="710" y="112" width="260" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
+<rect x="710.75" y="112.75" width="258.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="724" y="129" width="40" height="40" rx="12" fill="url(#me)"/>
+<path transform="translate(732 137)" d="M3 12h.01M6.5 9v6M10 5.5v13M13.5 8v8M17 10v4M20.5 12h.01" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="776" y="146" font-size="16" font-weight="650" fill="#eef0fa">Recording starts</text>
+<text x="776" y="165" font-size="12.5" fill="#aab1cf">And the dots say so</text>
+</g>
+<g>
+<rect x="30" y="296" width="250" height="74" rx="18" fill="#171c35"/>
+<rect x="30" y="296" width="250" height="74" rx="18" fill="url(#me)" fill-opacity=".09"/>
+<rect x="30.75" y="296.75" width="248.5" height="72.5" rx="17.25" fill="none" stroke="url(#me)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="44" y="313" width="40" height="40" rx="12" fill="url(#me)"/>
+<path transform="translate(52 321)" d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="96" y="330" font-size="16" font-weight="650" fill="#eef0fa">Microphone let go</text>
+<text x="96" y="349" font-size="12.5" fill="#aab1cf">Mute is not enough</text>
+</g>
+<g>
+<rect x="30" y="388" width="250" height="74" rx="18" fill="#171c35"/>
+<rect x="30" y="388" width="250" height="74" rx="18" fill="url(#app)" fill-opacity=".09"/>
+<rect x="30.75" y="388.75" width="248.5" height="72.5" rx="17.25" fill="none" stroke="url(#app)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="44" y="405" width="40" height="40" rx="12" fill="url(#app)"/>
+<path transform="translate(52 413)" d="M3.5 5.5h17v13h-17zM3.5 9.5h17M6.3 7.5h.01M8.8 7.5h.01" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="96" y="422" font-size="16" font-weight="650" fill="#eef0fa">Call gone or quiet</text>
+<text x="96" y="441" font-size="12.5" fill="#aab1cf">A minimised call goes on</text>
+</g>
+<g>
+<rect x="370" y="342" width="250" height="74" rx="18" fill="#171c35"/>
+<rect x="370" y="342" width="250" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
+<rect x="370.75" y="342.75" width="248.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="384" y="359" width="40" height="40" rx="12" fill="url(#them)"/>
+<path transform="translate(392 367)" d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="436" y="376" font-size="16" font-weight="650" fill="#eef0fa">The call is over</text>
+<text x="436" y="395" font-size="12.5" fill="#aab1cf">For 5 seconds or more</text>
+</g>
+<g>
+<rect x="710" y="342" width="260" height="74" rx="18" fill="#171c35"/>
+<rect x="710" y="342" width="260" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
+<rect x="710.75" y="342.75" width="258.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="724" y="359" width="40" height="40" rx="12" fill="url(#them)"/>
+<path transform="translate(732 367)" d="M3.5 18.5v-12h6l2 2.5h9v9.5z" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="776" y="376" font-size="16" font-weight="650" fill="#eef0fa">Recording stops</text>
+<text x="776" y="395" font-size="12.5" fill="#aab1cf">Then come text and tasks</text>
+</g>
+
+
+</svg>

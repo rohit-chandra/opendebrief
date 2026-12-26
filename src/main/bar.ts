@@ -69,6 +69,11 @@ export class Bar {
     this.send();
   }
 
+  /** they go in again, unless the pointer is on them */
+  unpin(): void {
+    this.pinned = false;
+  }
+
   update(s: Omit<BarState, 'open'>): void {
     this.last = { ...s, open: this.hover.open };
     if (this.shown) this.send();
@@ -82,7 +87,8 @@ export class Bar {
   /** The pointer is pressed on it: it follows until `drop`. at: where on the window it was pressed; on a busy computer the pointer
    * has already moved on by the time this is called. */
   drag(at: { x: number; y: number }): void {
-    if (this.shown && this.win) this.grab = at;
+    // a press only reaches the page while clicks are let in, and on a busy computer the news of it can come after this has closed again
+    if (this.shown && this.win && (!this.blind || this.hover.open)) this.grab = at;
   }
 
   drop(): void {

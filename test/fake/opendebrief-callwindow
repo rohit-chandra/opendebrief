@@ -6,13 +6,25 @@ const dir = process.env.FAKE_CALL ?? `${__dirname}/../call`;
 const started = `${os.tmpdir()}/opendebrief-fake-call-started`;
 if (process.argv[2] === 'mic-apps' && process.env.FAKE_NO_CALL) { console.log('[]'); process.exit(0); }
 if (process.argv[2] === 'mic-apps') { console.log('[{"bundleId":"ms-teams.exe","name":"Teams","pid":1}]'); process.exit(0); }
+// with FAKE_MEETING, a call goes on for as long as that file exists
+const joined = () => !process.env.FAKE_MEETING || fs.existsSync(process.env.FAKE_MEETING);
+if (process.argv[2] === 'mic-watch') {
+  let last;
+  setInterval(() => {
+    const now = process.env.FAKE_MEETING && joined() ? '[{"bundleId":"ms-teams.exe","name":"Teams","pid":1}]' : '[]';
+    if (now !== last) console.log((last = now));
+  }, 200);
+  process.stdin.on('end', () => process.exit(0)).resume();
+  return;
+}
 if (process.argv[2] === 'allow-names') process.exit(0);
 const truth = JSON.parse(fs.readFileSync(`${dir}/truth.json`, 'utf8'));
 const people = [...new Set(truth.map((l) => l.name))];
 const tile = (name, on) => ({ r: 'menu item', t: `${name}${name === 'Sam Lee' ? ' (You)' : ''}, ${on ? 'speaking, ' : ''}Context menu is available`, k: [{ r: 'label', t: `${name}${name === 'Sam Lee' ? ' (You)' : ''}` }] });
 setInterval(() => {
   const now = Date.now();
-  const at = now - Number(fs.readFileSync(started, 'utf8')) - 750;
+  if (!joined()) return console.log(JSON.stringify({ t: now, error: 'no-call-window' }));
+  const at = now - (fs.existsSync(started) ? Number(fs.readFileSync(started, 'utf8')) : 0) - 750;
   const on = truth.filter((l) => at >= l.start && at < l.end).map((l) => l.name);
   console.log(JSON.stringify({ t: now, app: 'ms-teams.exe', windows: [{ title: 'Release | Microsoft Teams', tree: { r: 'frame', k: [{ r: 'push button', i: 'hangup-button', t: 'Leave' }, ...people.map((p) => tile(p, on.includes(p)))] } }] }));
 }, 400);

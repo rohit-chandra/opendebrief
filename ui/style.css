@@ -127,6 +127,11 @@ body[data-phase="starting"] #glyph, body[data-phase="stopping"] #glyph, #main.bu
 #settings { margin-left: auto; display: grid; justify-items: end; gap: 10px; color: var(--soft); font-size: 13px; }
 input, select { font: inherit; font-size: 14px; width: 210px; min-height: 40px; padding: 0 14px; margin-left: 8px; color: var(--fg); background: var(--raised); border: 0; border-radius: 20px; }
 select { border-right: 12px solid var(--raised); }
+#by-itself { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; }
+#auto { appearance: none; position: relative; width: 44px; min-height: 26px; padding: 0; border-radius: 13px; background: var(--hover); cursor: pointer; transition: background-color 0.18s ease-out; }
+#auto::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); transition: translate 0.22s var(--out), background-color 0.18s ease-out; }
+#auto:checked { background: var(--accent); }
+#auto:checked::before { translate: 18px 0; background: var(--ink); }
 input::placeholder { color: #8f97b8; }
 body[data-view="home"] footer { flex-direction: column; gap: 26px; padding: 8px 20px 44px; }
 body[data-view="home"] #main { min-height: 54px; padding: 0 30px; border-radius: 27px; font-size: 17px; }
@@ -142,7 +147,7 @@ body:not([data-view="home"]) #settings { display: none; }
 ::view-transition-old(globe):not(:only-child) { display: none; }
 ::view-transition-group(globe), ::view-transition-new(globe):not(:only-child) { animation: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.25s; }
-@media (prefers-reduced-motion: reduce) { li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #auto::before { transition: none; } li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 header circle { stroke: var(--accent); }
 body[data-os="mac"] header { padding-left: 84px; }
 

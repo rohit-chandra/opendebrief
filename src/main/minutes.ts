@@ -43,6 +43,8 @@ export class MinutesWriter {
   private readonly held = new Set<'recording' | 'question'>();
   /** the writer was ended here, not by a fault */
   private ended = false;
+  /** what it answers has a name that was taken back, also if the answer is already here */
+  private stale = false;
   /** false once the graphics card let a writer down */
   private gpu = true;
 
@@ -90,7 +92,7 @@ export class MinutesWriter {
       if (this.late.includes(c)) this.late = this.late.filter((x) => x !== c);
       else {
         // it is being written with the name that is now taken back
-        this.ended = true;
+        this.ended = this.stale = true;
         this.child?.kill();
       }
       return true;
@@ -200,6 +202,7 @@ export class MinutesWriter {
     this.child = child;
     this.at = dir;
     this.late = [];
+    this.ended = this.stale = false;
     this.states.set(dir, { step: 'writing', part: 1, of: 1 });
     let done: Minutes | undefined;
     let why = '';
@@ -231,7 +234,7 @@ export class MinutesWriter {
       clearTimeout(silent);
       this.child = undefined;
       this.at = undefined;
-      if (done) {
+      if (done && !this.stale) {
         try {
           for (const c of this.late) {
             this.before.set(c, done);
