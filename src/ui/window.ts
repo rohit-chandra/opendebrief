@@ -46,7 +46,7 @@ const correct = new Correct($<HTMLDialogElement>('correct'), {
   save: (lines, name) => void app.correct(lines, name),
 });
 
-const LABEL: Record<AppState['phase'], string> = { setup: 'Download', idle: 'Start listening', starting: 'Loading the speech model', recording: 'Stop', stopping: 'Finishing the transcript' };
+const LABEL: Record<AppState['phase'], string> = { setup: 'Download', idle: 'Start listening', starting: 'Starting', recording: 'Stop', stopping: 'Finishing the transcript' };
 
 function callText(s: AppState): string {
   const c = s.meeting?.call;
@@ -80,6 +80,7 @@ type Meeting = NonNullable<AppState['meeting']>;
 const when = (m: Meeting) => `${day(m.startedAt)}, ${time(m.startedAt)}`;
 /** below the title of a finished meeting: when it was, unless that is the title, how long, and where it is */
 function saved(s: AppState, m: Meeting, heard: boolean, name: string | null): string {
+  if (m.writing) return `Saved in ${s.folder}`;
   if (!s.old) return !name ? (s.folder ?? '') : `${heard ? 'Transcript saved' : 'Nothing was heard. Saved'} in ${s.folder}`;
   const facts = [...(name ? [when(m)] : []), ...(heard ? [length(m.lines.at(-1)!.endMs).replace('Under', name ? 'under' : 'Under')] : [])];
   return facts.length ? `${facts.join(', ')}, saved in ${s.folder}` : (s.folder ?? '');
@@ -125,11 +126,11 @@ function render(s: AppState): void {
   const heard = !!m && (m.lines.length > 0 || m.live.me.length > 0 || m.live.them.length > 0);
   const written = s.summary.meeting?.step === 'done' ? s.summary.meeting.minutes.title : null;
   const called = m?.title ?? written;
-  const title = { home: s.phase === 'setup' ? (other ? 'This language needs another model' : 'First, get the speech and voice models') : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: called ?? (s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
+  const title = { home: s.phase === 'setup' ? (other ? 'This language needs another model' : 'First, get the speech and voice models') : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: called ?? (m?.writing ? 'Finishing the transcript' : s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
   if (s.phase !== 'stopping') ticks($('title'), title);
   text('empty', {
     home: s.phase === 'setup' ? other ? 'It runs on this computer, like the one for English, and is downloaded once.' : 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : 'Join your call, then press Start listening. Headphones give the best result.',
-    live: 'Listening. Text appears here a second or two after someone speaks.',
+    live: m && !m.ready ? 'Recording. The first words appear in a few seconds: the speech model is getting ready.' : 'Listening. Text appears here a second or two after someone speaks.',
     done: view === 'done' ? saved(s, m!, heard, called) : '',
     past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read it, or ask a question about all of them.',
   }[view]);
@@ -141,9 +142,10 @@ function render(s: AppState): void {
     text('mic', m.mic ?? 'Microphone');
     text('call', callText(s));
   }
-  const warnings = !m || view === 'home' || view === 'past' ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : [])];
+  const warnings = !m || view === 'home' || view === 'past' ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : []), ...(view === 'done' && m.writing ? [`Still writing down the last ${left(m.behindMs)}. You can start your next call meanwhile, or close the window: nothing is lost.`] : [])];
   if (warnings.join('\n') !== [...$('warnings').children].map((p) => p.textContent).join('\n')) $('warnings').replaceChildren(...warnings.map((w) => el('p', '', w)));
-  const done = view === 'done' && s.phase !== 'starting';
+  // names can be corrected once no more lines come
+  const done = view === 'done' && s.phase !== 'starting' && !m?.writing;
   transcript(m, s.old, done ? s : null);
   if (view === 'live') jump = null;
   if (view === 'done' && jump !== null) {
@@ -153,7 +155,7 @@ function render(s: AppState): void {
     // once the tab is on the screen
     if (line !== 'summary') queueMicrotask(() => source(line));
   }
-  const both = view === 'done' && heard;
+  const both = view === 'done' && heard && !m.writing;
   $('tabs').hidden = !both;
   $('summary').hidden = !both || tab !== 'summary';
   $('lines').hidden = both && tab !== 'lines';
@@ -217,6 +219,9 @@ const summary = new Summary($('summary'), {
   ticket: (task) => void app.openTicket(task),
   source,
 });
+
+/** how much of a meeting is still to be written down */
+const left = (ms: number) => (ms < 90_000 ? `${Math.max(1, Math.round(ms / 1000))} seconds` : `${Math.round(ms / 60_000)} minutes`);
 
 type Row = { line: Line; at: string; live: boolean };
 const ICONS = { play: '<path class="go" d="M5 3.2v9.6L12.8 8z"/><path class="halt" d="M4 4h8v8H4z"/>', fix: '<path d="M10.6 2.6 13.4 5.4 5.6 13.2 2.4 13.6 2.8 10.4z"/>' };
@@ -288,7 +293,7 @@ $('lines').onclick = (e) => {
   const at = e.target as HTMLElement;
   const li = at.closest('li');
   const lines = state?.meeting?.lines;
-  if (!li || !lines || document.body.dataset.view !== 'done') return;
+  if (!li || !lines || state!.meeting!.writing || document.body.dataset.view !== 'done') return;
   const i = [...$('lines').children].indexOf(li);
   if (at.closest('.fix')) return void correct.open(lines, [i]);
   if (at.closest('.who')) {

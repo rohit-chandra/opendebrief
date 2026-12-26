@@ -5,7 +5,7 @@ import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
 import { languageOf, type Language } from '../languages';
 import { hasVoices, install, missingBytes, vadFile, voicesFile, type Fetch } from '../model/install';
-import { filesOf, isQuality, type Quality, type SpeechModel } from '../model/speech';
+import { filesOf, isQuality, type Quality } from '../model/speech';
 import type { Correction } from '../minutes/minutes';
 import { othersIn, type CallSample } from '../names/attribute';
 import { speakerLabel } from '../transcript';
@@ -14,12 +14,13 @@ import type { AppState } from '../ui/state';
 import { Bar } from './bar';
 import type { Spot } from './barPlace';
 import { cleanName, setSpeakers, speakerFor, suggestions } from './correct';
-import { ModelProcess, type Engine, type VoicesProcess } from './engineProcess';
+import { ModelProcess } from './engineProcess';
 import { allowNames } from './helpers';
 import { Finder } from './find';
 import { History, readMeeting } from './history';
 import { jiraAccount } from './jiraWindow';
 import { MinutesWriter } from './minutes';
+import { KEEP_MS, Models } from './models';
 import { finished, Session, type SessionState } from './session';
 import { answer, soundsIn } from './sound';
 import { Speech } from './speech';
@@ -115,15 +116,21 @@ const jira = jiraAccount({
 
 let win: BrowserWindow | undefined;
 let session: Session | undefined;
+/** recordings that are over, whose text is still being written */
+const writing = new Set<Session>();
 /** below this, the speech and summary models don't stay loaded side by side */
 const SMALL_MEMORY = 12 * 2 ** 30;
 /** the finished meeting in the window: the one that just ended, or an old one */
 let viewing: { dir: string; state: SessionState; old: boolean; last?: { change: Correction; speakers: Map<number, string | null>; kept: boolean } } | null = null;
 const history = new History();
-let engine: Engine | undefined;
-/** the model that the engine has loaded */
-let loaded: SpeechModel | undefined;
-let voices: VoicesProcess | undefined;
+const cores = cpus().length;
+const loaded = new Models({
+  // half the cores at most, so the call itself stays smooth
+  engine: (m) => new ModelProcess(process.env.OPENDEBRIEF_ENGINE ?? path.join(__dirname, 'engine.js'), { t: 'load', speech: filesOf(models, m), vad: vadFile(models), threads: Math.min(4, Math.max(1, Math.floor(cores / 4))) }),
+  voices: () => (hasVoices(models) ? new ModelProcess(path.join(__dirname, 'voices.js'), { t: 'load', model: voicesFile(models), threads: cores >= 8 ? 2 : 1 }) : undefined),
+  // with little memory, the summary model needs the room at once
+  keepMs: totalmem() < SMALL_MEMORY ? 0 : KEEP_MS,
+});
 let bar: Bar | undefined;
 const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined) };
 /** the voices could not be downloaded, so people record without them until the next start */
@@ -161,9 +168,10 @@ function show(): void {
 }
 
 /** set when a recording ends, until the floating recorder has said so */
-let ending: 'saved' | 'failed' | null = null;
+let ending: 'saved' | 'saving' | 'failed' | null = null;
 const barPhase = () => ending ?? (state.phase === 'stopping' ? 'saving' : 'recording');
 const raise = () => {
+  closing = false;
   win?.show();
   if (win?.isMinimized()) win.restore();
   win?.focus();
@@ -203,7 +211,12 @@ async function setup(): Promise<void> {
   show();
 }
 
+/** Records at once: the models load beside it, and then catch up. Called while a recording is being stopped, it waits for its sound only. */
 async function start(): Promise<void> {
+  if (state.phase === 'stopping') {
+    enough();
+    await stopping;
+  }
   if (state.phase !== 'idle') return;
   state.phase = 'starting';
   state.error = null;
@@ -213,26 +226,16 @@ async function start(): Promise<void> {
   try {
     for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Install the app again.`);
     const using = speech.now(state.language)!;
-    if (loaded !== using) {
-      engine?.close();
-      engine = undefined;
-      loaded = using;
-    }
-    const cores = cpus().length;
-    // half the cores at most, so the call itself stays smooth
-    engine ??= new ModelProcess(path.join(__dirname, 'engine.js'), { t: 'load', speech: filesOf(models, using), vad: vadFile(models), threads: Math.min(4, Math.max(1, Math.floor(cores / 4))) });
-    if (hasVoices(models)) voices ??= new ModelProcess(path.join(__dirname, 'voices.js'), { t: 'load', model: voicesFile(models), threads: cores >= 8 ? 2 : 1 });
-    const [, noVoices] = await Promise.all([engine.load(), voices?.load().then(() => null, (e: Error) => e)]);
+    const { engine, voices } = loaded.take(using);
     await askPermissions(!settings.asked);
     if (!settings.asked) {
       settings.asked = true;
       saveSettings();
     }
-    session = new Session(places(), { audio: exe('opendebrief-audio'), callWindow: exe('opendebrief-callwindow') }, engine, noVoices ? null : (voices ?? null), settings.name ? [settings.name] : [], state.language, using.name, show, (why) => {
+    session = new Session(places(), { audio: exe('opendebrief-audio'), callWindow: exe('opendebrief-callwindow') }, engine, voices, settings.name ? [settings.name] : [], state.language, using.name, show, (why) => {
       state.error = why;
       void stop();
     });
-    if (noVoices) session.noVoices(noVoices.message);
     await session.start();
     state.phase = 'recording';
     viewing = null;
@@ -243,40 +246,74 @@ async function start(): Promise<void> {
   } catch (e) {
     state.phase = 'idle';
     state.error = words(e);
-    minutes.release('recording');
+    settle();
   }
   show();
 }
 
-async function stop(): Promise<void> {
-  if (state.phase !== 'recording') return;
+/** After Stop, the window waits this long for the last words. Then it is free for the next call, and the text goes on beside it. */
+const LAST_WORDS_MS = 10_000;
+let stopping: Promise<void> = Promise.resolve();
+/** the next call begins: don't wait for the last words */
+let enough = () => {};
+
+function stop(): Promise<void> {
+  if (state.phase === 'recording') stopping = end(session!);
+  return stopping;
+}
+
+async function end(s: Session): Promise<void> {
   state.phase = 'stopping';
+  const waited = new Promise<void>((r) => (enough = r));
   show();
-  await session?.stop();
+  const { written } = await s.stop();
+  writing.add(s);
+  minutes.expect(s.dir);
+  const all = written.then(() => {
+    writing.delete(s);
+    minutes.add(s.dir);
+    settle();
+    show();
+  });
+  const late = setTimeout(enough, LAST_WORDS_MS);
+  await Promise.race([all, waited]);
+  clearTimeout(late);
   state.phase = 'idle';
-  viewing = session ? { dir: session.dir, state: session.state, old: false } : null;
-  if (totalmem() < SMALL_MEMORY) {
-    // the summary model needs the room, and the speech model is back in a few seconds
-    engine?.close();
-    voices?.close();
-    engine = voices = undefined;
-  }
-  if (session) minutes.add(session.dir);
-  minutes.release('recording');
+  viewing = { dir: s.dir, state: s.state, old: false };
+  settle();
   if (state.error) {
     // the main window may be minimised, so this one says that nothing is being recorded any more
     ending = 'failed';
     bar?.show(win);
     bar?.pin();
   } else {
-    ending = 'saved';
+    const how = (ending = writing.has(s) ? 'saving' : 'saved');
     setTimeout(() => {
-      if (ending !== 'saved') return;
+      if (ending !== how) return;
       bar?.hide();
       show();
     }, 2200);
   }
   show();
+}
+
+/** With nothing left to record or write down, the summaries go on, and the models are let go after a while. */
+function settle(): void {
+  if (!free() || writing.size) return;
+  loaded.rest();
+  minutes.release('recording');
+}
+
+/** the window was closed; opening the app again takes that back */
+let closing = false;
+async function finish(): Promise<void> {
+  while (closing && (!free() || writing.size)) {
+    // also a recording that begins while the window is out of sight
+    await stop();
+    if (closing) win?.hide();
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  if (closing) win?.close();
 }
 
 async function past(): Promise<void> {
@@ -294,6 +331,13 @@ async function openMeeting(dir: unknown): Promise<void> {
   // only what the list showed, so the window can't have any other folder read or opened
   const row = state.past?.find((m) => m.dir === dir);
   if (!row) return;
+  const unfinished = [...writing].find((s) => s.dir === dir);
+  if (unfinished) {
+    viewing = { dir: unfinished.dir, state: unfinished.state, old: false };
+    state.past = null;
+    state.error = null;
+    return show();
+  }
   const m = await readMeeting(row.dir);
   if (!free()) return;
   if (!m) {
@@ -310,7 +354,8 @@ async function openMeeting(dir: unknown): Promise<void> {
 
 /** These lines of the finished meeting in the window get another name, on the disk too */
 function correct(which: unknown, name: unknown): void {
-  if (!viewing || !free() || !Array.isArray(which) || !which.length) return;
+  // while lines still come, the transcript is written again and would lose the name
+  if (!viewing || viewing.state.writing || !free() || !Array.isArray(which) || !which.length) return;
   const { dir, state: m } = viewing;
   const was = m.lines;
   const lines = [...new Set(which)].filter((i): i is number => Number.isInteger(i) && i >= 0 && i < was.length);
@@ -378,7 +423,7 @@ ipcMain.handle('speech', (_e, quality: unknown) => {
   return done;
 });
 ipcMain.handle('open', () => viewing && shell.openPath(viewing.dir));
-ipcMain.handle('again', () => viewing && state.phase === 'idle' && minutes.add(viewing.dir));
+ipcMain.handle('again', () => viewing && !viewing.state.writing && state.phase === 'idle' && minutes.add(viewing.dir));
 /** nothing is being recorded, or about to be */
 const free = () => state.phase === 'idle' || state.phase === 'setup';
 ipcMain.handle('past', () => past());
@@ -419,9 +464,9 @@ ipcMain.handle('out', () => bar?.pointer(false));
 // a player asks for a piece in the middle of a file only from a source that streams
 protocol.registerSchemesAsPrivileged([{ scheme: 'sound', privileges: { standard: true, secure: true, stream: true } }]);
 if (!restartedForX11() && !app.requestSingleInstanceLock()) app.quit();
-app.on('second-instance', () => {
-  raise();
-});
+app.on('second-instance', () => raise());
+// a click in a Mac's Dock, while the window is out of sight
+app.on('activate', () => win && raise());
 app.whenReady().then(() => {
   nativeTheme.themeSource = 'dark';
   protocol.handle('sound', (r) => answer(viewing?.dir, r.url, r.headers.get('range')));
@@ -454,10 +499,12 @@ app.whenReady().then(() => {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.on('close', (e) => {
-    // the recording is finished and saved first
-    if (state.phase !== 'recording' && state.phase !== 'stopping') return;
+    // the recording is finished and all its text saved first, out of sight
+    if (state.phase !== 'recording' && state.phase !== 'stopping' && !writing.size) return;
     e.preventDefault();
-    void stop().then(() => win?.close());
+    if (closing) return;
+    closing = true;
+    void finish();
   });
   // the app ends with this window; the floating recorder must not keep it running
   win.on('closed', () => bar?.destroy());
@@ -466,9 +513,8 @@ app.whenReady().then(() => {
   minutes.next();
 });
 app.on('window-all-closed', () => {
-  engine?.close();
+  loaded.close();
   minutes.close();
   finder.close();
-  voices?.close();
   app.quit();
 });

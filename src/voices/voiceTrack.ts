@@ -26,6 +26,8 @@ export class VoiceTrack {
   /** silence given since the last sound */
   private quiet = Infinity;
   private readonly cover = new Cover();
+  /** the seconds in which the sound had short breaks */
+  readonly breaks: number[] = [];
   /** from sample `from` on, the model's sound is what was heard at `ms` */
   private pieces: { from: number; ms: number }[] = [];
 
@@ -80,7 +82,10 @@ export class VoiceTrack {
     const last = this.pieces.at(-1);
     if (!last || Math.abs(last.ms + (this.fed - last.from) / 16 - ms) > 1) this.pieces.push({ from: this.fed, ms });
     this.fed += samples.length;
+    const before = this.cover.breaks;
     this.model.accept(this.cover.fill(samples));
+    const second = Math.floor(ms / 1000);
+    if (this.cover.breaks > before && this.breaks.at(-1) !== second && this.breaks.length < 100) this.breaks.push(second);
   }
 
   private answer(voices: Uint8Array): void {

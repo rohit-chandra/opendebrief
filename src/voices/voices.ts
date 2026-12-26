@@ -1,9 +1,13 @@
 // The voice model, in its own process: it must never hold up the live text, and its onnxruntime is another version than
 // the speech engine's, which can't share a process with it on Windows.
 
+import { constants, setPriority } from 'node:os';
 import type { FromVoices, ToVoices } from '../types';
 import { Diarizer, type ModelRun } from './diarizer';
 import { VoiceTrack } from './voiceTrack';
+
+// the sound comes first, see engine.ts
+setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
 
 const send = (m: FromVoices) => process.send?.(m);
 let run: ModelRun | undefined;
@@ -42,8 +46,8 @@ async function handle(m: ToVoices): Promise<void> {
   } else {
     track?.finish();
     await track?.drain();
+    send({ t: 'ended', breaks: track?.breaks });
     track = undefined;
-    send({ t: 'ended' });
   }
 }
 
