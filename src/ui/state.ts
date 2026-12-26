@@ -1,7 +1,9 @@
 import type { FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
+import type { JiraState, Order } from '../main/jira';
 import type { SummaryState } from '../main/minutes';
+import type { Person, Project } from '../jira/jira';
 import type { SpeechState } from '../main/speech';
 import type { Quality } from '../model/speech';
 import type { SessionState } from '../main/session';
@@ -36,6 +38,7 @@ export interface AppState {
   bar: boolean;
   summary: SummaryState;
   speech: SpeechState;
+  jira: JiraState;
 }
 /** what the floating recorder shows */
 export interface BarState {
@@ -60,6 +63,17 @@ export interface Bridge {
   setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */
   openMeeting(dir: string): Promise<void>;
+  /** load: read what the review of tickets needs. page: open the sign-in page once more */
+  jira(what: 'load' | 'signIn' | 'page' | 'cancel' | 'signOut'): Promise<void>;
+  setJira(what: 'site' | 'type' | 'project', value: string | Project): Promise<void>;
+  findProjects(search: string): Promise<Project[]>;
+  findPeople(search: string): Promise<Person[]>;
+  /** who these names from the transcript are in Jira, null when it isn't certain */
+  matchPeople(names: string[]): Promise<Record<string, Person | null>>;
+  /** make these tickets from the meeting in this folder, if it is still the one in the window */
+  createTickets(dir: string, order: Order): Promise<void>;
+  /** open this task's ticket in the browser */
+  openTicket(task: number): Promise<void>;
   /** look for these words in the past meetings */
   find(query: string): Promise<void>;
   /** answer this from the past meetings */

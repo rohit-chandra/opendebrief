@@ -5,15 +5,16 @@
 // Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (532 MB), which also films `setup`.
 // `search` and `ask` are about made-up earlier meetings, and need no recording. `ask` and `summary` need the medium summary model too, and `summary` downloads it if it isn't there (3.3 GB).
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
+import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'catchup'];
+const NAMES = ['hero', 'setup', 'home', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'catchup'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -50,6 +51,14 @@ if (wanted('history')) {
   earlier(null, 1, 10, 0, 28, ['Priya Shah', 'The new sign-in page is ready to try out.'], [null, 'Great, I will test it today.']);
   earlier('Contract with Ana Ruiz', 3, 14, 0, 65, ['Ken Ito', 'Thanks for making time to talk about the contract.'], [null, 'Of course, where should we begin?'], ['Ana Ruiz', 'With the delivery dates, please.']);
 }
+// a meeting with tasks, and a made-up Atlassian to send them to
+const jira = wanted('tickets') && (await atlassian());
+if (jira) {
+  earlier('Release planning', 1, 9, 30, 24, ['Priya Shah', 'I will write the release notes by Friday.'], [null, 'Okay, I will fix the payment form tomorrow.'], ['Tom Berg', 'Somebody should call the bank about the new account.']);
+  const dir = path.join(home, 'Documents/OpenDebrief');
+  const task = (text, owner, due, line) => ({ text, owner, due, line });
+  writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith('09.30.00')), 'minutes.json'), JSON.stringify({ title: 'Release planning', summary: 'The team went through what is left before the release. The notes and the payment form have an owner, and the bank still needs a call.', decisions: [], tasks: [task('Write the release notes', 'Priya Shah', 'by Friday', 0), task('Fix the payment form', 'You', 'tomorrow', 1), task('Call the bank about the new account', null, null, 2)] }));
+}
 
 const old = wanted('search') || wanted('ask');
 if (old) {
@@ -66,7 +75,7 @@ if (old) {
   earlier('Designer interviews', 5, 11, 0, 31, ['Ana Ruiz', 'We have two finalists for the designer role, Lena and Marcus.'], [null, 'I liked the work that Lena showed us.'], ['Ana Ruiz', 'Then it is Lena. I will call her this afternoon.']);
 }
 
-const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
+const env = { ...process.env, ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
 delete env.OPENDEBRIEF_MEETINGS;
 const app = await _electron.launch({ executablePath: electron, args: ['--no-sandbox', '--force-device-scale-factor=2', root], env });
 const page = await app.firstWindow();
@@ -173,6 +182,60 @@ if (wanted('speech')) {
   await card('best').click();
   await page.keyboard.press('Escape');
 }
+// from the tasks of a meeting to tickets. The pages in the browser are a stand-in too, so they are not shown
+if (jira) {
+  await app.evaluate(({ shell, safeStorage }) => {
+    shell.openExternal = async (url) => void (globalThis.opened = url);
+    // this computer has no keyring, so the app would say that it can't keep the sign-in
+    safeStorage.setUsePlainTextEncryption(true);
+    safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
+  });
+  await page.locator('#history').click();
+  await page.locator('#past .meeting', { hasText: 'Release planning' }).click();
+  await page.locator('#summary .gist').waitFor();
+  const box = page.locator('#tickets');
+  const press = async (it, rest = 500) => {
+    await it.hover();
+    await wait(rest);
+    await it.click();
+  };
+  await wait(600);
+  const f = film(page);
+  await wait(1500);
+  await press(page.locator('button.jira'));
+  await wait(2200);
+  await press(box.getByRole('button', { name: 'Sign in to Jira' }));
+  await wait(1800);
+  await throughBrowser(await app.evaluate(() => globalThis.opened));
+  const project = box.getByRole('combobox', { name: 'Project' });
+  await project.waitFor();
+  await wait(700);
+  await project.click();
+  await wait(900);
+  await project.pressSequentially('web', { delay: 130 });
+  await wait(700);
+  await project.press('Enter');
+  await wait(2600);
+  await still('tickets');
+  const last = box.locator('.row').nth(2);
+  await box.evaluate((e) => e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' }));
+  await wait(900);
+  await last.getByRole('combobox').click();
+  await last.getByRole('combobox').pressSequentially('tom', { delay: 130 });
+  await wait(800);
+  await page.getByRole('option', { name: 'Tom Berg' }).click();
+  await wait(900);
+  await press(box.locator('.foot button.do'));
+  await box.getByRole('heading', { name: '3 tickets in Jira' }).waitFor();
+  await wait(2000);
+  await press(box.locator('.close'));
+  await wait(2600);
+  const { list, end } = await f.stop();
+  gif('tickets', { list }, 0, end);
+  await Promise.all(jobs);
+  await page.locator('#history').click();
+  await page.locator('#history').click();
+}
 // search and questions, in the earlier meetings
 if (old) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
@@ -232,12 +295,13 @@ if (old) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
 const finish = async () => {
+  jira?.close?.();
   await app.close();
   await Promise.all(jobs);
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

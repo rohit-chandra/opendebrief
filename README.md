@@ -27,11 +27,12 @@
 
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
 down what is said while people talk, and puts names on the lines. When the meeting ends, it writes a summary with the tasks for each
-person. Later you can search all your meetings, or ask them a question. No bot joins the call.
+person, and turns the ones you approve into Jira tickets. Later you can search all your meetings, or ask them a question. No bot
+joins the call.
 
 > [!NOTE]
 > This is an early test app for Windows, macOS and Linux. It checks two things on real calls: is the live transcript readable, and are the
-> speaker names right? Jira tickets are planned, not built.
+> speaker names right?
 
 ## Recently shipped
 
@@ -54,7 +55,22 @@ to the last word, and you can already start the next one. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Search and ask your past meetings
+### 2. Jira tickets from the tasks
+
+**Shipped December 25, 2026**
+
+Review the tasks of a meeting, change what you like, and create the ones you approve in Jira. You sign in through your browser, with your company's
+single sign-on such as a Microsoft work account. [More](docs/features.md#jira-tickets-from-tasks)
+
+</td><td>
+
+<img src="docs/media/tickets.gif" width="460" alt="Three tasks of a meeting are reviewed and become Jira tickets" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. Search and ask your past meetings
 
 **Shipped December 25, 2026**
 
@@ -69,7 +85,7 @@ the quotes it comes from. All on your own computer. [More](docs/features.md#sear
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Hear a line again, and correct a name
+### 4. Hear a line again, and correct a name
 
 **Shipped December 25, 2026**
 
@@ -84,7 +100,7 @@ everywhere at once. The summary and its tasks follow. [More](docs/features.md#he
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Two speech models for English
+### 5. Two speech models for English
 
 **Shipped December 25, 2026**
 
@@ -94,21 +110,6 @@ busy computers. Clear speech is no longer skipped either. [More](docs/features.m
 </td><td>
 
 <img src="docs/media/speech.gif" width="460" alt="The speech model for English is changed from Most accurate to Light" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. A summary, and tasks for each person
-
-**Shipped December 24, 2026**
-
-When the meeting ends, a model on your own computer writes what was discussed and decided, and who has to do what. Each task shows
-the words it came from. [More](docs/features.md#summary-and-tasks)
-
-</td><td>
-
-<img src="docs/media/summary.gif" width="460" alt="The summary of a meeting with tasks under each person. Pressing a quote shows it in the transcript" />
 
 </td></tr></table>
 
@@ -125,7 +126,8 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
    Without names, people are told apart by voice.
 6. Press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
-7. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
+7. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
+8. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording. Check your company's rules and the law where you are.
@@ -134,7 +136,8 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 
 <img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks, and answers to your questions" />
 
-Everything in this picture runs on your computer. [The architecture page](docs/architecture.md) explains each part.
+Everything in this picture runs on your computer. Only if you connect Jira, the tickets you approve go to your company's Jira
+([what is sent](docs/features.md#if-something-goes-wrong)). [The architecture page](docs/architecture.md) explains each part.
 
 ## Models
 

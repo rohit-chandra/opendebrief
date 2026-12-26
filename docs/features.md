@@ -5,6 +5,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | Feature | In short |
 | --- | --- |
 | [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
+| [Jira tickets from tasks](#jira-tickets-from-tasks) | Review the tasks of a meeting, and create the ones you approve in Jira |
 | [Search and ask your past meetings](#search-and-ask-your-past-meetings) | Find any line, or ask a question and get an answer with quotes |
 | [Hear a line again, and correct a name](#hear-a-line-again-and-correct-a-name) | Click a line to play it, press a name to put it right |
 | [Two speech models for English](#two-speech-models-for-english) | The most accurate one, or a light one for older computers |
@@ -52,6 +53,56 @@ The sound is recorded from the moment you press **Start listening**, and every b
 turn a saved recording into text yet.
 
 *This GIF is the real app, slowed down on purpose so that it can't keep up, and played faster.*
+
+## Jira tickets from tasks
+
+**Shipped December 25, 2026**
+
+<img src="media/tickets.gif" width="760" alt="From the tasks of a meeting, Jira is connected, a project is chosen, and three reviewed tasks become tickets with their numbers beside the tasks" />
+
+Press **Create Jira tickets** beside the tasks of a meeting, also of an old one. You check every ticket before it goes anywhere.
+
+<img src="media/jira-steps.svg" width="100%" alt="Four steps: sign in once in your browser through your company, review each task, create the tickets one by one, and keep the ticket numbers beside the tasks" />
+
+### Connect Jira, with single sign-on
+
+1. Press **Sign in to Jira**. Your own browser opens Atlassian's sign-in page.
+2. Type your work address. If your company uses single sign-on, such as **a Microsoft work account**, Okta or Google, Atlassian sends you there, and
+   your company's own checks apply, such as a code on your phone.
+3. Choose your company's site and press **Accept**. OpenDebrief comes back to the front, signed in.
+
+You do this once. OpenDebrief never sees your password, and can do in Jira only what you are allowed to do yourself.
+
+### Review and create
+
+<img src="media/tickets.png" width="560" alt="The review: the project and kind of ticket on top, then for each task a tick, its title, the person, the day and the words it came from" />
+
+| You can | How |
+| --- | --- |
+| **Leave a task out** | Take away its tick |
+| **Change the title** | Click it and type |
+| **Choose the person** | Filled in when Jira has exactly one person with that full name. Otherwise it stays empty: search, or leave it for later |
+| **Set the day** | Filled in when the words are clear, such as "by Friday". With "next Friday" or "soon" you choose |
+| **Keep the quote out of Jira** | Take away the tick at **Put the words that were said into each ticket** |
+
+Each ticket gets its number beside the task. Click the number to open it in Jira. The project and kind of ticket are remembered for the next meeting.
+
+### If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| **"Your company's Atlassian settings don't let…"** | Your Atlassian admin has to allow it, under **Atlassian MCP server**: apps on this computer (`127.0.0.1`), and the permission `write_jira` |
+| **"… is required"** | This kind of ticket needs a field that OpenDebrief can't fill in. Choose another kind, or make that one in Jira |
+| **"The ticket may be there all the same"** | The connection broke at a bad moment. Look in Jira first. OpenDebrief never sends it again by itself |
+| **You have to sign in every time** | Linux without a keyring has no safe place for the sign-in, so it is not saved |
+
+**What leaves your computer:** the tickets you approve, each with its title, person, day, the quote unless you turn it off, and the meeting's title and date.
+To fill in the people, their names are looked up in your company's Jira. The recording and the rest of the transcript never leave.
+
+**Limits today:** Jira Cloud only, not Jira on a company's own servers. It doesn't look for tickets that others made for the same work. It was tested with a
+stand-in for Atlassian, and the sign-in was compared with the real one up to its login page. No ticket has been made in a real company's Jira yet.
+
+*The GIF shows the real app with a stand-in for Atlassian. The part in the browser is left out.*
 
 ## Search and ask your past meetings
 
@@ -203,7 +254,8 @@ can change it later:
 
 The times are from a computer with four processor cores and no graphics card. A graphics card is used if there is one, but not on a Mac with an Intel processor.
 
-A small model makes mistakes: it can miss a task or list a remark as one. Check the tasks before you send them to anyone.
+A small model makes mistakes: it can miss a task or list a remark as one. Check the tasks before you send them to anyone, also when you
+[make Jira tickets of them](#jira-tickets-from-tasks).
 
 ## Windows, macOS and Linux
 
@@ -464,6 +516,7 @@ Each meeting gets a folder in `OpenDebrief` in your Documents, named after the d
 | `transcript.md` | The transcript, to read or paste |
 | `transcript.json` | The same, with exact times, for other programs |
 | `minutes.md`, `minutes.json` | The summary, decisions and tasks, to read or for other programs |
+| `tickets.json` | The Jira tickets made from the tasks, if there are any |
 | `me.ogg`, `them.ogg` | Your microphone, and the computer's sound (`.m4a` on a Mac) |
 | `call-window.json` | Who was in the call and who was talking, moment by moment |
 | `log.txt` | What happened, and the shape of the call window with names blanked out |
