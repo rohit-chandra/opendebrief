@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
 | [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
 | [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
 | [Jira tickets from tasks](#jira-tickets-from-tasks) | Review the tasks of a meeting, and create the ones you approve in Jira |
@@ -26,9 +27,36 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
 
+## Opens when your computer starts
+
+**Shipped December 26, 2026**
+
+<img src="media/login.gif" width="760" alt="The switch Open when my computer starts is turned on: a small sun rises beside it, and the frame around both switches lights up" />
+
+OpenDebrief can notice a call only while it is open. Turn on **Open when my computer starts** in the main window, and it opens by itself
+each time you log in. It is off until you turn it on.
+
+**It stays out of the way.** No window comes up: on Windows and Linux it waits minimised in the taskbar, on a Mac in the Dock. When a call
+begins, the [floating recorder](#floating-recorder) shows it, as always. Click OpenDebrief in the taskbar or the Dock to see its window.
+
+| What happens | What OpenDebrief does |
+| --- | --- |
+| Both switches are on | Records every call from joining to leaving, with nothing to press or remember |
+| The speech and voice models aren't downloaded yet | Shows its window, because it can't record without them |
+| You turn it off in Task Manager, System Settings or your Linux desktop's settings | Stays off, and the switch shows it |
+| You put a new download in another folder and open it once | Opens that one from then on |
+| You open it while it is already running | Shows its window |
+
+**Limits today:**
+
+- Closing the window still ends OpenDebrief until you open it or log in again. Minimise it instead.
+- On a Mac, move OpenDebrief to **Applications** first. macOS may ask you to allow it under **System Settings, General, Login Items & Extensions**.
+- A company can forbid it. Then the switch stays off and the window says so.
+- Tested by starting the app the way each system does. Not yet confirmed by restarting a real computer.
+
 ## Starts and stops with your calls
 
-**Shipped December 25, 2026**
+**Shipped December 25, 2026 · Updated December 26, 2026**
 
 <img src="media/calls.gif" width="760" alt="Nobody presses anything: a call begins, the app starts to write it down, and when the call ends it stops and saves" />
 
@@ -59,7 +87,7 @@ the call is open on your screen.
 **Limits today:**
 
 - Tested on made-up calls, not yet confirmed on real ones or with a real company account.
-- It works while OpenDebrief is open. Closing its window ends it.
+- It works while OpenDebrief is open. Closing its window ends it. It can [open with your computer](#opens-when-your-computer-starts).
 - If you join with the microphone blocked, it may start only once you unmute.
 - Two calls that follow each other within about five seconds can end up in one recording.
 - After you leave a call by switching to another tab, it can take 20 seconds until it stops, and up to a minute with Teams if Teams

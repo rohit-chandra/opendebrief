@@ -145,6 +145,9 @@ jobs:
       - name: Two real voices, told apart without names
         env: { E2E_OUT: e2e-voices, E2E_CALL: test/voices, OPENDEBRIEF_MODELS: '${{ github.workspace }}/e2e/data/models' }
         run: node scripts/e2e.mjs app/OpenDebrief.exe
+      - name: Opened by the system after logging in
+        env: { E2E_OUT: e2e-login, OPENDEBRIEF_MODELS: '${{ github.workspace }}/e2e/data/models', E2E_CHROME: 'C:\Program Files\Google\Chrome\Application\chrome.exe' }
+        run: node scripts/e2e-login.mjs app/OpenDebrief.exe
       - uses: actions/upload-artifact@v7
         if: always()
         with:

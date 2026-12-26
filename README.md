@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Starts and stops with your calls
+### 1. Opens when your computer starts
+
+**Shipped December 26, 2026**
+
+One switch, and OpenDebrief is there after every restart, minimised and out of your way. With **Start and stop with my calls** on too, no
+meeting is missed because you forgot to open it. [More](docs/features.md#opens-when-your-computer-starts)
+
+</td><td>
+
+<img src="docs/media/login.gif" width="460" alt="The switch Open when my computer starts is turned on, and the frame around both switches lights up" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Starts and stops with your calls
 
 **Shipped December 25, 2026**
 
@@ -55,7 +70,7 @@ accounts too, because it never needs your sign-in. [More](docs/features.md#start
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Nothing missed, from the first second
+### 3. Nothing missed, from the first second
 
 **Shipped December 25, 2026**
 
@@ -70,7 +85,7 @@ to the last word, and you can already start the next one. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Jira tickets from the tasks
+### 4. Jira tickets from the tasks
 
 **Shipped December 25, 2026**
 
@@ -85,7 +100,7 @@ single sign-on such as a Microsoft work account. [More](docs/features.md#jira-ti
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Search and ask your past meetings
+### 5. Search and ask your past meetings
 
 **Shipped December 25, 2026**
 
@@ -98,21 +113,6 @@ the quotes it comes from. All on your own computer. [More](docs/features.md#sear
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Hear a line again, and correct a name
-
-**Shipped December 25, 2026**
-
-Click any line of a finished meeting to hear it. If the wrong person stands beside it, press the name and type the right one: for one line, or
-everywhere at once. The summary and its tasks follow. [More](docs/features.md#hear-a-line-again-and-correct-a-name)
-
-</td><td>
-
-<img src="docs/media/correct.gif" width="460" alt="A line is played, and then Speaker 1 becomes Priya Shah in every line" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -122,7 +122,8 @@ everywhere at once. The summary and its tasks follow. [More](docs/features.md#he
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
 3. Press **Download** to get the speech and voice models (532 MB, once, or 202 MB with the light speech model).
 4. Type your name as Teams or Zoom shows it, and check the spoken language. Keep OpenDebrief open, minimised if you like, and join your
-   call: it starts by itself. You can also press **Start listening**. Headphones give the best result.
+   call: it starts by itself. You can also press **Start listening**.
+   Turn on **Open when my computer starts** and it is there after every restart. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
 6. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
