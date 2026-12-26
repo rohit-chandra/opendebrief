@@ -23,6 +23,7 @@ const bridge: Bridge = {
   people: () => ipcRenderer.invoke('people'),
   setName: (name) => ipcRenderer.invoke('name', name),
   setAuto: (on) => ipcRenderer.invoke('auto', on),
+  assistants: (what) => ipcRenderer.invoke('assistants', what),
   setLanguage: (language) => ipcRenderer.invoke('language', language),
 };
 contextBridge.exposeInMainWorld('opendebrief', bridge);

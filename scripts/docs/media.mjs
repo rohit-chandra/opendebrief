@@ -3,8 +3,8 @@
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
 // Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (532 MB), which also films `setup`.
-// `search` and `ask` are about made-up earlier meetings, and need no recording. `ask` and `summary` need the medium summary model too, and `summary` downloads it if it isn't there (3.3 GB).
-import { execFile } from 'node:child_process';
+// `search`, `ask` and `assistants` are about made-up earlier meetings, and need no recording. `ask` and `summary` need the medium summary model too, and `summary` downloads it if it isn't there (3.3 GB).
+import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -14,7 +14,7 @@ import electron from 'electron';
 import { _electron } from 'playwright-core';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'catchup'];
+const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'catchup', 'assistants'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -62,7 +62,7 @@ if (jira) {
 
 /** the made-up call goes on while this file exists, and the app notices it; without it, the call is started by hand */
 const inCall = path.join(work, 'in-a-call');
-const old = wanted('search') || wanted('ask');
+const old = wanted('search') || wanted('ask') || wanted('assistants');
 if (old) {
   if (!wanted('history')) earlier('Spring numbers', 1, 15, 30, 47, ['Maria Lopez', 'Let us go through the numbers for the spring release.'], [null, 'I have the first draft here.'], ['Tom Berg', 'Support tickets are down by a third.']);
   earlier('Pricing review', 8, 14, 0, 38,
@@ -263,7 +263,7 @@ if (jira) {
   await page.locator('#history').click();
 }
 // search and questions, in the earlier meetings
-if (old) {
+if (wanted('search') || wanted('ask')) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
   await page.locator('#history').click();
   await page.locator('#past .meeting').first().waitFor();
@@ -320,6 +320,40 @@ if (old) {
   await page.locator('#history').click();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
+// assistants get to read the meetings, and one does. The assistant is a stand-in: it is started from the copied settings, and asks one thing
+if (wanted('assistants')) {
+  await page.locator('#history').click();
+  await page.locator('#past .meeting').first().waitFor();
+  const box = page.locator('#assistants');
+  const press = async (it) => {
+    await it.hover();
+    await wait(500);
+    await it.click();
+  };
+  await wait(700);
+  const f = film(page);
+  await wait(1200);
+  await press(page.locator('#share'));
+  await wait(4200);
+  await press(box.getByRole('switch'));
+  await wait(1500);
+  await press(box.locator('button[data-assistant="claude-code"]'));
+  await wait(2200);
+  const said = await app.evaluate(({ clipboard }) => clipboard.readText());
+  const [command, ...args] = said.split(' -- ')[1].match(/'[^']*'|\S+/g).map((s) => s.replaceAll("'", ''));
+  const child = spawn(command, args, { stdio: ['pipe', 'ignore', 'inherit'] });
+  const send = (id, method, params) => child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+  send(1, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'claude-code', version: '1' } });
+  send(2, 'tools/call', { name: 'list_meetings', arguments: {} });
+  child.stdin.end();
+  await box.locator('.known').waitFor();
+  await wait(3600);
+  const { list, end } = await f.stop();
+  gif('assistants', { list }, 0, end);
+  await box.locator('.close').click();
+  await page.locator('#history').click();
+  await wait(600);
+}
 const finish = async () => {
   jira?.close?.();
   await app.close();
@@ -327,7 +361,7 @@ const finish = async () => {
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets', 'assistants'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

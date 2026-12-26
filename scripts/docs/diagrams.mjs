@@ -211,9 +211,11 @@ function services() {
   const review = service(right, 1400, w, 'check', 'Ticket review', 'You approve each one', 'app', [['Built with', 'The app’s window', 'Title, person and day']]);
   const connect = service(mid, 1400, w, 'branch', 'Jira connection', 'Sends what you approved', 'them', [['Built with', 'OAuth 2.1 and MCP', 'Company single sign-on']]);
   const jira = node(left, 1428, 250, 'box', 'Your company’s Jira', 'On Atlassian’s cloud', 'calm');
+  const lookup = service(left, 1606, w, 'ask', 'Meeting lookup', 'Only reads, and only while it is on', 'me', [['Built with', 'MCP', 'What assistants speak']]);
+  const assistant = node(mid, 1634, w, 'bolt', 'Your AI assistant', 'Claude, Cursor, VS Code and more', 'calm');
   const down = { from: 'bottom', to: 'top' };
-  return picture(1556, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks, the answers to questions, listening to a line again, and Jira tickets', {
-    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [892, 'What you get'], [1054, 'After the call'], [1380, 'Leaves your computer, if you connect Jira']].map(([y, t]) => label(left, y, t)).join(''),
+  return picture(1762, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks, the answers to questions, listening to a line again, Jira tickets, and AI assistants', {
+    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [892, 'What you get'], [1054, 'After the call'], [1380, 'Leaves your computer, if you connect Jira'], [1586, 'Read by an AI assistant, if you turn it on']].map(([y, t]) => label(left, y, t)).join(''),
     flows: [
       flow(mic, echo, 'me', { ...down, a: -25 }),
       flow(sound, echo, 'them', { ...down, a: -110, b: 75 }),
@@ -236,8 +238,10 @@ function services() {
       flow(minutes, review, 'app', { ...down, label: 'the tasks' }),
       flow(review, connect, 'app', { from: 'left', to: 'right' }),
       flow(connect, jira, 'them', { from: 'left', to: 'right' }),
+      flow(ask, lookup, 'me', { ...down, a: 125, b: 125 }),
+      flow(lookup, assistant, 'me'),
     ],
-    cards: [mic, sound, win, calls, echo, speech, voices, names, builder, live, files, past, ask, summary, again, minutes, review, connect, jira],
+    cards: [mic, sound, win, calls, echo, speech, voices, names, builder, live, files, past, ask, summary, again, minutes, review, connect, jira, lookup, assistant],
   });
 }
 

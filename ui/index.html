@@ -49,6 +49,7 @@
         <button id="float" class="quiet" hidden></button>
         <button id="get" class="quiet" hidden></button>
         <button id="pick" class="quiet" hidden></button>
+        <button id="share" class="quiet" hidden></button>
       </div>
       <div id="settings">
         <label id="by-itself">Start and stop with my calls <input id="auto" type="checkbox" role="switch" /></label>
@@ -68,6 +69,15 @@
       <p>It writes down what is said, on this computer. For other languages the app uses a third model.</p>
       <div class="tiers"></div>
       <p class="problem" role="alert" hidden></p>
+      <button class="quiet close">Close</button>
+    </dialog>
+    <dialog id="assistants" aria-labelledby="assistants-title">
+      <div class="taste" aria-hidden="true"></div>
+      <h2 id="assistants-title">Your meetings, in the AI you already use</h2>
+      <p>Ask Claude, Cursor or another assistant on this computer, and it looks up the answer in your past meetings.</p>
+      <label class="allow"><span>Let assistants read my meetings<small>They can't change or delete anything</small></span><input class="switch" type="checkbox" role="switch" /></label>
+      <div class="assistants"></div>
+      <p class="fine">What an assistant reads goes to the company behind it, such as Anthropic for Claude. Turn this on only if your meetings may be shared that way.</p>
       <button class="quiet close">Close</button>
     </dialog>
     <dialog id="tickets" aria-labelledby="tickets-title">

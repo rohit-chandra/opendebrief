@@ -27,8 +27,8 @@
 
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
 down what is said while people talk, and puts names on the lines. When the meeting ends, it writes a summary with the tasks for each
-person, and turns the ones you approve into Jira tickets. Later you can search all your meetings, or ask them a question. No bot
-joins the call.
+person, and turns the ones you approve into Jira tickets. Later you can search all your meetings, or ask them a question, also from
+Claude and other AI assistants. No bot joins the call.
 
 > [!NOTE]
 > This is an early test app for Windows, macOS and Linux. It checks two things on real calls: is the live transcript readable, and are the
@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Starts and stops with your calls
+### 1. Ask your AI assistant about your meetings
+
+**Shipped December 26, 2026**
+
+Let Claude, Cursor, VS Code or another assistant on your computer look things up in your past meetings. It can read them, not change them.
+Off until you turn it on. [More](docs/features.md#ask-your-ai-assistant-about-your-meetings)
+
+</td><td>
+
+<img src="docs/media/assistants.gif" width="460" alt="The switch is turned on, the command for Claude Code is copied, and a moment later the window says that it has read the meetings" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Starts and stops with your calls
 
 **Shipped December 25, 2026**
 
@@ -55,7 +70,7 @@ accounts too, because it never needs your sign-in. [More](docs/features.md#start
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Nothing missed, from the first second
+### 3. Nothing missed, from the first second
 
 **Shipped December 25, 2026**
 
@@ -70,7 +85,7 @@ to the last word, and you can already start the next one. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Jira tickets from the tasks
+### 4. Jira tickets from the tasks
 
 **Shipped December 25, 2026**
 
@@ -85,7 +100,7 @@ single sign-on such as a Microsoft work account. [More](docs/features.md#jira-ti
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Search and ask your past meetings
+### 5. Search and ask your past meetings
 
 **Shipped December 25, 2026**
 
@@ -95,21 +110,6 @@ the quotes it comes from. All on your own computer. [More](docs/features.md#sear
 </td><td>
 
 <img src="docs/media/ask.gif" width="460" alt="A question about past meetings gets a short answer with a quote. Pressing the quote opens the transcript at that line" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Hear a line again, and correct a name
-
-**Shipped December 25, 2026**
-
-Click any line of a finished meeting to hear it. If the wrong person stands beside it, press the name and type the right one: for one line, or
-everywhere at once. The summary and its tasks follow. [More](docs/features.md#hear-a-line-again-and-correct-a-name)
-
-</td><td>
-
-<img src="docs/media/correct.gif" width="460" alt="A line is played, and then Speaker 1 becomes Priya Shah in every line" />
 
 </td></tr></table>
 
@@ -128,7 +128,8 @@ everywhere at once. The summary and its tasks follow. [More](docs/features.md#he
 6. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
 7. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
-8. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
+8. Weeks later, open **Past meetings** and type a word, or a question and **Ask**. To ask from Claude or another assistant, press
+   [**Use in AI assistants**](docs/features.md#ask-your-ai-assistant-about-your-meetings) there.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with
@@ -138,8 +139,9 @@ everywhere at once. The summary and its tasks follow. [More](docs/features.md#he
 
 <img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks, and answers to your questions" />
 
-Everything in this picture runs on your computer. Only if you connect Jira, the tickets you approve go to your company's Jira
-([what is sent](docs/features.md#if-something-goes-wrong)). [The architecture page](docs/architecture.md) explains each part.
+Everything in this picture runs on your computer. Only two things you can turn on share more: if you connect Jira, the tickets you approve go to
+your company's Jira ([what is sent](docs/features.md#if-something-goes-wrong)), and if you let an AI assistant read your meetings, what it reads goes
+to [the company behind it](docs/features.md#ask-your-ai-assistant-about-your-meetings). [The architecture page](docs/architecture.md) explains each part.
 
 ## Models
 

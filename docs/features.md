@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Ask your AI assistant about your meetings](#ask-your-ai-assistant-about-your-meetings) | Claude, Cursor and others look things up in your past meetings, if you turn it on |
 | [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
 | [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
 | [Jira tickets from tasks](#jira-tickets-from-tasks) | Review the tasks of a meeting, and create the ones you approve in Jira |
@@ -25,6 +26,56 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Ask your AI assistant about your meetings
+
+**Shipped December 26, 2026**
+
+<img src="media/assistants.gif" width="760" alt="The switch is turned on, the command for Claude Code is copied, and a moment later the window says that it has read the meetings" />
+
+Ask Claude, Cursor, VS Code or another assistant on your computer *What did I promise Priya?* or *Write to Tom about the new price*. It
+looks the answer up in your past meetings and says which one it comes from.
+
+### Turn it on
+
+It is off until you do this. Open **Past meetings**, press **Use in AI assistants**, and switch on **Let assistants read my meetings**.
+Then connect the assistants you use:
+
+| Assistant | What to press |
+| --- | --- |
+| **Claude**, the app for Windows and macOS | **Add**. Claude opens and asks if you want to install it |
+| **Claude Code** | **Copy command**, then paste it in a terminal |
+| **Cursor**, **VS Code** | **Add**. The program opens and asks if you want to install it |
+| Any other that speaks MCP | **Copy settings**, then paste them in its MCP settings |
+
+Once an assistant has read something, the window shows a green dot and when that was.
+
+### What an assistant can do
+
+| It can | It can't |
+| --- | --- |
+| Search everything that was said, and the summaries | Change or delete anything |
+| List your meetings by day or person | Hear the sound files |
+| Read a summary or a transcript | Read any other file through OpenDebrief |
+| List tasks, yours or someone else's | Know whether a task is done |
+
+OpenDebrief doesn't have to be open for this.
+
+**What leaves your computer:** OpenDebrief itself sends nothing. But what an assistant reads goes where the assistant runs, such as Anthropic's
+servers for Claude. Check that your meetings may be shared that way, especially at work.
+
+**To stop it,** turn the same switch off. Assistants that are connected stay in their own lists, but get nothing any more, from the next
+question on.
+
+**Limits today:**
+
+- Tested with the official MCP libraries and a stand-in for an assistant, not yet inside the Claude app, Cursor or VS Code themselves.
+- It finds words, not meanings. Assistants usually try other words when the first ones find nothing.
+- Tasks are listed only for meetings that have a [summary](#summary-and-tasks).
+- If you move OpenDebrief to another folder, connect your assistants again. On a Mac, put it in Applications first.
+- On a Mac, the system may ask whether the assistant may read your Documents, because that is where the meetings are.
+
+*The GIF is the real app on Linux, where there is no Claude app to list. The meetings are made up, and a stand-in for Claude Code does the reading.*
 
 ## Starts and stops with your calls
 
@@ -202,7 +253,7 @@ something, the later one should count, and with **Medium** it did in our tests.
 
 **Good to know**
 
-- Nothing leaves your computer. The model reads only the passages that fit your question, not every meeting.
+- Nothing leaves your computer when you ask here. The model reads only the passages that fit your question, not every meeting.
 - It is a small model and can be wrong, so check the quote. With **Medium**, 20 of 21 test questions about 44 meetings were answered right.
   **Low** sometimes gives an old price or date when a later meeting changed it. A sentence that matches nothing in your meetings is left out.
 - If your meetings don't have the answer, it says so. It can also miss one that is there: try other words, or search.

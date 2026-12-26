@@ -128,10 +128,10 @@ body[data-phase="starting"] #glyph, body[data-phase="stopping"] #glyph, #main.bu
 input, select { font: inherit; font-size: 14px; width: 210px; min-height: 40px; padding: 0 14px; margin-left: 8px; color: var(--fg); background: var(--raised); border: 0; border-radius: 20px; }
 select { border-right: 12px solid var(--raised); }
 #by-itself { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; }
-#auto { appearance: none; position: relative; width: 44px; min-height: 26px; padding: 0; border-radius: 13px; background: var(--hover); cursor: pointer; transition: background-color 0.18s ease-out; }
-#auto::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); transition: translate 0.22s var(--out), background-color 0.18s ease-out; }
-#auto:checked { background: var(--accent); }
-#auto:checked::before { translate: 18px 0; background: var(--ink); }
+:is(#auto, .switch) { appearance: none; position: relative; width: 44px; min-height: 26px; padding: 0; border-radius: 13px; background: var(--hover); cursor: pointer; transition: background-color 0.18s ease-out; }
+:is(#auto, .switch)::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); transition: translate 0.22s var(--out), background-color 0.18s ease-out; }
+:is(#auto, .switch):checked { background: var(--accent); }
+:is(#auto, .switch):checked::before { translate: 18px 0; background: var(--ink); }
 input::placeholder { color: #8f97b8; }
 body[data-view="home"] footer { flex-direction: column; gap: 26px; padding: 8px 20px 44px; }
 body[data-view="home"] #main { min-height: 54px; padding: 0 30px; border-radius: 27px; font-size: 17px; }
@@ -147,7 +147,7 @@ body:not([data-view="home"]) #settings { display: none; }
 ::view-transition-old(globe):not(:only-child) { display: none; }
 ::view-transition-group(globe), ::view-transition-new(globe):not(:only-child) { animation: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.25s; }
-@media (prefers-reduced-motion: reduce) { #auto::before { transition: none; } li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :is(#auto, .switch)::before { transition: none; } li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 header circle { stroke: var(--accent); }
 body[data-os="mac"] header { padding-left: 84px; }
 
@@ -292,3 +292,29 @@ li.playing button.play { color: var(--who); }
 .ways button.do { margin: 0; background: var(--accent); color: var(--ink); }
 .ways button:not(.do):hover { background: #2d3459; }
 .ways button.do:hover { background: var(--accent-hover); }
+
+/* AI assistants: a small conversation that shows what it is for, the switch, and one row for each assistant */
+#assistants { width: min(520px, calc(100vw - 32px)); padding-top: 0; }
+#assistants .taste { position: relative; height: 152px; margin: 0 -24px 18px; padding: 16px 24px; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 10px; background: radial-gradient(90% 120% at 100% 0%, color-mix(in oklab, var(--me) 34%, transparent), transparent 62%), radial-gradient(100% 130% at 0% 100%, color-mix(in oklab, var(--them-2) 42%, transparent), transparent 64%), var(--ink); }
+#assistants .taste p { margin: 0; padding: 9px 15px; border-radius: 18px; color: var(--fg); font-size: 15px; line-height: 1.4; }
+#assistants .asked { align-self: flex-end; border-bottom-right-radius: 5px; background: var(--me); color: var(--ink) !important; font-weight: 600; animation: rise 0.42s var(--out) backwards; }
+#assistants .told { align-self: flex-start; display: flex; align-items: flex-end; gap: 9px; max-width: 86%; }
+#assistants .told p { border-bottom-left-radius: 5px; background: color-mix(in oklab, var(--hover) 88%, transparent); animation: rise 0.46s var(--out) 1.25s backwards; }
+#assistants .from { display: block; margin-top: 3px; color: var(--p2); font-size: 13px; }
+#assistants .orb { flex: none; width: 24px; height: 24px; margin-bottom: 4px; border-radius: 50%; background: conic-gradient(from 20deg, var(--me), var(--me-2), var(--them), var(--them-2), var(--me)); animation: rise 0.36s var(--out) 0.4s backwards, turn 0.9s linear 0.4s 1; }
+#assistants .allow { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 16px; font-size: 16px; font-weight: 650; cursor: pointer; }
+#assistants small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; }
+#assistants .switch { flex: none; margin: 0; }
+#assistants .assistants { margin: 8px -8px 0; transition: opacity 0.25s ease-out; }
+#assistants .assistants.off { opacity: 0.45; }
+.assistant { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; min-height: 48px; padding: 4px 8px; border-radius: 12px; }
+.assistant h3 { margin: 0; align-self: end; font-size: 15px; font-weight: 600; }
+.assistant h3:nth-last-child(2) { grid-row: 1 / 3; align-self: center; }
+.assistant p { grid-column: 1; align-self: start; margin: 0 0 4px; font-size: 13px; }
+.assistant .next { color: var(--fg); }
+.assistant .read { color: var(--me); }
+.assistant.known h3::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--me); }
+.assistant button { grid-column: 2; grid-row: 1 / 3; min-width: 128px; min-height: 38px; background: var(--hover); font-size: 14px; }
+.assistant button:hover { background: var(--accent); color: var(--ink); }
+#assistants .fine { margin: 10px 0 12px; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { #assistants .taste * { animation: none; } #assistants .assistants { transition: none; } }

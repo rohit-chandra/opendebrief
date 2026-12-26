@@ -1,3 +1,4 @@
+import type { Assistant, AssistantsState } from '../main/assistants';
 import type { FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
@@ -41,6 +42,7 @@ export interface AppState {
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
+  assistants: AssistantsState;
 }
 /** what the floating recorder shows */
 export interface BarState {
@@ -66,6 +68,8 @@ export interface Bridge {
   setSpeech(quality: Quality): Promise<void>;
   /** start and stop with the user's calls */
   setAuto(on: boolean): Promise<void>;
+  /** on, off: whether AI assistants may read the past meetings. open: their page is on the screen. look: has one done so? Else tell this one how to */
+  assistants(what: 'on' | 'off' | 'open' | 'look' | Assistant): Promise<void>;
   setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */
   openMeeting(dir: string): Promise<void>;

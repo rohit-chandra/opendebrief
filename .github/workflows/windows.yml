@@ -118,6 +118,9 @@ jobs:
       - name: Jira tickets, with a made-up Atlassian
         env: { E2E_OUT: e2e-jira }
         run: node scripts/e2e-jira.mjs app/OpenDebrief.exe
+      - name: An AI assistant looks something up
+        env: { E2E_OUT: e2e-assistants }
+        run: node scripts/e2e-assistants.mjs app/OpenDebrief.exe
       - name: Virtual sound card
         env:
           # the pack that sound-ci-helpers installs, checked here by hash

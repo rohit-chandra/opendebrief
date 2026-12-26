@@ -1,6 +1,7 @@
 import { clock, speakerLabel } from '../transcript';
 import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
+import { AssistantsPage, assistantsLabel } from './assistants';
 import { Correct } from './correct';
 import { Find } from './find';
 import { Past } from './past';
@@ -176,11 +177,14 @@ function render(s: AppState): void {
   if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected, s.jira.tickets);
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
   models.show(s.summary);
+  assistants.show(s.assistants);
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
   $('pick').hidden = view !== 'home' || s.language !== 'en' || (s.phase !== 'idle' && s.phase !== 'setup');
   text('pick', speechLabel(s.speech, s.phase === 'setup'));
   $('get').hidden = view !== 'home' || s.phase !== 'idle';
   text('get', progress(s.summary) ?? (s.summary.using ? `Summary model: ${TIER[s.summary.using]}` : 'Get summaries and tasks too'));
+  $('share').hidden = view !== 'past';
+  text('share', assistantsLabel(s.assistants));
 }
 
 /** to the line in the transcript that something came from */
@@ -203,6 +207,7 @@ function choose(t: keyof typeof tabs): void {
 }
 const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
 const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
+const assistants = new AssistantsPage($<HTMLDialogElement>('assistants'), (what) => void app.assistants(what));
 const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
   jira: (what) => void app.jira(what),
   set: (what, value) => void app.setJira(what, value),
@@ -351,6 +356,10 @@ $('tabs').onkeydown = (e) => {
   tabs[tab].focus();
 };
 $('get').onclick = () => models.open();
+$('share').onclick = () => {
+  assistants.open();
+  assistants.show(state!.assistants);
+};
 $('pick').onclick = () => speech.open();
 $('open').onclick = () => void app.call('open');
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');

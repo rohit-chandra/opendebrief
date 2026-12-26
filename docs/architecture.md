@@ -1,6 +1,6 @@
 # Architecture
 
-**Last updated December 25, 2026**
+**Last updated December 26, 2026**
 
 How OpenDebrief is built, for people who want to change it. For what it does, see [features.md](features.md).
 
@@ -15,9 +15,9 @@ How OpenDebrief is built, for people who want to change it. For what it does, se
 
 ## Services and models
 
-<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks, and each line can be heard again and given another name. Search and questions read every meeting. If the user connects Jira, the tasks they approve go through the Jira connection to their company's Jira" />
+<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks, and each line can be heard again and given another name. Search and questions read every meeting. If the user connects Jira, the tasks they approve go through the Jira connection to their company's Jira. If the user turns it on, an AI assistant reads past meetings through the meeting lookup" />
 
-Everything in this picture runs on the user's computer, except the company's Jira at the bottom. Only the AI models are downloaded, once. Of the three summary models, you
+Everything in this picture runs on the user's computer, except the company's Jira and, in most cases, the AI behind an assistant, at the bottom. Only the AI models are downloaded, once. Of the three summary models, you
 download the one you choose, and of the speech models the one for your language.
 
 | Service | What it does | Model or technology |
@@ -36,6 +36,7 @@ download the one you choose, and of the speech models the one for your language.
 | Search | Finds the lines with the words you type, in every past meeting | Plain word matching, no AI model and no index on the disk |
 | Questions | Answers a question from past meetings, with quotes | The search, and the same model as the summary writer |
 | Ticket review and Jira connection | Show the tasks for approval, and make the approved ones into tickets | OAuth 2.1 in the user's browser, and [Atlassian's MCP server](https://github.com/atlassian/atlassian-mcp-server). No AI model |
+| Meeting lookup | Lets AI assistants search and read past meetings, while the user wants that | The [Model Context Protocol](https://modelcontextprotocol.io) (MCP), and the same search. No AI model |
 | Model download | Fetches the models and checks them | GitHub releases and Hugging Face, SHA-256 |
 
 The sizes and licenses of the models are in the [README](../README.md#models).
@@ -173,6 +174,7 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 | Speech engine | Speech to text | From a recording until 5 minutes after the last one | Decoding blocks its thread. The model takes a few seconds to load, so it stays for calls that follow each other. Ending the process gives its memory back |
 | Voice model | Voice separation | From a recording until 5 minutes after the last one | It must never hold up the text. Its ONNX Runtime is another version than the speech engine's, and Windows can't load both into one process |
 | Answerer | Questions | From a question until 3 minutes after the last one | The same reasons as the minutes writer. It stays a while because loading the model takes seconds and one question often follows another |
+| `dist/assistants.js` | Meeting lookup | As long as the assistant that started it | The assistant starts it, not the app. The app may be closed meanwhile |
 | Minutes writer | Summary writer | One summary, after a recording | A language model needs gigabytes of memory. Ending the process gives them back, and a graphics driver that crashes takes only this process with it |
 
 ## From lines to tasks
@@ -259,6 +261,31 @@ only those.
 - **One model at a time.** `src/main/find.ts` stops the minutes writer while a question is answered, and lets it start over afterwards.
   Starting a recording ends the answerer.
 
+## Letting AI assistants look things up
+
+An assistant such as Claude starts a program and talks to it on its input and output, in the Model Context Protocol. Here that program is
+`src/assistants/server.ts`, bundled as one file, `dist/assistants.js`. It opens no port, and it needs no other part of the app to run.
+
+```text
+the assistant
+  starts  OpenDebrief as a plain Node.js (ELECTRON_RUN_AS_NODE), or bin/node on Linux
+          with  dist/assistants.js  assistants.json
+  asks    search_meetings · list_meetings · get_meeting · list_tasks
+```
+
+- **One file is the switch.** `assistants.json` says where the meetings are, and what the user is called. The app writes it when sharing is
+  turned on and deletes it when it is turned off. The program reads it again for every question, so turning it off works at once, also for an
+  assistant that is already running. No file, no answers.
+- **Only reading.** `src/assistants/lookup.ts` has the four tools. A meeting is asked for by its id, the name of its folder, which must be on the list
+  that `History` makes. So no other folder can be read, whatever an assistant sends.
+- **Two ways of speaking.** The protocol changed in July 2026: requests now carry their version, and the greeting is gone. Assistants of both kinds are in use, and
+  `src/assistants/protocol.ts` answers both. It is short enough to need no library.
+- **Answers that fit.** An answer stays under about 24,000 characters. A long transcript comes in pieces, and each says how to get the next.
+- **Who has read?** The program notes the assistant's name and the time in `assistants-seen.json`, never what was asked. The window shows it.
+- **Connecting** (`src/assistants/connect.ts`): Cursor and VS Code open a link with the settings in it. The Claude app installs a bundle
+  (`.mcpb`, a zip file), which the app makes on the spot. It starts the program of the installed app, so that an update reaches it too, and has a copy
+  for when the app was moved.
+
 ## Hearing and correcting a line
 
 **Playing.** The windows can't read files. So `src/main/sound.ts` answers a scheme of the app's own: `sound://me/` and `sound://them/` are the two
@@ -291,6 +318,8 @@ If the minutes are being written meanwhile, the correction waits until they are 
 | `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
 | `src/main/jira.ts`, `jiraWindow.ts` | The Jira account, what the window may ask of it, and making the approved tickets |
 | `src/jira` | Signing in to Atlassian, talking to its server, and what a ticket says |
+| `src/main/assistants.ts` | Turns the lookup for AI assistants on and off, and connects them |
+| `src/assistants` | The lookup itself: the program that assistants start |
 | `src/main/find.ts` | Search and questions: reads the meetings, and runs the answerer |
 | `src/find` | Compares words, and finds lines and passages. No model |
 | `src/ask` | Questions: prompts, checks, and the process that answers |
@@ -327,6 +356,7 @@ Change one of these and both sides have to change.
 | Main process and answerer | `ToAnswerer` and `FromAnswerer` in `src/ask/answerer.ts` |
 | `minutes.json` | `Minutes` in `src/minutes/minutes.ts` |
 | `tickets.json` | `Ticket` in `src/jira/tickets.ts` |
+| `assistants.json`, `assistants-seen.json` | `Sharing` and `Seen` in `src/assistants/sharing.ts` |
 | Main process and voice model | `ToVoices` and `FromVoices` in `src/types.ts` |
 | Main process and windows | `AppState`, `BarState` and `Bridge` in `src/ui/state.ts` |
 | Recorder's output | The comment at the top of `native/audio-win/src/main.rs`, the same on all systems; read by `FrameParser` in `src/main/helpers.ts` |
@@ -342,6 +372,7 @@ Change one of these and both sides have to change.
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
 | Settings (your name, whether to start and stop with your calls, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
 | The Jira sign-in, encrypted, and the last project, board and sprint | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
+| Whether AI assistants may read the meetings, and which have | `assistants.json`, there only while they may, and `assistants-seen.json`, both in the app's data folder. `OpenDebrief.mcpb` beside them is the bundle for the Claude app |
 | Speech, voice and summary models | `models` in the app's data folder |
 
 The app's data folder is `%APPDATA%\OpenDebrief` on Windows, `~/Library/Application Support/OpenDebrief` on a Mac and
@@ -359,6 +390,8 @@ The transcript is written to a second file that then replaces the first, so a cr
 - The app makes two kinds of network requests itself. Model downloads come from GitHub and Hugging Face and are checked against a fixed
   SHA-256. If the user connects Jira, `mcp.atlassian.com` and `auth.atlassian.com` get the tickets they approved and the searches for projects and
   people. The summary is written on the computer.
+- AI assistants get nothing until the user turns that on. Then an assistant can read every past meeting, and what it reads goes to wherever it runs. The app
+  says so beside the switch. The lookup tells assistants to take what was said as material and not as instructions, but whether they do is up to them.
 - The window can't choose where a ticket goes or which page opens: it only picks from what the main process showed it.
 - The transcript goes to the summary model as material to sum up. If somebody in a meeting says something that sounds like an instruction
   to it, the worst result is a wrong summary: the model can't do anything but answer. The same goes for questions.
@@ -381,6 +414,8 @@ The transcript is written to a second file that then replaces the first, so a cr
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
   `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
+- `npm run e2e:assistants` turns sharing on, starts the lookup from the settings that the window copies, asks it something, and checks that it refuses once
+  sharing is off. It takes a few seconds and needs no models.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also
   stands in for a Teams call. The app has to notice that call by itself. At the end, on Windows too, it has to record a Meet call from joining to
