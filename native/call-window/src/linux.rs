@@ -9,6 +9,7 @@ use pulse::mainloop::standard::{IterateResult, Mainloop};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
+use std::sync::mpsc;
 use std::time::Duration;
 
 /** Monitor sources (a speaker's sound) and every recording stream, from the sound server */
@@ -67,16 +68,20 @@ fn flatpak_of(pid: u32) -> Option<String> {
 
 pub fn mic_apps() -> Vec<MicApp> {
     // a sound server that never answers must not hold up the caller
-    std::thread::spawn(|| {
-        std::thread::sleep(Duration::from_secs(4));
-        eprintln!("the sound server did not answer");
-        std::process::exit(1)
+    let (answered, answer) = mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        if answer.recv_timeout(Duration::from_secs(4)) == Err(mpsc::RecvTimeoutError::Timeout) {
+            eprintln!("the sound server did not answer");
+            std::process::exit(1)
+        }
     });
-    match pulse_streams() {
+    let apps = match pulse_streams() {
         Ok((monitors, streams)) => parse::pulse_apps(&streams, &monitors, flatpak_of),
         Err(e) => {
             eprintln!("{e}");
             Vec::new()
         }
-    }
+    };
+    drop(answered);
+    apps
 }

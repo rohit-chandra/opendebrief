@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Nothing missed, from the first second
+### 1. Starts and stops with your calls
+
+**Shipped December 25, 2026**
+
+Join a Teams, Zoom or Meet call and OpenDebrief starts by itself. Leave, and it stops and writes the summary. It works with company
+accounts too, because it never needs your sign-in. [More](docs/features.md#starts-and-stops-with-your-calls)
+
+</td><td>
+
+<img src="docs/media/calls.gif" width="460" alt="Nobody presses anything: a call begins, the app starts to write it down, and when the call ends it stops" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Nothing missed, from the first second
 
 **Shipped December 25, 2026**
 
@@ -55,7 +70,7 @@ to the last word, and you can already start the next one. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Jira tickets from the tasks
+### 3. Jira tickets from the tasks
 
 **Shipped December 25, 2026**
 
@@ -70,7 +85,7 @@ single sign-on such as a Microsoft work account. [More](docs/features.md#jira-ti
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Search and ask your past meetings
+### 4. Search and ask your past meetings
 
 **Shipped December 25, 2026**
 
@@ -85,7 +100,7 @@ the quotes it comes from. All on your own computer. [More](docs/features.md#sear
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Hear a line again, and correct a name
+### 5. Hear a line again, and correct a name
 
 **Shipped December 25, 2026**
 
@@ -98,21 +113,6 @@ everywhere at once. The summary and its tasks follow. [More](docs/features.md#he
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Two speech models for English
-
-**Shipped December 25, 2026**
-
-**Most accurate** makes fewer mistakes than the model before it. **Light** needs about a seventh of the processor time, for older or
-busy computers. Clear speech is no longer skipped either. [More](docs/features.md#two-speech-models-for-english)
-
-</td><td>
-
-<img src="docs/media/speech.gif" width="460" alt="The speech model for English is changed from Most accurate to Light" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -121,16 +121,18 @@ busy computers. Clear speech is no longer skipped either. [More](docs/features.m
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
 3. Press **Download** to get the speech and voice models (532 MB, once, or 202 MB with the light speech model).
-4. Type your name as Teams or Zoom shows it, check the spoken language, join your call, then press **Start listening**. Headphones give the best result.
+4. Type your name as Teams or Zoom shows it, and check the spoken language. Keep OpenDebrief open, minimised if you like, and join your
+   call: it starts by itself. You can also press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
-6. Press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
+6. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
 7. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
 8. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
 
 > [!IMPORTANT]
-> Other people on the call are not told that you are recording. Check your company's rules and the law where you are.
+> Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with
+> my calls**. Check your company's rules and the law where you are.
 
 ## How it works
 

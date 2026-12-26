@@ -2,6 +2,8 @@
 // talking. The same commands and JSON as native/call-window (Windows, Linux). Adapted from Yogurt's yogurt-mac (MIT, see
 // THIRD_PARTY_NOTICES.md); everything it has for calendars, the clipboard, keys and other apps is left out.
 //   opendebrief-callwindow mic-apps             [{"bundleId","name","pid"}] for each app recording from a microphone now
+//   opendebrief-callwindow mic-watch MS         the same list, looked at every MS: one line at the start and one each time it
+//                                               changes, until stdin closes
 //   opendebrief-callwindow call-watch MS ID...  one JSON line every MS with the call app's windows, until stdin closes:
 //                                               {"t","app","windows":[{"title","id","tree"}]} or {"t","error"}
 // IDs are bundle IDs: "us.zoom.xos". Reading windows needs the Accessibility permission, which the app asks for.
@@ -59,6 +61,23 @@ func micApps() -> [[String: Any]] {
     let pid = Int32(bitPattern: uint(obj, kAudioProcessPropertyPID)), id = appId(bundleId(obj), pid)
     if id.isEmpty { return nil }
     return ["bundleId": id, "name": NSRunningApplication(processIdentifier: pid)?.localizedName ?? id, "pid": Int(pid)]
+  }
+}
+
+/// Who is on the microphone, each time that changes. One program that looks, instead of one started every second all day.
+func watchMic(every: Int) -> Never {
+  // the app closes stdin to stop the watch (and a crash closes it too)
+  DispatchQueue.global().async { _ = FileHandle.standardInput.readDataToEndOfFile(); exit(0) }
+  var last: NSArray?
+  while true {
+    autoreleasepool {
+      let now = micApps() as NSArray
+      if last != now { out(now); last = now }
+    }
+    // the sound system tells of changes on the run loop, which ends at once when nothing is attached to it
+    let next = Date(timeIntervalSinceNow: Double(every) / 1000)
+    RunLoop.current.run(until: next)
+    Thread.sleep(until: next)
   }
 }
 
@@ -387,6 +406,7 @@ func reading(_ ids: [String], at t: Int) -> [String: Any] {
 let args = Array(CommandLine.arguments.dropFirst())
 switch args.first {
 case "mic-apps": out(micApps())
+case "mic-watch" where args.count == 2: watchMic(every: max(200, Int(args[1]) ?? 1000))
 case "call-watch" where args.count >= 3: watchCalls(every: max(100, Int(args[1]) ?? 400), ids: Array(args.dropFirst(2)))
-default: fail("opendebrief-callwindow mic-apps | call-watch MS BUNDLE_ID...")
+default: fail("opendebrief-callwindow mic-apps | mic-watch MS | call-watch MS BUNDLE_ID...")
 }

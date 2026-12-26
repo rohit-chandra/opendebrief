@@ -126,20 +126,41 @@ export function micApps(exe: string): Promise<string[]> {
   );
 }
 
-export function watchCall(exe: string, ids: string[], on: { reading(l: WatchLine): void; log(s: string): void }): { stop(): void } {
-  const child = spawn(exe, ['call-watch', '400', ...ids], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+/** Each time it changes, which apps have the microphone, until `stop`. ended: the helper stopped by itself. */
+export function watchMic(exe: string, on: { apps(ids: string[]): void; ended(): void }): { stop(): void } {
+  return watch(exe, ['mic-watch', '1000'], (l) => on.apps((l as { bundleId: string }[]).map((a) => a.bundleId)), () => {}, on.ended);
+}
+
+export function watchCall(exe: string, ids: string[], on: { reading(l: WatchLine): void; log(s: string): void; ended?(): void }, everyMs = 400): { stop(): void } {
+  return watch(exe, ['call-watch', String(everyMs), ...ids], (l) => on.reading(l as WatchLine), on.log, on.ended);
+}
+
+/** Runs a helper that writes JSON lines until its input is closed. */
+function watch(exe: string, args: string[], line: (l: unknown) => void, log: (s: string) => void, ended?: () => void): { stop(): void } {
+  const child = spawn(exe, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  let stopped = false;
   child.stdin.on('error', () => {});
   createInterface({ input: child.stdout }).on('line', (l) => {
+    if (stopped) return;
     try {
-      on.reading(JSON.parse(l) as WatchLine);
+      line(JSON.parse(l));
     } catch {
       /* a cut line: the next reading comes soon */
     }
   });
-  createInterface({ input: child.stderr }).on('line', (l) => on.log(`call window reader: ${l}`));
-  child.on('error', (e) => on.log(`call window reader: ${e.message}`));
+  createInterface({ input: child.stderr }).on('line', (l) => log(`call window reader: ${l}`));
+  const end = () => {
+    if (!stopped) ended?.();
+    stopped = true;
+  };
+  child.on('error', (e) => {
+    log(`call window reader: ${e.message}`);
+    end();
+  });
+  child.on('close', end);
   return {
     stop() {
+      stopped = true;
       child.stdin.end();
       setTimeout(() => child.kill(), 2000).unref();
     },

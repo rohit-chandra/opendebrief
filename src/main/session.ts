@@ -83,6 +83,8 @@ export class Session {
   private readonly atVoices: User<FromVoices> = { message: (m) => this.fromVoices(m), exit: () => this.noVoices('it stopped') };
   private readonly date: string;
   private readonly echo;
+  /** also gets what tells when the call is over, see src/main/calls.ts */
+  follow?: { reading(l: WatchLine, ids: readonly string[]): void; level(me: number, them: number): void };
 
   constructor(
     places: readonly string[],
@@ -123,6 +125,7 @@ export class Session {
           this.echo.push(e.track, e.ms, e.samples);
         } else if (e.t === 'level') {
           this.state.level = { me: e.me, them: e.them };
+          this.follow?.level(e.me, e.them);
           this.changed();
         } else if (e.t === 'mic') {
           this.state.mic = e.name;
@@ -167,6 +170,7 @@ export class Session {
           this.names.reading(l);
           this.state.call = this.names.state;
           this.state.title = this.names.title;
+          this.follow?.reading(l, ids);
           this.changed();
         },
         log: (s) => this.log(s),
@@ -256,7 +260,7 @@ export class Session {
     this.changed();
   }
 
-  private log(text: string): void {
+  log(text: string): void {
     try {
       appendFileSync(path.join(this.dir, 'log.txt'), `${new Date().toISOString()} ${text}\n`);
     } catch {

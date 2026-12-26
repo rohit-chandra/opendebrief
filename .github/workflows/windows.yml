@@ -140,7 +140,7 @@ jobs:
           }
           Start-Sleep 5
       - name: The whole app, from the model download to the summary
-        env: { E2E_OUT: e2e }
+        env: { E2E_OUT: e2e, E2E_CHROME: 'C:\Program Files\Google\Chrome\Application\chrome.exe' }
         run: node scripts/e2e.mjs app/OpenDebrief.exe
       - name: Two real voices, told apart without names
         env: { E2E_OUT: e2e-voices, E2E_CALL: test/voices, OPENDEBRIEF_MODELS: '${{ github.workspace }}/e2e/data/models' }

@@ -12,6 +12,7 @@ import { speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import type { AppState } from '../ui/state';
 import { Bar } from './bar';
+import { Calls } from './calls';
 import type { Spot } from './barPlace';
 import { cleanName, setSpeakers, speakerFor, suggestions } from './correct';
 import { ModelProcess } from './engineProcess';
@@ -20,6 +21,7 @@ import { Finder } from './find';
 import { History, readMeeting } from './history';
 import { jiraAccount } from './jiraWindow';
 import { MinutesWriter } from './minutes';
+import { CALL_APPS } from '../names/tracker';
 import { KEEP_MS, Models } from './models';
 import { finished, Session, type SessionState } from './session';
 import { answer, soundsIn } from './sound';
@@ -46,13 +48,13 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean } = (() => {
+const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean; auto: boolean } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; bar?: { x?: unknown; y?: unknown } | null };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; bar?: { x?: unknown; y?: unknown } | null };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false };
   } catch {
-    return { name: '', bar: null, waiting: [], tier: null, speech: usualSpeech, asked: false };
+    return { name: '', bar: null, waiting: [], tier: null, speech: usualSpeech, asked: false, auto: true };
   }
 })();
 function saveSettings(): void {
@@ -132,7 +134,7 @@ const loaded = new Models({
   keepMs: totalmem() < SMALL_MEMORY ? 0 : KEEP_MS,
 });
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined) };
+const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined) };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -141,6 +143,16 @@ function need(): void {
   state.phase = speech.now(state.language) && (hasVoices(models) || noVoicesYet) ? 'idle' : 'setup';
   state.download = missingBytes(models, speech.wanted(state.language));
 }
+
+/** starts and stops with the calls, while the user wants that */
+const calls = new Calls(exe('opendebrief-callwindow'), {
+  phase: () => state.phase,
+  start: (id) => void start(CALL_APPS[id].name),
+  stop: (why) => {
+    session?.log(`the call is over: ${why}`);
+    void stop();
+  },
+});
 
 let queued = false;
 /** at most ten updates a second reach the window */
@@ -163,15 +175,19 @@ function show(): void {
     state.jira = jira.show(viewing?.dir, state.summary.meeting?.step === 'done' ? state.summary.meeting.minutes.tasks : undefined);
     if (win && !win.isDestroyed()) win.webContents.send('state', state);
     const m = state.meeting;
-    bar?.update({ phase: barPhase(), startedAt: m?.startedAt ?? 0, level: m?.level ?? { me: 0, them: 0 } });
+    bar?.update({ phase: barPhase(), began, startedAt: m?.startedAt ?? 0, level: m?.level ?? { me: 0, them: 0 } });
   }, 100);
 }
 
 /** set when a recording ends, until the floating recorder has said so */
 let ending: 'saved' | 'saving' | 'failed' | null = null;
+/** set for a moment when a recording has started by itself, so that the floating recorder says so */
+let began = false;
+const BEGAN_MS = 6000;
 const barPhase = () => ending ?? (state.phase === 'stopping' ? 'saving' : 'recording');
 const raise = () => {
   closing = false;
+  calls.turn(settings.auto);
   win?.show();
   if (win?.isMinimized()) win.restore();
   win?.focus();
@@ -211,8 +227,11 @@ async function setup(): Promise<void> {
   show();
 }
 
-/** Records at once: the models load beside it, and then catch up. Called while a recording is being stopped, it waits for its sound only. */
-async function start(): Promise<void> {
+/**
+ * Records at once: the models load beside it, and then catch up. Called while a recording is being stopped, it waits for its sound only.
+ * by: the call app whose call started this, or nothing when the user did.
+ */
+async function start(by?: string): Promise<void> {
   if (state.phase === 'stopping') {
     enough();
     await stopping;
@@ -236,19 +255,34 @@ async function start(): Promise<void> {
       state.error = why;
       void stop();
     });
+    session.follow = calls;
     await session.start();
+    if (by) session.log(`started by itself: a call in ${by}`);
     state.phase = 'recording';
     viewing = null;
     state.past = null;
     ending = null;
     bar?.hide();
     bar?.show(win);
+    if (by) sayBegan();
   } catch (e) {
     state.phase = 'idle';
     state.error = words(e);
     settle();
   }
   show();
+}
+
+/** Nobody pressed anything, so the recorder opens for a moment: it says what is happening, and Stop is right there. */
+function sayBegan(): void {
+  const about = session;
+  began = true;
+  bar?.pin();
+  setTimeout(() => {
+    began = false;
+    if (session === about && state.phase === 'recording') bar?.unpin();
+    show();
+  }, BEGAN_MS);
 }
 
 /** After Stop, the window waits this long for the last words. Then it is free for the next call, and the text goes on beside it. */
@@ -307,6 +341,8 @@ function settle(): void {
 /** the window was closed; opening the app again takes that back */
 let closing = false;
 async function finish(): Promise<void> {
+  // no call starts a recording any more
+  calls.turn(false);
   while (closing && (!free() || writing.size)) {
     // also a recording that begins while the window is out of sight
     await stop();
@@ -439,6 +475,13 @@ ipcMain.handle('name', (_e, name: unknown) => {
   state.name = settings.name = name.trim().slice(0, 100);
   saveSettings();
 });
+ipcMain.handle('auto', (_e, on: unknown) => {
+  if (typeof on !== 'boolean') return;
+  state.auto = settings.auto = on;
+  saveSettings();
+  calls.turn(on);
+  show();
+});
 ipcMain.handle('language', (_e, language: unknown) => {
   if (state.progress) return show();
   state.language = settings.language = languageOf(language, app.getLocale());
@@ -511,8 +554,10 @@ app.whenReady().then(() => {
   void win.loadFile(path.join(root, 'ui', 'index.html'));
   // meetings that were still waiting when the app was closed
   minutes.next();
+  calls.turn(settings.auto);
 });
 app.on('window-all-closed', () => {
+  calls.turn(false);
   loaded.close();
   minutes.close();
   finder.close();

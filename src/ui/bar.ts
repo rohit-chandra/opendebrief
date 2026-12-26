@@ -13,7 +13,10 @@ const NOTE: Record<BarState['phase'], string> = { recording: '', saving: 'Finish
 app.onBar((s) => {
   bar.dataset.phase = s.phase;
   bar.classList.toggle('open', s.open);
-  if ($('note').textContent !== NOTE[s.phase]) $('note').textContent = NOTE[s.phase];
+  const began = s.phase === 'recording' && s.began;
+  bar.classList.toggle('began', began);
+  const note = began ? 'Recording' : NOTE[s.phase];
+  if ($('note').textContent !== note) $('note').textContent = note;
   const close = s.phase === 'recording' ? 'Hide this, keep recording' : 'Close';
   if ($('close').title !== close) $('close').ariaLabel = $('close').title = close;
   ticks($('time'), clock(Date.now() - s.startedAt));
@@ -42,7 +45,8 @@ const drop = () => {
   void app.call('drop');
 };
 grip.onpointerdown = (e) => {
-  if (e.button || !bar.classList.contains('open')) return;
+  // whether it can be dragged is for the app to say: on a busy computer a press can come before the news that this has opened
+  if (e.button) return;
   grip.setPointerCapture(e.pointerId);
   grip.classList.add('held');
   void app.dragBar(e.clientX, e.clientY);

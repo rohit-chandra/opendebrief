@@ -23,6 +23,7 @@ download the one you choose, and of the speech models the one for your language.
 | Service | What it does | Model or technology |
 | --- | --- | --- |
 | Sound capture | Records the microphone and the call as two separate tracks | WASAPI on Windows, Core Audio process taps on a Mac, PulseAudio or PipeWire on Linux |
+| Call detector | Notices when you join and leave a call, and starts and stops the recording | Rules, no AI model: which app has the microphone, and what the call window shows |
 | Echo removal | Takes the call out of the microphone, so that loudspeakers don't put others' words in your mouth | WebRTC AEC3 |
 | Speech to text | Finds where someone talks, and writes the words while they do | For English [Nemotron Speech Streaming](https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b) or [X-ASR](https://huggingface.co/GilgameshWind/X-ASR-zh-en), for other languages [Nemotron 3.5 ASR](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b), and [Silero VAD](https://github.com/snakers4/silero-vad), run by sherpa-onnx |
 | Voice separation | Tells up to eight voices in the call apart | [Nemotron 3 Diarization](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models), run by ONNX Runtime |
@@ -63,6 +64,33 @@ turns the setting on when OpenDebrief opens. The desktop keeps it in dconf, so i
 
 **Wayland** lets an app neither place its windows nor keep them on top, so the app starts itself again with X11 (XWayland). It can't ask
 where the pointer is there, so the floating recorder's window is cut to the shape of the dots instead of letting clicks through.
+
+## Starting and stopping with a call
+
+<img src="media/call-signs.svg" width="100%" alt="A recording starts when the call app has the microphone and its window shows a call that can be left. It stops when the microphone is let go and the call is gone or quiet" />
+
+1. **Look at the microphone.** `opendebrief-callwindow mic-watch` asks the system once a second which apps are recording, and reports only
+   changes. Until a call app is among them, no window is read.
+2. **Look at the window.** `src/names/inCall.ts` looks for the button that leaves the call: by its id in Teams, by its label in Meet. The page before joining has the microphone too, but not that button. For Zoom, its meeting window is
+   enough.
+3. **Decide.** `src/main/follow.ts` has the rules and no clock of its own, so the tests can play hours of a call in no time.
+   `src/main/calls.ts` feeds it and presses Start and Stop. During a recording it uses that recording's own readings and sound levels, so
+   the window is never read twice.
+
+**Stopping too early loses words, so it needs two signs.** While the app has the microphone, a call that is minimised or in another tab goes on, however quiet it is.
+
+| The window shows | Microphone let go | Microphone still in use |
+| --- | --- | --- |
+| No call any more, or the app is closed | Over after 5 seconds | Over after a minute in which nobody was heard: Teams can keep the microphone after a call |
+| Nothing: another tab is in front | Over after 20 seconds without call sound | Goes on |
+| Nothing: minimised, or it can't be read | Over after 60 seconds without call sound | Goes on |
+
+If the window of Teams or Zoom can't be read at all, for example without the Accessibility permission on a Mac, five seconds on the microphone count as a
+call. A browser never starts a recording that way, because it uses the microphone for many things. Zoom on Linux can title its window with
+the topic, so there 20 seconds on the microphone count.
+
+**Accounts don't matter.** The rules use the program, its controls and the microphone, never an address, an account or a sign-in page. A company
+account with single sign-on looks the same as a private one.
 
 ## From sound to a line with a name
 
@@ -141,7 +169,7 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 | Main process | Echo removal, transcript builder, past meetings, search, model download, Jira connection | As long as the app | Owns the state, the files and the other processes |
 | Main window, floating recorder | Live transcript | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
 | `opendebrief-audio` | Sound capture | One recording | Native sound, different on each system. Started again after a crash, up to 3 times |
-| `opendebrief-callwindow` | Name reader | One recording, plus a short check every 3 seconds for the app on the microphone | Reading a window can be slow when the call app is busy. On a Mac it waits up to a second for each answer, and reads again within a second and a half |
+| `opendebrief-callwindow` | Name reader, and the eyes of the call detector | One recording, plus a short check every 3 seconds for the app on the microphone. With **Start and stop with my calls** on, one more runs as long as the app and looks at the microphone, and another reads the window of a call that isn't recorded | Reading a window can be slow when the call app is busy. On a Mac it waits up to a second for each answer, and reads again within a second and a half |
 | Speech engine | Speech to text | From a recording until 5 minutes after the last one | Decoding blocks its thread. The model takes a few seconds to load, so it stays for calls that follow each other. Ending the process gives its memory back |
 | Voice model | Voice separation | From a recording until 5 minutes after the last one | It must never hold up the text. Its ONNX Runtime is another version than the speech engine's, and Windows can't load both into one process |
 | Answerer | Questions | From a question until 3 minutes after the last one | The same reasons as the minutes writer. It stays a while because loading the model takes seconds and one question often follows another |
@@ -251,6 +279,7 @@ If the minutes are being written meanwhile, the correction waits until they are 
 | --- | --- |
 | `src/main/main.ts` | Starts the app, holds its state, and answers the buttons |
 | `src/main/session.ts` | One recording: connects all the parts and writes the files |
+| `src/main/calls.ts`, `follow.ts` | Start and stop with the user's calls: the first runs the helper, the second has the rules |
 | `src/main/helpers.ts` | Starts the two native helpers and reads their output |
 | `src/main/engineProcess.ts` | Runs the speech engine or the voice model, and keeps the recordings apart that share it |
 | `src/main/models.ts` | Loads both for a recording, and lets them go afterwards |
@@ -307,7 +336,7 @@ Change one of these and both sides have to change.
 | What | Where |
 | --- | --- |
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
-| Settings (your name, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
+| Settings (your name, whether to start and stop with your calls, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
 | The Jira sign-in, encrypted, and the last project | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
 | Speech, voice and summary models | `models` in the app's data folder |
 
@@ -333,6 +362,7 @@ The transcript is written to a second file that then replaces the first, so a cr
 - Both windows are sandboxed, have a strict content security policy, and can't open other pages.
 - The window can only open meetings that the main process has just listed, not any folder. It gets the sound of the open meeting only, and can change names only there.
 - The call window reader never reads what someone types in a field, and reads only the call app that is using the microphone.
+  To notice calls it does so between recordings too. What it reads then is kept nowhere, and turning off **Start and stop with my calls** ends it.
 - In `log.txt`, names and titles from the call window are replaced by their length, so it can be shared to report a problem.
 - Voices are kept only in memory, and forgotten when a recording ends.
 - Transcripts and sound files are not encrypted. They are as safe as the folder they are in.
@@ -341,7 +371,7 @@ The transcript is written to a second file that then replaces the first, so a cr
 
 <img src="media/builds.svg" width="100%" alt="A push is built and tested on a real system, and main becomes the downloads. A pull request also gets a docs check" />
 
-- `npm test` covers the pure parts: names, lines, pauses, unpacking, where the floating recorder sits, and what is kept of the summary
+- `npm test` covers the pure parts: when a call begins and ends, names, lines, pauses, unpacking, where the floating recorder sits, and what is kept of the summary
   model's answers. `test/find.test.ts` covers search, and everything about a question but the model.
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
@@ -349,7 +379,8 @@ The transcript is written to a second file that then replaces the first, so a cr
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also
-  stands in for a Teams call. Ubuntu runs it twice, the second time the way it works on Wayland.
+  stands in for a Teams call. The app has to notice that call by itself. At the end, on Windows too, it has to record a Meet call from joining to
+  leaving. Ubuntu runs it twice, the second time the way it works on Wayland.
 - Both first run `scripts/ci/tested.mjs`, so that the same app is never tested twice. A test that passes leaves a mark named after the
   content of every file that can change that system's app. A later run with the same content, such as `main` after a merge or a change
   to the docs, uses the apps from that run instead. Each system has its own mark, so a change to the Mac helper tests only the Macs.

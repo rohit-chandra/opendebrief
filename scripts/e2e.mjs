@@ -4,6 +4,8 @@
 //                                   models are downloaded with the app's own buttons
 // On a Mac and Linux, with E2E_CHROME set to a Chrome, the packaged app also reads the names from a made-up Teams call in it
 // (scripts/call.html). Linux needs PulseAudio with the outputs "speakers" and "micfeed", the second one heard by the microphone.
+// The app has to notice that call by itself. With E2E_CHROME, on Windows too, a made-up Meet call comes last: it has to be recorded
+// from joining to leaving without a click.
 // E2E_SUMMARY=1 also writes the summary and answers a question in the first way (3.3 GB, unless the model is in OPENDEBRIEF_MODELS)
 // E2E_SPEECH=light uses the light speech model instead of the most accurate one, chosen in the window
 // E2E_SLOW=200 plays a computer that can't keep up (that many ms more for each tenth of a second): the text must still be complete
@@ -12,6 +14,7 @@ import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { _electron, chromium } from 'playwright-core';
 
@@ -70,21 +73,26 @@ if ((await main.textContent()).startsWith('Download')) {
 const mouseTool = { win32: ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/mouse.ps1')], linux: [process.execPath, path.join(root, 'scripts/mouse-linux.mjs')], darwin: [path.join(work, 'mouse')] }[os];
 // built before the recording, because it takes all of a small Mac
 if (packaged && os === 'darwin') execFileSync('xcrun', ['swiftc', path.join(root, 'scripts/mouse.swift'), '-o', mouseTool[0]], { stdio: 'inherit' });
+const chrome = async () => {
+  const browser = await chromium.launch({ executablePath: process.env.E2E_CHROME, headless: false, args: ['--use-fake-ui-for-media-stream', ...(process.env.E2E_ARGS?.split(' ') ?? [])] });
+  const opened = await browser.newPage();
+  await opened.goto(pathToFileURL(path.join(root, 'scripts/call.html')).href);
+  return opened;
+};
 let callPage;
 if (packaged && named) {
-  const browser = await chromium.launch({ executablePath: process.env.E2E_CHROME, headless: false, args: ['--use-fake-ui-for-media-stream', ...(process.env.E2E_ARGS?.split(' ') ?? [])] });
-  callPage = await browser.newPage();
-  await callPage.goto(`file://${root}/scripts/call.html`);
+  callPage = await chrome();
   await callPage.evaluate((people) => join(people), [...new Set(truth.map((l) => l.name))]);
 }
 const t1 = Date.now();
 const started = new Date().toDateString();
-await main.click();
+if (!callPage) await main.click();
 await says('Stop', 90_000).catch(async (e) => {
   console.log('window says:', await page.locator('body').innerText());
   throw e;
 });
 console.log(`recording ${Date.now() - t1} ms after the click`);
+if (callPage) check(true, 'it started by itself when the call began');
 // On a Mac the browser makes its page readable only once the app asks, which takes some seconds. People in a real call are
 // there before they are recorded; here nobody talks until the app sees the call.
 if (callPage) {
@@ -135,6 +143,8 @@ const mouse = async (steps, shot) => {
   return JSON.stringify([JSON.parse(stdout)].flat());
 };
 if (packaged) {
+  // started by itself, it shows its buttons for a moment
+  await bar.locator('#bar:not(.open)').waitFor({ timeout: 15_000 });
   await bar.screenshot({ path: path.join(work, 'floating.png') });
   // on the dots, then on the empty parts of its window
   const past = await mouse(`tap:${middle},${floor - 12} tap:${home.x + 8},${floor - 12} tap:${middle},${home.y + 8} rest:200,200`, 'desktop.png');
@@ -294,10 +304,33 @@ await page.locator('#history').click();
 await row.first().waitFor({ timeout: 10_000 });
 await page.locator('#history').click();
 await page.locator('body[data-view="home"]').waitFor({ timeout: 10_000 });
+const recorded = () => readdirSync(meetings).length;
+if (callPage) {
+  check(recorded() === 1 && (await main.textContent()) === 'Start listening', 'stopped by hand, it leaves that call alone though it goes on');
+  await callPage.context().browser().close();
+}
+if (packaged && process.env.E2E_CHROME) {
+  if (callPage) await page.waitForTimeout(8000);
+  const meet = await chrome();
+  await meet.evaluate(() => meet('before'));
+  await page.waitForTimeout(8000);
+  check(recorded() === 1, 'the page before joining is not recorded');
+  await meet.evaluate(() => meet('call'));
+  const joined = Date.now();
+  await says('Stop', 40_000).catch(() => {});
+  check((await main.textContent()) === 'Stop', `a Meet call starts it by itself, ${Date.now() - joined} ms after joining`);
+  await page.screenshot({ path: path.join(work, 'by-itself.png') });
+  await page.waitForTimeout(8000);
+  await meet.evaluate(() => meet('after'));
+  const gone = Date.now();
+  await says('Start listening', 60_000).catch(() => {});
+  check(recorded() === 2 && (await main.textContent()) === 'Start listening', `and leaving ends it, after ${Date.now() - gone} ms`);
+  console.log(readFileSync(path.join(meetings, readdirSync(meetings).sort()[1] ?? '', 'log.txt'), 'utf8'));
+  await meet.context().browser().close();
+}
 await app.close();
-await callPage?.context().browser().close();
 
-const dir = path.join(meetings, readdirSync(meetings)[0]);
+const dir = path.join(meetings, readdirSync(meetings).sort()[0]);
 const { lines } = JSON.parse(readFileSync(path.join(dir, 'transcript.json'), 'utf8'));
 console.log(readFileSync(path.join(dir, 'transcript.md'), 'utf8'));
 console.log(readFileSync(path.join(dir, 'log.txt'), 'utf8'));

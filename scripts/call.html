@@ -4,6 +4,7 @@
 <title>Release | Microsoft Teams</title>
 <style>body { font: 20px system-ui; display: flex; flex-wrap: wrap; gap: 12px; } [role='menuitem'] { padding: 40px; background: #ddd; }</style>
 <button id="hangup-button" aria-label="Leave">Leave</button>
+<button id="join" hidden>Join now</button>
 <div id="tiles" role="menu" aria-label="Meeting stage"></div>
 <script>
   const label = (name, on) => `${name}${name === 'Sam Lee' ? ' (You)' : ''}, ${on ? 'speaking, ' : ''}Context menu is available`;
@@ -17,6 +18,18 @@
       document.getElementById('tiles').append(tile);
     }
     window.mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+  }
+  /** a Meet call instead: first the page before joining, which has the microphone too, then the call, then the page after it */
+  const leave = document.getElementById('hangup-button');
+  async function meet(step) {
+    document.title = 'Meet - abc-defg-hij';
+    leave.id = '';
+    leave.ariaLabel = leave.textContent = 'Leave call';
+    leave.hidden = step !== 'call';
+    document.getElementById('join').hidden = step !== 'before';
+    document.getElementById('tiles').textContent = step === 'after' ? 'You left the meeting' : '';
+    if (step === 'before') window.mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (step === 'after') for (const t of window.mic.getTracks()) t.stop();
   }
   /** with a sound file the page plays the other side itself, and the marks follow what is really heard */
   async function play(lines, t0, file) {

@@ -181,6 +181,7 @@ function services() {
   const mic = node(left, 56, w, 'mic', 'Your microphone', 'What you say', 'me');
   const sound = node(mid, 56, w, 'sound', 'Call sound', 'What everyone else says', 'them');
   const win = node(right, 56, w, 'window', 'Call window', 'Teams, Zoom or Google Meet', 'app');
+  const calls = node(right, 210, w, 'bolt', 'Call detector', 'Starts and stops the recording', 'app');
   const echo = service(left, 196, 250, 'echo', 'Echo removal', 'Leaves only your voice', 'me', [['Built with', 'WebRTC AEC3', 'As in web browsers']]);
   const speech = service(left, 392, w, 'text', 'Speech to text', 'Writes the words while you talk', 'me', [
     ['AI model', 'Nemotron Streaming', 'English, best: 464 MB'],
@@ -219,7 +220,8 @@ function services() {
       flow(echo, speech, 'me', { ...down, a: 25 }),
       flow(sound, speech, 'them', { ...down, a: -50, b: 125, label: 'the call', at: 0.5 }),
       flow(sound, voices, 'them', { ...down, a: 20, b: 20, label: 'the call' }),
-      flow(win, names, 'app', { ...down, label: 'what it shows' }),
+      flow(win, calls, 'app', down),
+      flow(calls, names, 'app', { ...down, label: 'during a call' }),
       flow(speech, builder, 'me', { ...down, b: -190, label: 'words' }),
       flow(voices, builder, 'them', { ...down, label: 'voices' }),
       flow(names, builder, 'app', { ...down, b: 190, label: 'names' }),
@@ -235,7 +237,25 @@ function services() {
       flow(review, connect, 'app', { from: 'left', to: 'right' }),
       flow(connect, jira, 'them', { from: 'left', to: 'right' }),
     ],
-    cards: [mic, sound, win, echo, speech, voices, names, builder, live, files, past, ask, summary, again, minutes, review, connect, jira],
+    cards: [mic, sound, win, calls, echo, speech, voices, names, builder, live, files, past, ask, summary, again, minutes, review, connect, jira],
+  });
+}
+
+/** what has to be true for a recording to start and to stop */
+function callSigns() {
+  const [a, b, c] = [30, 370, 710];
+  const mic = node(a, 66, 250, 'mic', 'Microphone in use', 'By the call app', 'me');
+  const leave = node(a, 158, 250, 'window', 'A call in the window', 'It can be left', 'app');
+  const both = node(b, 112, 250, 'check', 'You are in a call', 'Both signs are there', 'app');
+  const start = node(c, 112, 260, 'wave', 'Recording starts', 'And the dots say so', 'me');
+  const free = node(a, 296, 250, 'mic', 'Microphone let go', 'Mute is not enough', 'me');
+  const gone = node(a, 388, 250, 'window', 'Call gone or quiet', 'A minimised call goes on', 'app');
+  const over = node(b, 342, 250, 'check', 'The call is over', 'For 5 seconds or more', 'them');
+  const stop = node(c, 342, 260, 'folder', 'Recording stops', 'Then come text and tasks', 'them');
+  return picture(494, 'A recording starts when a call app has the microphone and its window shows a call that can be left. It stops when the app has let go of the microphone and the call is gone from the window or quiet', {
+    back: label(a, 42, 'When you join') + label(a, 272, 'When the call ends'),
+    flows: [flow(mic, both, 'me', { b: -14 }), flow(leave, both, 'app', { b: 14 }), flow(both, start, 'me'), flow(free, over, 'me', { b: -14 }), flow(gone, over, 'app', { b: 14 }), flow(over, stop, 'them')],
+    cards: [mic, leave, both, start, free, gone, over, stop],
   });
 }
 
@@ -345,6 +365,7 @@ function builds() {
 const make = {
   'how-it-works': howItWorks,
   services,
+  'call-signs': callSigns,
   'line-journey': lineJourney,
   'summary-steps': summarySteps,
   'nothing-missed': nothingMissed,
