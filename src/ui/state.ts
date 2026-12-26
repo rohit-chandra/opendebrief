@@ -1,6 +1,8 @@
 import type { FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
+import type { Email, Way } from '../email/email';
+import type { EmailState, Opened } from '../main/email';
 import type { JiraState, Order } from '../main/jira';
 import type { SummaryState } from '../main/minutes';
 import type { Board, Person, Project } from '../jira/jira';
@@ -41,6 +43,7 @@ export interface AppState {
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
+  email: EmailState;
 }
 /** what the floating recorder shows */
 export interface BarState {
@@ -82,6 +85,15 @@ export interface Bridge {
   createTickets(dir: string, order: Order): Promise<void>;
   /** open this task's ticket in the browser */
   openTicket(task: number): Promise<void>;
+  /** draft a follow-up email for each meeting */
+  setEmail(on: boolean): Promise<void>;
+  /** where the email opens */
+  setEmailWay(way: Way): Promise<void>;
+  /** keep what was typed in the email of the meeting in this folder. null: back to the draft from the summary */
+  saveEmail(dir: string, typed: Email | null): Promise<void>;
+  /** open it in the user's own email. Nothing is sent */
+  openEmail(dir: string): Promise<Opened>;
+  copyEmail(dir: string): Promise<void>;
   /** look for these words in the past meetings */
   find(query: string): Promise<void>;
   /** answer this from the past meetings */

@@ -198,6 +198,7 @@ if (slow) {
   console.log(`the text was complete ${Math.round((Date.now() - t2) / 1000)} s after Stop`);
 }
 const summed = packaged || process.env.E2E_SUMMARY;
+let emailed = false;
 if (summed) {
   const panel = page.locator('#summary');
   const start = panel.getByRole('button', { name: 'Choose a summary model' });
@@ -205,12 +206,23 @@ if (summed) {
     await start.click();
     await page.screenshot({ path: path.join(work, 'models.png') });
     await page.locator('button[data-tier="medium"]').click();
+    // it is off until somebody wants it, and then follows each summary
+    emailed = !(await page.locator('#drafts').isChecked());
+    await page.locator('#drafts').click();
     await page.keyboard.press('Escape');
   }
   const t3 = Date.now();
   await panel.getByRole('heading', { name: /Tasks|could not be written/ }).waitFor({ timeout: 900_000 });
   console.log(`summary ready ${Math.round((Date.now() - t3) / 1000)} s after the model was chosen`);
   await page.screenshot({ path: path.join(work, 'summary.png') });
+  if (emailed) {
+    await page.locator('.letter').click();
+    const email = await page.locator('#email .text').inputValue();
+    check(/^Hi \w+,\n/.test(email) && email.includes('Who does what'), `the follow-up email is drafted: ${email.replace(/\s+/g, ' ').slice(0, 600)}`);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(work, 'email.png') });
+    await page.keyboard.press('Escape');
+  }
 }
 
 // the meeting is in the list of past ones, and opens again

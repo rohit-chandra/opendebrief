@@ -8,6 +8,7 @@ import { Player } from './player';
 import type { AppState, Bridge } from './state';
 import { el } from './el';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
+import { EmailSheet } from './email';
 import { Summary } from './summary';
 import { Tickets } from './tickets';
 import { ticks } from './ticks';
@@ -173,7 +174,9 @@ function render(s: AppState): void {
   $('undo').hidden = !!silent;
   const c = s.corrected;
   text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
-  if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected, s.jira.tickets);
+  if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected, s.jira.tickets, s.email);
+  sheet.show(s.email);
+  drafts.checked = s.email.on;
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
   models.show(s.summary);
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
@@ -213,11 +216,21 @@ const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
   create: (dir, order) => void app.createTickets(dir, order),
   open: (task) => void app.openTicket(task),
 });
+const drafts = $<HTMLInputElement>('drafts');
+drafts.onchange = () => void app.setEmail(drafts.checked);
+const sheet = new EmailSheet($<HTMLDialogElement>('email'), () => state?.os === 'mac', {
+  use: (way) => void app.setEmailWay(way),
+  save: (dir, typed) => app.saveEmail(dir, typed),
+  send: (dir) => app.openEmail(dir),
+  copy: (dir) => app.copyEmail(dir),
+});
 const summary = new Summary($('summary'), {
   again: () => void app.call('again'),
   choose: () => models.open(),
   face: (who) => ({ text: who === 'Other side' ? '?' : initials(who), me: who === 'You', hue: hues.get(who) ?? 0 }),
   tickets: () => tickets.open(),
+  email: () => sheet.open(),
+  wantEmail: () => void app.setEmail(true),
   ticket: (task) => void app.openTicket(task),
   source,
 });

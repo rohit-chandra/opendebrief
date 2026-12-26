@@ -98,6 +98,9 @@ jobs:
       - name: Jira tickets, with a made-up Atlassian
         env: { E2E_OUT: e2e-jira, E2E_CHROME: /opt/google/chrome/chrome }
         run: scripts/linux-desktop.sh node scripts/e2e-jira.mjs /opt/OpenDebrief/opendebrief
+      - name: Follow-up email, without sending any
+        env: { E2E_OUT: e2e-email }
+        run: scripts/linux-desktop.sh node scripts/e2e-email.mjs /opt/OpenDebrief/opendebrief
       - name: The whole app, from the model download to the summary
         env: { E2E_OUT: e2e, E2E_CHROME: /opt/google/chrome/chrome }
         run: scripts/linux-desktop.sh node scripts/e2e.mjs /opt/OpenDebrief/opendebrief
@@ -172,6 +175,9 @@ jobs:
       - name: Jira tickets, with a made-up Atlassian
         env: { E2E_OUT: e2e-jira }
         run: node scripts/e2e-jira.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
+      - name: Follow-up email, without sending any
+        env: { E2E_OUT: e2e-email }
+        run: node scripts/e2e-email.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
       - name: The whole app, from the model download to the summary
         env: { E2E_OUT: e2e, E2E_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome }
         run: node scripts/e2e.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
