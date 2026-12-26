@@ -1,3 +1,5 @@
+import type { Format, Parts } from '../export/paper';
+import type { Exported } from '../main/export';
 import type { FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
@@ -59,6 +61,10 @@ export interface Bridge {
   call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
   /** the floating recorder is held here, in its window, and follows the pointer until `drop` */
   dragBar(x: number, y: number): Promise<void>;
+  /** save the meeting in this folder as a file, if it is still the one in the window. The user is asked where */
+  exportMeeting(dir: string, format: Format, parts: Parts): Promise<Exported>;
+  /** open the file that was just saved, or the folder it is in */
+  openExported(what: 'file' | 'folder'): Promise<void>;
   setName(name: string): Promise<void>;
   /** use this summary model, and download it first if it isn't here */
   setModel(tier: Tier): Promise<void>;

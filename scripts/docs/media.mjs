@@ -3,7 +3,7 @@
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
 // Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (532 MB), which also films `setup`.
-// `search` and `ask` are about made-up earlier meetings, and need no recording. `ask` and `summary` need the medium summary model too, and `summary` downloads it if it isn't there (3.3 GB).
+// `search`, `ask` and `export` are about made-up earlier meetings, and need no recording. `export` needs pdftoppm (Poppler). `ask` and `summary` need the medium summary model too, and `summary` downloads it if it isn't there (3.3 GB).
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -14,7 +14,7 @@ import electron from 'electron';
 import { _electron } from 'playwright-core';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'catchup'];
+const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'export', 'catchup'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -58,6 +58,22 @@ if (jira) {
   const dir = path.join(home, 'Documents/OpenDebrief');
   const task = (text, owner, due, line) => ({ text, owner, due, line });
   writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith('09.30.00')), 'minutes.json'), JSON.stringify({ title: 'Release planning', summary: 'The team went through what is left before the release. The notes and the payment form have an owner, and the bank still needs a call.', decisions: [], tasks: [task('Write the release notes', 'Priya Shah', 'by Friday', 0), task('Fix the payment form', 'You', 'tomorrow', 1), task('Call the bank about the new account', null, null, 2)] }));
+}
+
+// a meeting to export
+if (wanted('export')) {
+  earlier('Website relaunch', 1, 14, 0, 32,
+    ['Priya Shah', 'Thanks for joining, everyone. The new pages are ready, so today we settle the date and what is still open.'], [null, 'Good. From my side the contact form still needs work, it loses the message when the connection drops.'],
+    ['Tom Berg', 'Can that be fixed before the twelfth?'], [null, 'Yes, I will fix the contact form by Thursday.'], ['Tom Berg', 'Then I would go live on January twelfth. That gives us a full week for testing.'],
+    ['Maria Lopez', 'The twelfth works for me. I will tell our customers a week before.'], ['Priya Shah', 'Agreed, January twelfth it is. And we keep the old site online until the end of the month, in case something breaks.'],
+    ['Tom Berg', 'I can set up the redirects, so that old links still work.'], ['Maria Lopez', 'Somebody should also look at the pictures. On my phone they load slowly.'], [null, 'True, they are far too big.'],
+    ['Priya Shah', 'I will write the checklist for the launch day tomorrow. Then we are done, thank you.']);
+  const dir = path.join(home, 'Documents/OpenDebrief');
+  const task = (text, owner, due, line) => ({ text, owner, due, line });
+  writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith('14.00.00')), 'minutes.json'), JSON.stringify({
+    title: 'Website relaunch', summary: 'The new website goes live on January 12, after a week of testing. The contact form has to be fixed first. The old site stays online until the end of January, in case something breaks.',
+    decisions: [{ text: 'The new website goes live on January 12.', line: 6 }, { text: 'The old site stays online until the end of January.', line: 6 }],
+    tasks: [task('Fix the contact form', 'You', 'by Thursday', 3), task('Tell the customers about the new website', 'Maria Lopez', 'a week before', 5), task('Set up redirects for the old links', 'Tom Berg', null, 7), task('Make the pictures smaller', null, null, 8), task('Write the checklist for the launch day', 'Priya Shah', 'tomorrow', 10)] }));
 }
 
 /** the made-up call goes on while this file exists, and the app notices it; without it, the call is started by hand */
@@ -262,6 +278,38 @@ if (jira) {
   await page.locator('#history').click();
   await page.locator('#history').click();
 }
+// a meeting becomes a PDF. The system's own window for the place can't be filmed, so its answer is given
+if (wanted('export')) {
+  const file = path.join(home, 'Documents/Website relaunch.pdf');
+  await app.evaluate(({ dialog }, filePath) => void (dialog.showSaveDialog = async () => ({ canceled: false, filePath })), file);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.locator('#history').click();
+  await page.locator('#past .meeting', { hasText: 'Website relaunch' }).click();
+  await page.locator('#summary .gist').waitFor();
+  const box = page.locator('#export');
+  const press = async (it) => {
+    await it.hover();
+    await wait(450);
+    await it.click();
+  };
+  await wait(600);
+  const f = film(page);
+  await wait(1300);
+  await press(page.locator('#share'));
+  await wait(2200);
+  await press(box.locator('[name="transcript"]'));
+  await wait(1900);
+  await press(box.locator('[data-format="pdf"]'));
+  await box.locator('.saved p').waitFor();
+  await wait(2800);
+  const { list, end } = await f.stop();
+  gif('export', { list }, 0, end);
+  await promisify(execFile)('pdftoppm', ['-r', '110', '-f', '1', '-l', '1', '-singlefile', '-png', file, path.join(media, 'export-page')]);
+  await Promise.all(jobs);
+  await page.keyboard.press('Escape');
+  await page.locator('#history').click();
+  await page.locator('#history').click();
+}
 // search and questions, in the earlier meetings
 if (old) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
@@ -327,7 +375,7 @@ const finish = async () => {
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets', 'export'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

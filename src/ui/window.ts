@@ -2,6 +2,7 @@ import { clock, speakerLabel } from '../transcript';
 import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
 import { Correct } from './correct';
+import { Export } from './export';
 import { Find } from './find';
 import { Past } from './past';
 import { Player } from './player';
@@ -45,6 +46,12 @@ const player = new Player({
 const correct = new Correct($<HTMLDialogElement>('correct'), {
   people: () => app.people(),
   save: (lines, name) => void app.correct(lines, name),
+});
+
+const exporting = new Export($<HTMLDialogElement>('export'), {
+  save: (dir, format, parts) => app.exportMeeting(dir, format, parts),
+  open: (what) => void app.openExported(what),
+  name: (name) => void app.setName(name),
 });
 
 const LABEL: Record<AppState['phase'], string> = { setup: 'Download', idle: 'Start listening', starting: 'Starting', recording: 'Stop', stopping: 'Finishing the transcript' };
@@ -175,6 +182,8 @@ function render(s: AppState): void {
   text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
   if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected, s.jira.tickets);
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
+  $('share').hidden = !both;
+  exporting.show(both ? { dir: s.folder!, title: m!.title, startedAt: m!.startedAt, lines: m!.lines, minutes: s.summary.meeting?.step === 'done' ? s.summary.meeting.minutes : null, me: s.name } : null);
   models.show(s.summary);
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
   $('pick').hidden = view !== 'home' || s.language !== 'en' || (s.phase !== 'idle' && s.phase !== 'setup');
@@ -352,6 +361,7 @@ $('tabs').onkeydown = (e) => {
 };
 $('get').onclick = () => models.open();
 $('pick').onclick = () => speech.open();
+$('share').onclick = () => exporting.open();
 $('open').onclick = () => void app.call('open');
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
 let typing: number | undefined;

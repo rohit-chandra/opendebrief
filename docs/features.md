@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Export to Word and PDF](#export-to-word-and-pdf) | A clean copy of the summary, the tasks and the transcript, for anyone |
 | [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
 | [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
 | [Jira tickets from tasks](#jira-tickets-from-tasks) | Review the tasks of a meeting, and create the ones you approve in Jira |
@@ -25,6 +26,38 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Export to Word and PDF
+
+**Shipped December 26, 2026**
+
+<img src="media/export.gif" width="760" alt="Export is pressed in a finished meeting. The page is shown beside two switches. Full transcript is switched on, more sheets appear behind the page, and a PDF is saved" />
+
+Share a meeting with people who don't have OpenDebrief. In a finished meeting, also an old one, press **Export**.
+
+1. **Choose what goes in:** the summary and tasks, the full transcript, or both. The page beside it changes with you.
+2. **Press Word or PDF,** and say where to save it. Then **Open** it, or **Show in folder**, ready to attach.
+
+<img src="media/export-page.png" width="560" alt="The first page of the PDF: the title and date, a coloured band that shows who spoke when, the summary, the tasks of each person with boxes to tick, the decisions and the transcript" />
+
+| | Word | PDF |
+| --- | --- | --- |
+| **Good for** | Changing the text, or pasting it into another document | Reading, printing and sending |
+| **Tasks** | Boxes you can tick in Word | Boxes to tick on paper |
+| **To find your way** | Word's own headings, for its navigation pane | Bookmarks for each part, and text you can search and copy |
+| **Letters** | Calibri | The app's own, inside the file |
+
+- **The coloured band** under the title shows who spoke when, from the start of the recording to its end.
+- **Your name, not "You".** The file uses your name from **Your name in calls**. If that is empty, the export window asks for it. In the summary's own
+  sentences "You" stays, with a line below that says who it is.
+- **The file has a clear name,** such as `Website relaunch 2026-12-25.pdf`. The page is A4 or Letter, whichever your country uses.
+- **Every language of the transcript works,** also those written from right to left.
+- **Nothing is sent anywhere.** The file is made on your computer.
+
+**Limits today:** the Word file was checked in LibreOffice, not yet in Microsoft Word. The quotes under the tasks are left out: export
+the transcript too if people should see them. You can export one meeting at a time, once its text is complete.
+
+*The meeting in these pictures is made up. The system's window for choosing the place is left out.*
 
 ## Starts and stops with your calls
 
@@ -379,7 +412,7 @@ a browser shows OpenDebrief its page only a few seconds after you start listenin
 - **Each row** shows the meeting's title, when the recording started, how long it is up to the last word, and who was heard. Without a
   title it shows how the talk began.
 - **Open one** to read its [summary and tasks](#summary-and-tasks) and its transcript. The time beside each name counts from the start of the recording. [Click a line](#hear-a-line-again-and-correct-a-name)
-  to hear it. **Open folder** takes you to its files.
+  to hear it. **Open folder** takes you to its files, and [**Export**](#export-to-word-and-pdf) makes a Word file or a PDF of it.
 - **Search them, or ask a question** about all of them: [how](#search-and-ask-your-past-meetings).
 - **Older recordings are there too.** The list is read from the meetings' folders, so it also has those from before this feature. Delete
   or move a folder, and the meeting leaves the list. Rename it, and it stays.

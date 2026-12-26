@@ -1,6 +1,6 @@
 # Architecture
 
-**Last updated December 25, 2026**
+**Last updated December 26, 2026**
 
 How OpenDebrief is built, for people who want to change it. For what it does, see [features.md](features.md).
 
@@ -32,6 +32,7 @@ download the one you choose, and of the speech models the one for your language.
 | Live transcript and floating recorder | Show the lines, and the dots at the bottom of the screen | Electron windows |
 | Meeting folder and past meetings | Keep the text and sound, and list old recordings | Plain files, no database |
 | Listen again | Plays one line of a finished meeting, and corrects who said it | The app's own audio player, no AI model |
+| Export | Makes a Word file or a PDF of a finished meeting | [docx](https://github.com/dolanmiu/docx) for Word, and Electron's own printing for PDF. No AI model |
 | Summary writer | Turns the lines into a summary, decisions and tasks after the call | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf), [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) or [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), run by llama.cpp |
 | Search | Finds the lines with the words you type, in every past meeting | Plain word matching, no AI model and no index on the disk |
 | Questions | Answers a question from past meetings, with quotes | The search, and the same model as the summary writer |
@@ -166,8 +167,9 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 
 | Process | Services in it | Lives | Why it is separate |
 | --- | --- | --- | --- |
-| Main process | Echo removal, transcript builder, past meetings, search, model download, Jira connection | As long as the app | Owns the state, the files and the other processes |
+| Main process | Echo removal, transcript builder, past meetings, search, export, model download, Jira connection | As long as the app | Owns the state, the files and the other processes |
 | Main window, floating recorder | Live transcript | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
+| Page for a PDF | Export | A second or so, for each PDF | A window out of sight that is printed. Sandboxed, and it has no way to the app |
 | `opendebrief-audio` | Sound capture | One recording | Native sound, different on each system. Started again after a crash, up to 3 times |
 | `opendebrief-callwindow` | Name reader, and the eyes of the call detector | One recording, plus a short check every 3 seconds for the app on the microphone. With **Start and stop with my calls** on, one more runs as long as the app and looks at the microphone, and another reads the window of a call that isn't recorded | Reading a window can be slow when the call app is busy. On a Mac it waits up to a second for each answer, and reads again within a second and a half |
 | Speech engine | Speech to text | From a recording until 5 minutes after the last one | Decoding blocks its thread. The model takes a few seconds to load, so it stays for calls that follow each other. Ending the process gives its memory back |
@@ -277,6 +279,23 @@ as the window shows anything else.
 
 If the minutes are being written meanwhile, the correction waits until they are done. **Undo** goes back the same way. It is kept in memory, for the last correction only.
 
+## From a meeting to a Word file or a PDF
+
+What the file says is decided once, and drawn in two ways:
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| **Say** | `src/export/paper.ts` | Lines and minutes become a `Paper`: title, people, who spoke when, tasks by person, turns. "You" becomes the user's name here, except inside the summary's sentences, where it can be an ordinary word |
+| **Draw a page** | `src/export/page.ts`, `ui/paper.css` | One piece of HTML with classes only. The export window shows it as the preview, so what you see is what is printed |
+| **Print it** | `src/main/export.ts` | A window out of sight loads `ui/paper.html`, gets that HTML, and prints it with bookmarks and tags for screen readers. It takes the fonts for other languages from the computer |
+| **Or write Word** | `src/export/word.ts` | Word's own headings, lists, tick boxes and footer. The band of who spoke when is a small picture |
+
+The window sends only which meeting, which parts and which format. The main process reads the meeting itself and asks for the place with the system's
+own window. It opens only the file it has just saved. Everything from a meeting is escaped before it becomes HTML, and characters that a Word file
+can't have are left out. A meeting of three hours gave a PDF of 67 pages in under two seconds here.
+
+`docx` is part of `dist/main.js`, but starts only at the first export to Word.
+
 ## Where things are
 
 | Path | What it does |
@@ -298,6 +317,8 @@ If the minutes are being written meanwhile, the correction waits until they are 
 | `src/main/system.ts` | What differs between the systems: permissions, X11 on Wayland, wording |
 | `src/main/history.ts` | Lists past meetings from their folders, and reads one again |
 | `src/main/correct.ts` | Corrected names in a finished meeting's files |
+| `src/main/export.ts` | Asks where to save an export, and prints the PDF |
+| `src/export` | What an exported meeting says, as a page and as a Word file |
 | `src/main/sound.ts` | Gives the window the sound of the open meeting |
 | `src/main/folder.ts` | Finds a folder that can be written to, and replaces a file safely |
 | `src/main/bar.ts`, `barPlace.ts` | The floating recorder: where it sits, and when it takes clicks |
@@ -380,6 +401,7 @@ The transcript is written to a second file that then replaces the first, so a cr
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
   `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
+- `npm run e2e:export` exports made-up meetings to Word and PDF, one of them three hours long and one in six languages. It takes 20 seconds and needs no models.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also

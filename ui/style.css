@@ -128,10 +128,10 @@ body[data-phase="starting"] #glyph, body[data-phase="stopping"] #glyph, #main.bu
 input, select { font: inherit; font-size: 14px; width: 210px; min-height: 40px; padding: 0 14px; margin-left: 8px; color: var(--fg); background: var(--raised); border: 0; border-radius: 20px; }
 select { border-right: 12px solid var(--raised); }
 #by-itself { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; }
-#auto { appearance: none; position: relative; width: 44px; min-height: 26px; padding: 0; border-radius: 13px; background: var(--hover); cursor: pointer; transition: background-color 0.18s ease-out; }
-#auto::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); transition: translate 0.22s var(--out), background-color 0.18s ease-out; }
-#auto:checked { background: var(--accent); }
-#auto:checked::before { translate: 18px 0; background: var(--ink); }
+#auto, .switch { appearance: none; position: relative; width: 44px; min-height: 26px; padding: 0; border-radius: 13px; background: var(--hover); cursor: pointer; transition: background-color 0.18s ease-out; }
+#auto::before, .switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); transition: translate 0.22s var(--out), background-color 0.18s ease-out; }
+#auto:checked, .switch:checked { background: var(--accent); }
+#auto:checked::before, .switch:checked::before { translate: 18px 0; background: var(--ink); }
 input::placeholder { color: #8f97b8; }
 body[data-view="home"] footer { flex-direction: column; gap: 26px; padding: 8px 20px 44px; }
 body[data-view="home"] #main { min-height: 54px; padding: 0 30px; border-radius: 27px; font-size: 17px; }
@@ -147,7 +147,7 @@ body:not([data-view="home"]) #settings { display: none; }
 ::view-transition-old(globe):not(:only-child) { display: none; }
 ::view-transition-group(globe), ::view-transition-new(globe):not(:only-child) { animation: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.25s; }
-@media (prefers-reduced-motion: reduce) { #auto::before { transition: none; } li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #auto::before, .switch::before { transition: none; } li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 header circle { stroke: var(--accent); }
 body[data-os="mac"] header { padding-left: 84px; }
 
@@ -292,3 +292,39 @@ li.playing button.play { color: var(--who); }
 .ways button.do { margin: 0; background: var(--accent); color: var(--ink); }
 .ways button:not(.do):hover { background: #2d3459; }
 .ways button.do:hover { background: var(--accent-hover); }
+
+/* the export window: the page lies on a desk, and the choices are beside it */
+#export { width: min(720px, calc(100vw - 32px)); padding: 0; overflow: hidden; }
+#export[open] { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
+.desk { position: relative; min-height: 440px; overflow: hidden; background: radial-gradient(120% 90% at 15% 0%, color-mix(in oklab, var(--me) 62%, var(--ink)), transparent 62%), radial-gradient(130% 100% at 100% 100%, color-mix(in oklab, var(--them-2) 72%, var(--ink)), transparent 66%), color-mix(in oklab, var(--them) 55%, var(--ink)); }
+.sheets { position: absolute; top: 50px; left: 32px; width: 230px; height: 325px; rotate: -2.5deg; transition: rotate 0.5s var(--out), translate 0.5s var(--out); }
+.sheets::before, .sheets::after { content: ""; position: absolute; inset: 0; border-radius: 4px; background: #dfe2f2; transition: rotate 0.5s var(--out), translate 0.5s var(--out); }
+.sheets::after { z-index: -1; background: #c6cbe6; }
+.sheets.many::before { rotate: 3deg; translate: 5px 3px; }
+.sheets.many::after { rotate: 6.5deg; translate: 10px 7px; }
+.sheets.done { rotate: 0deg; translate: 0 -10px; }
+.sheets .paper { position: absolute; z-index: 1; top: 0; left: 0; width: 794px; height: 1123px; padding: 67px 72px; overflow: hidden; border-radius: 12px; scale: 0.29; transform-origin: 0 0; box-shadow: 0 30px 90px rgb(6 8 18 / 0.45); }
+.sheets.empty .paper > :not(header) { visibility: hidden; }
+.side { display: flex; flex-direction: column; min-width: 0; padding: 26px 26px 20px; }
+.part { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.side p + .part { margin-top: 16px; }
+#export .part + .unwritten { margin: -8px 0 4px; font-size: 13px; }
+#export .unwritten + .part { margin-top: 0; }
+.part .switch { flex: none; }
+.part:has(:disabled) { color: var(--soft); cursor: default; }
+.switch:disabled { opacity: 0.5; cursor: default; }
+.mine { margin-top: 10px; color: var(--soft); font-size: 13px; }
+.mine input { display: block; width: 100%; margin: 4px 0 0; background: var(--ink); }
+.formats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.formats button { display: grid; justify-items: start; padding: 14px 16px; border-radius: 14px; background: var(--hover); color: var(--soft); font-size: 13px; font-weight: 500; line-height: 1.35; text-align: left; }
+.formats b { color: var(--fg); font-size: 18px; font-weight: 650; }
+.formats button:not(:disabled):hover, .formats button:not(:disabled):hover b { background: var(--accent); color: var(--ink); }
+.formats button:disabled:not(.busy) { opacity: 0.5; }
+.formats button.busy { animation: wait 0.7s ease-in-out infinite alternate; }
+.saved { display: flex; flex-wrap: wrap; gap: 4px 18px; min-height: 52px; margin-top: 14px; font-size: 14px; }
+.saved p { flex: 1 0 100%; margin: 0; overflow-wrap: anywhere; }
+.saved bdi { color: var(--fg); font-weight: 600; }
+#export .problem { color: #ffc6d0; }
+#export .close { margin-top: auto; }
+@media (max-width: 620px) { #export[open] { grid-template-columns: minmax(0, 1fr); overflow-y: auto; } .desk { min-height: 190px; } }
+@media (prefers-reduced-motion: reduce) { .sheets, .sheets::before, .sheets::after { transition: none; } .formats button.busy { animation: none; } }

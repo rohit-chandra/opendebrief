@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="colors.css" />
     <link rel="stylesheet" href="font.css" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="paper.css" />
   </head>
   <body data-view="home">
     <canvas id="globe" aria-hidden="true"></canvas>
@@ -44,6 +45,7 @@
     <footer>
       <button id="main"><span id="fill"></span><span id="glyph"></span><span id="label"></span></button>
       <div id="more">
+        <button id="share" class="quiet" hidden>Export</button>
         <button id="open" class="quiet" hidden>Open folder</button>
         <button id="history" class="quiet" hidden></button>
         <button id="float" class="quiet" hidden></button>
@@ -75,6 +77,24 @@
       <p class="problem" role="alert" hidden></p>
       <div class="body"></div>
       <div class="foot"><button class="quiet close">Close</button></div>
+    </dialog>
+    <dialog id="export" aria-labelledby="export-title">
+      <div class="desk" aria-hidden="true"><div class="sheets"><div class="paper"></div></div></div>
+      <div class="side">
+        <h2 id="export-title">Export meeting</h2>
+        <p>A clean copy for anyone, with or without OpenDebrief.</p>
+        <label class="part">Summary and tasks <input class="switch" type="checkbox" role="switch" name="summary" /></label>
+        <p class="unwritten" hidden>There is no summary of this meeting yet.</p>
+        <label class="part">Full transcript <input class="switch" type="checkbox" role="switch" name="transcript" /></label>
+        <label class="mine" hidden>Your name, shown instead of “You” <input name="me" maxlength="100" spellcheck="false" autocomplete="off" /></label>
+        <div class="formats">
+          <button data-format="docx"><b>Word</b>To edit</button>
+          <button data-format="pdf"><b>PDF</b>To read or print</button>
+        </div>
+        <p class="problem" role="alert" hidden></p>
+        <div class="saved" role="status"></div>
+        <button class="quiet close">Close</button>
+      </div>
     </dialog>
     <dialog id="correct" aria-labelledby="correct-title">
       <h2 id="correct-title">Who said this?</h2>
