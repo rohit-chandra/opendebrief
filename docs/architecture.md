@@ -84,8 +84,9 @@ After **Stop**, the app waits for the last words and the last voices, and then w
 
 - **Start** (`start` in `src/main/main.ts`) begins to record without waiting for the models. What they are sent while they load waits in their
   process's queue, about 130 KB for each second of a call, and is worked off in order.
-- **Sound before text.** The speech engine and the voice model run at a lower priority than everything else, since loading and catching up
-  can take all of a slow computer. A sound that breaks up can't be repaired, but text can wait. `log.txt` says how often the call's sound broke up.
+- **Sound before text.** A sound that breaks up can't be repaired, but text can wait. So the speech engine and the voice model run at a lower
+  priority than everything else, and load one after the other. Loading both at once broke up the sound on GitHub's Intel Mac, and then part of a
+  line could go to the wrong person. `log.txt` says at which seconds the call's sound had short breaks.
 - **Stop** (`end` in the same file) closes the sound files first. Then the window waits up to ten seconds for the last words. After that it is free for
   the next call, and the recording goes into `writing` until its text is complete.
 - **One queue for every recording.** `ModelProcess` in `src/main/engineProcess.ts` keeps a list of the recordings it works for. A model answers in the

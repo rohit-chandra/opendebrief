@@ -34,7 +34,7 @@ export class Models {
     const speech = this.engine.process.load();
     speech.catch(() => {});
     // one after the other: both at once can take so much of a slow computer that the sound being recorded breaks up
-    this.voices?.load(process.env.OPENDEBRIEF_LOAD === 'together' ? undefined : speech).catch(() => {});
+    this.voices?.load(speech).catch(() => {});
     return { engine: this.engine.process, voices: this.voices ?? null };
   }
 
