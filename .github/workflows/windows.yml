@@ -115,6 +115,9 @@ jobs:
         with: { name: OpenDebrief-win-x64, path: app }
       - name: Call window reader
         run: native/call-window/smoke/windows.ps1 app/resources/app/bin/opendebrief-callwindow.exe
+      - name: Jira tickets, with a made-up Atlassian
+        env: { E2E_OUT: e2e-jira }
+        run: node scripts/e2e-jira.mjs app/OpenDebrief.exe
       - name: Virtual sound card
         env:
           # the pack that sound-ci-helpers installs, checked here by hash
@@ -147,7 +150,7 @@ jobs:
         with:
           name: windows-test-result
           path: |
-            e2e/*.png
+            e2e*/*.png
             e2e/data/meetings
       # last, so that it is there only when everything above passed: see scripts/ci/tested.mjs
       - run: echo "$GITHUB_SHA" > passed.txt

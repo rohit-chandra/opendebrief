@@ -1,7 +1,7 @@
 // Child process: loads the summary model, writes the minutes of one meeting, and ends, which gives its memory back.
 
 import { setPriority } from 'node:os';
-import { getLlama, LlamaChatSession, resolveChatWrapper, type LlamaGrammar } from 'node-llama-cpp';
+import { open } from './llama';
 import { DECISION_LABELS, DECISIONS_GRAMMAR, DECISIONS_PROMPT, kept, labelled, MISSED_PROMPT, MOST_DECISIONS, once, parts, PICK_GRAMMAR, picked, pickPrompt, readDecisions, readSummary, readTasks, REVIEWED_AT_ONCE, reviewGrammar, reviewPrompt, SUMMARY_GRAMMAR, SUMMARY_PROMPT, SYSTEM, tasksGrammar, tasksPrompt, weighPrompt, wholePrompt, type Meeting, type Minutes, type PartAnswer } from './minutes';
 
 export type ToWriter = { model: string; gpu: boolean; threads: number; meeting: Meeting };
@@ -17,36 +17,11 @@ async function write({ model: modelPath, gpu, threads, meeting }: ToWriter): Pro
   const t0 = Date.now();
   // the computer stays quick for whatever the person does next
   setPriority(10);
-  const llama = await getLlama({ gpu: gpu ? 'auto' : false, build: 'never', skipDownload: true, progressLogs: false, maxThreads: threads });
-  const model = await llama.loadModel({ modelPath, gpuLayers: gpu ? { fitContext: { contextSize: CONTEXT } } : 0 });
-  const context = await model.createContext({ contextSize: CONTEXT, threads });
-  await tell({ t: 'loaded', gpu: String(llama.gpu), layers: model.gpuLayers, ms: Date.now() - t0 });
-  const sequence = context.getSequence();
-  // these models can think at length before they answer, which takes minutes on a small computer
-  const chatWrapper = resolveChatWrapper(model, { customWrapperSettings: { gemma4: { reasoning: false }, qwen: { thoughts: 'discourage' } } });
-
-  const grammar = (g: string) => llama.createGrammar({ grammar: g });
+  const { chat, grammar, loaded } = await open({ model: modelPath, gpu, threads, context: CONTEXT, system: SYSTEM, alive: () => void tell({ t: 'alive' }) });
+  await tell({ t: 'loaded', ...loaded, ms: Date.now() - t0 });
   const forTasks = await grammar(tasksGrammar(meeting.people));
   const forDecisions = await grammar(DECISIONS_GRAMMAR);
   const forSummary = await grammar(SUMMARY_GRAMMAR);
-  /** a new chat; each question after the first reuses what was already read */
-  const chat = async () => {
-    await sequence.clearHistory();
-    const session = new LlamaChatSession({ contextSequence: sequence, systemPrompt: SYSTEM, chatWrapper });
-    let last = 0;
-    return (prompt: string, form: LlamaGrammar, maxTokens: number) =>
-      session.prompt(prompt, {
-        grammar: form,
-        maxTokens,
-        temperature: 0,
-        budgets: { thoughtTokens: 0 },
-        onTextChunk: () => {
-          if (Date.now() - last < 5000) return;
-          last = Date.now();
-          void tell({ t: 'alive' });
-        },
-      });
-  };
 
   const cut = parts(meeting.lines, PART);
   const of = cut.length + (cut.length > 1 ? 1 : 0);

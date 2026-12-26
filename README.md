@@ -27,11 +27,12 @@
 
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
 down what is said while people talk, and puts names on the lines. When the meeting ends, it writes a summary with the tasks for each
-person. No bot joins the call.
+person, and turns the ones you approve into Jira tickets. Later you can search all your meetings, or ask them a question. No bot
+joins the call.
 
 > [!NOTE]
 > This is an early test app for Windows, macOS and Linux. It checks two things on real calls: is the live transcript readable, and are the
-> speaker names right? Jira tickets are planned, not built.
+> speaker names right?
 
 ## Recently shipped
 
@@ -69,7 +70,37 @@ to the last word, and you can already start the next one. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Hear a line again, and correct a name
+### 3. Jira tickets from the tasks
+
+**Shipped December 25, 2026**
+
+Review the tasks of a meeting, change what you like, and create the ones you approve in Jira. You sign in through your browser, with your company's
+single sign-on such as a Microsoft work account. [More](docs/features.md#jira-tickets-from-tasks)
+
+</td><td>
+
+<img src="docs/media/tickets.gif" width="460" alt="Three tasks of a meeting are reviewed and become Jira tickets" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 4. Search and ask your past meetings
+
+**Shipped December 25, 2026**
+
+Type a word and see every line that has it. Or ask, such as "What did we decide about pricing?", and get a short answer with
+the quotes it comes from. All on your own computer. [More](docs/features.md#search-and-ask-your-past-meetings)
+
+</td><td>
+
+<img src="docs/media/ask.gif" width="460" alt="A question about past meetings gets a short answer with a quote. Pressing the quote opens the transcript at that line" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 5. Hear a line again, and correct a name
 
 **Shipped December 25, 2026**
 
@@ -79,36 +110,6 @@ everywhere at once. The summary and its tasks follow. [More](docs/features.md#he
 </td><td>
 
 <img src="docs/media/correct.gif" width="460" alt="A line is played, and then Speaker 1 becomes Priya Shah in every line" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 4. Two speech models for English
-
-**Shipped December 25, 2026**
-
-**Most accurate** makes fewer mistakes than the model before it. **Light** needs about a seventh of the processor time, for older or
-busy computers. Clear speech is no longer skipped either. [More](docs/features.md#two-speech-models-for-english)
-
-</td><td>
-
-<img src="docs/media/speech.gif" width="460" alt="The speech model for English is changed from Most accurate to Light" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. A summary, and tasks for each person
-
-**Shipped December 24, 2026**
-
-When the meeting ends, a model on your own computer writes what was discussed and decided, and who has to do what. Each task shows
-the words it came from. [More](docs/features.md#summary-and-tasks)
-
-</td><td>
-
-<img src="docs/media/summary.gif" width="460" alt="The summary of a meeting with tasks under each person. Pressing a quote shows it in the transcript" />
 
 </td></tr></table>
 
@@ -126,6 +127,8 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
    Without names, people are told apart by voice.
 6. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
+7. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
+8. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with
@@ -133,9 +136,10 @@ the words it came from. [More](docs/features.md#summary-and-tasks)
 
 ## How it works
 
-<img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks" />
+<img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks, and answers to your questions" />
 
-Everything in this picture runs on your computer. [The architecture page](docs/architecture.md) explains each part.
+Everything in this picture runs on your computer. Only if you connect Jira, the tickets you approve go to your company's Jira
+([what is sent](docs/features.md#if-something-goes-wrong)). [The architecture page](docs/architecture.md) explains each part.
 
 ## Models
 
@@ -154,7 +158,7 @@ Every model runs on your own computer. No graphics card or account is needed; th
 
 You need only one speech model for English: [how the two compare](docs/features.md#two-speech-models-for-english). You also need only
 one of the three summary models, and the app marks the one that fits your computer. It writes after the call, never during
-it. [How they compare](docs/features.md#summary-and-tasks).
+it, and also answers your questions about past meetings. [How they compare](docs/features.md#summary-and-tasks).
 
 The live speech models run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), telling voices apart with
 [ONNX Runtime](https://github.com/microsoft/onnxruntime), and the summary models with [llama.cpp](https://github.com/ggml-org/llama.cpp).

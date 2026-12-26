@@ -95,6 +95,9 @@ jobs:
           sh native/audio-linux/smoke/smoke.sh release/bin/linux-x64/opendebrief-audio
       - name: Install the .deb
         run: sudo apt-get install -y ./release/OpenDebrief-linux-x64.deb
+      - name: Jira tickets, with a made-up Atlassian
+        env: { E2E_OUT: e2e-jira, E2E_CHROME: /opt/google/chrome/chrome }
+        run: scripts/linux-desktop.sh node scripts/e2e-jira.mjs /opt/OpenDebrief/opendebrief
       - name: The whole app, from the model download to the summary
         env: { E2E_OUT: e2e, E2E_CHROME: /opt/google/chrome/chrome }
         run: scripts/linux-desktop.sh node scripts/e2e.mjs /opt/OpenDebrief/opendebrief
@@ -166,6 +169,9 @@ jobs:
             sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) SELECT DISTINCT 'kTCCServiceAudioCapture', client, client_type, 2, 4, 1, 'UNUSED', 0 FROM access WHERE service IN ('kTCCServiceAccessibility', 'kTCCServiceMicrophone', 'kTCCServiceScreenCapture');"
           done
           sudo killall tccd || true
+      - name: Jira tickets, with a made-up Atlassian
+        env: { E2E_OUT: e2e-jira }
+        run: node scripts/e2e-jira.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
       - name: The whole app, from the model download to the summary
         env: { E2E_OUT: e2e, E2E_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome }
         run: node scripts/e2e.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief

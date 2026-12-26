@@ -3,17 +3,18 @@
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
 // Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (532 MB), which also films `setup`.
-// `summary` needs the medium summary model too, and downloads it if it isn't there (3.3 GB).
+// `search` and `ask` are about made-up earlier meetings, and need no recording. `ask` and `summary` need the medium summary model too, and `summary` downloads it if it isn't there (3.3 GB).
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
+import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'voices', 'correct', 'catchup'];
+const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'catchup'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -50,10 +51,33 @@ if (wanted('history')) {
   earlier(null, 1, 10, 0, 28, ['Priya Shah', 'The new sign-in page is ready to try out.'], [null, 'Great, I will test it today.']);
   earlier('Contract with Ana Ruiz', 3, 14, 0, 65, ['Ken Ito', 'Thanks for making time to talk about the contract.'], [null, 'Of course, where should we begin?'], ['Ana Ruiz', 'With the delivery dates, please.']);
 }
+// a meeting with tasks, and a made-up Atlassian to send them to
+const jira = wanted('tickets') && (await atlassian());
+if (jira) {
+  earlier('Release planning', 1, 9, 30, 24, ['Priya Shah', 'I will write the release notes by Friday.'], [null, 'Okay, I will fix the payment form tomorrow.'], ['Tom Berg', 'Somebody should call the bank about the new account.']);
+  const dir = path.join(home, 'Documents/OpenDebrief');
+  const task = (text, owner, due, line) => ({ text, owner, due, line });
+  writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith('09.30.00')), 'minutes.json'), JSON.stringify({ title: 'Release planning', summary: 'The team went through what is left before the release. The notes and the payment form have an owner, and the bank still needs a call.', decisions: [], tasks: [task('Write the release notes', 'Priya Shah', 'by Friday', 0), task('Fix the payment form', 'You', 'tomorrow', 1), task('Call the bank about the new account', null, null, 2)] }));
+}
 
 /** the made-up call goes on while this file exists, and the app notices it; without it, the call is started by hand */
 const inCall = path.join(work, 'in-a-call');
-const env = { ...process.env, HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
+const old = wanted('search') || wanted('ask');
+if (old) {
+  if (!wanted('history')) earlier('Spring numbers', 1, 15, 30, 47, ['Maria Lopez', 'Let us go through the numbers for the spring release.'], [null, 'I have the first draft here.'], ['Tom Berg', 'Support tickets are down by a third.']);
+  earlier('Pricing review', 8, 14, 0, 38,
+    ['Maria Lopez', 'The survey is back. A hundred and twenty customers answered.'], ['Tom Berg', 'Most of them would pay up to fifty dollars.'], [null, 'So thirty nine is too cheap.'],
+    ['Maria Lopez', 'Agreed. We go to forty five dollars per seat, and existing customers keep the old price for a year.'], ['Tom Berg', 'I will update the website before the holidays.'], [null, 'I can tell the sales team tomorrow.']);
+  earlier('Sign-in problems', 3, 9, 0, 24,
+    ['Priya Shah', 'We had an outage on Tuesday night. People could not log in for about forty minutes.'], ['Ken Ito', 'The certificate had expired, and the warning went to somebody who left in October.'],
+    [null, 'How do we stop that from happening again?'], ['Ken Ito', 'I will move the renewals to an automatic job.'], ['Priya Shah', 'And I will write to the customers who complained.']);
+  earlier('Spring launch', 21, 10, 0, 52,
+    ['Maria Lopez', 'We need to land on what we charge for the team plan.'], ['Tom Berg', 'I was thinking thirty nine dollars per seat a month.'], [null, 'Our competitors are at forty five, so that would be low.'],
+    ['Maria Lopez', 'Let us go with thirty nine for now, and look at it again when we have the survey.'], ['Tom Berg', 'Fine by me. I will send the survey to our customers next week.']);
+  earlier('Designer interviews', 5, 11, 0, 31, ['Ana Ruiz', 'We have two finalists for the designer role, Lena and Marcus.'], [null, 'I liked the work that Lena showed us.'], ['Ana Ruiz', 'Then it is Lena. I will call her this afternoon.']);
+}
+
+const env = { ...process.env, ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
 delete env.OPENDEBRIEF_MEETINGS;
 const app = await _electron.launch({ executablePath: electron, args: ['--no-sandbox', '--force-device-scale-factor=2', root], env });
 const page = await app.firstWindow();
@@ -94,10 +118,10 @@ function film(target, options = {}) {
 
 const ffmpeg = (args) => promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
 const PALETTE = 'split[a][b];[a]palettegen=max_colors=200:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle';
-/** a film of the main window, [from, to] in seconds */
-function gif(name, { list }, from, to, speed = 1) {
+/** a film of the main window, [from, to] in seconds. wait: a stretch in it when nothing happens, shown 4 times as fast */
+function gif(name, { list }, from, to, speed = 1, wait = null) {
   if (!wanted(name)) return;
-  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed},fps=${speed > 2 ? 8 : 12},scale=760:-1:flags=lanczos,${PALETTE}`;
+  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${wait && wait[1] > wait[0] ? `,setpts='(T-0.75*clip(T-${wait[0] - from},0,${wait[1] - wait[0]}))/TB'` : ''},fps=${speed > 2 ? 8 : 12},scale=760:-1:flags=lanczos,${PALETTE}`;
   jobs.push(ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-filter_complex', filter, path.join(media, `${name}.gif`)]));
 }
 const still = (name, height = 720) => wanted(name) && page.screenshot({ path: path.join(media, `${name}.png`), clip: { x: 0, y: 0, width: 760, height } });
@@ -178,13 +202,126 @@ if (wanted('speech')) {
   await card('best').click();
   await page.keyboard.press('Escape');
 }
+// from the tasks of a meeting to tickets. The pages in the browser are a stand-in too, so they are not shown
+if (jira) {
+  await app.evaluate(({ shell, safeStorage }) => {
+    shell.openExternal = async (url) => void (globalThis.opened = url);
+    // this computer has no keyring, so the app would say that it can't keep the sign-in
+    safeStorage.setUsePlainTextEncryption(true);
+    safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
+  });
+  await page.locator('#history').click();
+  await page.locator('#past .meeting', { hasText: 'Release planning' }).click();
+  await page.locator('#summary .gist').waitFor();
+  const box = page.locator('#tickets');
+  const press = async (it, rest = 500) => {
+    await it.hover();
+    await wait(rest);
+    await it.click();
+  };
+  await wait(600);
+  const f = film(page);
+  await wait(1500);
+  await press(page.locator('button.jira'));
+  await wait(2200);
+  await press(box.getByRole('button', { name: 'Sign in to Jira' }));
+  await wait(1800);
+  await throughBrowser(await app.evaluate(() => globalThis.opened));
+  const project = box.getByRole('combobox', { name: 'Project' });
+  await project.waitFor();
+  await wait(700);
+  await project.click();
+  await wait(900);
+  await project.pressSequentially('web', { delay: 130 });
+  await wait(700);
+  await project.press('Enter');
+  await wait(2600);
+  await still('tickets');
+  const last = box.locator('.row').nth(2);
+  await box.evaluate((e) => e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' }));
+  await wait(900);
+  await last.getByRole('combobox').click();
+  await last.getByRole('combobox').pressSequentially('tom', { delay: 130 });
+  await wait(800);
+  await page.getByRole('option', { name: 'Tom Berg' }).click();
+  await wait(900);
+  await press(box.locator('.foot button.do'));
+  await box.getByRole('heading', { name: '3 tickets in Jira' }).waitFor();
+  await wait(2000);
+  await press(box.locator('.close'));
+  await wait(2600);
+  const { list, end } = await f.stop();
+  gif('tickets', { list }, 0, end);
+  await Promise.all(jobs);
+  await page.locator('#history').click();
+  await page.locator('#history').click();
+}
+// search and questions, in the earlier meetings
+if (old) {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
+  await page.locator('#history').click();
+  await page.locator('#past .meeting').first().waitFor();
+  const query = page.locator('#query');
+  const type = async (text) => {
+    await query.click();
+    await wait(400);
+    await query.pressSequentially(text, { delay: 60 });
+  };
+  if (wanted('search')) {
+    const f = film(page);
+    await wait(1200);
+    await type('customers');
+    await wait(2200);
+    await query.pressSequentially(' price', { delay: 90 });
+    await wait(1800);
+    await page.locator('.hit').first().hover();
+    await wait(700);
+    await page.locator('.hit').first().click();
+    await wait(2800);
+    const { list, end } = await f.stop();
+    gif('search', { list }, 0, end);
+    await page.locator('#history').click();
+    await query.fill('');
+    await page.locator('#past .meeting').first().waitFor();
+  }
+  if (wanted('ask')) {
+    // asked once before, so that the film shows the answer and not the loading of the model
+    await query.fill('Who left in October?');
+    await query.press('Enter');
+    await page.locator('.answer .fine').waitFor({ timeout: 400_000 });
+    await query.fill('');
+    await wait(500);
+    const f = film(page);
+    await wait(1200);
+    await type('What did we decide about pricing?');
+    await wait(500);
+    await page.locator('#ask').click();
+    const asked = f.since();
+    await page.locator('.answer .said').first().waitFor({ timeout: 400_000 });
+    const answered = f.since();
+    await page.locator('.answer .fine').waitFor({ timeout: 400_000 });
+    await wait(3200);
+    await page.locator('.answer .source').first().hover();
+    await wait(800);
+    await page.locator('.answer .source').first().click();
+    await wait(3000);
+    const { list, end } = await f.stop();
+    console.log(`the model took ${(answered - asked).toFixed(1)} s to begin its answer; the film shows the wait at up to 4 times the speed`);
+    gif('ask', { list }, 0, end, 1, [asked + 1, answered - 0.5]);
+  }
+  await page.locator('#history').click();
+  await wait(800);
+  await page.locator('#history').click();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+}
 const finish = async () => {
+  jira?.close?.();
   await app.close();
   await Promise.all(jobs);
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

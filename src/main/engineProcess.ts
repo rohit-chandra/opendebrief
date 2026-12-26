@@ -17,6 +17,8 @@ const STUCK_SEC = 120;
 export class ModelProcess<To extends { t: string }, From extends { t: string; message?: string }> {
   private child?: ChildProcess;
   private ready?: Promise<void>;
+  /** what it is sent before it may begin to load */
+  private held?: To[];
   /** the recordings it works for: the messages belong to the first, until it has 'ended' */
   private users: User<From>[] = [];
   private readonly ended = new Map<User<From>, () => void>();
@@ -29,7 +31,8 @@ export class ModelProcess<To extends { t: string }, From extends { t: string; me
     private readonly first: To,
   ) {}
 
-  load(): Promise<void> {
+  /** after: it loads once this is over, well or not */
+  load(after?: Promise<unknown>): Promise<void> {
     this.ready ??= new Promise<void>((resolve, reject) => {
       const child = fork(this.script, [], { serialization: 'advanced', stdio: 'ignore' });
       this.child = child;
@@ -52,6 +55,7 @@ export class ModelProcess<To extends { t: string }, From extends { t: string; me
         reject(e);
         if (this.child !== child) return;
         this.child = undefined;
+        this.held = undefined;
         this.ready = undefined;
         for (const u of [...this.users]) {
           u.exit();
@@ -60,7 +64,16 @@ export class ModelProcess<To extends { t: string }, From extends { t: string; me
       };
       child.on('error', gone);
       child.on('exit', (code) => gone(new Error(`It stopped (code ${code}).`)));
-      this.send(this.first);
+      if (!after) return this.send(this.first);
+      this.held = [this.first];
+      const begin = () => {
+        // a process that ended meanwhile has nothing to begin
+        if (this.child !== child) return;
+        const held = this.held ?? [];
+        this.held = undefined;
+        for (const m of held) this.send(m);
+      };
+      after.then(begin, begin);
     });
     return this.ready;
   }
@@ -76,7 +89,8 @@ export class ModelProcess<To extends { t: string }, From extends { t: string; me
   }
 
   send(m: To): void {
-    if (this.child?.connected) this.child.send(m, () => {});
+    if (this.held) this.held.push(m);
+    else if (this.child?.connected) this.child.send(m, () => {});
   }
 
   /** The recording is over (`last` says so to the model). Resolves when all of it has been worked off, however long that takes. */

@@ -33,6 +33,11 @@
       <button role="tab" id="tab-lines" aria-controls="lines">Transcript</button>
     </div>
     <section id="summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="0" hidden></section>
+    <form id="find" role="search" hidden>
+      <input id="query" type="search" aria-label="Search past meetings, or ask a question" placeholder="Search, or ask: what did we decide about pricing?" maxlength="300" autocomplete="off" />
+      <button id="ask">Ask</button>
+    </form>
+    <div id="found" hidden></div>
     <div id="past"></div>
     <ol id="lines" aria-label="Transcript"></ol>
     <p id="changed" hidden><span id="change" role="status"></span><button id="undo" class="quiet">Undo</button></p>
@@ -64,6 +69,12 @@
       <div class="tiers"></div>
       <p class="problem" role="alert" hidden></p>
       <button class="quiet close">Close</button>
+    </dialog>
+    <dialog id="tickets" aria-labelledby="tickets-title">
+      <h2 id="tickets-title">Create Jira tickets</h2>
+      <p class="problem" role="alert" hidden></p>
+      <div class="body"></div>
+      <div class="foot"><button class="quiet close">Close</button></div>
     </dialog>
     <dialog id="correct" aria-labelledby="correct-title">
       <h2 id="correct-title">Who said this?</h2>

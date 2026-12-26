@@ -2,12 +2,14 @@ import { clock, speakerLabel } from '../transcript';
 import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
 import { Correct } from './correct';
+import { Find } from './find';
 import { Past } from './past';
 import { Player } from './player';
 import type { AppState, Bridge } from './state';
 import { el } from './el';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
 import { Summary } from './summary';
+import { Tickets } from './tickets';
 import { ticks } from './ticks';
 import { Globe } from './globe';
 import { day, length, time } from './when';
@@ -20,7 +22,15 @@ const tabs = { summary: $('tab-summary'), lines: $('tab-lines') };
 let tab: keyof typeof tabs = 'summary';
 const language = $<HTMLSelectElement>('language');
 const auto = $<HTMLInputElement>('auto');
-const past = new Past($('past'), (dir) => void app.openMeeting(dir));
+const past = new Past($('past'), (dir) => openMeeting(dir, null));
+const find = new Find($('found'), { open: openMeeting, ask, choose: () => models.open() });
+const query = $<HTMLInputElement>('query');
+/** where the meeting that is being opened should show: a line of its transcript, or its summary */
+let jump: number | 'summary' | null = null;
+function openMeeting(dir: string, at: typeof jump): void {
+  jump = at;
+  void app.openMeeting(dir);
+}
 const globe = new Globe($<HTMLCanvasElement>('globe'), $('room'));
 let state: AppState | undefined;
 /** why a line could not be played, until something else is done */
@@ -96,8 +106,18 @@ function render(s: AppState): void {
   language.disabled = name.disabled || !!s.progress;
   $('open').hidden = view !== 'done';
   $('history').hidden = view === 'live';
-  text('history', view === 'past' ? 'Back' : 'Past meetings');
-  if (view === 'past') past.show(s.past!);
+  text('history', view === 'past' ? 'Back' : view === 'done' && s.find.query.trim() ? 'Back to results' : 'Past meetings');
+  $('find').hidden = view !== 'past' || !s.past!.length;
+  const looking = view === 'past' && !!s.find.query.trim();
+  $('found').hidden = !looking;
+  $('past').hidden = view !== 'past' || looking;
+  if (view === 'past') {
+    past.show(s.past!);
+    find.show(s.find, s.summary);
+  }
+  // what is being typed is newer than what the app knows
+  if (document.activeElement !== query) query.value = s.find.query;
+  $<HTMLButtonElement>('ask').disabled = !query.value.trim();
   $('float').hidden = !on;
   text('float', s.bar ? 'Hide floating recorder' : 'Show floating recorder');
   $('call').hidden = !on;
@@ -114,7 +134,7 @@ function render(s: AppState): void {
     home: s.phase === 'setup' ? other ? 'It runs on this computer, like the one for English, and is downloaded once.' : 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : s.auto ? 'Join a Teams, Zoom or Meet call and OpenDebrief starts by itself. It stops when the call ends.' : 'Join your call, then press Start listening. Headphones give the best result.',
     live: m && !m.ready ? 'Recording. The first words appear in a few seconds: the speech model is getting ready.' : 'Listening. Text appears here a second or two after someone speaks.',
     done: view === 'done' ? saved(s, m!, heard, called) : '',
-    past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read its transcript.',
+    past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read it, or ask a question about all of them.',
   }[view]);
   $('empty').hidden = view === 'live' && (heard || !on);
 
@@ -129,6 +149,14 @@ function render(s: AppState): void {
   // names can be corrected once no more lines come
   const done = view === 'done' && s.phase !== 'starting' && !m?.writing;
   transcript(m, s.old, done ? s : null);
+  if (view === 'live') jump = null;
+  if (view === 'done' && jump !== null) {
+    tab = jump === 'summary' ? 'summary' : 'lines';
+    const line = jump;
+    jump = null;
+    // once the tab is on the screen
+    if (line !== 'summary') queueMicrotask(() => source(line));
+  }
   const both = view === 'done' && heard && !m.writing;
   $('tabs').hidden = !both;
   $('summary').hidden = !both || tab !== 'summary';
@@ -145,7 +173,8 @@ function render(s: AppState): void {
   $('undo').hidden = !!silent;
   const c = s.corrected;
   text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
-  if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected);
+  if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected, s.jira.tickets);
+  tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
   models.show(s.summary);
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
   $('pick').hidden = view !== 'home' || s.language !== 'en' || (s.phase !== 'idle' && s.phase !== 'setup');
@@ -154,24 +183,42 @@ function render(s: AppState): void {
   text('get', progress(s.summary) ?? (s.summary.using ? `Summary model: ${TIER[s.summary.using]}` : 'Get summaries and tasks too'));
 }
 
+/** to the line in the transcript that something came from */
+function source(line: number): void {
+  choose('lines');
+  const li = $('lines').children[line] as HTMLElement | undefined;
+  li?.scrollIntoView({ block: 'center' });
+  li?.classList.remove('found');
+  requestAnimationFrame(() => li?.classList.add('found'));
+}
+
+function ask(question: string): void {
+  clearTimeout(typing);
+  void app.ask(question);
+}
+
 function choose(t: keyof typeof tabs): void {
   tab = t;
   if (state) render(state);
 }
 const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
 const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
+const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
+  jira: (what) => void app.jira(what),
+  set: (what, value) => void app.setJira(what, value),
+  projects: (search) => app.findProjects(search),
+  people: (search) => app.findPeople(search),
+  match: (names) => app.matchPeople(names),
+  create: (dir, order) => void app.createTickets(dir, order),
+  open: (task) => void app.openTicket(task),
+});
 const summary = new Summary($('summary'), {
   again: () => void app.call('again'),
   choose: () => models.open(),
   face: (who) => ({ text: who === 'Other side' ? '?' : initials(who), me: who === 'You', hue: hues.get(who) ?? 0 }),
-  // to the line in the transcript that an item came from
-  source: (line) => {
-    choose('lines');
-    const li = $('lines').children[line] as HTMLElement | undefined;
-    li?.scrollIntoView({ block: 'center' });
-    li?.classList.remove('found');
-    requestAnimationFrame(() => li?.classList.add('found'));
-  },
+  tickets: () => tickets.open(),
+  ticket: (task) => void app.openTicket(task),
+  source,
 });
 
 /** how much of a meeting is still to be written down */
@@ -306,6 +353,21 @@ $('get').onclick = () => models.open();
 $('pick').onclick = () => speech.open();
 $('open').onclick = () => void app.call('open');
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
+let typing: number | undefined;
+query.oninput = () => {
+  $<HTMLButtonElement>('ask').disabled = !query.value.trim();
+  clearTimeout(typing);
+  typing = window.setTimeout(() => void app.find(query.value), 120);
+};
+$('find').onsubmit = (e) => {
+  e.preventDefault();
+  if (query.value.trim()) ask(query.value);
+};
+document.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'f' || !(e.ctrlKey || e.metaKey) || $('find').hidden) return;
+  e.preventDefault();
+  query.select();
+});
 $('undo').onclick = () => void app.call('undo');
 $('float').onclick = () => void app.call('bar');
 language.append(...languages());
