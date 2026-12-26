@@ -148,6 +148,8 @@ check((await page.locator('#summary .made').allInnerTexts()).join() === 'WEB-232
 await page.getByRole('button', { name: 'Create Jira tickets' }).click();
 await box.getByText('Signed in as Sam Lee').waitFor();
 await page.waitForFunction(() => document.querySelector('#tickets [aria-label=Project]').value === 'Website');
+// the board's sprints come a moment after the project
+await box.getByText('The tickets wait in Sprint 9.').waitFor();
 check((await box.getByLabel('Sprint').inputValue()) === '43', 'still signed in, with the same project, board and sprint');
 await box.getByRole('button', { name: 'Sign out' }).click();
 await box.getByRole('button', { name: 'Sign in to Jira' }).waitFor();
