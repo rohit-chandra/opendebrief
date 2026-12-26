@@ -15,9 +15,9 @@ How OpenDebrief is built, for people who want to change it. For what it does, se
 
 ## Services and models
 
-<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks, and each line can be heard again and given another name. Search and questions read every meeting" />
+<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks, and each line can be heard again and given another name. Search and questions read every meeting. If the user connects Jira, the tasks they approve go through the Jira connection to their company's Jira" />
 
-Everything in this picture runs on the user's computer. Only the AI models are downloaded, once. Of the three summary models, you
+Everything in this picture runs on the user's computer, except the company's Jira at the bottom. Only the AI models are downloaded, once. Of the three summary models, you
 download the one you choose, and of the speech models the one for your language.
 
 | Service | What it does | Model or technology |
@@ -34,6 +34,7 @@ download the one you choose, and of the speech models the one for your language.
 | Summary writer | Turns the lines into a summary, decisions and tasks after the call | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf), [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) or [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), run by llama.cpp |
 | Search | Finds the lines with the words you type, in every past meeting | Plain word matching, no AI model and no index on the disk |
 | Questions | Answers a question from past meetings, with quotes | The search, and the same model as the summary writer |
+| Ticket review and Jira connection | Show the tasks for approval, and make the approved ones into tickets | OAuth 2.1 in the user's browser, and [Atlassian's MCP server](https://github.com/atlassian/atlassian-mcp-server). No AI model |
 | Model download | Fetches the models and checks them | GitHub releases and Hugging Face, SHA-256 |
 
 The sizes and licenses of the models are in the [README](../README.md#models).
@@ -118,7 +119,7 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 
 | Process | Services in it | Lives | Why it is separate |
 | --- | --- | --- | --- |
-| Main process | Echo removal, transcript builder, past meetings, search, model download | As long as the app | Owns the state, the files and the other processes |
+| Main process | Echo removal, transcript builder, past meetings, search, model download, Jira connection | As long as the app | Owns the state, the files and the other processes |
 | Main window, floating recorder | Live transcript | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
 | `opendebrief-audio` | Sound capture | One recording | Native sound, different on each system. Started again after a crash, up to 3 times |
 | `opendebrief-callwindow` | Name reader | One recording, plus a short check every 3 seconds for the app on the microphone | Reading a window can be slow when the call app is busy. On a Mac it waits up to a second for each answer, and reads again within a second and a half |
@@ -145,6 +146,46 @@ app. It never runs during a recording: starting one ends the writer, and that me
   writer runs once more on the processor alone.
 - **On Linux** the writer needs a plain Node.js (`OPENDEBRIEF_NODE`, or `node` beside the helpers, which the package has). Electron's memory allocator there
   ends a process that asks for about 2 GB at once, which the model does.
+
+## From tasks to Jira tickets
+
+<img src="media/jira-steps.svg" width="100%" alt="Four steps: sign in once in the browser through the company, review each task, create the tickets one by one, and keep their numbers in the meeting folder" />
+
+**Why Atlassian's MCP server.** Atlassian's usual sign-in for apps needs a secret, which an open source app can't keep. Keys that people make by hand are
+awkward, and many companies forbid them. The MCP server lets an app register itself, needs no secret, and is what admins already control for such
+tools. The app calls its tools directly: no language model decides anything here.
+
+**Signing in** (`src/jira/oauth.ts`), at each new sign-in:
+
+| Step | What happens |
+| --- | --- |
+| 1. Find | The server is asked where to sign in (RFC 9728, RFC 8414). Only `https` addresses under `atlassian.com` are accepted |
+| 2. Register | The app registers itself (RFC 7591) with the exact address it now listens on, `http://127.0.0.1:PORT/callback`. The port is a new one each time |
+| 3. Browser | The user's own browser opens Atlassian's page. **Single sign-on is Atlassian's part:** it sends people to Microsoft Entra ID, Okta or Google, and the company's checks of the computer work because it is the user's normal browser |
+| 4. Come back | The code is accepted only with the `state` of this sign-in, and exchanged with PKCE (S256) |
+| 5. Keep | The keys are encrypted by the system: DPAPI on Windows, the Keychain on a Mac, the keyring on Linux. Without a keyring they are not saved |
+
+A key is renewed two minutes before it ends, by one request at a time, because each refresh key works once. If Atlassian or the company took it back, the
+user is asked to sign in again. Signing out revokes it.
+
+**Asking Jira** (`src/jira/mcp.ts`, `src/jira/jira.ts`). Atlassian has renamed its tools before. So the app reads the server's list of tools, takes the first
+name it knows, and sends only what that tool says it takes. The address ends in `?tools=all`: without it the server names only a few tools, and leaves
+the others for a language model to look up.
+
+**Never twice.** A ticket is written to `tickets.json` *before* it is sent, without a number, and gets its number afterwards.
+
+| What happens | In `tickets.json` | Sent again by itself? |
+| --- | --- | --- |
+| Jira makes it | The number and the address | No |
+| Jira refuses it | Taken out again, and the window shows Jira's reason | No |
+| No answer: the connection or the app broke | Stays without a number, and the window says to look in Jira | No |
+| The key or the session had ended | Not sent yet, so nothing was made | Yes, once, with a new one |
+
+`src/jira/tickets.ts` finds a task its ticket by its line and words, or by the line alone when a corrected name or a new summary changed the words. It also
+decides which day "by Friday" is, and who a name is in Jira. Both give no answer when there could be two.
+
+**For tests** there is a made-up Atlassian in `test/jira/atlassian.mjs`, with a company sign-in page. `node test/jira/atlassian.mjs` starts it, and
+`OPENDEBRIEF_JIRA` points the app to it.
 
 ## From a question to an answer
 
@@ -195,6 +236,8 @@ If the minutes are being written meanwhile, the correction waits until they are 
 | `src/main/engineProcess.ts` | Starts the speech engine and the voice model |
 | `src/main/speech.ts` | The choice of speech model for English, and its download |
 | `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
+| `src/main/jira.ts`, `jiraWindow.ts` | The Jira account, what the window may ask of it, and making the approved tickets |
+| `src/jira` | Signing in to Atlassian, talking to its server, and what a ticket says |
 | `src/main/find.ts` | Search and questions: reads the meetings, and runs the answerer |
 | `src/find` | Compares words, and finds lines and passages. No model |
 | `src/ask` | Questions: prompts, checks, and the process that answers |
@@ -216,6 +259,7 @@ If the minutes are being written meanwhile, the correction waits until they are 
 | `native/call-window` | The call window reader for Windows and Linux |
 | `native/call-window-mac` | The call window reader for a Mac |
 | `test/fake` | Stand-ins for the two helpers |
+| `test/jira` | A stand-in for Atlassian |
 | `test/call`, `test/voices` | The calls that they play: a made-up one with names, and two real people without names |
 | `scripts` | Build, package, whole-app test, and the pictures in these docs. `scripts/docs/diagrams.mjs` draws the diagrams |
 
@@ -229,6 +273,7 @@ Change one of these and both sides have to change.
 | Main process and minutes writer | `ToWriter` and `FromWriter` in `src/minutes/writer.ts` |
 | Main process and answerer | `ToAnswerer` and `FromAnswerer` in `src/ask/answerer.ts` |
 | `minutes.json` | `Minutes` in `src/minutes/minutes.ts` |
+| `tickets.json` | `Ticket` in `src/jira/tickets.ts` |
 | Main process and voice model | `ToVoices` and `FromVoices` in `src/types.ts` |
 | Main process and windows | `AppState`, `BarState` and `Bridge` in `src/ui/state.ts` |
 | Recorder's output | The comment at the top of `native/audio-win/src/main.rs`, the same on all systems; read by `FrameParser` in `src/main/helpers.ts` |
@@ -243,6 +288,7 @@ Change one of these and both sides have to change.
 | --- | --- |
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
 | Settings (your name, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
+| The Jira sign-in, encrypted, and the last project | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
 | Speech, voice and summary models | `models` in the app's data folder |
 
 The app's data folder is `%APPDATA%\OpenDebrief` on Windows, `~/Library/Application Support/OpenDebrief` on a Mac and
@@ -257,8 +303,10 @@ The transcript is written to a second file that then replaces the first, so a cr
 
 ## Privacy and security
 
-- The only network requests that the app makes itself are the model downloads, from GitHub and Hugging Face, checked against a fixed
-  SHA-256. The summary is written on the computer.
+- The app makes two kinds of network requests itself. Model downloads come from GitHub and Hugging Face and are checked against a fixed
+  SHA-256. If the user connects Jira, `mcp.atlassian.com` and `auth.atlassian.com` get the tickets they approved and the searches for projects and
+  people. The summary is written on the computer.
+- The window can't choose where a ticket goes or which page opens: it only picks from what the main process showed it.
 - The transcript goes to the summary model as material to sum up. If somebody in a meeting says something that sounds like an instruction
   to it, the worst result is a wrong summary: the model can't do anything but answer. The same goes for questions.
 - Questions and answers are not saved anywhere.
@@ -277,6 +325,7 @@ The transcript is written to a second file that then replaces the first, so a cr
   model's answers. `test/find.test.ts` covers search, and everything about a question but the model.
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
+- `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also
   stands in for a Teams call. Ubuntu runs it twice, the second time the way it works on Wayland.

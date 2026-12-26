@@ -18,6 +18,7 @@ import { ModelProcess, type Engine, type VoicesProcess } from './engineProcess';
 import { allowNames } from './helpers';
 import { Finder } from './find';
 import { History, readMeeting } from './history';
+import { jiraAccount } from './jiraWindow';
 import { MinutesWriter } from './minutes';
 import { finished, Session, type SessionState } from './session';
 import { answer, soundsIn } from './sound';
@@ -102,6 +103,16 @@ const speech = new Speech({
   changed: () => show(),
 });
 
+const jira = jiraAccount({
+  data,
+  raise: () => raise(),
+  changed: () => show(),
+  meeting: () => {
+    const m = viewing && minutes.show(viewing.dir).meeting;
+    return viewing && m?.step === 'done' ? { dir: viewing.dir, title: viewing.state.title ?? m.minutes.title, startedAt: viewing.state.startedAt, lines: viewing.state.lines, minutes: m.minutes } : null;
+  },
+});
+
 let win: BrowserWindow | undefined;
 let session: Session | undefined;
 /** below this, the speech and summary models don't stay loaded side by side */
@@ -114,7 +125,7 @@ let engine: Engine | undefined;
 let loaded: SpeechModel | undefined;
 let voices: VoicesProcess | undefined;
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, summary: minutes.show(undefined), speech: speech.show('auto') };
+const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined) };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -142,6 +153,7 @@ function show(): void {
     state.bar = bar?.shown ?? false;
     state.summary = minutes.show(viewing?.dir);
     state.speech = speech.show(state.language);
+    state.jira = jira.show(viewing?.dir, state.summary.meeting?.step === 'done' ? state.summary.meeting.minutes.tasks : undefined);
     if (win && !win.isDestroyed()) win.webContents.send('state', state);
     const m = state.meeting;
     bar?.update({ phase: barPhase(), startedAt: m?.startedAt ?? 0, level: m?.level ?? { me: 0, them: 0 } });
