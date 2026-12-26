@@ -53,7 +53,8 @@ export type FromEngine =
   | { t: 'loaded'; ms: number }
   | { t: 'partial'; heard: Heard }
   | { t: 'final'; heard: Heard }
-  | { t: 'speed'; audioSec: number; decodeSec: number; behindMs: number }
+  /** ms: meeting time up to which the sound was worked off */
+  | { t: 'speed'; audioSec: number; decodeSec: number; ms: number }
   | { t: 'ended' }
   | { t: 'error'; message: string };
 
@@ -65,4 +66,4 @@ export type ToVoices =
   | { t: 'idle'; ms: number }
   | { t: 'end' };
 
-export type FromVoices = { t: 'loaded' } | { t: 'voices'; block: VoiceBlock } | { t: 'ended' } | { t: 'error'; message: string };
+export type FromVoices = { t: 'loaded' } | { t: 'voices'; block: VoiceBlock } | { t: 'ended'; /** seconds at which the call's sound had short breaks */ breaks?: number[] } | { t: 'error'; message: string };

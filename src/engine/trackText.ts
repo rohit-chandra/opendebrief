@@ -114,6 +114,11 @@ export class TrackText {
     if (this.open && this.at !== null && nowMs - this.at > 3000) this.push(nowMs, new Float32Array(0));
   }
 
+  /** a new recording, perhaps in another language */
+  begin(): void {
+    this.stream.reset();
+  }
+
   finish(): void {
     if (this.open) {
       this.take(new Float32Array(samplesOf(1000)));

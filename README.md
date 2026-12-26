@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Jira tickets from the tasks
+### 1. Nothing missed, from the first second
+
+**Shipped December 25, 2026**
+
+Recording begins the moment you press Start, while the models are still loading. A slow computer now finishes the text after the call,
+to the last word, and you can already start the next one. [More](docs/features.md#nothing-missed)
+
+</td><td>
+
+<img src="docs/media/catchup.gif" width="460" alt="After Stop, the window says how much is still to be written, and the missing lines appear one by one" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Jira tickets from the tasks
 
 **Shipped December 25, 2026**
 
@@ -55,7 +70,7 @@ single sign-on such as a Microsoft work account. [More](docs/features.md#jira-ti
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Search and ask your past meetings
+### 3. Search and ask your past meetings
 
 **Shipped December 25, 2026**
 
@@ -70,7 +85,7 @@ the quotes it comes from. All on your own computer. [More](docs/features.md#sear
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Hear a line again, and correct a name
+### 4. Hear a line again, and correct a name
 
 **Shipped December 25, 2026**
 
@@ -85,7 +100,7 @@ everywhere at once. The summary and its tasks follow. [More](docs/features.md#he
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Two speech models for English
+### 5. Two speech models for English
 
 **Shipped December 25, 2026**
 
@@ -95,21 +110,6 @@ busy computers. Clear speech is no longer skipped either. [More](docs/features.m
 </td><td>
 
 <img src="docs/media/speech.gif" width="460" alt="The speech model for English is changed from Most accurate to Light" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. A summary, and tasks for each person
-
-**Shipped December 24, 2026**
-
-When the meeting ends, a model on your own computer writes what was discussed and decided, and who has to do what. Each task shows
-the words it came from. [More](docs/features.md#summary-and-tasks)
-
-</td><td>
-
-<img src="docs/media/summary.gif" width="460" alt="The summary of a meeting with tasks under each person. Pressing a quote shows it in the transcript" />
 
 </td></tr></table>
 

@@ -61,6 +61,11 @@ export class MinutesWriter {
     return this.state;
   }
 
+  /** This meeting's text is still being written. Its summary comes by itself once `add` is called. */
+  expect(dir: string): void {
+    this.states.set(dir, { step: 'waiting' });
+  }
+
   /** The newest meeting is written first: it is the one being looked at. */
   add(dir: string): void {
     this.o.waiting = [dir, ...this.o.waiting.filter((d) => d !== dir)].slice(0, MOST_WAITING);

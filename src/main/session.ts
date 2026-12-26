@@ -9,7 +9,7 @@ import { CALL_APPS, NameTracker, type CallState, type WatchLine } from '../names
 import { markdown, Transcript } from '../transcript';
 import type { Language } from '../languages';
 import type { FromEngine, FromVoices, Line, Track } from '../types';
-import type { Engine, VoicesProcess } from './engineProcess';
+import type { Engine, User, VoicesProcess } from './engineProcess';
 import { meetingFolder, replaceFile } from './folder';
 import { micApps, startRecorder, watchCall, type Recorder } from './helpers';
 import { NO_MIC, NO_SOUND } from './system';
@@ -23,7 +23,12 @@ export interface SessionState {
   level: Record<Track, number>;
   call: CallState;
   mic: string | null;
+  /** the speech model has begun on this meeting; until then the sound waits for it */
+  ready: boolean;
+  /** how much of the sound is not written down yet */
   behindMs: number;
+  /** the recording is over, and the rest of its text is still being written */
+  writing: boolean;
   warnings: string[];
   startedAt: number;
 }
@@ -36,7 +41,9 @@ export const finished = (startedAt: number, title: string | null, lines: Line[],
   level: { me: 0, them: 0 },
   call: { app: null, people: 0, talking: [], error: null },
   mic: null,
+  ready: true,
   behindMs: 0,
+  writing: false,
   warnings,
   startedAt,
 });
@@ -63,7 +70,17 @@ export class Session {
   private stopped = false;
   /** how hard the speech model worked, for the log */
   private speed?: { audioSec: number; decodeSec: number; behindMs: number };
-  private readonly ended: Partial<Record<'engine' | 'voices', () => void>> = {};
+  /** meeting time up to which sound was given to the speech model */
+  private heardMs = 0;
+  private readonly atEngine: User<FromEngine> = {
+    message: (m) => this.fromEngine(m),
+    exit: () => {
+      this.state.ready = true;
+      this.state.behindMs = 0;
+      this.warn(this.stopped ? 'The speech engine stopped before everything was written down. The sound is saved in full.' : 'The speech engine stopped. The sound is still being recorded, but there is no more live text.');
+    },
+  };
+  private readonly atVoices: User<FromVoices> = { message: (m) => this.fromVoices(m), exit: () => this.noVoices('it stopped') };
   private readonly date: string;
   private readonly echo;
 
@@ -71,7 +88,7 @@ export class Session {
     places: readonly string[],
     private readonly bin: { audio: string; callWindow: string },
     private readonly engine: Engine,
-    /** null: the voice model could not be loaded, and unnamed people stay together */
+    /** null: the voice model isn't here, and unnamed people stay together */
     private readonly voices: VoicesProcess | null,
     myNames: string[],
     private readonly language: Language,
@@ -85,34 +102,20 @@ export class Session {
     this.dir = dir;
     this.text = new Transcript(myNames);
     this.names = new NameTracker(() => myNames, (s) => this.log(s));
-    this.state = { title: null, lines: [], live: { me: [], them: [] }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, behindMs: 0, warnings: [], startedAt: now.getTime() };
+    this.state = { title: null, lines: [], live: { me: [], them: [] }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, ready: false, behindMs: 0, writing: false, warnings: [], startedAt: now.getTime() };
     if (blocked) {
       this.log(`could not save in ${blocked}`);
       this.warn(`OpenDebrief wasn't allowed to save in ${blocked}, so this meeting is saved in ${dir}.`);
     }
     this.echo = createEchoCancel({ make: aec3, out: (track, ms, samples) => {
       this.engine.send({ t: 'audio', track, ms, samples });
+      this.heardMs = Math.max(this.heardMs, ms + samples.length / 16);
       this.voices?.send(track === 'them' ? { t: 'audio', ms, samples } : { t: 'idle', ms: ms + samples.length / 16 });
     } });
   }
 
   async start(): Promise<void> {
     await loadAec3();
-    this.engine.onMessage = (m) => this.fromEngine(m);
-    this.engine.onExit = () => {
-      this.warn('The speech engine stopped. The sound is still being recorded, but there is no more live text.');
-      this.ended.engine?.();
-    };
-    this.log(`spoken language: ${this.language}, speech model: ${this.model}`);
-    this.engine.send({ t: 'begin', language: this.language });
-    if (this.voices) {
-      this.voices.onMessage = (m) => this.fromVoices(m);
-      this.voices.onExit = () => {
-        this.noVoices('it stopped');
-        this.ended.voices?.();
-      };
-      this.voices.send({ t: 'begin' });
-    }
     this.recorder = startRecorder(this.bin.audio, this.dir, {
       event: (e) => {
         if (e.t === 'pcm') {
@@ -131,6 +134,16 @@ export class Session {
       log: (s) => this.log(s),
       died: (why) => this.died(`The recorder stopped: ${why}`),
     });
+    // its sound comes later than this, and waits if a model is still loading
+    this.engine.use(this.atEngine);
+    void this.engine.load().then(() => this.log('speech model ready'), () => {});
+    this.log(`spoken language: ${this.language}, speech model: ${this.model}`);
+    this.engine.send({ t: 'begin', language: this.language });
+    if (this.voices) {
+      this.voices.use(this.atVoices);
+      this.voices.send({ t: 'begin' });
+      void this.voices.load().then(() => this.log('voice model ready'), () => {});
+    }
     void this.findCall();
     this.poll = setInterval(() => void this.findCall(), 3000);
   }
@@ -167,12 +180,14 @@ export class Session {
       this.text.add(m.heard);
       this.write();
     } else if (m.t === 'speed') {
-      this.state.behindMs = m.behindMs;
-      this.speed = { ...m, behindMs: Math.max(m.behindMs, this.speed?.behindMs ?? 0) };
+      const behindMs = Math.max(0, this.heardMs - m.ms);
+      this.state.ready = true;
+      this.state.behindMs = behindMs;
+      this.speed = { audioSec: m.audioSec, decodeSec: m.decodeSec, behindMs: Math.max(behindMs, this.speed?.behindMs ?? 0) };
     } else if (m.t === 'error') {
       this.log(`speech engine: ${m.message}`);
       this.warn(`The speech engine had a problem: ${m.message}`);
-    } else if (m.t === 'ended') this.ended.engine?.();
+    }
     this.changed();
   }
 
@@ -183,49 +198,38 @@ export class Session {
       this.state.lines = this.text.lines(this.names.timeline());
       this.changed();
     } else if (m.t === 'error') this.noVoices(m.message);
-    else if (m.t === 'ended') this.ended.voices?.();
+    else if (m.t === 'ended' && m.breaks?.length) this.log(`short breaks in the call's sound, at these seconds: ${m.breaks.join(' ')}`);
   }
 
-  noVoices(why: string): void {
+  private noVoices(why: string): void {
     this.log(`voice model: ${why}`);
     this.warn("Voices can't be told apart in this meeting from here on. The text goes on.");
   }
 
-  async stop(): Promise<void> {
-    if (this.stopped) return;
+  /**
+   * Ends the recording. Resolves once the sound is saved, with `written`: that resolves when all the text is there too, which
+   * takes long on a computer that couldn't keep up, or when the models were still working on the call before.
+   */
+  async stop(): Promise<{ written: Promise<void> }> {
     this.stopped = true;
     clearInterval(this.poll);
     await this.recorder?.stop();
     this.watch?.stop();
     this.echo.close();
-    // what the engine still has queued; a computer that can't keep up gets two minutes
-    await Promise.all([this.finish('engine', this.engine), this.voices && this.finish('voices', this.voices)]);
+    this.state.level = { me: 0, them: 0 };
+    this.state.writing = true;
+    return { written: Promise.all([this.engine.end(this.atEngine, { t: 'end' }), this.voices?.end(this.atVoices, { t: 'end' })]).then(() => this.wrote()) };
+  }
+
+  private wrote(): void {
+    this.state.writing = false;
+    this.state.behindMs = 0;
+    this.state.live = { me: [], them: [] };
     this.write(true);
     const them = this.state.lines.filter((l) => l.track === 'them');
     this.log(`done: ${this.state.lines.length} lines, ${them.filter((l) => l.speaker).length} of ${them.length} from the other side named, ${new Set(them.map((l) => l.voice).filter(Boolean)).size} other voices told apart`);
     if (this.speed) this.log(`speech to text: ${this.speed.decodeSec.toFixed(1)} s of work for ${this.speed.audioSec.toFixed(1)} s of talking, at most ${Math.round(this.speed.behindMs)} ms behind`);
-    this.engine.onMessage = () => {};
-    this.engine.onExit = () => {};
-    if (this.voices) {
-      this.voices.onMessage = () => {};
-      this.voices.onExit = () => {};
-    }
     this.changed();
-  }
-
-  private finish(which: 'engine' | 'voices', model: Engine | VoicesProcess): Promise<void> {
-    return new Promise((resolve) => {
-      const late = setTimeout(() => {
-        this.log(`${which}: not finished two minutes after the end`);
-        resolve();
-      }, 120_000);
-      this.ended[which] = () => {
-        clearTimeout(late);
-        resolve();
-      };
-      model.send({ t: 'end' });
-      if (!model.running) this.ended[which]!();
-    });
   }
 
   /** The files are written again after each line. */

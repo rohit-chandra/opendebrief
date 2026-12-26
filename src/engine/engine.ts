@@ -1,6 +1,10 @@
 // The speech engine, in its own process: decoding blocks its thread, and a crash in native code must not end the
 // recording. One model is loaded once and serves both tracks, each with its own stream.
 
+import { constants, setPriority } from 'node:os';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
+import type { Language } from '../languages';
 import type { FromEngine, ToEngine, Track } from '../types';
 import { RATE, TrackText, type StreamLike, type VadLike } from './trackText';
 
@@ -12,15 +16,19 @@ interface Recognizer {
   createStream(): OnlineStream;
   isReady(s: OnlineStream): boolean;
   decode(s: OnlineStream): void;
-  reset(s: OnlineStream): void;
   getResult(s: OnlineStream): { tokens: string[]; timestamps: number[] };
 }
 
+// The call and its recording come first. Loading a model and catching up take all of a slow computer, and a sound that breaks up
+// can't be repaired later, while text can wait
+setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
+
+setFlagsFromString('--expose-gc');
+const collect = runInNewContext('gc') as () => void;
+
 const send = (m: FromEngine) => process.send?.(m);
 let tracks: Record<Track, TrackText> | undefined;
-let streams: OnlineStream[] = [];
-/** when the audio now being worked on should have been done by, to say how far behind the text is */
-let first: { wall: number; ms: number } | undefined;
+let language: Language = 'auto';
 let audioSec = 0;
 let decodeSec = 0;
 let told = 0;
@@ -41,8 +49,14 @@ function load(m: Extract<ToEngine, { t: 'load' }>): void {
     decodingMethod: 'greedy_search',
   });
   const make = (track: Track): TrackText => {
-    const s = rec.createStream();
-    streams.push(s);
+    // a new stream for each run: a reset one keeps the sound that did not fill a whole step, and would report every word of
+    // the next run up to half a second late
+    const fresh = () => {
+      const made = rec.createStream();
+      made.setOption('language', language);
+      return made;
+    };
+    let s = fresh();
     const stream: StreamLike = {
       accept(samples) {
         s.acceptWaveform({ sampleRate: RATE, samples });
@@ -52,7 +66,11 @@ function load(m: Extract<ToEngine, { t: 'load' }>): void {
         const { tokens, timestamps } = rec.getResult(s);
         return { tokens, timestamps: timestamps.map((t) => t - lateMs / 1000) };
       },
-      reset: () => rec.reset(s),
+      reset: () => {
+        s = fresh();
+        // 8 MB of the old one are outside JavaScript's memory, so left alone it would think there is nothing worth collecting
+        collect();
+      },
     };
     // a low threshold: people far from their microphone are quiet, and a wrong guess only costs the model some time
     const vad = new sherpa.Vad(
@@ -61,7 +79,6 @@ function load(m: Extract<ToEngine, { t: 'load' }>): void {
     );
     return new TrackText(track, vad, stream, { partial: (heard) => send({ t: 'partial', heard }), final: (heard) => send({ t: 'final', heard }) });
   };
-  streams = [];
   tracks = { me: make('me'), them: make('them') };
 }
 
@@ -75,8 +92,9 @@ process.on('message', (m: ToEngine) => {
     }
     if (!tracks) throw new Error('The speech model is not loaded.');
     if (m.t === 'begin') {
-      for (const s of streams) s.setOption('language', m.language);
-      first = undefined;
+      language = m.language;
+      tracks.me.begin();
+      tracks.them.begin();
       audioSec = decodeSec = told = 0;
     } else if (m.t === 'audio') {
       const end = m.ms + (m.samples.length / RATE) * 1000;
@@ -84,11 +102,9 @@ process.on('message', (m: ToEngine) => {
       audioSec += tracks[m.track].push(m.ms, m.samples);
       tracks[m.track === 'me' ? 'them' : 'me'].idle(end);
       decodeSec += (performance.now() - t0) / 1000;
-      const lead = Date.now() - end;
-      if (!first || lead < first.wall - first.ms) first = { wall: Date.now(), ms: end };
       if (Date.now() - told > 2000) {
         told = Date.now();
-        send({ t: 'speed', audioSec, decodeSec, behindMs: Math.max(0, lead - (first.wall - first.ms)) });
+        send({ t: 'speed', audioSec, decodeSec, ms: end });
       }
     } else if (m.t === 'end') {
       tracks.me.finish();

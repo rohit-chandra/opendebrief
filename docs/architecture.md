@@ -79,6 +79,23 @@ where the pointer is there, so the floating recorder's window is cut to the shap
 
 After **Stop**, the app waits for the last words and the last voices, and then writes the files once more.
 
+## From Start to rest
+
+<img src="media/nothing-missed.svg" width="100%" alt="Four steps: start, call, stop and rest. Sound is recorded at once while the models load, the text follows to the last word, and the memory is given back when no call comes" />
+
+- **Start** (`start` in `src/main/main.ts`) begins to record without waiting for the models. What they are sent while they load waits in their
+  process's queue, about 130 KB for each second of a call, and is worked off in order.
+- **Sound before text.** A sound that breaks up can't be repaired, but text can wait. So the speech engine and the voice model run at a lower
+  priority than everything else, and load one after the other. Loading both at once broke up the sound on GitHub's Intel Mac, and then part of a
+  line could go to the wrong person. `log.txt` says at which seconds the call's sound had short breaks.
+- **Stop** (`end` in the same file) closes the sound files first. Then the window waits up to ten seconds for the last words. After that it is free for
+  the next call, and the recording goes into `writing` until its text is complete.
+- **One queue for every recording.** `ModelProcess` in `src/main/engineProcess.ts` keeps a list of the recordings it works for. A model answers in the
+  order it was asked, so each message belongs to the first one in the list, until the model says `ended`. A second recording needs no second model.
+- **No time limit, but a sign of life.** A model that works tells how far it is. One that owes an answer and says nothing for two minutes is stuck and gets ended.
+- **Rest.** `src/main/models.ts` lets the models go five minutes after the last recording, or at once with less than 12 GB of memory. The summary
+  waits until all text is written.
+
 **Meeting time.** Every sample, word and window reading is put on one clock, in milliseconds since the recording began. Gaps in the sound
 are written as silence, so file time is meeting time as well. Call apps mark a speaker late, so 750 ms are taken off each reading.
 
@@ -90,7 +107,9 @@ the model as much as speech. One loaded model serves both tracks, each with its 
 4 at most, so that the call stays smooth. The pause detector is set to let quiet speech through (0.2), since a wrong guess
 only costs the model some time. It can still take clear speech for silence, for up to a minute. So a second of sound that is nearly as
 loud as the speech so far, and rises and falls as speech does, counts as speech too (`Loudness` in the same file). A break in the sound of up to two seconds is filled with silence and the same run goes on, because the
-model gives its last words about a second late. The spoken language (`src/languages.ts`) is sent at the start of each recording.
+model gives its last words about a second late. Each stretch of speech gets a
+new stream of the model, because a used one keeps up to half a second of sound and would report the next words late by that much. The spoken
+language (`src/languages.ts`) is sent at the start of each recording.
 
 **Which speech model.** `src/model/speech.ts` lists the three, with their files and settings. English gets the one the user chose, and
 every other language Nemotron 3.5. English can also use any model that is already there, so an update of the app never stops anyone from
@@ -123,8 +142,8 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 | Main window, floating recorder | Live transcript | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
 | `opendebrief-audio` | Sound capture | One recording | Native sound, different on each system. Started again after a crash, up to 3 times |
 | `opendebrief-callwindow` | Name reader | One recording, plus a short check every 3 seconds for the app on the microphone | Reading a window can be slow when the call app is busy. On a Mac it waits up to a second for each answer, and reads again within a second and a half |
-| Speech engine | Speech to text | From the first recording until the app closes | Decoding blocks its thread. The model takes a few seconds to load, so it stays loaded |
-| Voice model | Voice separation | From the first recording until the app closes | It must never hold up the text. Its ONNX Runtime is another version than the speech engine's, and Windows can't load both into one process |
+| Speech engine | Speech to text | From a recording until 5 minutes after the last one | Decoding blocks its thread. The model takes a few seconds to load, so it stays for calls that follow each other. Ending the process gives its memory back |
+| Voice model | Voice separation | From a recording until 5 minutes after the last one | It must never hold up the text. Its ONNX Runtime is another version than the speech engine's, and Windows can't load both into one process |
 | Answerer | Questions | From a question until 3 minutes after the last one | The same reasons as the minutes writer. It stays a while because loading the model takes seconds and one question often follows another |
 | Minutes writer | Summary writer | One summary, after a recording | A language model needs gigabytes of memory. Ending the process gives them back, and a graphics driver that crashes takes only this process with it |
 
@@ -233,7 +252,8 @@ If the minutes are being written meanwhile, the correction waits until they are 
 | `src/main/main.ts` | Starts the app, holds its state, and answers the buttons |
 | `src/main/session.ts` | One recording: connects all the parts and writes the files |
 | `src/main/helpers.ts` | Starts the two native helpers and reads their output |
-| `src/main/engineProcess.ts` | Starts the speech engine and the voice model |
+| `src/main/engineProcess.ts` | Runs the speech engine or the voice model, and keeps the recordings apart that share it |
+| `src/main/models.ts` | Loads both for a recording, and lets them go afterwards |
 | `src/main/speech.ts` | The choice of speech model for English, and its download |
 | `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
 | `src/main/jira.ts`, `jiraWindow.ts` | The Jira account, what the window may ask of it, and making the approved tickets |
@@ -258,7 +278,7 @@ If the minutes are being written meanwhile, the correction waits until they are 
 | `native/audio-win`, `audio-mac`, `audio-linux` | The recorder for each system |
 | `native/call-window` | The call window reader for Windows and Linux |
 | `native/call-window-mac` | The call window reader for a Mac |
-| `test/fake` | Stand-ins for the two helpers |
+| `test/fake` | Stand-ins for the two helpers, and a speech engine that can't keep up |
 | `test/jira` | A stand-in for Atlassian |
 | `test/call`, `test/voices` | The calls that they play: a made-up one with names, and two real people without names |
 | `scripts` | Build, package, whole-app test, and the pictures in these docs. `scripts/docs/diagrams.mjs` draws the diagrams |
@@ -325,6 +345,7 @@ The transcript is written to a second file that then replaces the first, so a cr
   model's answers. `test/find.test.ts` covers search, and everything about a question but the model.
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
+  `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also

@@ -6,6 +6,7 @@
 // (scripts/call.html). Linux needs PulseAudio with the outputs "speakers" and "micfeed", the second one heard by the microphone.
 // E2E_SUMMARY=1 also writes the summary and answers a question in the first way (3.3 GB, unless the model is in OPENDEBRIEF_MODELS)
 // E2E_SPEECH=light uses the light speech model instead of the most accurate one, chosen in the window
+// E2E_SLOW=200 plays a computer that can't keep up (that many ms more for each tenth of a second): the text must still be complete
 // Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -37,6 +38,11 @@ const check = (ok, what) => {
 const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: packaged ? path.join(blocked, 'meetings') : meetings };
 if (packaged) writeFileSync(blocked, '');
 if (!packaged) Object.assign(env, { OPENDEBRIEF_BIN: path.join(root, 'test/fake'), FAKE_CALL: call, OPENDEBRIEF_NODE: process.execPath }, byVoice ? { FAKE_NO_CALL: '1' } : {});
+const slow = !packaged && process.env.E2E_SLOW;
+if (slow) {
+  Object.assign(env, { OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') });
+  writeFileSync(env.FAKE_SLOW, slow);
+}
 const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? (process.env.E2E_ARGS?.split(' ') ?? []) : ['--no-sandbox', root], env });
 const page = await app.firstWindow();
 page.on('console', (m) => console.log('window:', m.text()));
@@ -78,7 +84,7 @@ await says('Stop', 90_000).catch(async (e) => {
   console.log('window says:', await page.locator('body').innerText());
   throw e;
 });
-console.log(`model loaded in ${Date.now() - t1} ms`);
+console.log(`recording ${Date.now() - t1} ms after the click`);
 // On a Mac the browser makes its page readable only once the app asks, which takes some seconds. People in a real call are
 // there before they are recorded; here nobody talks until the app sees the call.
 if (callPage) {
@@ -176,6 +182,11 @@ await says('Start listening', 150_000);
 if (packaged) check(true, 'its Stop button ends the recording');
 console.log(`finished ${Date.now() - t2} ms after Stop`);
 await page.screenshot({ path: path.join(work, 'done.png') });
+if (slow) {
+  check((await page.locator('#warnings').innerText()).includes('Still writing down'), 'behind after Stop, the window says so and is free for the next call');
+  await page.locator('#tabs').waitFor({ timeout: 600_000 });
+  console.log(`the text was complete ${Math.round((Date.now() - t2) / 1000)} s after Stop`);
+}
 const summed = packaged || process.env.E2E_SUMMARY;
 if (summed) {
   const panel = page.locator('#summary');
@@ -296,6 +307,7 @@ const words = (s) => s.toLowerCase().replace(/[^a-z' ]/g, '').split(/\s+/).filte
 const part = (want, got) => want.filter((w) => got.includes(w)).length / want.length;
 const them = words(lines.filter((l) => l.track === 'them').map((l) => l.text).join(' '));
 check(part(truth.filter((l) => l.track === 'them').flatMap((l) => words(l.text)), them) > 0.85, 'the other side was written down');
+if (slow) check(part(words(truth.at(-1).text).slice(-4), words(lines.at(-1).text)) >= 0.75, `to the last words of the call: ${lines.at(-1).text}`);
 if (byVoice) {
   const people = [...new Set(truth.map((l) => l.name))];
   const said = lines.map((l) => l.voice).filter((v, i, all) => v !== all[i - 1]);
