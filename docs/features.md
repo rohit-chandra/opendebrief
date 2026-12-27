@@ -6,6 +6,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | --- | --- |
 | [Guided setup](#guided-setup) | One question at a time the first time, and then a home page with three buttons |
 | [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
+| [Follow-up email](#follow-up-email) | A draft with the summary and everyone's tasks after each call, for you to check and send |
 | [Talk time](#talk-time) | How much each person spoke, and when |
 | [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
 | [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
@@ -88,6 +89,54 @@ begins, the [floating recorder](#floating-recorder) shows it, as always. Click O
 - On a Mac, move OpenDebrief to **Applications** first. macOS may ask you to allow it under **System Settings, General, Login Items & Extensions**.
 - A company can forbid it. Then the switch stays off and the window says so.
 - Tested by starting the app the way each system does. Not yet confirmed by restarting a real computer.
+
+## Follow-up email
+
+**Shipped December 26, 2026**
+
+<img src="media/email.gif" width="760" alt="The follow-up email is turned on under a summary. An envelope appears on top, opens into the email, a few words are added, and it opens in Outlook" />
+
+When a call ends and its [summary](#summary-and-tasks) is written, an email to everyone is waiting on top of it: what the call was about, what was
+decided, and who does what. You check it and send it yourself.
+
+**It is off until you turn it on.** Press **Draft a follow-up email after each call** under any summary. The switch is also in the window where you
+choose the summary model, and turns it off again. While it is on, past meetings with a summary have their email too.
+
+<img src="media/email-steps.svg" width="100%" alt="Four steps: turn it on once, a draft after each summary, you check and change it, and you send it from your own email" />
+
+### Check it
+
+<img src="media/email.png" width="560" alt="The email on a white sheet, with the subject on top, the summary and the tasks under each name. Below are the choice of email app, Outlook or Gmail, and the buttons" />
+
+Click the subject or the text and type. Your changes are saved with the meeting.
+
+| In the summary | In the email |
+| --- | --- |
+| "You agreed to fix the payment form" | "Sam Lee agreed to fix the payment form", with your name from the start page or the call |
+| Due "by Friday" | "by Friday, December 25", because it is read on another day. Only when the date is certain |
+| A task that nobody took | Under "No owner yet" |
+| A [corrected name](#hear-a-line-again-and-correct-a-name) | Corrected too, unless you have changed the email. Then the app tells you, and **Start over** makes a new draft |
+
+If somebody is still called "Speaker 2", or the text says "you", a hint on top tells you.
+
+### Send it
+
+Choose your **Email app**, **Outlook on the web** or **Gmail**, and press **Open**. The email opens there as a new message. Add the people, and press
+Send. Your own email signs you in as always, also with your company's single sign-on.
+
+**OpenDebrief never sends an email** and doesn't connect to your account. It also doesn't know anyone's address, which your email app does.
+
+**Limits today:**
+
+- An email of more than about 1,300 characters is too long to hand over to Outlook, or to any app on Windows. Then its text is copied, and you paste it into the message
+  that opened.
+- The words around the summary, such as "Who does what", are in English. The summary keeps the language of the meeting.
+- The text is plain, without bold or colors.
+- If you aren't signed in to Outlook on the web yet, sign in first. Otherwise Outlook can put plus signs between the words.
+- **Email app** is the one your computer opens for email links. If nothing opens, choose one in the computer's settings, or press **Copy text**.
+- Tested without a real email account.
+
+*The GIF is the real app on a made-up meeting. Outlook itself is not shown.*
 
 ## Talk time
 
@@ -660,6 +709,7 @@ Each meeting gets a folder in `OpenDebrief` in your Documents, named after the d
 | `transcript.md` | The transcript, to read or paste |
 | `transcript.json` | The same, with exact times, for other programs |
 | `minutes.md`, `minutes.json` | The summary, decisions and tasks, to read or for other programs |
+| `email.json` | The [follow-up email](#follow-up-email), once you have changed or opened it |
 | `tickets.json` | The Jira tickets made from the tasks, if there are any |
 | `me.ogg`, `them.ogg` | Your microphone, and the computer's sound (`.m4a` on a Mac) |
 | `call-window.json` | Who was in the call and who was talking, moment by moment |

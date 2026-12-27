@@ -132,6 +132,7 @@
       <p>It writes the summary and each person's tasks after the call, on this computer. A bigger model misses less, and needs more memory and time.</p>
       <div class="tiers"></div>
       <p class="problem" role="alert" hidden></p>
+      <label class="also"><span><b>Follow-up email</b> After each call, draft an email with the summary and everyone's tasks. You check it and send it yourself.</span><input id="drafts" type="checkbox" role="switch" aria-label="Draft a follow-up email after each call" /></label>
       <button class="quiet close">Close</button>
     </dialog>
     <dialog id="speech" aria-labelledby="speech-title">
@@ -146,6 +147,21 @@
       <p class="problem" role="alert" hidden></p>
       <div class="body"></div>
       <div class="foot"><button class="quiet close">Close</button></div>
+    </dialog>
+    <dialog id="email" aria-labelledby="email-title">
+      <h2 id="email-title">Follow-up email</h2>
+      <p>Click anywhere to change it. OpenDebrief sends nothing: it opens this in your own email, where you add the people.</p>
+      <div class="hints"></div>
+      <div class="sheet">
+        <input class="subject" aria-label="Subject" maxlength="200" autocomplete="off" />
+        <textarea class="text" aria-label="Text of the email"></textarea>
+      </div>
+      <div class="foot">
+        <p class="over">You changed this draft. <button class="link">Start over</button></p>
+        <div class="chips" role="radiogroup" aria-label="Where to open it"></div>
+        <p class="told" role="status"></p>
+        <div class="acts"><button class="do"></button><button class="quiet copy">Copy text</button><button class="quiet close">Close</button></div>
+      </div>
     </dialog>
     <dialog id="correct" aria-labelledby="correct-title">
       <h2 id="correct-title">Who said this?</h2>

@@ -1,11 +1,13 @@
 // The Summary tab of a finished meeting: what was decided, who has to do what, and how far the writing is.
 
 import type { Ticket } from '../jira/tickets';
+import type { EmailState } from '../main/email';
 import type { SummaryState } from '../main/minutes';
 import { byPerson, ownerLabel, type Minutes } from '../minutes/minutes';
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { el } from './el';
+import { letter } from './email';
 import { progress } from './models';
 
 interface Ways {
@@ -17,6 +19,10 @@ interface Ways {
   source(line: number): void;
   /** review the tasks and make tickets of them */
   tickets(): void;
+  /** read the follow-up email */
+  email(): void;
+  /** have one drafted after each call */
+  wantEmail(): void;
   /** open the ticket of this task, counted from 0 */
   ticket(task: number): void;
 }
@@ -30,12 +36,12 @@ export class Summary {
   ) {}
 
   /** titled: the window's own title is taken, so the meeting's goes on top of the summary */
-  show(s: SummaryState, lines: readonly Line[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[]): void {
+  show(s: SummaryState, lines: readonly Line[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[], email: EmailState): void {
     const m = s.meeting;
-    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), titled, corrected, tickets.map((t) => t?.key)]);
+    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), titled, corrected, tickets.map((t) => t?.key), email.on, email.draft?.opened, !!email.draft]);
     if (key === this.key) return;
     this.key = key;
-    this.box.replaceChildren(...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.note('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
+    this.box.replaceChildren(...(email.draft ? [letter(email.draft, this.ways.email)] : []), ...this.content(s, m, lines, titled, tickets), ...(m?.step === 'done' && !email.on ? [this.offer()] : []), ...(corrected && m?.step === 'done' && s.using ? [this.note('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
   }
 
   private content(s: SummaryState, m: SummaryState['meeting'], lines: readonly Line[], titled: boolean, tickets: readonly (Ticket | null)[]): Node[] {
@@ -74,6 +80,15 @@ export class Summary {
     if (m.decisions.length) out.push(el('h2', '', 'Decisions'), el('ul', 'decisions', '', ...m.decisions.map((d) => el('li', '', '', el('p', 'what', d.text), this.source(d.line, lines)))));
     out.push(el('p', 'fine', 'Written by a language model, which can be wrong. Press a quote to see where it was said.'));
     return out;
+  }
+
+  private offer(): HTMLElement {
+    const b = el('button', 'link', 'Draft a follow-up email after each call');
+    b.onclick = () => {
+      this.ways.wantEmail();
+      this.box.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    return el('p', 'offer', 'Want to share this? ', b);
   }
 
   private chip(task: number, tickets: readonly (Ticket | null)[]): HTMLElement[] {

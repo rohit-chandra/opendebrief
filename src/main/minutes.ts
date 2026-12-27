@@ -180,7 +180,7 @@ export class MinutesWriter {
     if (!dir) return;
     let meeting: Meeting;
     try {
-      meeting = read(dir, this.o.myName());
+      meeting = readForMinutes(dir, this.o.myName());
     } catch (e) {
       // deleted or moved by its owner, or unreadable
       return this.finish(dir, { step: 'failed', why: `The transcript could not be read: ${(e as Error).message}` });
@@ -241,7 +241,7 @@ export class MinutesWriter {
             done = renamed(done, c);
           }
           replaceFile(path.join(dir, 'minutes.json'), JSON.stringify(done, null, 2));
-          replaceFile(path.join(dir, 'minutes.md'), minutesMarkdown(done, this.late.length ? read(dir, '').lines : meeting.lines));
+          replaceFile(path.join(dir, 'minutes.md'), minutesMarkdown(done, this.late.length ? readForMinutes(dir, '').lines : meeting.lines));
         } catch (e) {
           return this.finish(dir, { step: 'failed', why: `The summary could not be saved: ${(e as Error).message}` });
         }
@@ -288,7 +288,8 @@ export function savedMinutes(dir: string): Minutes | null {
   return null;
 }
 
-function read(dir: string, myName: string): Meeting {
+/** the transcript, and who was in the call */
+export function readForMinutes(dir: string, myName: string): Meeting {
   const { lines } = JSON.parse(readFileSync(path.join(dir, 'transcript.json'), 'utf8')) as { lines: Line[] };
   let samples: CallSample[] = [];
   try {
