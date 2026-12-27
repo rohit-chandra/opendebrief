@@ -10,6 +10,7 @@ import { el } from './el';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
 import { EmailSheet } from './email';
 import { Summary } from './summary';
+import { TalkTime } from './talk';
 import { Tickets } from './tickets';
 import { ticks } from './ticks';
 import { Globe } from './globe';
@@ -19,7 +20,7 @@ const app = (window as unknown as { opendebrief: Bridge }).opendebrief;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const button = $<HTMLButtonElement>('main');
 const name = $<HTMLInputElement>('name');
-const tabs = { summary: $('tab-summary'), lines: $('tab-lines') };
+const tabs = { summary: $('tab-summary'), lines: $('tab-lines'), talk: $('tab-talk') };
 let tab: keyof typeof tabs = 'summary';
 const language = $<HTMLSelectElement>('language');
 const auto = $<HTMLInputElement>('auto');
@@ -162,6 +163,7 @@ function render(s: AppState): void {
   $('tabs').hidden = !both;
   $('summary').hidden = !both || tab !== 'summary';
   $('lines').hidden = both && tab !== 'lines';
+  $('talk').hidden = !both || tab !== 'talk';
   for (const [t, b] of Object.entries(tabs)) {
     b.ariaSelected = String(t === tab);
     b.tabIndex = t === tab ? 0 : -1;
@@ -177,6 +179,7 @@ function render(s: AppState): void {
   if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected, s.jira.tickets, s.email);
   sheet.show(s.email);
   drafts.checked = s.email.on;
+  if (both) talk.show(meeting, m!.lines);
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
   models.show(s.summary);
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
@@ -224,10 +227,12 @@ const sheet = new EmailSheet($<HTMLDialogElement>('email'), () => state?.os === 
   send: (dir) => app.openEmail(dir),
   copy: (dir) => app.copyEmail(dir),
 });
+const face = (who: string) => ({ text: who === 'Other side' ? '?' : (/^Speaker (\d+)$/.exec(who)?.[1] ?? initials(who)), me: who === 'You', hue: hues.get(who) ?? 0 });
+const talk = new TalkTime($('talk'), { face, source, name: (lines) => void correct.open(state!.meeting!.lines, lines) });
 const summary = new Summary($('summary'), {
   again: () => void app.call('again'),
   choose: () => models.open(),
-  face: (who) => ({ text: who === 'Other side' ? '?' : initials(who), me: who === 'You', hue: hues.get(who) ?? 0 }),
+  face,
   tickets: () => tickets.open(),
   email: () => sheet.open(),
   wantEmail: () => void app.setEmail(true),
@@ -358,9 +363,11 @@ function text(id: string, value: string): void {
 button.onclick = () => void app.call(state?.phase === 'setup' ? 'setup' : state?.phase === 'recording' ? 'stop' : 'start');
 tabs.summary.onclick = () => choose('summary');
 tabs.lines.onclick = () => choose('lines');
+tabs.talk.onclick = () => choose('talk');
 $('tabs').onkeydown = (e) => {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-  choose(tab === 'summary' ? 'lines' : 'summary');
+  const all = Object.keys(tabs) as (keyof typeof tabs)[];
+  choose(all[(all.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length]);
   tabs[tab].focus();
 };
 $('get').onclick = () => models.open();
