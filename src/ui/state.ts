@@ -1,3 +1,4 @@
+import type { Assistant, AssistantsState } from '../main/assistants';
 import type { Format, Parts } from '../export/paper';
 import type { Exported } from '../main/export';
 import type { Brief } from '../brief/brief';
@@ -55,6 +56,7 @@ export interface AppState {
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
+  assistants: AssistantsState;
   /** recordings that are turned into text */
   recordings: RecordingsState;
   /** counts up when the meeting in the window gets another text */
@@ -105,6 +107,8 @@ export interface Bridge {
   names(): Promise<string[]>;
   /** start and stop with the user's calls */
   setAuto(on: boolean): Promise<void>;
+  /** on, off: whether AI assistants may read the past meetings. open: their page is on the screen. look: has one done so? Else tell this one how to */
+  assistants(what: 'on' | 'off' | 'open' | 'look' | Assistant): Promise<void>;
   /** open when the user logs in */
   setLogin(on: boolean): Promise<void>;
   setLanguage(language: string): Promise<void>;

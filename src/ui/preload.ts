@@ -43,6 +43,7 @@ const bridge: Bridge = {
   setWords: (words) => ipcRenderer.invoke('words', words),
   names: () => ipcRenderer.invoke('names'),
   setAuto: (on) => ipcRenderer.invoke('auto', on),
+  assistants: (what) => ipcRenderer.invoke('assistants', what),
   setLogin: (on) => ipcRenderer.invoke('login', on),
   setLanguage: (language) => ipcRenderer.invoke('language', language),
 };

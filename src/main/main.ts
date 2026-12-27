@@ -14,6 +14,7 @@ import { speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { cleanWords } from '../words';
 import type { AppState } from '../ui/state';
+import { Assistants } from './assistants';
 import { Bar } from './bar';
 import { calendarAccount } from './calendarWindow';
 import { Calls } from './calls';
@@ -153,6 +154,8 @@ const calendar = calendarAccount({
   free: () => free() && !writing.size,
 });
 
+const assistants = new Assistants({ data, root, os, node: plainNode, sharing: () => ({ places: places(), name: settings.name }), changed: () => show() });
+
 exporter({
   root,
   window: () => win,
@@ -222,7 +225,7 @@ const recordings = new Recordings({
   changed: () => show(),
 });
 let bar: Bar | undefined;
-const state: AppState = { os, guide: null, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, words: settings.words, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), calendar: calendar.account.state, email: email.show(null, ''), recordings: recordings.state, text: 0 };
+const state: AppState = { os, guide: null, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, words: settings.words, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), calendar: calendar.account.state, email: email.show(null, ''), recordings: recordings.state, text: 0, assistants: assistants.state };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -613,6 +616,7 @@ ipcMain.handle('name', (_e, name: unknown) => {
   if (typeof name !== 'string') return;
   state.name = settings.name = name.trim().slice(0, 100);
   saveSettings();
+  assistants.refresh();
 });
 ipcMain.handle('words', (_e, list: unknown) => {
   if (!Array.isArray(list)) return;

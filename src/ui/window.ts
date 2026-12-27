@@ -1,5 +1,6 @@
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
+import { AssistantsPage, assistantsLabel } from './assistants';
 import { Briefs } from './brief';
 import { Correct } from './correct';
 import { dialogs } from './dialogs';
@@ -224,9 +225,11 @@ function render(s: AppState): void {
   $('share').hidden = !both;
   exporting.show(both ? { dir: s.folder!, title: m!.title, startedAt: m!.startedAt, lines: m!.lines, minutes: s.summary.meeting?.step === 'done' ? s.summary.meeting.minutes : null, me: s.name } : null);
   models.show(s.summary);
+  assistants.show(s.assistants);
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
   $('english').hidden = s.language !== 'en';
   text('pick', speechLabel(s.speech, s.phase === 'setup'));
+  text('assist', assistantsLabel(s.assistants));
   words.show(s.words);
   $('spell').hidden = view !== 'home' || (s.phase !== 'idle' && s.phase !== 'setup');
   text('spell', s.words.length ? `Your words: ${s.words.length}` : 'Add names and jargon');
@@ -274,6 +277,7 @@ function choose(t: keyof typeof tabs): void {
 const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
 const guide = new Guide($<HTMLFormElement>('guide'), app);
 const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
+const assistants = new AssistantsPage($<HTMLDialogElement>('assistants'), (what) => void app.assistants(what));
 const words = new Words($<HTMLDialogElement>('words-box'), {
   save: (list) => void app.setWords(list),
   names: () => app.names(),
@@ -444,9 +448,13 @@ $('tabs').onkeydown = (e) => {
   tabs[tab].focus();
 };
 $('prefs').onclick = () => settings.showModal();
-dialogs([settings, $<HTMLDialogElement>('export')]);
+dialogs([settings, $<HTMLDialogElement>('export'), $<HTMLDialogElement>('assistants')]);
 $('again').onclick = () => void app.call('guide');
 $('get').onclick = () => models.open();
+$('assist').onclick = () => {
+  assistants.open();
+  assistants.show(state!.assistants);
+};
 $('fetching').onclick = () => {
   const s = state!;
   if (s.summary.download) models.open();

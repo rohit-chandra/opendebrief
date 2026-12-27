@@ -1,20 +1,22 @@
 // The guided setup of a new installation: one question at a time, like a carousel, and then the home page. The downloads run
 // beside the questions, so there is little left to wait for at the end.
 
+import type { Assistant } from '../main/assistants';
 import type { SpeechState } from '../main/speech';
 import type { SummaryState } from '../main/minutes';
 import type { Tier } from '../minutes/model';
 import type { Quality } from '../model/speech';
+import { ABOUT, readers } from './assistants';
 import { el } from './el';
 import { percent, progress, QUALITY, TIER } from './models';
 import type { AppState, Bridge } from './state';
 
-export type Step = 'language' | 'speech' | 'name' | 'summaries' | 'calendar' | 'itself' | 'wait';
+export type Step = 'language' | 'speech' | 'name' | 'summaries' | 'calendar' | 'assistants' | 'itself' | 'wait';
 type Facts = Pick<AppState, 'phase' | 'language'>;
 
 /** Only English has two speech models to choose from, and the last page is there only while something is missing. */
 export function stepsOf(s: Facts): Step[] {
-  return ['language', ...(s.language === 'en' ? ['speech' as const] : []), 'name', 'summaries', 'calendar', 'itself', ...(s.phase === 'setup' ? ['wait' as const] : [])];
+  return ['language', ...(s.language === 'en' ? ['speech' as const] : []), 'name', 'summaries', 'calendar', 'assistants', 'itself', ...(s.phase === 'setup' ? ['wait' as const] : [])];
 }
 /** the speech model is fetched once nothing asked later can change which one it is */
 export const settled = (step: Step, s: Facts): boolean => step === (s.language === 'en' ? 'speech' : 'language');
@@ -41,6 +43,7 @@ export class Guide {
   private state?: AppState;
   private quality?: Quality;
   private tier?: Tier | 'none';
+  private assistant: Assistant | 'none' = 'none';
   private readonly drawn = new Map<HTMLElement, string>();
   private readonly pages: HTMLElement;
   private readonly name: HTMLInputElement;
@@ -75,7 +78,10 @@ export class Guide {
   begin(): void {
     this.at = 'language';
     this.quality = this.tier = undefined;
+    this.assistant = 'none';
     this.state = undefined;
+    // what was said about an assistant earlier is over
+    void this.app.assistants('open');
   }
 
   show(s: AppState): void {
@@ -98,10 +104,19 @@ export class Guide {
     if (this.at === 'name') void this.app.setName(this.name.value);
     const tier = this.chosen(s.summary);
     if (this.at === 'summaries' && !s.summary.download && tier !== 'none' && tier !== s.summary.using) void this.app.setModel(tier);
+    if (this.at === 'assistants' && this.assistant !== 'none' && !this.told(s)) return void this.connect(this.assistant);
     const then = steps[steps.indexOf(this.at) + 1];
     if (then) this.go(then);
     else void this.app.call('guided');
   }
+
+  /** the page stays, and says what to do in the assistant itself */
+  private async connect(to: Assistant): Promise<void> {
+    if (!this.state!.assistants.on) await this.app.assistants('on');
+    await this.app.assistants(to);
+  }
+  /** the chosen assistant was told about OpenDebrief, or its command was copied */
+  private readonly told = (s: AppState) => s.assistants.said?.to === this.assistant && !s.assistants.said.bad;
 
   private go(to: Step): void {
     this.at = to;
@@ -136,6 +151,11 @@ export class Guide {
 
     this.quality = this.read<Quality>('quality') ?? this.quality;
     this.tier = this.read<Tier | 'none'>('tier') ?? this.tier;
+    this.assistant = this.read<Assistant | 'none'>('assistant') ?? this.assistant;
+    this.options('assistants', 'assistant', this.assistants(s), this.assistant, false);
+    const said = s.assistants.said?.to === this.assistant ? s.assistants.said : null;
+    this.text('.said', said?.text ?? '');
+    this.find('.said').classList.toggle('problem', !!said?.bad);
     this.options('speech', 'quality', this.speeches(s.speech), s.speech.download?.quality ?? this.quality ?? s.speech.choice, this.busy(s));
     this.options('summaries', 'tier', this.summaries(s.summary), this.chosen(s.summary), !!s.summary.download);
 
@@ -167,6 +187,7 @@ export class Guide {
   private label(s: AppState, last: boolean): string {
     if (this.at === 'wait') return this.failed(s) ? 'Try again' : 'Go to the home page';
     if (this.at === 'name' && !this.name.value.trim()) return 'Skip';
+    if (this.at === 'assistants' && this.assistant !== 'none' && !this.told(s)) return ABOUT[this.assistant].button;
     if (this.at === 'calendar' && s.calendar.step === 'off') return 'Skip';
     return last ? 'Finish' : 'Continue';
   }
@@ -195,6 +216,11 @@ export class Guide {
   private summaries(s: SummaryState): Option[] {
     const models = s.models.map((m) => ({ id: m.tier, title: TIER[m.tier], tag: m.recommended ? 'Fits this computer best' : m.fits ? undefined : 'May be too big for this computer', about: m.about, size: m.ready ? 'Already here' : gigabytes(m.bytes) }));
     return s.using ? models : [...models, { id: 'none', title: 'Not now', about: 'You get the transcript only. You can add summaries later.', size: '' }];
+  }
+  private assistants(s: AppState): Option[] {
+    const read = readers(s.assistants);
+    const offers = s.assistants.offers.map((id) => ({ id, title: ABOUT[id].title, tag: read.has(id) ? 'Connected' : undefined, about: ABOUT[id].about, size: '' }));
+    return [...offers, { id: 'none', title: 'Not now', about: s.assistants.on ? 'Nothing changes' : 'It stays off', size: '' }];
   }
 
   private options(step: Step, group: string, options: Option[], chosen: string, disabled: boolean): void {

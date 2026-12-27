@@ -107,6 +107,15 @@
               </div>
             </div>
           </section>
+          <section data-step="assistants" role="group">
+            <div>
+              <h1 tabindex="-1">Ask your AI about your meetings?</h1>
+              <p>Choose an assistant that may look things up in your past meetings. It can't change them.</p>
+              <div class="options-list" role="radiogroup" aria-label="AI assistant"></div>
+              <p class="said" role="status"></p>
+              <p class="fine">What it reads goes to the company behind its AI model. You can turn this off in Settings.</p>
+            </div>
+          </section>
           <section data-step="itself" role="group">
             <div>
               <h1 tabindex="-1">Let it run by itself?</h1>
@@ -159,6 +168,7 @@
       <div class="set"><span id="spell-what">Names and jargon</span><button id="spell" class="quiet" aria-describedby="spell-what"></button></div>
       <div class="set"><span id="get-what">Summaries and tasks</span><button id="get" class="quiet" aria-describedby="get-what"></button></div>
       <div class="slot" data-holds="planner"></div>
+      <div class="set"><span id="assist-what">Ask about my meetings in other AI tools</span><button id="assist" class="quiet" aria-describedby="assist-what"></button></div>
       <p class="problem" role="alert" hidden></p>
       <div class="ways"><button id="again" class="quiet">Go through the setup again</button></div>
     </dialog>
@@ -194,6 +204,14 @@
       <div class="tiers"></div>
       <p class="problem" role="alert" hidden></p>
       <button class="quiet close">Close</button>
+    </dialog>
+    <dialog id="assistants" aria-labelledby="assistants-title">
+      <div class="taste" aria-hidden="true"></div>
+      <h2 id="assistants-title">Your meetings, in the AI you already use</h2>
+      <p>Ask OpenCode, Claude, Codex or another assistant on this computer, and it looks up the answer in your past meetings.</p>
+      <label class="allow switch"><span>Let assistants read my meetings<small>They can't change or delete anything</small></span><input type="checkbox" role="switch" /></label>
+      <div class="assistants"></div>
+      <p class="fine">What an assistant reads goes to the company behind its AI model, such as Anthropic for Claude and OpenAI for Codex. Turn this on only if your meetings may be shared that way.</p>
     </dialog>
     <dialog id="words-box" aria-labelledby="words-title">
       <h2 id="words-title">Your words</h2>
