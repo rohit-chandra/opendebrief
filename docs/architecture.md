@@ -465,6 +465,12 @@ that overlap count once, and two people talking at once count both.
 
 ## Downloads
 
+The main process says how much of a model has arrived. `src/ui/forming.ts` turns that into motion, and `src/ui/globe.ts` draws it. The two are
+kept apart on purpose: the share that has arrived only decides *when* a point sets off, and then it flies by the clock, for 2 to 3.6 seconds. So
+a download that comes in bursts still looks smooth. The digits stand in cells of a fixed width, so only the one that changes moves.
+
+`src/ui/arriving.ts` puts the same globe on a card, for any list of models. It knows nothing about the dialog around it.
+
 `download()` in `src/model/install.ts` fetches every model. A connection can stay open and still send nothing, for ever. So after a minute of
 silence, or when it breaks, a new one asks for the rest of the file. It gives up when a new connection brings nothing new, and keeps the `.part` file.
 
@@ -518,6 +524,8 @@ silence, or when it breaks, a new one asks for the rest of the file. It gives up
 | `src/names` | Reads names and speaking marks from the call window's contents |
 | `src/transcript.ts` | From words, marks and voices to lines, and to Markdown |
 | `src/model` | Downloads, checks and unpacks the speech and voice models |
+| `src/ui/forming.ts`, `globe.ts` | The globe of light, and how it forms while a model is downloaded, with the percentage in it |
+| `src/ui/arriving.ts`, `pace.ts` | The small globe on a model's card, and how long a download still takes |
 | `src/ui/guide.ts` | The guided setup |
 | `src/ui`, `ui` | What the windows show. All the colours of the voices are in `ui/colors.css` |
 | `native/audio-win`, `audio-mac`, `audio-linux` | The recorder for each system |

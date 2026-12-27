@@ -23,9 +23,9 @@ export const settled = (step: Step, s: Facts): boolean => step === (s.language =
 
 const gigabytes = (bytes: number) => (bytes < 1e9 ? `${Math.round(bytes / 1e6)} MB` : `${(bytes / 1e9).toFixed(1)} GB`);
 
-/** one line for the download that is running, or null */
-function downloading(s: AppState): string | null {
-  if (s.progress) return s.progress.step === 'unpack' ? 'Unpacking the speech model' : `Downloading the speech model, ${percent(s.progress.part)}`;
+/** One line for the download that is running, or null. `counts`: the globe already says how far the first download is. */
+function downloading(s: AppState, counts: boolean): string | null {
+  if (s.progress) return s.progress.step === 'unpack' ? 'Unpacking the speech model' : counts ? 'Downloading the speech model' : `Downloading the speech model, ${percent(s.progress.part)}`;
   if (s.speech.download) return s.speech.download.part === 1 ? 'Unpacking the speech model' : `Downloading the speech model, ${percent(s.speech.download.part)}`;
   return progress(s.summary);
 }
@@ -53,6 +53,8 @@ export class Guide {
   constructor(
     private readonly box: HTMLFormElement,
     private readonly app: Bridge,
+    /** the globe above the pages has room for a percentage in it */
+    private readonly counts: () => boolean,
   ) {
     this.pages = this.find('.pages');
     this.name = this.find('#name');
@@ -169,7 +171,7 @@ export class Guide {
     const waits = this.at === 'wait';
     const done = this.page('wait').querySelector('progress')!;
     const failed = this.failed(s);
-    this.text('.how-far', failed ? 'The download stopped' : s.progress?.step === 'unpack' ? 'Unpacking, about 2 minutes' : `Almost ready: ${percent(s.progress?.part ?? 0)}`);
+    this.text('.how-far', failed ? 'The download stopped' : s.progress?.step === 'unpack' ? 'Unpacking, about 2 minutes' : this.counts() ? 'Almost ready' : `Almost ready: ${percent(s.progress?.part ?? 0)}`);
     this.text('.what-then', failed ? 'Nothing you chose is lost. Try again, or go back to change something.' : 'The speech model is still on its way. The home page opens by itself when it is here.');
     done.hidden = failed;
     if (s.progress?.step === 'unpack') done.removeAttribute('value');
@@ -180,7 +182,7 @@ export class Guide {
     this.back.querySelector('svg')!.toggleAttribute('hidden', i === 0);
     this.next.textContent = this.label(s, i === asked.length - 1 && !steps.includes('wait'));
     this.next.classList.toggle('do', !waits || failed);
-    this.text('.running', (waits ? progress(s.summary) : downloading(s)) ?? s.summary.error ?? this.soon(s) ?? '');
+    this.text('.running', (waits ? progress(s.summary) : downloading(s, this.counts())) ?? s.summary.error ?? this.soon(s) ?? '');
     this.fit();
   }
 

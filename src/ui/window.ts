@@ -122,7 +122,11 @@ function render(s: AppState): void {
   const view = document.body.dataset.view as View;
   document.body.dataset.phase = s.phase;
   document.body.dataset.os = s.os;
-  text('label', s.progress ? (s.progress.step === 'unpack' ? 'Unpacking, about 2 minutes' : `Downloading ${Math.floor(s.progress.part * 100)}%`) : s.phase === 'setup' ? `${LABEL.setup} (${Math.round(s.download / 1e6)} MB)` : LABEL[s.phase]);
+  const unpacking = s.progress?.step === 'unpack';
+  const downloading = s.progress && !unpacking ? `Downloading ${Math.floor(s.progress.part * 100)}%` : null;
+  // the globe says how much, where there is one
+  button.ariaLabel = downloading;
+  text('label', s.progress ? (unpacking ? 'Unpacking, about 2 minutes' : globe.counts ? 'Downloading' : downloading!) : s.phase === 'setup' ? `${LABEL.setup} (${Math.round(s.download / 1e6)} MB)` : LABEL[s.phase]);
   $('fill').style.setProperty('--part', String(s.progress?.part ?? 0));
   button.classList.toggle('busy', !!s.progress);
   button.disabled = !!s.progress || s.phase === 'starting' || s.phase === 'stopping';
@@ -172,7 +176,8 @@ function render(s: AppState): void {
   }[view]);
   $('empty').hidden = view === 'live' && (heard || !on);
 
-  globe.set(on && m ? m.level : { me: 0, them: 0 }, !!s.progress || s.phase === 'starting');
+  globe.set(on && m ? m.level : { me: 0, them: 0 }, unpacking || s.phase === 'starting');
+  globe.load(s.progress && { part: s.progress.part, unpacking }, s.phase !== 'setup');
   globe.show(view === 'guide' ? 'home' : view === 'home' || view === 'live' ? view : 'none');
   if (on && m) {
     text('mic', m.mic ?? 'Microphone');
@@ -276,7 +281,7 @@ function choose(t: keyof typeof tabs): void {
   if (state) render(state);
 }
 const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
-const guide = new Guide($<HTMLFormElement>('guide'), app);
+const guide = new Guide($<HTMLFormElement>('guide'), app, () => globe.counts);
 const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
 const assistants = new AssistantsPage($<HTMLDialogElement>('assistants'), (what) => void app.assistants(what));
 const words = new Words($<HTMLDialogElement>('words-box'), {

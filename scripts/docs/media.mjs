@@ -3,6 +3,7 @@
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
 // Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (532 MB), which also films `setup`.
+// `download` fetches the medium summary model (3.3 GB) while it is filmed.
 // `search`, `ask`, `talk`, `export` and `assistants` are about made-up earlier meetings, and need no recording. `export` needs pdftoppm (Poppler). `ask`, `styles`, `standup`, `summary` and `notes` need the medium summary model too, and the last two download it if it isn't there (3.3 GB).
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ import { goThrough, guided } from '../guide.mjs';
 import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'brief', 'login', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'discard', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes', 'bring', 'again', 'assistants'];
+const NAMES = ['hero', 'setup', 'home', 'brief', 'login', 'download', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'discard', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes', 'bring', 'again', 'assistants'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -248,10 +249,15 @@ function film(target, options = {}) {
 
 const ffmpeg = (args) => promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
 const PALETTE = 'split[a][b];[a]palettegen=max_colors=200:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle';
-/** a film of the main window, [from, to] in seconds. wait: a stretch in it when nothing happens, shown 4 times as fast, or as many times as `fast` says */
-function gif(name, { list }, from, to, speed = 1, wait = null, { fast = 4, fps = speed > 2 ? 8 : 12, width = 760 } = {}) {
+/** films in which a globe forms change everywhere all the time: fewer colours and pictures keep them small */
+const BUSY = ['setup', 'download'];
+const FEW_COLOURS = 'split[a][b];[a]palettegen=max_colors=40:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle';
+/** a film of the main window, [from, to] in seconds. wait: a stretch in it when nothing happens, shown 4 times as fast, or as many times as `fast` says.
+ * quick: several of those, as [from, to, how many times as fast] */
+function gif(name, { list }, from, to, speed = 1, wait = null, { fast = 4, quick = wait ? [[...wait, fast]] : [], fps = speed > 2 || BUSY.includes(name) ? 8 : 12, width = 760 } = {}) {
   if (!wanted(name)) return;
-  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${wait && wait[1] > wait[0] ? `,setpts='(T-${1 - 1 / fast}*clip(T-${wait[0] - from},0,${wait[1] - wait[0]}))/TB'` : ''},fps=${fps},scale=${width}:-1:flags=lanczos,${PALETTE}`;
+  const time = quick.filter(([a, b, times]) => b > a && times > 1).map(([a, b, times]) => `-${1 - 1 / times}*clip(T-${a - from},0,${b - a})`).join('');
+  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${time ? `,setpts='(T${time})/TB'` : ''},fps=${fps},scale=${width}:-1:flags=lanczos,${BUSY.includes(name) ? FEW_COLOURS : PALETTE}`;
   jobs.push(ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-filter_complex', filter, path.join(media, `${name}.gif`)]));
 }
 const still = (name, height = 720) => wanted(name) && page.screenshot({ path: path.join(media, `${name}.png`), clip: { x: 0, y: 0, width: 760, height } });
@@ -312,6 +318,25 @@ if (await guided(page)) {
   await page.evaluate(() => window.opendebrief.assistants('off'));
 }
 await wait(600);
+// a summary model is downloaded, at the speed of this computer's connection
+if (wanted('download')) {
+  const f = film(page);
+  await wait(800);
+  await page.locator('#prefs').click();
+  await wait(1000);
+  await page.locator('#get').click();
+  await wait(1500);
+  await page.locator('#models button[data-tier="medium"]').click();
+  await page.locator('#models .using button[data-tier="medium"]').waitFor({ timeout: 900_000 });
+  const here = f.since();
+  await wait(1500);
+  const { list, end } = await f.stop();
+  console.log(`download: ${end.toFixed(1)} s`);
+  gif('download', { list }, 0, end, 1, null, { quick: [[9, here - 7, (here - 16) / 4]] });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await wait(600);
+}
 if (wanted('home')) {
   const f = film(page);
   await wait(6000);
@@ -688,7 +713,7 @@ if (wanted('search') || wanted('ask')) {
     await wait(3000);
     const { list, end } = await f.stop();
     console.log(`the model took ${(answered - asked).toFixed(1)} s to begin its answer; the film shows the wait at up to 4 times the speed`);
-    gif('ask', { list }, 0, end, 1, [asked + 1, answered - 0.5]);
+    gif('ask', { list }, 0, end, 1, [[asked + 1, answered - 0.5, 4]]);
   }
   await page.locator('#history').click();
   await wait(800);
@@ -902,7 +927,7 @@ const finish = async () => {
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'brief', 'speech', 'search', 'ask', 'tickets', 'email', 'talk', 'export', 'styles', 'standup', 'words', 'bring', 'again', 'assistants'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'download', 'brief', 'speech', 'search', 'ask', 'tickets', 'email', 'talk', 'export', 'styles', 'standup', 'words', 'bring', 'again', 'assistants'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);
