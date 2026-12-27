@@ -17,6 +17,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { _electron, chromium } from 'playwright-core';
+import { goThrough, guided } from './guide.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const packaged = process.argv[2] && path.resolve(process.argv[2]);
@@ -52,7 +53,18 @@ page.on('console', (m) => console.log('window:', m.text()));
 const main = page.locator('#main');
 const says = (text, timeout) => main.filter({ hasText: text }).waitFor({ timeout });
 await page.waitForFunction(() => document.getElementById('main').textContent);
+if (await guided(page)) {
+  // the models are downloaded while the questions of the setup are answered, and then the home page opens by itself
+  const t0 = Date.now();
+  await goThrough(page, { speech: process.env.E2E_SPEECH });
+  await page.locator('body[data-view="home"][data-phase="idle"]').waitFor({ timeout: 540_000 }).catch(async (e) => {
+    console.log('window says:', await page.locator('body').innerText());
+    throw e;
+  });
+  check(true, `set up, models included, in ${Math.round((Date.now() - t0) / 1000)} s`);
+}
 if (process.env.E2E_SPEECH) {
+  await page.locator('#prefs').click();
   await page.locator('#pick').click();
   const card = page.locator(`#speech button[data-tier="${process.env.E2E_SPEECH}"]`);
   if (await card.isEnabled()) await card.click();
@@ -60,15 +72,7 @@ if (process.env.E2E_SPEECH) {
   await used.waitFor({ timeout: 540_000 });
   await page.screenshot({ path: path.join(work, 'speech.png') });
   await page.keyboard.press('Escape');
-}
-if ((await main.textContent()).startsWith('Download')) {
-  const t0 = Date.now();
-  await main.click();
-  await says('Start listening', 540_000).catch(async (e) => {
-    console.log('window says:', await page.locator('body').innerText());
-    throw e;
-  });
-  console.log(`model installed in ${Math.round((Date.now() - t0) / 1000)} s`);
+  await page.keyboard.press('Escape');
 }
 const mouseTool = { win32: ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/mouse.ps1')], linux: [process.execPath, path.join(root, 'scripts/mouse-linux.mjs')], darwin: [path.join(work, 'mouse')] }[os];
 // built before the recording, because it takes all of a small Mac
@@ -217,6 +221,7 @@ if (slow) {
   console.log(`the text was complete ${Math.round((Date.now() - t2) / 1000)} s after Stop`);
 }
 const summed = packaged || process.env.E2E_SUMMARY;
+let emailed = false;
 if (summed) {
   const panel = page.locator('#summary');
   const start = panel.getByRole('button', { name: 'Choose a summary model' });
@@ -224,12 +229,24 @@ if (summed) {
     await start.click();
     await page.screenshot({ path: path.join(work, 'models.png') });
     await page.locator('button[data-tier="medium"]').click();
+    emailed = true;
     await page.keyboard.press('Escape');
   }
   const t3 = Date.now();
   await panel.getByRole('heading', { name: /Tasks|could not be written/ }).waitFor({ timeout: 900_000 });
   console.log(`summary ready ${Math.round((Date.now() - t3) / 1000)} s after the model was chosen`);
   await page.screenshot({ path: path.join(work, 'summary.png') });
+  if (emailed) {
+    // it is off until somebody wants it, and then follows each summary
+    check((await page.locator('.letter').count()) === 0, 'no email is drafted until somebody wants it');
+    await panel.getByRole('button', { name: 'Draft a follow-up email after each call' }).click();
+    await page.locator('.letter').click();
+    const email = await page.locator('#email .text').inputValue();
+    check(/^Hi \w+,\n/.test(email) && email.includes('Who does what'), `the follow-up email is drafted: ${email.replace(/\s+/g, ' ').slice(0, 600)}`);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(work, 'email.png') });
+    await page.keyboard.press('Escape');
+  }
 }
 
 // the meeting is in the list of past ones, and opens again

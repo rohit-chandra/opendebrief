@@ -1,6 +1,10 @@
+import type { Brief } from '../brief/brief';
+import type { CalendarState } from '../main/calendar';
 import type { FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
+import type { Email, Way } from '../email/email';
+import type { EmailState, Opened } from '../main/email';
 import type { JiraState, Order } from '../main/jira';
 import type { SummaryState } from '../main/minutes';
 import type { Board, Person, Project } from '../jira/jira';
@@ -13,6 +17,8 @@ import type { Track } from '../types';
 
 export interface AppState {
   os: Os;
+  /** the guided setup is open: the first time, or once more from the settings */
+  guide: 'first' | 'again' | null;
   phase: 'setup' | 'idle' | 'starting' | 'recording' | 'stopping';
   progress: { step: 'download' | 'unpack'; part: number } | null;
   /** bytes of the models still to be downloaded */
@@ -43,6 +49,8 @@ export interface AppState {
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
+  email: EmailState;
+  calendar: CalendarState;
 }
 /** what the floating recorder shows */
 export interface BarState {
@@ -57,8 +65,12 @@ export interface BarState {
 export interface Bridge {
   onState(fn: (s: AppState) => void): void;
   onBar(fn: (s: BarState) => void): void;
-  /** undo: take the last corrected name back. again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drop: the pointer let go of it. over, out: the pointer is on it. */
-  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
+  /** the card before a meeting has something to show */
+  onNudge(fn: (b: Brief) => void): void;
+  /** show the brief for this meeting */
+  onBrief(fn: (id: string) => void): void;
+  /** undo: take the last corrected name back. again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. guide: go through the setup once more. guided: it is done, or was closed. window: bring the main window up. bar: show or hide the floating recorder. drop: the pointer let go of it. over, out: the pointer is on it. */
+  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'guide' | 'guided' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
   /** the floating recorder is held here, in its window, and follows the pointer until `drop` */
   dragBar(x: number, y: number): Promise<void>;
   setName(name: string): Promise<void>;
@@ -86,6 +98,19 @@ export interface Bridge {
   createTickets(dir: string, order: Order): Promise<void>;
   /** open this task's ticket in the browser */
   openTicket(task: number): Promise<void>;
+  /** draft a follow-up email for each meeting */
+  setEmail(on: boolean): Promise<void>;
+  /** where the email opens */
+  setEmailWay(way: Way): Promise<void>;
+  /** keep what was typed in the email of the meeting in this folder. null: back to the draft from the summary */
+  saveEmail(dir: string, typed: Email | null): Promise<void>;
+  /** open it in the user's own email. Nothing is sent */
+  openEmail(dir: string): Promise<Opened>;
+  copyEmail(dir: string): Promise<void>;
+  /** signIn: with Microsoft. page: open its page once more. link: connect the calendar at this address. off: forget the calendar. tell: a card on the screen before each meeting. look: read the recorded meetings again. done: tick a task */
+  calendar(what: 'signIn' | 'page' | 'cancel' | 'link' | 'off' | 'tell' | 'look' | 'done', value?: string | boolean | { dir: string; task: number; done: boolean }): Promise<void>;
+  /** the card before a meeting: open the brief, close the card, or the pointer is on it or has left it */
+  nudge(what: 'open' | 'close' | 'stay' | 'go'): Promise<void>;
   /** look for these words in the past meetings */
   find(query: string): Promise<void>;
   /** answer this from the past meetings */

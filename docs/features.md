@@ -4,7 +4,10 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Guided setup](#guided-setup) | One question at a time the first time, and then a home page with three buttons |
 | [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
+| [Follow-up email](#follow-up-email) | A draft with the summary and everyone's tasks after each call, for you to check and send |
+| [A brief before each meeting](#a-brief-before-each-meeting) | Who you meet, what you discussed last time, and which tasks are still open |
 | [Your own notes during the call](#your-own-notes-during-the-call) | Jot a few words, and the summary tells you what was said about them |
 | [Talk time](#talk-time) | How much each person spoke, and when |
 | [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
@@ -29,13 +32,47 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
 
+## Guided setup
+
+**Shipped December 26, 2026**
+
+<img src="media/setup.gif" width="460" alt="Six questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
+
+The first time you open OpenDebrief, it asks one thing at a time. Each page has one question, and **Back** changes an earlier answer.
+
+1. **What do you speak in your calls?** It starts with your computer's language.
+2. **How should it listen?** One of the [two speech models](#two-speech-models-for-english), with the one that fits your computer already chosen. Only English
+   has this page. From here on the model downloads while you answer the rest.
+3. **What is your name in calls?** You can skip it.
+4. **Want a summary after each call?** One of three [summary models](#summary-and-tasks), or **Not now**.
+5. **Know who you meet, before you meet?** Connects your calendar for [a brief before each meeting](#a-brief-before-each-meeting). You can skip it.
+6. **Let it run by itself?** Whether it [starts and stops with your calls](#starts-and-stops-with-your-calls),
+   [opens when your computer starts](#opens-when-your-computer-starts), and, if you chose summaries, drafts [a follow-up email](#follow-up-email).
+
+If the speech model is still on its way after the last question, the window shows how far it is. Then the home page opens by itself.
+
+**The home page is short:** **Start listening**, **Past meetings** and **Settings**, and your next meeting once your calendar is connected. Everything the setup asked is in **Settings**, where
+**Go through the setup again** also opens the guide once more.
+
+| What happens | What OpenDebrief does |
+| --- | --- |
+| You used OpenDebrief before this | Opens with the home page. Your answers are in **Settings** |
+| The download breaks off | Says why, keeps your answers, and offers **Try again** |
+| You close the window halfway | Starts the setup again next time. Your name, language and switches are kept |
+| A call begins during your first setup | Doesn't record it: nothing is recorded before you were asked |
+| A call begins while you go through the setup again | Records it, as always |
+
+**Limits today:** the summary model goes on downloading on the home page. If you close the app before it is there, choose it again in **Settings**.
+
+*This GIF is the real app with a real download. The wait for the rest of the download is sped up.*
+
 ## Opens when your computer starts
 
 **Shipped December 26, 2026**
 
-<img src="media/login.gif" width="760" alt="The switch Open when my computer starts is turned on: a small sun rises beside it, and the frame around both switches lights up" />
+<img src="media/login.gif" width="760" alt="The switch Open when my computer starts is turned on: a small sun rises beside it, and the frame around the switches lights up" />
 
-OpenDebrief can notice a call only while it is open. Turn on **Open when my computer starts** in the main window, and it opens by itself
+OpenDebrief can notice a call only while it is open. Turn on **Open when my computer starts** in the [setup](#guided-setup) or in **Settings**, and it opens by itself
 each time you log in. It is off until you turn it on.
 
 **It stays out of the way.** No window comes up: on Windows and Linux it waits minimised in the taskbar, on a Mac in the Dock. When a call
@@ -55,6 +92,105 @@ begins, the [floating recorder](#floating-recorder) shows it, as always. Click O
 - On a Mac, move OpenDebrief to **Applications** first. macOS may ask you to allow it under **System Settings, General, Login Items & Extensions**.
 - A company can forbid it. Then the switch stays off and the window says so.
 - Tested by starting the app the way each system does. Not yet confirmed by restarting a real computer.
+
+## Follow-up email
+
+**Shipped December 26, 2026**
+
+<img src="media/email.gif" width="760" alt="The follow-up email is turned on under a summary. An envelope appears on top, opens into the email, a few words are added, and it opens in Outlook" />
+
+When a call ends and its [summary](#summary-and-tasks) is written, an email to everyone is waiting on top of it: what the call was about, what was
+decided, and who does what. You check it and send it yourself.
+
+**It is off until you turn it on.** Press **Draft a follow-up email after each call** under any summary. The switch is also in the [setup](#guided-setup)
+and in **Settings**, and turns it off again. While it is on, past meetings with a summary have their email too.
+
+<img src="media/email-steps.svg" width="100%" alt="Four steps: turn it on once, a draft after each summary, you check and change it, and you send it from your own email" />
+
+### Check it
+
+<img src="media/email.png" width="560" alt="The email on a white sheet, with the subject on top, the summary and the tasks under each name. Below are the choice of email app, Outlook or Gmail, and the buttons" />
+
+Click the subject or the text and type. Your changes are saved with the meeting.
+
+| In the summary | In the email |
+| --- | --- |
+| "You agreed to fix the payment form" | "Sam Lee agreed to fix the payment form", with your name from **Settings** or the call |
+| Due "by Friday" | "by Friday, December 25", because it is read on another day. Only when the date is certain |
+| A task that nobody took | Under "No owner yet" |
+| A [corrected name](#hear-a-line-again-and-correct-a-name) | Corrected too, unless you have changed the email. Then the app tells you, and **Start over** makes a new draft |
+
+If somebody is still called "Speaker 2", or the text says "you", a hint on top tells you.
+
+### Send it
+
+Choose your **Email app**, **Outlook on the web** or **Gmail**, and press **Open**. The email opens there as a new message. Add the people, and press
+Send. Your own email signs you in as always, also with your company's single sign-on.
+
+**OpenDebrief never sends an email** and doesn't connect to your account. It also doesn't know anyone's address, which your email app does.
+
+**Limits today:**
+
+- An email of more than about 1,300 characters is too long to hand over to Outlook, or to any app on Windows. Then its text is copied, and you paste it into the message
+  that opened.
+- The words around the summary, such as "Who does what", are in English. The summary keeps the language of the meeting.
+- The text is plain, without bold or colors.
+- If you aren't signed in to Outlook on the web yet, sign in first. Otherwise Outlook can put plus signs between the words.
+- **Email app** is the one your computer opens for email links. If nothing opens, choose one in the computer's settings, or press **Copy text**.
+- Tested without a real email account.
+
+*The GIF is the real app on a made-up meeting. Outlook itself is not shown.*
+
+## A brief before each meeting
+
+**Shipped December 26, 2026**
+
+<img src="media/brief.gif" width="760" alt="The next meeting on the home page opens into its brief: three guests, the last meeting with its decisions, and the open tasks, of which one is ticked. Then the brief of the next day's meeting" />
+
+Once your calendar is connected, your next meeting stands in the main window, with a ring that closes over the last hour. Press it to see the brief:
+
+| Part | What it shows |
+| --- | --- |
+| **Who comes** | The guests, whether they said maybe or no, and when you last met each of them. Press a person to open that meeting |
+| **Last time** | The summary and decisions of the last meeting of the same name, or else with the same people |
+| **Still open** | Tasks from those meetings, yours first, and what your guests promised elsewhere. Tick one and it stays done |
+| **Coming up** | Your next meetings, up to a week ahead. Press one for its brief |
+
+<img src="media/brief-card.png" width="400" alt="A small card: 4 minutes until Support numbers, 1 open task, and the button See the brief" />
+
+**Five minutes before a meeting,** this card comes up at the bottom of the screen, if you aren't looking at OpenDebrief already. It leaves by itself
+and never takes the keyboard. During a recording it stays away. To turn it off, open **Calendar settings** in the brief.
+
+<img src="media/brief-steps.svg" width="100%" alt="Four steps: connect your calendar once, match the next meeting with earlier ones by title and people, look up the last time and the open tasks, and show them in the window and on a card" />
+
+### Connect your calendar
+
+Press **Connect your calendar** in the [setup](#guided-setup) or in **Settings**, and choose one of two ways:
+
+| | Sign in with Microsoft | Private calendar link |
+| --- | --- | --- |
+| **For** | Microsoft 365 and Outlook, at work or at home | Google Calendar, and Outlook calendars you can publish |
+| **How** | Your browser opens Microsoft's page, which sends you to **your company's single sign-on** | Copy the link from your calendar's settings and paste it. The app says where to find it |
+| **Good to know** | By default, Microsoft lets only a company's IT allow an app that reads calendars. They do it once for everybody | Some companies turn these links off. Outlook's links can come without the guests, and then only the title finds the last meeting |
+
+**Sign in with Microsoft appears once OpenDebrief is registered with Microsoft.** Until then the app shows only the link. A company can also
+[use a registration of its own](architecture.md#from-the-calendar-to-a-brief).
+
+**What leaves your computer:** nothing about your meetings. The calendar is only read, and with Microsoft the app may see titles, times and guests, but not
+the text of an invitation. The brief is put together on your computer, without an AI model.
+
+### Good to know
+
+- **Tasks count as open** until you tick them, here or in `minutes.md` (`- [x]`). After 45 days they are left out.
+- **"Sprint 9 planning" follows "Sprint 8 planning":** numbers in a title don't matter. A common title such as "Weekly sync" has to share people too.
+- **People are matched by their full name,** in either order. "Priya" alone is never guessed to be Priya Shah.
+- **The brief knows only what you recorded.** Without a summary, it shows how the meeting began, and no tasks.
+
+**Limits today:** OpenDebrief has to be open. With several calendars, it reads your main one, or the one of the link. A change in your calendar takes up to five minutes
+to show, and a link can be hours behind, because Google and Microsoft renew it when they like. It was tested with a stand-in for Microsoft, not yet with a real
+company's account.
+
+*The GIF shows the real app with a made-up calendar and made-up earlier meetings.*
 
 ## Your own notes during the call
 
@@ -148,7 +284,7 @@ Join a call in Teams, Zoom or Google Meet, and OpenDebrief starts to listen. Lea
 OpenDebrief doesn't join the call or connect to your account, so there is nothing to sign in to and nothing for IT to approve there. It only sees that
 the call is open on your screen.
 
-**To turn it off,** switch off **Start and stop with my calls** in the main window. Then only the buttons start and stop a recording.
+**To turn it off,** switch off **Start and stop with my calls** in **Settings**. Then only the buttons start and stop a recording.
 
 **Limits today:**
 
@@ -345,11 +481,11 @@ microphone or the others. A corrected voice is not recognised in the next meetin
 
 ## Two speech models for English
 
-**Shipped December 25, 2026**
+**Shipped December 25, 2026 · Updated December 26, 2026**
 
 <img src="media/speech.gif" width="760" alt="The speech model for English is changed from Most accurate to Light" />
 
-Press **Speech model** in the main window to choose which model writes down English calls. Both run on your own computer, without a
+The [setup](#guided-setup) asks once, and **Settings** has it later under **Speech model for English**. There you choose which model writes down English calls. Both run on your own computer, without a
 graphics card.
 
 | | Model | Download | Processor, for one side of the call | Memory | Mistakes: US call, Indian call |
@@ -364,7 +500,7 @@ one from India. The light one did best on the US call, and the most accurate one
 - **It starts with the most accurate one,** except on a Mac with an Intel processor, where that one can't keep up. Take the light one if your computer is slow or gets hot, or if the window says that the text is
   behind.
 - **Another one is fetched in the background.** You can keep recording with the one you have until the new one is ready.
-- **If you used OpenDebrief before,** your model keeps working. **Get the better English model** downloads the new one when you want it.
+- **If you used OpenDebrief before,** your model keeps working. **Get the better one** in **Settings** downloads the new one when you want it.
 - **For other languages,** and with **Detect it**, the app uses Nemotron 3.5, which knows them all. It is downloaded when you first choose
   another language.
 
@@ -530,7 +666,7 @@ If you share your whole screen, others see it too.
 
 The main window changes with the meeting:
 
-1. **Before:** a large **Start listening** button, and a field for your name. Above it turns a globe of light, made of two
+1. **Before:** a large **Start listening** button, **Past meetings** and **Settings**. Above it turns a globe of light, made of two
    thousand points that ripple slowly. It isn't listening yet. It turns faster while the app gets ready.
 2. **During:** the time, the call app, how many people are in the call and who is talking, and a field for [your own notes](#your-own-notes-during-the-call). The globe
    moves beside the time and follows the real sound: teal when you talk, violet when the call does, and wilder when it is louder.
@@ -638,16 +774,16 @@ The computer's sound means all of it: music or a video that you play during the 
 
 ## Speech model on your computer
 
-**Shipped December 24, 2026 · Updated December 25, 2026**
+**Shipped December 24, 2026 · Updated December 26, 2026**
 
-<img src="media/setup.gif" width="760" alt="The speech and voice models are downloaded once, and then the app is ready" />
+<img src="media/setup.gif" width="460" alt="The speech model downloads while the setup asks its questions, and then the app is ready" />
 
-The first time, press **Download**. You get two models, one for speech and one for voices: 532 MB together, and about two minutes to
+The first time, the [setup](#guided-setup) downloads them while you answer its questions. You get two models, one for speech and one for voices: 532 MB together, and about two minutes to
 unpack. With the [light speech model](#two-speech-models-for-english) it is 202 MB. They come from
 GitHub. OpenDebrief uses the network only to download models: these, and a [summary model](#summary-and-tasks) from Hugging Face if you
 choose one.
 
-- If the download breaks off, press the button again and it carries on from there.
+- If the download breaks off, press **Try again** and it carries on from there.
 - Each file is checked before it is used. One that isn't exactly the expected file is deleted.
 - Your company's proxy settings apply. If the download is blocked, the app names the addresses that IT needs to allow.
 
@@ -656,7 +792,7 @@ choose one.
 The speech model is NVIDIA's Nemotron Speech Streaming for English, or [X-ASR](#two-speech-models-for-english) if you choose the light one,
 and NVIDIA's Nemotron 3.5 for other languages. The voice model is NVIDIA's Nemotron 3 Diarization. All are compact versions that run on the processor. No graphics card is needed.
 
-*This GIF is sped up.*
+*In this GIF the end of the download is sped up.*
 
 ## A folder for each meeting
 
@@ -671,8 +807,10 @@ Each meeting gets a folder in `OpenDebrief` in your Documents, named after the d
 | `transcript.md` | The transcript, to read or paste |
 | `transcript.json` | The same, with exact times, for other programs |
 | `minutes.md`, `minutes.json` | The summary, decisions and tasks, to read or for other programs |
+| `email.json` | The [follow-up email](#follow-up-email), once you have changed or opened it |
 | `notes.json` | [Your own notes](#your-own-notes-during-the-call), if you wrote any |
 | `tickets.json` | The Jira tickets made from the tasks, if there are any |
+| `done.json` | The tasks you have ticked in [a brief](#a-brief-before-each-meeting), if there are any |
 | `me.ogg`, `them.ogg` | Your microphone, and the computer's sound (`.m4a` on a Mac) |
 | `call-window.json` | Who was in the call and who was talking, moment by moment |
 | `log.txt` | What happened, and the shape of the call window with names blanked out |
