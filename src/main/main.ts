@@ -20,6 +20,7 @@ import { allowNames } from './helpers';
 import { Finder } from './find';
 import { History, readMeeting } from './history';
 import { jiraAccount } from './jiraWindow';
+import { byLogin, followMove, openAtLogin, openedAtLogin, opensAtLogin } from './login';
 import { MinutesWriter } from './minutes';
 import { CALL_APPS } from '../names/tracker';
 import { KEEP_MS, Models } from './models';
@@ -134,7 +135,7 @@ const loaded = new Models({
   keepMs: totalmem() < SMALL_MEMORY ? 0 : KEEP_MS,
 });
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined) };
+const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined) };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -179,6 +180,8 @@ function show(): void {
   }, 100);
 }
 
+/** why the system didn't let the app open at login */
+let refused: string | null = null;
 /** set when a recording ends, until the floating recorder has said so */
 let ending: 'saved' | 'saving' | 'failed' | null = null;
 /** set for a moment when a recording has started by itself, so that the floating recorder says so */
@@ -382,7 +385,7 @@ async function openMeeting(dir: unknown): Promise<void> {
     return show();
   }
   const why = { some: [], none: ['Nothing was heard in this meeting.'], missing: ['The recording broke off before anything was written down. Any sound that was saved is in the folder.'] }[m.text];
-  viewing = { dir: m.dir, state: finished(m.startedAt, m.title, m.lines, why), old: true };
+  viewing = { dir: m.dir, state: finished(m.startedAt, m.title, m.lines, m.notes, why), old: true };
   state.past = null;
   state.error = null;
   show();
@@ -439,6 +442,14 @@ async function people(): Promise<string[]> {
 }
 
 ipcMain.handle('correct', (_e, lines: unknown, name: unknown) => correct(lines, name));
+/** meeting: when its recording began, because the last words of a note can come after the next one has */
+ipcMain.handle('note', (_e, meeting: unknown, ms: unknown, text: unknown) => {
+  if (typeof ms !== 'number' || !Number.isInteger(ms) || ms < 0 || typeof text !== 'string') return;
+  const s = [...writing, session].find((x) => x?.state.startedAt === meeting);
+  if (!s) return;
+  s.note(ms, text);
+  minutes.noted(s.dir);
+});
 ipcMain.handle('undo', () => undo());
 ipcMain.handle('people', () => people());
 ipcMain.handle('ready', () => show());
@@ -482,6 +493,17 @@ ipcMain.handle('auto', (_e, on: unknown) => {
   calls.turn(on);
   show();
 });
+ipcMain.handle('login', (_e, on: unknown) => {
+  if (typeof on !== 'boolean') return;
+  state.error = null;
+  try {
+    openAtLogin(on);
+  } catch (e) {
+    state.error = refused = (e as Error).message;
+  }
+  state.login = opensAtLogin();
+  show();
+});
 ipcMain.handle('language', (_e, language: unknown) => {
   if (state.progress) return show();
   state.language = settings.language = languageOf(language, app.getLocale());
@@ -507,7 +529,8 @@ ipcMain.handle('out', () => bar?.pointer(false));
 // a player asks for a piece in the middle of a file only from a source that streams
 protocol.registerSchemesAsPrivileged([{ scheme: 'sound', privileges: { standard: true, secure: true, stream: true } }]);
 if (!restartedForX11() && !app.requestSingleInstanceLock()) app.quit();
-app.on('second-instance', () => raise());
+// when the user logs in, a desktop may bring the app back by itself too
+app.on('second-instance', (_e, argv) => byLogin(argv) || raise());
 // a click in a Mac's Dock, while the window is out of sight
 app.on('activate', () => win && raise());
 app.whenReady().then(() => {
@@ -515,6 +538,8 @@ app.whenReady().then(() => {
   protocol.handle('sound', (r) => answer(viewing?.dir, r.url, r.headers.get('range')));
   state.language = languageOf(settings.language, app.getLocale());
   need();
+  followMove();
+  state.login = opensAtLogin();
   if (os === 'linux') allowNames(exe('opendebrief-callwindow'));
   bar = new Bar(
     root,
@@ -525,7 +550,10 @@ app.whenReady().then(() => {
     },
     wayland,
   );
+  // out of the way, unless there is something to do first: without its models the app can't record
+  const quiet = openedAtLogin() && state.phase !== 'setup';
   win = new BrowserWindow({
+    show: !quiet,
     width: 760,
     height: 720,
     minWidth: 480,
@@ -538,6 +566,16 @@ app.whenReady().then(() => {
     trafficLightPosition: { x: 14, y: 13 },
     titleBarOverlay: { color: '#0d1020', symbolColor: '#aab1cf', height: 40 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
+  });
+  // on a Mac it stays in the Dock, as an app without a window
+  if (quiet && os !== 'mac') win.minimize();
+  // it can have been changed in the system's own settings meanwhile
+  win.on('focus', () => {
+    const on = opensAtLogin();
+    if (on === state.login) return;
+    state.login = on;
+    if (state.error === refused) state.error = null;
+    show();
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
