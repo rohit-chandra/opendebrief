@@ -42,7 +42,7 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 ### 1. Ask your AI assistant about your meetings
 
-**Shipped December 26, 2026**
+**Shipped December 27, 2026**
 
 Let OpenCode, Claude Code, Codex, Cursor or another assistant on your computer look things up in your past meetings. It can read them, not change them.
 Choose yours in the setup or in **Settings**. Off until you do. [More](docs/features.md#ask-your-ai-assistant-about-your-meetings)

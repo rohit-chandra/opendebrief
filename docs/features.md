@@ -40,7 +40,7 @@ mistakes included.
 
 ## Ask your AI assistant about your meetings
 
-**Shipped December 26, 2026**
+**Shipped December 27, 2026**
 
 <img src="media/assistants.gif" width="760" alt="In Settings, the reading is turned on and the command for OpenCode is copied. A moment later the window says that OpenCode has read the meetings" />
 
@@ -128,7 +128,7 @@ the transcript too if people should see them. You can export one meeting at a ti
 
 ## Guided setup
 
-**Shipped December 26, 2026**
+**Shipped December 26, 2026 · Updated December 27, 2026**
 
 <img src="media/setup.gif" width="460" alt="Seven questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
 
