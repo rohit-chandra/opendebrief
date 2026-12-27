@@ -453,6 +453,8 @@ two speech models, and the last page is there only while the speech model is mis
 - **One start and stop button.** It is the globe on the home page and a red button in the bar during a call. `recorder` in `src/ui/window.ts` moves the same element.
 - **From page to page** the shared parts glide to their new places (view transitions). With reduced motion they don't.
 - **Long lists.** The list of meetings goes to the window on its own channel, only when it changes, and 80 rows are drawn at a time.
+- **Room at the bottom.** The bar lies over the page, and so do a note with **Undo** and the strip of a recording that is being written down. `--room` and `--strip` in
+  `ui/style.css` say how much they cover, and every page that scrolls leaves that much free at its end.
 - **Where new things go.** An option goes in the settings. What sends or saves a finished meeting goes in its **Share** menu, and anything else about it behind the
   three dots. Questions have the one bar. A page has one main button.
 

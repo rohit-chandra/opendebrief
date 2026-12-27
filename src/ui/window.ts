@@ -153,7 +153,7 @@ function update(s: AppState): void {
 
 type Meeting = NonNullable<AppState['meeting']>;
 const when = (m: Meeting) => `${day(m.startedAt)}, ${time(m.startedAt)}`;
-/** the end of the path to the meeting's own folder. The button beside it opens that */
+/** the end of the path to the meeting's own folder. The menu behind the three dots opens that */
 const inside = (folder: string) => folder.split(/[\\/]/).slice(-3, -1).join(' › ');
 /** below the title of a finished meeting: when it was, unless that is the title, how long, and who spoke. Of a new one, where it is */
 function saved(s: AppState, m: Meeting, heard: boolean, name: string | null): string {
