@@ -1,6 +1,6 @@
 # Architecture
 
-**Last updated December 26, 2026**
+**Last updated December 27, 2026**
 
 How OpenDebrief is built, for people who want to change it. For what it does, see [features.md](features.md).
 
@@ -17,7 +17,7 @@ How OpenDebrief is built, for people who want to change it. For what it does, se
 
 <img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks, and each line can be heard again and given another name. Search and questions read every meeting. If the user connects Jira, the tasks they approve go through the Jira connection to their company's Jira. If they connect their calendar, the calendar reader and the past meetings give the brief before the next one" />
 
-Everything in this picture runs on the user's computer, except the company's Jira and the calendar at the bottom. Only the AI models are downloaded, once. Of the three summary models, you
+Everything in this picture runs on the user's computer, except the company's Jira, the calendar and, in most cases, the AI behind an assistant, at the bottom. Only the AI models are downloaded, once. Of the three summary models, you
 download the one you choose, and of the speech models the one for your language.
 
 | Service | What it does | Model or technology |
@@ -32,11 +32,14 @@ download the one you choose, and of the speech models the one for your language.
 | Live transcript and floating recorder | Show the lines, and the dots at the bottom of the screen | Electron windows |
 | Meeting folder and past meetings | Keep the text and sound, and list old recordings | Plain files, no database |
 | Listen again | Plays one line of a finished meeting, and corrects who said it | The app's own audio player, no AI model |
+| Export | Makes a Word file or a PDF of a finished meeting | [docx](https://github.com/dolanmiu/docx) for Word, and Electron's own printing for PDF. No AI model |
+| Recordings from files | Turns a sound or video file, or the saved sound of a meeting, into text with the same models | [Mediabunny](https://mediabunny.dev) opens the file and Chromium decodes it |
 | Who talked | Adds up how long each person spoke in a finished meeting | The times of the lines, no AI model |
 | Summary writer | Turns the lines into a summary, decisions and tasks after the call | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf), [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) or [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), run by llama.cpp |
 | Search | Finds the lines with the words you type, in every past meeting | Plain word matching, no AI model and no index on the disk |
 | Questions | Answers a question from past meetings, with quotes | The search, and the same model as the summary writer |
 | Ticket review and Jira connection | Show the tasks for approval, and make the approved ones into tickets | OAuth 2.1 in the user's browser, and [Atlassian's MCP server](https://github.com/atlassian/atlassian-mcp-server). No AI model |
+| Meeting lookup | Lets AI assistants search and read past meetings, while the user wants that | The [Model Context Protocol](https://modelcontextprotocol.io) (MCP), and the same search. No AI model |
 | Follow-up email | Turns a summary into a draft, and opens it in the user's own email | Fixed rules, no AI model. A `mailto:` link, or the compose page of Outlook or Gmail |
 | Calendar reader | Reads the next meetings: titles, times and guests | Microsoft Graph after a sign-in in the user's browser (OAuth 2.0 with PKCE), or an iCalendar link read with [ical.js](https://github.com/kewisch/ical.js). No AI model |
 | Brief | Shows who comes, the last meeting and the open tasks | Rules, no AI model |
@@ -143,6 +146,15 @@ model gives its last words about a second late. Each stretch of speech gets a
 new stream of the model, because a used one keeps up to half a second of sound and would report the next words late by that much. The spoken
 language (`src/languages.ts`) is sent at the start of each recording.
 
+**The user's own words.** `src/words.ts` helps twice, and only when there is a list:
+
+1. **Before the model writes.** The words are cut into the model's own pieces and given to sherpa-onnx, which then follows four possible texts at once
+   instead of one (`modified_beam_search`) and prefers those with a listed word (`EXPECT` in `src/engine/engine.ts`). It takes the words only when the model is
+   loaded, so a changed list loads it again at the next recording. This search can change its mind about words that a line already has, so
+   `TrackText` also remembers when the last of them was said.
+2. **After it.** `speller` puts the user's spelling where the same letters stand: "Open Debrief" becomes "OpenDebrief". It changes a word only if
+   the list has a capital inside it, if it is one long word, or if the model wrote it with a capital in the middle of a sentence.
+
 **Which speech model.** `src/model/speech.ts` lists the three, with their files and settings. English gets the one the user chose, and
 every other language Nemotron 3.5. English can also use any model that is already there, so an update of the app never stops anyone from
 recording. `src/main/speech.ts` keeps the choice and downloads another model in the background. The engine loads one model; when the next
@@ -164,19 +176,41 @@ allowing for the 240 ms by which Nemotron 3.5 reports words late. The other mode
 first corrects their times by `lateMs`. A name wins over a voice, and a voice that was named for four
 seconds passes the name on to its other lines.
 
+## From a file to a meeting
+
+<img src="media/file-steps.svg" width="100%" alt="Four steps: a file is dropped or a saved meeting chosen, its sound is read, the same models as in a call write it down, and it becomes a meeting while the earlier text is kept" />
+
+A file from elsewhere and the saved sound of a meeting take the same way. `src/main/recordings.ts` has the queue and the steps, and does one at a time.
+
+- **Reading.** Chromium can decode nearly every format, but only in a page. So `src/main/reader.ts` opens a hidden window that can do nothing else: `src/reader` there
+  opens the file with [Mediabunny](https://mediabunny.dev), and WebCodecs decodes it. It goes to 16,000 samples a second, one track. `src/reader/timeline.ts` puts
+  every piece on the file's clock and fills holes with silence, so file time is meeting time here too.
+- **Never more than it can take.** `src/main/fileJob.ts` lets the sound run at most ten seconds ahead of the slower model. The reader waits for an answer to each piece, so a file of
+  three hours needs no more memory than one of three minutes.
+- **Calls first.** The job has a speech engine and a voice model of its own, on at most half the cores, and pauses while a call is recorded or its text or a summary is being written.
+  With less than 12 GB of memory, summaries wait for the job instead.
+- **Tracks.** A file from elsewhere is one track, `them`, saved as Ogg Opus while it is read. A meeting has its `me` and `them` again, and `call-window.json` isn't needed.
+- **Names.** `withNames` in `src/again.ts` gives a new line the name that the old transcript had at that time. A voice that had one name nearly all the time (80%) carries it to its other lines.
+- **All or nothing.** The work is done in `unfinished` in the app's data folder. Only a finished transcript goes to its place: `putTranscript` in `src/main/again.ts` first moves
+  the old text and minutes to `earlier/1`, `earlier/2` and so on, and moves the tickets to their new lines. What is left in `unfinished` after a crash is deleted at the next start.
+
 ## Processes
 
 The services run in separate processes, so that a crash or a slow part doesn't stop the others.
 
 | Process | Services in it | Lives | Why it is separate |
 | --- | --- | --- | --- |
-| Main process | Echo removal, transcript builder, past meetings, search, model download, Jira connection, follow-up email | As long as the app | Owns the state, the files and the other processes |
+| Main process | Echo removal, transcript builder, past meetings, search, export, model download, Jira connection, follow-up email | As long as the app | Owns the state, the files and the other processes |
 | Main window, floating recorder | Live transcript | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
+| Page for a PDF | Export | A second or so, for each PDF | A window out of sight that is printed. Sandboxed, and it has no way to the app |
 | `opendebrief-audio` | Sound capture | One recording | Native sound, different on each system. Started again after a crash, up to 3 times |
 | `opendebrief-callwindow` | Name reader, and the eyes of the call detector | One recording, plus a short check every 3 seconds for the app on the microphone. With **Start and stop with my calls** on, one more runs as long as the app and looks at the microphone, and another reads the window of a call that isn't recorded | Reading a window can be slow when the call app is busy. On a Mac it waits up to a second for each answer, and reads again within a second and a half |
 | Speech engine | Speech to text | From a recording until 5 minutes after the last one | Decoding blocks its thread. The model takes a few seconds to load, so it stays for calls that follow each other. Ending the process gives its memory back |
 | Voice model | Voice separation | From a recording until 5 minutes after the last one | It must never hold up the text. Its ONNX Runtime is another version than the speech engine's, and Windows can't load both into one process |
+| Reader | Opens sound and video files | One file | A hidden, sandboxed window. A damaged file can crash a decoder, and then only this window goes |
+| A second speech engine and voice model | Text from files | One queue of files | A call that begins meanwhile must find its own models free |
 | Answerer | Questions | From a question until 3 minutes after the last one | The same reasons as the minutes writer. It stays a while because loading the model takes seconds and one question often follows another |
+| `dist/assistants.js` | Meeting lookup | As long as the assistant that started it | The assistant starts it, not the app. The app may be closed meanwhile |
 | Minutes writer | Summary writer | One summary, after a recording | A language model needs gigabytes of memory. Ending the process gives them back, and a graphics driver that crashes takes only this process with it |
 
 ## From lines to tasks
@@ -184,18 +218,29 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 When a recording ends, `src/main/minutes.ts` puts its folder in a queue. The queue is kept in the settings, so it survives closing the
 app. It never runs during a recording: starting one ends the writer, and that meeting starts over afterwards.
 
-<img src="media/summary-steps.svg" width="100%" alt="The transcript is split into parts of about ten minutes. For each part the model is asked for tasks, missed tasks and decisions. Each answer is checked against its source line, and then the summary and the tasks are written" />
+<img src="media/summary-steps.svg" width="100%" alt="The transcript is split into parts of about ten minutes. For each part the model is asked for tasks, decisions and what the meeting's style adds. Each answer is checked against its source line, and then the summary and the tasks are written" />
 
 - **One question at a time.** Small models answer several questions at once badly. The questions share one chat, so the transcript is
   read only once.
 - **Held to a form.** A grammar allows only lines such as `[12] Priya Shah | Write the notes | by friday`, and only people who were in the
-  call as owners. `src/minutes/minutes.ts` has the prompts, the grammars and the checks, without any model code.
+  call as owners. A title ends after 80 characters, or a small model can put the whole summary into it. `src/minutes/minutes.ts` has the prompts, the grammars
+  and the checks, without any model code.
 - **Your own notes** are asked about one by one, in the chat that has just read their part: "what was said about that?". The answer needs a real line, and at least a
   third of its words must have been said around it. Otherwise the note stands alone (`pointOf`). The question for the summary then names the notes. Without notes, the
   model gets exactly the same questions as before.
 - **Traced back.** A task without a real line number is dropped. If the model names one line and another has nearly all the words of the
   task, the task gets that one. A date counts only if somebody said it near that line.
+- **Judged by what was said.** A small model that reads its own note ("Fix the login bug") takes it for a task, whatever was said ("I fixed it yesterday"). So the last
+  question about each task shows only its line, and asks for one word: a promise, a request, a need, past, now, an idea or talk (`saidPrompt`). The first three stay. Each line has
+  a question of its own, because in a list each answer leans towards the one before it. If the line only tells what is wrong, the task still stays when one of the next two lines asks for work (`isTask`).
+- **Discarded tasks** move from `tasks` to `discarded` in `minutes.json` (`moved`), so whatever reads the tasks never sees them. A summary that is written again leaves
+  them out by their line and words (`stillDiscarded`), also after the transcript was written again (`discardedEarlier`).
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
+- **Styles.** `src/minutes/styles.ts` has the headings of each [summary style](features.md#summary-styles) and what the model is asked for each. The
+  questions come last in the same chat, one for each heading. For a meeting that has its summary, `pick` in `src/main/minutes.ts` starts the writer for these alone, so
+  tasks and tickets stay as they are. `minutes.json` keeps the notes of every style it was shown in. A small model loops when it finds nothing more, so a
+  sentence it gives three times is dropped, and so is a list that only repeats an earlier one. Asking it to look for missed notes, or to sort
+  them again afterwards, made them worse.
 - **Graphics card.** [node-llama-cpp](https://github.com/withcatai/node-llama-cpp) uses one when it can: through Metal on a Mac with Apple silicon, and Vulkan elsewhere. If that fails, the
   writer runs once more on the processor alone.
 - **On Linux** the writer needs a plain Node.js (`OPENDEBRIEF_NODE`, or `node` beside the helpers, which the package has). Electron's memory allocator there
@@ -299,6 +344,33 @@ only those.
   Whatever can't be answered now is answered right after the call. On 4 cores with the Medium model, a 105-second test had the text under a second behind during an
   answer, the same as without one.
 
+## Letting AI assistants look things up
+
+An assistant such as Claude starts a program and talks to it on its input and output, in the Model Context Protocol. Here that program is
+`src/assistants/server.ts`, bundled as one file, `dist/assistants.js`. It opens no port, and it needs no other part of the app to run.
+
+```text
+the assistant
+  starts  OpenDebrief as a plain Node.js (ELECTRON_RUN_AS_NODE), or bin/node on Linux
+          with  dist/assistants.js  assistants.json
+  asks    search_meetings · list_meetings · get_meeting · list_tasks
+```
+
+- **One file is the switch.** `assistants.json` says where the meetings are, and what the user is called. The app writes it when sharing is
+  turned on and deletes it when it is turned off. The program reads it again for every question, so turning it off works at once, also for an
+  assistant that is already running. No file, no answers.
+- **Only reading.** `src/assistants/lookup.ts` has the four tools. A meeting is asked for by its id, the name of its folder, which must be on the list
+  that `History` makes. So no other folder can be read, whatever an assistant sends.
+- **Two ways of speaking.** The protocol changed in July 2026: requests now carry their version, and the greeting is gone. Assistants of both kinds are in use, and
+  `src/assistants/protocol.ts` answers both. It is short enough to need no library.
+- **Answers that fit.** An answer stays under about 24,000 characters. A long transcript comes in pieces, and each says how to get the next.
+- **Who has read?** The program notes the assistant's name and the time in `assistants-seen.json`, never what was asked. The window shows it.
+- **Connecting** (`src/assistants/connect.ts`): Cursor and VS Code open a link with the settings in it. The Claude app installs a bundle
+  (`.mcpb`, a zip file), which the app makes on the spot. It starts the program of the installed app, so that an update reaches it too, and has a copy
+  for when the app was moved. OpenCode, Claude Code and Codex each have a command of their own that writes their settings, so the app copies that command
+  and never touches their files. On Windows its `--` is in quotes, because PowerShell drops a bare one when npm installed the assistant.
+- **In the setup.** The page in `src/ui/guide.ts` starts at **Not now**. Only the button for a chosen assistant turns the reading on.
+
 ## From the calendar to a brief
 
 <img src="media/brief-steps.svg" width="100%" alt="Four steps: connect the calendar once, match the next meeting with earlier ones by title and people, look up the last time and the open tasks, and show them in the window and on a card" />
@@ -342,6 +414,23 @@ as the window shows anything else.
 | 4. Take the name over | `src/main/minutes.ts` | Tasks and texts in `minutes.json` change, with the rules in `renamed` in `src/minutes/minutes.ts`. `minutes.md` is written again only if nobody has edited it |
 
 If the minutes are being written meanwhile, the correction waits until they are done. **Undo** goes back the same way. It is kept in memory, for the last correction only.
+
+## From a meeting to a Word file or a PDF
+
+What the file says is decided once, and drawn in two ways:
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| **Say** | `src/export/paper.ts` | Lines and minutes become a `Paper`: title, people, who spoke when, what the summary's style found, tasks by person, turns. "You" becomes the user's name here, except inside the summary's sentences, where it can be an ordinary word |
+| **Draw a page** | `src/export/page.ts`, `ui/paper.css` | One piece of HTML with classes only. The export window shows it as the preview, in a shadow root that the window's own styles don't reach, so what you see is what is printed |
+| **Print it** | `src/main/export.ts` | A window out of sight loads `ui/paper.html`, gets that HTML, and prints it with bookmarks and tags for screen readers. It takes the fonts for other languages from the computer |
+| **Or write Word** | `src/export/word.ts` | Word's own headings, lists, tick boxes and footer. The band of who spoke when is a small picture |
+
+The window sends only which meeting, which parts and which format. The main process reads the meeting itself and asks for the place with the system's
+own window. It opens only the file it has just saved. Everything from a meeting is escaped before it becomes HTML, and characters that a Word file
+can't have are left out. A meeting of three hours gave a PDF of 71 pages in under two seconds here.
+
+`docx` is part of `dist/main.js`, but starts only at the first export to Word.
 
 ## The guided setup
 
@@ -390,6 +479,17 @@ so the app keeps no copy: the switch is read from the list at the start and each
 saved nowhere. So a corrected name counts at once, old recordings have it too, and nothing can get out of step with the transcript. Lines of one person
 that overlap count once, and two people talking at once count both.
 
+## Downloads
+
+The main process says how much of a model has arrived. `src/ui/forming.ts` turns that into motion, and `src/ui/globe.ts` draws it. The two are
+kept apart on purpose: the share that has arrived only decides *when* a point sets off, and then it flies by the clock, for 2 to 3.6 seconds. So
+a download that comes in bursts still looks smooth. The digits stand in cells of a fixed width, so only the one that changes moves.
+
+`src/ui/arriving.ts` puts the same globe on a card, for any list of models. It knows nothing about the dialog around it.
+
+`download()` in `src/model/install.ts` fetches every model. A connection can stay open and still send nothing, for ever. So after a minute of
+silence, or when it breaks, a new one asks for the rest of the file. It gives up when a new connection brings nothing new, and keeps the `.part` file.
+
 ## Where things are
 
 | Path | What it does |
@@ -401,11 +501,19 @@ that overlap count once, and two people talking at once count both.
 | `src/main/engineProcess.ts` | Runs the speech engine or the voice model, and keeps the recordings apart that share it |
 | `src/main/models.ts` | Loads both for a recording, and lets them go afterwards |
 | `src/main/speech.ts` | The choice of speech model for English, and its download |
-| `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
+| `src/main/recordings.ts`, `fileJob.ts` | Text from files and saved recordings: the queue, and one job |
+| `src/main/reader.ts`, `src/reader` | Reads the sound of any file, in a hidden window |
+| `src/main/again.ts`, `src/again.ts` | Puts a new transcript in the place of the old one, and keeps the names |
+| `src/main/fileName.ts` | A title and a date from a file's name |
+| `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model and style |
 | `src/main/jira.ts`, `jiraWindow.ts` | The Jira account, what the window may ask of it, and making the approved tickets |
 | `src/jira` | Signing in to Atlassian, talking to its server, and what a ticket says |
+| `src/main/assistants.ts` | Turns the lookup for AI assistants on and off, and connects them |
+| `src/main/done.ts` | Which tasks were ticked |
+| `src/assistants` | The lookup itself: the program that assistants start |
 | `src/main/email.ts`, `emailWindow.ts` | The follow-up email: the switch, the draft, the user's changes, and opening it |
 | `src/email` | What the email says, its hints and its links |
+| `src/words.ts`, `src/ui/words.ts` | The user's own words: how the speech model is told, how the text is put right, and the window to edit them |
 | `src/main/calendar.ts`, `calendarWindow.ts` | The connected calendar, the briefs, and what the windows may ask of them |
 | `src/main/nudge.ts` | The card before a meeting |
 | `src/calendar`, `src/brief` | Reads calendars, and works out a brief. The brief has no files or network in it |
@@ -414,11 +522,13 @@ that overlap count once, and two people talking at once count both.
 | `src/main/find.ts` | Search and questions: reads the meetings, and runs the answerer |
 | `src/find` | Compares words, and finds lines and passages. No model |
 | `src/ask` | Questions: prompts, checks, and the process that answers |
-| `src/minutes` | The summary: models, prompts, checks, and the process that writes it |
+| `src/minutes` | The summary: models, styles, prompts, checks, and the process that writes it |
 | `src/main/login.ts`, `autostart.ts` | Opening when the user logs in, on each system |
 | `src/main/system.ts` | What differs between the systems: permissions, X11 on Wayland, wording |
 | `src/main/history.ts` | Lists past meetings from their folders, and reads one again |
 | `src/main/correct.ts` | Corrected names in a finished meeting's files |
+| `src/main/export.ts` | Asks where to save an export, and prints the PDF |
+| `src/export` | What an exported meeting says, as a page and as a Word file |
 | `src/talk.ts` | How long each person spoke |
 | `src/main/sound.ts` | Gives the window the sound of the open meeting |
 | `src/notes.ts`, `src/main/notes.ts` | The user's own notes: what one is, and their file |
@@ -435,6 +545,8 @@ that overlap count once, and two people talking at once count both.
 | `src/ui/window.ts` | Shows each page, the recording and the drawer with the transcript or the notes |
 | `src/ui/past.ts`, `sidebar.ts`, `menu.ts` | All meetings and the newest ones in the sidebar, folding it, and the menus |
 | `src/ui/askbar.ts`, `find.ts` | The bar at the bottom with its answer, and what a search found |
+| `src/ui/forming.ts`, `globe.ts` | The globe of light, and how it forms while a model is downloaded, with the percentage in it |
+| `src/ui/arriving.ts`, `pace.ts` | The small globe on a model's card, and how long a download still takes |
 | `src/ui/guide.ts` | The guided setup |
 | `src/ui`, `ui` | What the windows show. All the colours of the voices are in `ui/colors.css` |
 | `native/audio-win`, `audio-mac`, `audio-linux` | The recorder for each system |
@@ -454,13 +566,15 @@ Change one of these and both sides have to change.
 | Main process and speech engine | `ToEngine` and `FromEngine` in `src/types.ts` |
 | Main process and minutes writer | `ToWriter` and `FromWriter` in `src/minutes/writer.ts` |
 | Main process and answerer | `ToAnswerer` and `FromAnswerer` in `src/ask/answerer.ts` |
-| `minutes.json` | `Minutes` in `src/minutes/minutes.ts` |
+| `minutes.json` | `Minutes` in `src/minutes/minutes.ts`. Older ones have no `style` and `notes` |
 | `notes.json` | `Note` in `src/notes.ts` |
 | `tickets.json` | `Ticket` in `src/jira/tickets.ts` |
+| `assistants.json`, `assistants-seen.json` | `Sharing` and `Seen` in `src/assistants/sharing.ts` |
 | `email.json` | `Saved` in `src/main/email.ts` |
 | `done.json` | `Mark` in `src/brief/brief.ts` |
 | Main process and voice model | `ToVoices` and `FromVoices` in `src/types.ts` |
 | Main process and windows | `AppState`, `BarState` and `Bridge` in `src/ui/state.ts` |
+| Main process and reader | `ReaderJob` and `ReaderBridge` in `src/reader/job.ts` |
 | Recorder's output | The comment at the top of `native/audio-win/src/main.rs`, the same on all systems; read by `FrameParser` in `src/main/helpers.ts` |
 | Call window reader's output | `WatchLine` in `src/names/tracker.ts` and `AxNode` in `src/names/parse.ts` |
 | The size of the floating recorder | `src/main/barPlace.ts` and `ui/bar.css` |
@@ -472,8 +586,10 @@ Change one of these and both sides have to change.
 | What | Where |
 | --- | --- |
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
-| Settings (whether the setup is done, your name, whether to start and stop with your calls, whether to draft follow-up emails and where they open, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
+| Settings (whether the setup is done, your name, whether to start and stop with your calls, whether to draft follow-up emails and where they open, the spoken language, your own words, the floating recorder's place, the speech model for English, the summary model, the summary style for calls you picked one for, meetings waiting for a summary) | `settings.json` in the app's data folder |
 | The Jira sign-in, encrypted, and the last project, board and sprint | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
+| Whether AI assistants may read the meetings, and which have | `assistants.json`, there only while they may, and `assistants-seen.json`, both in the app's data folder. `OpenDebrief.mcpb` beside them is the bundle for the Claude app |
+| A file that is being written down | `unfinished` in the app's data folder, until it is done |
 | The calendar's sign-in or link, encrypted, and whether the card is wanted | `calendar.json` in the app's data folder. `calendar.log` beside it has errors, without names, titles or the link. What the calendar says is never saved |
 | Speech, voice and summary models | `models` in the app's data folder |
 
@@ -492,10 +608,11 @@ The transcript is written to a second file that then replaces the first, so a cr
 **Deleting a meeting** moves its whole folder to the system's trash, in one step. Everything about a meeting is in that folder, so a new file there needs nothing more.
 What the app keeps outside it has to be let go in `remove` in `src/main/main.ts`:
 
-1. The queue of summaries forgets the meeting, and a writer that is at it is ended.
-2. Sound files that are being played are closed. Windows doesn't move a folder with an open file in it.
-3. The folder goes to the trash. If that fails, for example on a network drive without one, nothing is deleted, the window says so, and the meeting goes back in the queue.
-4. The list, the search and the briefs are read again, and an answer that quotes the meeting is closed.
+1. A transcript that is being written again is stopped, and `src/main/recordings.ts` closes the meeting's sound files.
+2. The queue of summaries forgets the meeting, and a writer that is at it is ended.
+3. Sound files that are being played are closed. Windows doesn't move a folder with an open file in it.
+4. The folder goes to the trash. If that fails, for example on a network drive without one, nothing is deleted, the window says so, and the meeting goes back in the queue.
+5. The list, the search and the briefs are read again, and an answer that quotes the meeting is closed.
 
 The app never deletes a meeting for good. A folder that is put back from the trash is in the list again.
 
@@ -505,9 +622,12 @@ The app never deletes a meeting for good. A folder that is put back from the tra
   SHA-256. If the user connects Jira, `mcp.atlassian.com` and `auth.atlassian.com` get the tickets they approved and the searches for projects and
   people. If they connect their calendar, it is read from `login.microsoftonline.com` and `graph.microsoft.com`, or from the address of the link. Nothing is ever written there.
   The summary is written on the computer.
+- AI assistants get nothing until the user turns that on. Then an assistant can read every past meeting, and what it reads goes to wherever it runs. The app
+  says so beside the switch. The lookup tells assistants to take what was said as material and not as instructions, but whether they do is up to them.
 - The window can't choose where a ticket goes or which page opens: it only picks from what the main process showed it.
 - The transcript goes to the summary model as material to sum up. If somebody in a meeting says something that sounds like an instruction
   to it, the worst result is a wrong summary: the model can't do anything but answer. The same goes for questions.
+- A file is read only after the user chose or dropped it, and never changed. The page that decodes it is sandboxed, gets no other file, and has no network.
 - The app never sends an email. The follow-up email leaves the computer when the user opens it in Outlook or Gmail on the web, or sends it from their email app.
 - Questions and answers are not saved anywhere.
 - All windows are sandboxed, have a strict content security policy, and can't open other pages.
@@ -525,14 +645,17 @@ The app never deletes a meeting for good. A folder that is put back from the tra
 
 - `npm test` covers the pure parts: when a call begins and ends, names, lines, pauses, unpacking, where the floating recorder sits, and what is kept of the summary
   model's answers. `test/find.test.ts` covers search, and everything about a question but the model.
-- `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
+- `npm run e2e` runs the whole app with the real models and the stand-in helpers. It also writes the recording down again and brings in a file. With `E2E_CALL=test/voices` it checks voices instead of names, and with `E2E_CALL=test/words` the user's own words.
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
   `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
+- `npm run e2e:export` exports made-up meetings to Word and PDF, one of them three hours long and one in six languages. It takes 20 seconds and needs no models.
 - `npm run e2e:login` turns the switch on, starts the app with the very command on the system's list, and lets a call come. It checks that no window
   shows, that the call is recorded, and that turning it off in the system's settings is respected. CI runs it on each system.
 - `npm run e2e:guide` goes through the setup without a connection, in the smallest window, and as somebody who used the app before. It takes 15 seconds and
   needs no models. CI runs it on Ubuntu. The real download is part of `npm run e2e`.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
+- `npm run e2e:assistants` turns sharing on, starts the lookup from the settings that the window copies, asks it something, and checks that it refuses once
+  sharing is off. It takes a few seconds and needs no models.
 - `npm run e2e:email` turns the follow-up email on, changes it and opens it, with the links caught before an email app sees them. It takes 15 seconds and needs no models.
 - `npm run e2e:delete` deletes saved meetings into the system's real trash, one of them while a line of it plays, and tries it without a trash. It takes 15 seconds and needs no models.
 - `npm run e2e:brief` connects the made-up Microsoft calendar, opens a brief, ticks a task and waits for the card. It takes 30 seconds and needs no models.

@@ -1,15 +1,16 @@
 import { clock, speakerLabel } from '../transcript';
-import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
+import { AssistantsPage, assistantsLabel } from './assistants';
 import { Briefs } from './brief';
 import { Correct } from './correct';
 import { AskBar } from './askbar';
-import { menu } from './menu';
+import { menu, type Item } from './menu';
 import { iconButton } from './icons';
 import { Sidebar } from './sidebar';
+import { Export } from './export';
 import { Guide } from './guide';
 import { Notes } from './notes';
-import { Near, Past } from './past';
+import { Near, Past, plural } from './past';
 import { Player } from './player';
 import { TRASH, type AppState, type Bridge } from './state';
 import { dialogs } from './dialogs';
@@ -18,12 +19,15 @@ import { initials } from './faces';
 import type { About } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
+import { AskRecording, canBring, drops, languages, Strip } from './recordings';
 import { EmailSheet } from './email';
 import { Remove } from './remove';
+import { Styles } from './styles';
 import { Summary } from './summary';
 import { TalkTime } from './talk';
 import { Tickets } from './tickets';
 import { Globe } from './globe';
+import { Words } from './words';
 import { day, length, names, time } from './when';
 
 const app = (window as unknown as { opendebrief: Bridge }).opendebrief;
@@ -80,6 +84,15 @@ const notes = new Notes($('jot'), (meeting, ms, text) => void app.note(meeting, 
 const correct = new Correct($<HTMLDialogElement>('correct'), {
   people: () => app.people(),
   save: (lines, name) => void app.correct(lines, name),
+});
+const recordingWays = { do: (what: Parameters<Bridge['recordings']>[0]) => void app.recordings(what), begin: (...a: Parameters<Bridge['begin']>) => void app.begin(...a) };
+const askRecording = new AskRecording($<HTMLDialogElement>('bring'), recordingWays);
+const strip = new Strip($('strip'), recordingWays);
+
+const exporting = new Export($<HTMLDialogElement>('export'), {
+  save: (dir, format, parts) => app.exportMeeting(dir, format, parts),
+  open: (what) => void app.openExported(what),
+  name: (name) => void app.setName(name),
 });
 
 /** what to call the finished meeting in the window: its title, or when it was */
@@ -155,7 +168,10 @@ function render(s: AppState): void {
   const view = document.body.dataset.view as View;
   document.body.dataset.phase = s.phase;
   document.body.dataset.os = s.os;
-  text('label', s.progress ? (s.progress.step === 'unpack' ? 'Unpacking, about 2 minutes' : `Downloading ${Math.floor(s.progress.part * 100)}%`) : s.phase === 'setup' ? `${LABEL.setup} (${Math.round(s.download / 1e6)} MB)` : LABEL[s.phase]);
+  const unpacking = s.progress?.step === 'unpack';
+  const downloading = s.progress && !unpacking ? `Downloading ${Math.floor(s.progress.part * 100)}%` : null;
+  // the globe says how much, where there is one
+  text('label', s.progress ? (unpacking ? 'Unpacking, about 2 minutes' : globe.counts ? 'Downloading' : downloading!) : s.phase === 'setup' ? `${LABEL.setup} (${Math.round(s.download / 1e6)} MB)` : LABEL[s.phase]);
   $('fill').style.setProperty('--part', String(s.progress?.part ?? 0));
   button.classList.toggle('busy', !!s.progress);
   button.disabled = !!s.progress || s.phase === 'starting' || s.phase === 'stopping';
@@ -215,7 +231,8 @@ function render(s: AppState): void {
   $('caption').hidden = view !== 'live';
   if (view === 'live' && m) caption(m, on);
 
-  globe.set(on && m ? m.level : { me: 0, them: 0 }, !!s.progress || s.phase === 'starting');
+  globe.set(on && m ? m.level : { me: 0, them: 0 }, unpacking || s.phase === 'starting');
+  globe.load(s.progress && { part: s.progress.part, unpacking }, s.phase !== 'setup');
   globe.show(view === 'guide' ? 'home' : view === 'home' || (view === 'live' && !s.find.answer) ? view : 'none');
   if (on && m && view === 'live') {
     text('call', callText(s));
@@ -223,9 +240,12 @@ function render(s: AppState): void {
   }
   const warnings = !m || (view !== 'live' && view !== 'done') ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : []), ...(view === 'done' && m.writing ? [`Still writing down the last ${left(m.behindMs)}. You can start your next call meanwhile, or close the window: nothing is lost.`] : [])];
   if (warnings.join('\n') !== [...$('warnings').children].map((p) => p.textContent).join('\n')) $('warnings').replaceChildren(...warnings.map((w) => el('p', '', w)));
+  $('from-file').hidden = view !== 'past' || !canBring(s);
+  strip.show(s.recordings, view, view === 'done' ? s.folder : null);
+  askRecording.show(view === 'live' ? null : s.recordings.asking, s.language);
   // names can be corrected once no more lines come
   const done = view === 'done' && s.phase !== 'starting' && !m?.writing;
-  const fresh = transcript(m, s.old, done && !s.call ? s : null) || view !== shown;
+  const fresh = transcript(m, s.old, done && !s.call ? s : null, s.text) || view !== shown;
   if (shown === 'past' && view !== 'past') removed = '';
   shown = view;
   if (view === 'live') jump = null;
@@ -251,7 +271,7 @@ function render(s: AppState): void {
   }
   const both = view === 'done' && !!m && (heard || m.notes.length > 0) && !m.writing;
   $('result').hidden = !both;
-  $('sharing').hidden = !both || s.summary.meeting?.step !== 'done';
+  $('sharing').hidden = !both;
   $('menu').hidden = view !== 'done';
   bar.show(view === 'live' ? 'call' : view === 'done' ? 'meeting' : 'all', fresh, s.find.answer, s.summary);
   document.body.classList.toggle('answered', !!s.find.answer);
@@ -260,11 +280,14 @@ function render(s: AppState): void {
   if (!done || s.call) correct.close();
   if (!done) remove.close();
   if (!done) told = '';
-  $('changed').hidden = view === 'past' ? !removed : !both || !(told || s.corrected);
+  $('changed').hidden = view === 'past' ? !removed : !both || !(told || s.discarded || s.corrected);
   $('undo').hidden = view === 'past' || !!told || !!s.call;
   const c = s.corrected;
-  text('change', view === 'past' ? removed : told || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
-  if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets, s.email);
+  const d = s.discarded;
+  text('change', view === 'past' ? removed : told || (d ? `Discarded “${d.text}”.${d.ticket ? ` ${d.ticket} stays in Jira.` : ''}${d.kept ? ' You have changed minutes.md yourself, so it is still in that file.' : ''}` : c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
+  const step = s.summary.meeting?.step;
+  styles.show(both && !s.call && (step === 'done' || (s.summary.using && (step === 'none' || step === 'waiting' || step === 'writing'))) ? s.summary.style : null);
+  if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets, s.email, s.jira.sending.length > 0 || !!s.call);
   sheet.show(s.email);
   // it was asked for, and the summary has just become a draft
   if (wanted && s.email.draft) {
@@ -274,10 +297,15 @@ function render(s: AppState): void {
   drafts.checked = s.email.on;
   if (both) talk.show(meeting, m!.lines);
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
+  exporting.show(both ? { dir: s.folder!, title: m!.title, startedAt: m!.startedAt, lines: m!.lines, minutes: s.summary.meeting?.step === 'done' ? s.summary.meeting.minutes : null, me: s.name } : null);
   models.show(s.summary);
+  assistants.show(s.assistants);
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
   $('english').hidden = s.language !== 'en';
   text('pick', speechLabel(s.speech, s.phase === 'setup'));
+  text('assist', assistantsLabel(s.assistants));
+  words.show(s.words);
+  text('spell', s.words.length ? plural(s.words.length, 'word') : 'Add words');
   briefs.show(s.calendar, view === 'home' && s.phase !== 'starting');
   if (view === 'live' || s.phase === 'starting') briefs.close();
   const coming = progress(s.summary);
@@ -300,7 +328,7 @@ function recorder(s: AppState, view: View): void {
   const to = view === 'live' ? $('controls') : view === 'home' && s.phase !== 'setup' ? $('room') : $('under');
   if (button.parentElement !== to) to === $('under') ? to.prepend(button) : to.append(button);
   button.hidden = view !== 'live' && view !== 'home';
-  button.ariaLabel = view === 'home' && on ? 'Back to the call' : view === 'live' && s.phase === 'recording' ? 'Stop' : null;
+  button.ariaLabel = view === 'home' && on ? 'Back to the call' : view === 'live' && s.phase === 'recording' ? 'Stop' : s.progress?.step === 'download' ? `Downloading ${Math.floor(s.progress.part * 100)}%` : null;
   if (view === 'home' && on) button.disabled = false;
   if (view === 'done') $('acts').prepend($('show-note'), $('show-lines'));
   else $('controls').prepend($('show-note'), $('show-lines'));
@@ -368,8 +396,13 @@ function look(words: string, only: string[] | null = past.only): void {
   void app.find(words, document.body.dataset.view === 'past' ? only : null);
 }
 const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
-const guide = new Guide($<HTMLFormElement>('guide'), app);
+const guide = new Guide($<HTMLFormElement>('guide'), app, () => globe.counts);
 const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
+const assistants = new AssistantsPage($<HTMLDialogElement>('assistants'), (what) => void app.assistants(what));
+const words = new Words($<HTMLDialogElement>('words-box'), {
+  save: (list) => void app.setWords(list),
+  names: () => app.names(),
+});
 const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
   jira: (what) => void app.jira(what),
   set: (what, value) => void app.setJira(what, value),
@@ -391,13 +424,19 @@ const sheet = new EmailSheet($<HTMLDialogElement>('email'), () => state?.os === 
 const briefs = new Briefs($<HTMLDialogElement>('brief'), $<HTMLButtonElement>('next'), $<HTMLButtonElement>('calendar'), { calendar: (what, value) => app.calendar(what, value), open: (dir) => openMeeting(dir, 'summary') });
 const face = (who: string) => ({ text: who === 'Other side' ? '?' : (/^Speaker (\d+)$/.exec(who)?.[1] ?? initials(who)), me: who === 'You', hue: hues.get(who) ?? 0 });
 const talk = new TalkTime($('talk'), { face, source, name: (lines) => void correct.open(state!.meeting!.lines, lines) });
+const styles = new Styles($<HTMLButtonElement>('style'), $('styles'), (style) => void app.setStyle(style));
 const summary = new Summary($('summary'), {
   again: () => void app.call('again'),
   choose: () => models.open(),
+  style: (style) => void app.setStyle(style),
   face,
   tickets: () => tickets.open(),
   email: () => sheet.open(),
   ticket: (task) => void app.openTicket(task),
+  move: (at, task, off) => {
+    told = '';
+    void app.moveTask(at, task.text, off);
+  },
   source,
 });
 
@@ -408,11 +447,22 @@ type Row = { line: Line; at: string; live: boolean };
 const ICONS = { play: '<path class="go" d="M5 3.2v9.6L12.8 8z"/><path class="halt" d="M4 4h8v8H4z"/>', fix: '<path d="M10.6 2.6 13.4 5.4 5.6 13.2 2.4 13.6 2.8 10.4z"/>' };
 const hues = new Map<string, number>();
 let meeting = '';
+/** which of its texts, see AppState */
+let version = 0;
 
 /** Rows are kept and changed in place, so text can be selected and only new lines move. Says whether it is another meeting than before. */
-function transcript(m: AppState['meeting'], old: boolean, done: AppState | null): boolean {
+function transcript(m: AppState['meeting'], old: boolean, done: AppState | null, now: number): boolean {
   const list = $('lines');
   const id = m ? `${m.startedAt} ${old}` : '';
+  if (version !== now) {
+    // the places of the lines are others now
+    version = now;
+    player.stop();
+    correct.close();
+    told = '';
+    // the same meeting, so what is open beside it stays
+    meeting = id;
+  }
   const other = meeting !== id;
   if (other) {
     meeting = id;
@@ -493,11 +543,6 @@ $('lines').onclick = (e) => {
   render(state!);
 };
 
-function languages(): HTMLOptionElement[] {
-  const called = new Intl.DisplayNames(['en'], { type: 'language' });
-  const all = LANGUAGES.map((l) => new Option(called.of(l.split('-')[0]), l)).sort((a, b) => a.text.localeCompare(b.text));
-  return [new Option('Detect it', 'auto'), ...all];
-}
 function blank(): HTMLElement {
   const li = el('li', '', '');
   const face = el('span', 'face', '');
@@ -538,6 +583,8 @@ $('drawer').onkeydown = (e) => {
 };
 menu($<HTMLButtonElement>('sharing'), () => {
   const s = state!;
+  const file: Item = { label: 'Word or PDF file', icon: 'page', id: 'share-file', act: () => exporting.open() };
+  if (s.summary.meeting?.step !== 'done') return [file];
   return [
     {
       label: 'Follow-up email',
@@ -549,7 +596,8 @@ menu($<HTMLButtonElement>('sharing'), () => {
         void app.wantEmail(s.folder!);
       },
     },
-    ...(s.summary.meeting?.step === 'done' && s.summary.meeting.minutes.tasks.length ? [{ label: 'Tasks to Jira', icon: 'ticket' as const, id: 'share-jira', act: () => tickets.open() }] : []),
+    file,
+    ...(s.summary.meeting.minutes.tasks.length ? [{ label: 'Tasks to Jira', icon: 'ticket' as const, id: 'share-jira', act: () => tickets.open() }] : []),
     {
       label: 'Copy the summary',
       icon: 'copy',
@@ -569,12 +617,17 @@ menu($<HTMLButtonElement>('menu'), () => {
   return [
     { label: 'Open the folder', icon: 'folder', id: 'open', act: () => void app.call('open') },
     ...(s.summary.using && !s.call && !s.meeting?.writing && (step === 'done' || step === 'none') ? [{ label: step === 'done' ? 'Write the summary again' : 'Write the summary', icon: 'again' as const, id: 'rewrite', act: () => void app.call('again') }] : []),
+    ...((s.sound.me || s.sound.them) && !s.call && !s.meeting?.writing && !s.recordings.job ? [{ label: s.meeting?.lines.length ? 'Redo the transcript' : 'Write the transcript', icon: 'lines' as const, id: 'redo', act: () => void app.recordings('again') }] : []),
     // its files are still being written until then
     ...(s.meeting && !s.meeting.writing ? [{ label: 'Delete this meeting', icon: 'trash' as const, id: 'delete', danger: true, act: () => remove.open(s.folder!, named(s), TRASH[s.os], s.jira.tickets.some((t) => t?.key)) }] : []),
   ];
 });
 $('again').onclick = () => void app.call('guide');
 $('get').onclick = () => models.open();
+$('assist').onclick = () => {
+  assistants.open();
+  assistants.show(state!.assistants);
+};
 $('fetching').onclick = () => {
   const s = state!;
   if (s.summary.download) models.open();
@@ -583,6 +636,19 @@ $('fetching').onclick = () => {
   else briefs.open(null, true);
 };
 $('pick').onclick = () => speech.open();
+$('spell').onclick = () => void words.open();
+const chosen = $<HTMLInputElement>('file');
+const bring = async (files: Iterable<File>) => {
+  for (const f of files) await app.bring(f);
+};
+$('from-file').onclick = () => chosen.click();
+chosen.onchange = () => {
+  const files = [...(chosen.files ?? [])];
+  // the same file can be chosen again
+  chosen.value = '';
+  void bring(files);
+};
+drops($('drop'), () => canBring(state) && document.querySelector('dialog[open]') === null, (files) => void bring(files));
 $('back').onclick = () => go(from);
 const back = () => !$('back').hidden && !document.querySelector('dialog[open]') && $('back').click();
 // the keys and the mouse button that go back in a browser do so here
@@ -617,7 +683,13 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   act();
 });
-$('undo').onclick = () => void app.call('undo');
+$('undo').onclick = () => {
+  const d = state?.discarded;
+  if (!d) return void app.call('undo');
+  const m = state!.summary.meeting;
+  const at = m?.step === 'done' ? (m.minutes.discarded ?? []).findIndex((t) => t.line === d.line && t.text === d.text) : -1;
+  void app.moveTask(at, d.text, false);
+};
 $('float').onclick = () => void app.call('bar');
 language.append(...languages());
 language.onchange = () => void app.setLanguage(language.value);

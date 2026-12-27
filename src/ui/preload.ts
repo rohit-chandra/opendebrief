@@ -1,5 +1,5 @@
 import type { PastMeeting } from '../main/history';
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { Brief } from '../brief/brief';
 import type { AppState, BarState, Bridge } from './state';
 
@@ -12,6 +12,7 @@ const bridge: Bridge = {
   call: (what) => ipcRenderer.invoke(what),
   dragBar: (x, y) => ipcRenderer.invoke('drag', x, y),
   setModel: (tier) => ipcRenderer.invoke('model', tier),
+  setStyle: (style) => ipcRenderer.invoke('style', style),
   setSpeech: (quality) => ipcRenderer.invoke('speech', quality),
   openMeeting: (dir) => ipcRenderer.invoke('meeting', dir),
   jira: (what) => ipcRenderer.invoke('jira', what),
@@ -33,11 +34,21 @@ const bridge: Bridge = {
   find: (query, only) => ipcRenderer.invoke('find', query, only),
   ask: (question, about) => ipcRenderer.invoke('ask', question, about),
   correct: (lines, name) => ipcRenderer.invoke('correct', lines, name),
+  moveTask: (at, text, off) => ipcRenderer.invoke('task', at, text, off),
   note: (meeting, ms, text) => ipcRenderer.invoke('note', meeting, ms, text),
   removeMeeting: (dir) => ipcRenderer.invoke('remove', dir),
   people: () => ipcRenderer.invoke('people'),
+  exportMeeting: (dir, format, parts) => ipcRenderer.invoke('export', dir, format, parts),
+  openExported: (what) => ipcRenderer.invoke('exported', what),
+  // a page can't make up a path: it only has the files that the user chose or dropped
+  bring: (file) => ipcRenderer.invoke('bring', webUtils.getPathForFile(file)),
+  recordings: (what) => ipcRenderer.invoke('recordings', what),
+  begin: (id, answer) => ipcRenderer.invoke('begin', id, answer),
   setName: (name) => ipcRenderer.invoke('name', name),
+  setWords: (words) => ipcRenderer.invoke('words', words),
+  names: () => ipcRenderer.invoke('names'),
   setAuto: (on) => ipcRenderer.invoke('auto', on),
+  assistants: (what) => ipcRenderer.invoke('assistants', what),
   setLogin: (on) => ipcRenderer.invoke('login', on),
   setLanguage: (language) => ipcRenderer.invoke('language', language),
 };

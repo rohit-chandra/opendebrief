@@ -41,4 +41,13 @@ describe('the models in memory', () => {
     models.take(ENGLISH.light);
     expect(log).toEqual(['load nemotron-en', 'load voices', 'let go of nemotron-en', 'load x-asr', 'load voices']);
   });
+
+  it('load again when the list of words changes, and only then', () => {
+    const { log, models } = make(300_000);
+    models.take(ENGLISH.best, ['Kafka']);
+    models.take(ENGLISH.best, ['Kafka']);
+    expect(log.filter((l) => l.startsWith('let go'))).toEqual([]);
+    models.take(ENGLISH.best, ['Kafka', 'Grafana']);
+    expect(log).toContain('let go of nemotron-en');
+  });
 });

@@ -3,8 +3,9 @@
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
 // Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (532 MB), which also films `setup`.
-// `search`, `ask` and `talk` are about made-up earlier meetings, and need no recording. `ask`, `summary` and `notes` need the medium summary model too, and the last two download it if it isn't there (3.3 GB).
-import { execFile } from 'node:child_process';
+// `download` fetches the medium summary model (3.3 GB) while it is filmed.
+// `search`, `ask`, `talk`, `export` and `assistants` are about made-up earlier meetings, and need no recording. `export` needs pdftoppm (Poppler). `ask`, `styles`, `standup`, `summary` and `notes` need the medium summary model too, and the last two download it if it isn't there (3.3 GB).
+import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -16,7 +17,7 @@ import { goThrough, guided } from '../guide.mjs';
 import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'layout', 'setup', 'home', 'login', 'brief', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'delete', 'search', 'ask', 'voices', 'correct', 'tickets', 'email', 'talk', 'catchup', 'notes'];
+const NAMES = ['hero', 'layout', 'setup', 'home', 'login', 'download', 'brief', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'delete', 'search', 'ask', 'voices', 'correct', 'tickets', 'discard', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes', 'bring', 'again', 'assistants'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -96,6 +97,93 @@ if (jira || wanted('email') || wanted('layout') || wanted('delete')) {
   writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith('09.30.00')), 'minutes.json'), JSON.stringify({ title: 'Release planning', summary: 'The team went through what is left before the release. The notes and the payment form have an owner, and the bank still needs a call.', decisions: [], tasks: [task('Write the release notes', 'Priya Shah', 'by Friday', 0), task('Fix the payment form', 'You', 'tomorrow', 1), task('Call the bank about the new account', null, null, 2)] }));
 }
 
+// a meeting in which the model took a remark for a task
+if (wanted('discard')) {
+  earlier('Autumn fair', 2, 13, 0, 18, ['Maria Lopez', 'Tom, can you book the hotel for the fair by Friday?'], ['Tom Berg', 'Sure, for four people.'], [null, 'I will send the leaflet to the printer tomorrow.'], ['Tom Berg', 'We should all go to a match some time.']);
+  const dir = path.join(home, 'Documents/OpenDebrief');
+  const task = (text, owner, due, line) => ({ text, owner, due, line });
+  writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith('13.00.00')), 'minutes.json'), JSON.stringify({ title: 'Autumn fair', summary: 'The team planned the trip to the fair. The hotel and the leaflet have an owner.', decisions: [], tasks: [task('Book the hotel for the fair', 'Tom Berg', 'by Friday', 0), task('Send the leaflet to the printer', 'You', 'tomorrow', 2), task('Go to a match', 'Tom Berg', null, 3)] }));
+}
+
+// a meeting to export
+if (wanted('export')) {
+  earlier('Website relaunch', 1, 14, 0, 32,
+    ['Priya Shah', 'Thanks for joining, everyone. The new pages are ready, so today we settle the date and what is still open.'], [null, 'Good. From my side the contact form still needs work, it loses the message when the connection drops.'],
+    ['Tom Berg', 'Can that be fixed before the twelfth?'], [null, 'Yes, I will fix the contact form by Thursday.'], ['Tom Berg', 'Then I would go live on January twelfth. That gives us a full week for testing.'],
+    ['Maria Lopez', 'The twelfth works for me. I will tell our customers a week before.'], ['Priya Shah', 'Agreed, January twelfth it is. And we keep the old site online until the end of the month, in case something breaks.'],
+    ['Tom Berg', 'I can set up the redirects, so that old links still work.'], ['Maria Lopez', 'Somebody should also look at the pictures. On my phone they load slowly.'], [null, 'True, they are far too big.'],
+    ['Priya Shah', 'I will write the checklist for the launch day tomorrow. Then we are done, thank you.']);
+  const dir = path.join(home, 'Documents/OpenDebrief');
+  const task = (text, owner, due, line) => ({ text, owner, due, line });
+  writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith('14.00.00')), 'minutes.json'), JSON.stringify({
+    title: 'Website relaunch', summary: 'The new website goes live on January 12, after a week of testing. The contact form has to be fixed first. The old site stays online until the end of January, in case something breaks.',
+    decisions: [{ text: 'The new website goes live on January 12.', line: 6 }, { text: 'The old site stays online until the end of January.', line: 6 }],
+    tasks: [task('Fix the contact form', 'You', 'by Thursday', 3), task('Tell the customers about the new website', 'Maria Lopez', 'a week before', 5), task('Set up redirects for the old links', 'Tom Berg', null, 7), task('Make the pictures smaller', null, null, 8), task('Write the checklist for the launch day', 'Priya Shah', 'tomorrow', 10)] }));
+}
+
+// two meetings that have their summary, for the styles
+const styled = wanted('styles') || wanted('standup');
+if (styled) {
+  const dir = path.join(home, 'Documents/OpenDebrief');
+  const summed = (time, minutes) => writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith(time)), 'minutes.json'), JSON.stringify(minutes));
+  const task = (text, owner, due, line) => ({ text, owner, due, line });
+  earlier('Brightwater, second phase', 1, 11, 0, 21,
+    [null, 'Hi Elena thanks for making the time today'],
+    ['Elena Marsh', 'Of course hi everyone. I have Raj from our warehouse team with me as well'],
+    ['Raj Patel', 'Hello'],
+    [null, 'So the plan was to look at the second phase. Maybe you start with what you need most'],
+    ['Elena Marsh', "Right. The most important thing for us is that the drivers can use it on their phones. They don't have laptops in the trucks"],
+    ['Raj Patel', 'And it has to work without a connection. Half of our routes go through valleys with no signal'],
+    ['Priya Shah', "Okay so offline first and it syncs when they're back online"],
+    ['Raj Patel', 'Exactly'],
+    ['Elena Marsh', 'The other thing is we would like a weekly report by email for our management'],
+    [null, "That's easy we have that already in the other product"],
+    ['Elena Marsh', "What I'm honestly a bit worried about is the date. The first phase was three weeks late and we can't have that again because our season starts in April"],
+    [null, "That's fair. We didn't plan enough time for the testing. This time we'll show you a working version every two weeks"],
+    ['Elena Marsh', 'Good. That would help a lot'],
+    ['Raj Patel', 'And the scanner still freezes sometimes when you scan very fast. My people complain about it every day'],
+    ['Priya Shah', "I didn't know that. I'll look at the logs this week and get back to you Raj"],
+    ['Elena Marsh', 'Then about the price. The offer is quite a bit higher than what we had in mind. Is there any room there'],
+    [null, "I have to talk to our finance people about that. I can't tell you today"],
+    ['Raj Patel', 'Can it also run on the old scanners we have the ones from Zebra'],
+    ['Priya Shah', "I'm not sure honestly we would have to test it"],
+    ['Raj Patel', 'I can send you one of them tomorrow'],
+    ['Priya Shah', 'Yes please do'],
+    [null, 'So we agree that phones come first and the report comes after that'],
+    ['Elena Marsh', 'Yes phones first'],
+    [null, "Great. I'll send you the updated plan by Thursday"],
+    ['Elena Marsh', 'Perfect and could you put the training for the drivers in there as well'],
+    [null, 'Sure'],
+    ['Elena Marsh', 'Okay thanks everyone bye']);
+  summed('11.00.00', { title: 'Second Phase Planning', summary: 'The drivers get the app on their phones first, and the weekly report comes after that. Elena worries about the date, because the first phase was late.', decisions: [{ text: 'The phones come first, and the report after that', line: 21 }], tasks: [task('Look at the logs of the scanner and get back to Raj', 'Priya Shah', 'this week', 14), task('Send one of the old scanners', 'Raj Patel', 'tomorrow', 19), task('Send the updated plan', 'You', 'by Thursday', 23)] });
+  earlier('Platform team', 0, 9, 15, 12,
+    [null, "Okay good morning everyone let's go around quickly. Priya do you want to start"],
+    ['Priya Shah', "Sure um yesterday I finished the new sign in page and it's merged. Today I'm going to write the tests for it"],
+    ['Priya Shah', 'Nothing in my way'],
+    [null, 'Great. Tom'],
+    ['Tom Berg', "Yeah so I got the export to Excel working on Friday that's done and tested with the big file"],
+    ['Tom Berg', "Now I wanted to start on the billing report but I still don't have access to the billing database so I'm kind of blocked on that"],
+    [null, 'Who gives you the access'],
+    ['Tom Berg', 'I think Ken has to approve it'],
+    ['Ken Ito', "Oh sorry I missed that request. I'll approve it right after this call"],
+    ['Tom Berg', 'Perfect thanks'],
+    [null, 'Ken what about you'],
+    ['Ken Ito', "So I moved the nightly backups to the new server that took most of yesterday but it's finished"],
+    ['Ken Ito', "Today I'm looking into why the search is slow. I might need some help from someone who knows the index"],
+    ['Priya Shah', 'I can sit with you at two I worked on the index last year'],
+    ['Ken Ito', 'That would be great'],
+    [null, 'Ana'],
+    ['Ana Ruiz', 'I had interviews all day so not much from my side. I did send out the survey to the customers'],
+    ['Ana Ruiz', "And today I'm preparing the slides for the board meeting. I'm waiting for the revenue numbers from finance though they promised them last week"],
+    [null, "I'll ping Maria in finance about the numbers"],
+    ['Ana Ruiz', 'Thank you'],
+    [null, "From me I fixed the crash on the settings page and today I'm reviewing the pull requests that are open"],
+    ['Tom Berg', 'Did anybody see the football yesterday'],
+    ['Ken Ito', "Don't even start"],
+    [null, "Okay that's it have a good day everyone"]);
+  summed('09.15.00', { title: 'Platform team', summary: 'The sign-in page, the Excel export and the new backups are finished. Tom waits for access to the billing database, and Ana for the revenue numbers.', decisions: [], tasks: [task('Write the tests for the sign-in page', 'Priya Shah', 'today', 1), task('Approve the access to the billing database', 'Ken Ito', 'right after this call', 8), task('Find out why the search is slow', 'Ken Ito', 'today', 12), task('Prepare the slides for the board meeting', 'Ana Ruiz', 'today', 17), task('Ask Maria in finance about the numbers', 'You', null, 18)] });
+}
+
 // a calendar with the next meetings, and what was said in the ones before
 const ms = wanted('brief') && (await microsoft());
 if (ms) {
@@ -114,7 +202,7 @@ if (ms) {
 
 /** the made-up call goes on while this file exists, and the app notices it; without it, the call is started by hand */
 const inCall = path.join(work, 'in-a-call');
-const old = wanted('search') || wanted('ask');
+const old = wanted('search') || wanted('ask') || wanted('assistants');
 if (old) {
   if (!wanted('history') && !wanted('layout') && !wanted('delete')) earlier('Spring numbers', 1, 15, 30, 47, ['Maria Lopez', 'Let us go through the numbers for the spring release.'], [null, 'I have the first draft here.'], ['Tom Berg', 'Support tickets are down by a third.']);
   earlier('Pricing review', 8, 14, 0, 38,
@@ -195,10 +283,15 @@ function film(target, options = {}) {
 
 const ffmpeg = (args) => promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
 const PALETTE = 'split[a][b];[a]palettegen=max_colors=200:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle';
-/** a film of the main window, [from, to] in seconds. wait: a stretch in it when nothing happens, shown 4 times as fast, or as many times as `fast` says */
-function gif(name, { list }, from, to, speed = 1, wait = null, { fast = 4, fps = speed > 2 ? 8 : 12, width = 760 } = {}) {
+/** films in which a globe forms change everywhere all the time: fewer colours and pictures keep them small */
+const BUSY = ['setup', 'download'];
+const FEW_COLOURS = 'split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle';
+/** a film of the main window, [from, to] in seconds. wait: a stretch in it when nothing happens, shown 4 times as fast, or as many times as `fast` says.
+ * quick: several of those, as [from, to, how many times as fast] */
+function gif(name, { list }, from, to, speed = 1, wait = null, { fast = 4, quick = wait ? [[...wait, fast]] : [], fps = speed > 2 || BUSY.includes(name) ? 8 : 12, width = 760 } = {}) {
   if (!wanted(name)) return;
-  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${wait && wait[1] > wait[0] ? `,setpts='(T-${1 - 1 / fast}*clip(T-${wait[0] - from},0,${wait[1] - wait[0]}))/TB'` : ''},fps=${fps},scale=${width}:-1:flags=lanczos,${PALETTE}`;
+  const time = quick.filter(([a, b, times]) => b > a && times > 1).map(([a, b, times]) => `-${1 - 1 / times}*clip(T-${a - from},0,${b - a})`).join('');
+  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${time ? `,setpts='(T${time})/TB'` : ''},fps=${fps},scale=${width}:-1:flags=lanczos,${BUSY.includes(name) ? FEW_COLOURS : PALETTE}`;
   jobs.push(ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-filter_complex', filter, path.join(media, `${name}.gif`)]));
 }
 const still = (name, height = 740) => wanted(name) && page.screenshot({ path: path.join(media, `${name}.png`), clip: { x: 0, y: 0, width: 1080, height } });
@@ -217,7 +310,7 @@ async function draw(name, width, height, file, query = {}) {
 }
 
 // the guided setup, with the download of the speech model
-await page.waitForFunction(() => document.getElementById('main').textContent);
+await page.waitForFunction(() => document.getElementById('main')?.textContent);
 if (await guided(page)) {
   const models = process.env.OPENDEBRIEF_MODELS;
   if (models) throw new Error(`There is no speech model in ${models}`);
@@ -230,6 +323,13 @@ if (await guided(page)) {
         await page.locator('#name').fill('');
         await page.locator('#name').pressSequentially('Sam Lee', { delay: 90 });
         await wait(300);
+      }
+      if (step === 'assistants') {
+        await page.locator('#guide input[value="opencode"]').click();
+        await wait(1100);
+        await page.locator('#guide .next').click();
+        await page.locator('#guide .said', { hasText: 'Copied' }).waitFor();
+        await wait(1900);
       }
       if (step === 'itself') {
         await page.locator('#login').click();
@@ -249,8 +349,27 @@ if (await guided(page)) {
   // the wait for the download is cut to a second and a half
   gif('setup', { list }, 0.4, end, 1, [waited, Math.max(waited, came - 0.8)], { fast: Math.max(1, (came - waited) / 1.5), fps: 7, width: 460 });
   await page.evaluate(() => window.opendebrief.setLogin(false));
+  await page.evaluate(() => window.opendebrief.assistants('off'));
 }
 await wait(600);
+// a summary model is downloaded, at the speed of this computer's connection
+if (wanted('download')) {
+  const f = film(page);
+  await wait(800);
+  await page.locator('#prefs').click();
+  await wait(1000);
+  await page.locator('#get').click();
+  await wait(1500);
+  await page.locator('#models button[data-tier="medium"]').click();
+  await page.locator('#models .using button[data-tier="medium"]').waitFor({ timeout: 900_000 });
+  const here = f.since();
+  await wait(1500);
+  const { list, end } = await f.stop();
+  console.log(`download: ${end.toFixed(1)} s`);
+  gif('download', { list }, 0, end, 1, null, { quick: [[9, here - 7, (here - 16) / 4]] });
+  await page.keyboard.press('Escape');
+  await goHome();
+}
 if (wanted('home')) {
   const f = film(page);
   await wait(6000);
@@ -423,6 +542,56 @@ if (jira) {
   await Promise.all(jobs);
   await goHome();
 }
+// a task that is none goes away, and can come back
+if (wanted('discard')) {
+  await openPast('Autumn fair');
+  await page.locator('#summary .gist').waitFor();
+  await wait(800);
+  const f = film(page);
+  await wait(1500);
+  await press(page.getByRole('button', { name: 'Discard the task: Go to a match' }));
+  await wait(2600);
+  await press(page.locator('.gone summary'));
+  await wait(1600);
+  await press(page.getByRole('button', { name: 'Put back the task: Go to a match' }));
+  await wait(2200);
+  await press(page.getByRole('button', { name: 'Discard the task: Go to a match' }));
+  await wait(2600);
+  const { list, end } = await f.stop();
+  gif('discard', { list }, 0, end);
+  await Promise.all(jobs);
+  await goHome();
+}
+// a meeting becomes a PDF. The system's own window for the place can't be filmed, so its answer is given
+if (wanted('export')) {
+  const file = path.join(home, 'Documents/Website relaunch.pdf');
+  await app.evaluate(({ dialog }, filePath) => void (dialog.showSaveDialog = async () => ({ canceled: false, filePath })), file);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openPast('Website relaunch');
+  await page.locator('#summary .gist').waitFor();
+  const box = page.locator('#export');
+  await wait(600);
+  const f = film(page);
+  await wait(1300);
+  await press(page.locator('#sharing'));
+  await wait(900);
+  await press(page.locator('#share-file'));
+  await wait(2200);
+  await press(box.locator('label', { hasText: 'Both' }));
+  await wait(1300);
+  const desk = box.locator('.desk');
+  for (let y = 0; y < 560; y += 20) await desk.evaluate((e, to) => void (e.scrollTop = to), y);
+  await wait(1500);
+  await press(box.locator('[data-format="pdf"]'));
+  await box.locator('.saved p').waitFor();
+  await wait(2800);
+  const { list, end } = await f.stop();
+  gif('export', { list }, 0, end);
+  await promisify(execFile)('pdftoppm', ['-r', '110', '-f', '1', '-l', '1', '-singlefile', '-png', file, path.join(media, 'export-page')]);
+  await Promise.all(jobs);
+  await page.keyboard.press('Escape');
+  await goHome();
+}
 // the follow-up email comes from the Share menu, is changed and opened. The email app is not shown
 if (wanted('email')) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
@@ -559,7 +728,7 @@ if (wanted('delete')) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
 // search and questions, in the earlier meetings
-if (old) {
+if (wanted('search') || wanted('ask')) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
   const type = async (field, text) => {
     await press(field, 400);
@@ -606,10 +775,190 @@ if (old) {
     await wait(3000);
     const { list, end } = await f.stop();
     console.log(`the model took ${(answered - asked).toFixed(1)} s to begin its answer; the film shows the wait at up to 4 times the speed`);
-    gif('ask', { list }, 0, end, 1, [asked + 1, answered - 0.5]);
+    gif('ask', { list }, 0, end, 1, [[asked + 1, answered - 0.5, 4]]);
   }
   await goHome();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+}
+// assistants get to read the meetings, and one does. The assistant is a stand-in: it is started from the copied settings, and asks one thing
+if (wanted('assistants')) {
+  const box = page.locator('#assistants');
+  await wait(700);
+  const f = film(page);
+  await wait(1200);
+  await press(page.locator('#prefs'));
+  await wait(1100);
+  await press(page.locator('#assist'));
+  await wait(4200);
+  await press(box.getByRole('switch'));
+  await wait(1500);
+  await press(box.locator('button[data-assistant="opencode"]'));
+  await wait(2200);
+  const said = await app.evaluate(({ clipboard }) => clipboard.readText());
+  const [command, ...args] = said.split(' -- ')[1].match(/'[^']*'|\S+/g).map((s) => s.replaceAll("'", ''));
+  const child = spawn(command, args, { stdio: ['pipe', 'ignore', 'inherit'] });
+  const send = (id, method, params) => child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+  send(1, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'opencode', version: '1' } });
+  send(2, 'tools/call', { name: 'list_meetings', arguments: {} });
+  child.stdin.end();
+  await box.locator('.known').waitFor();
+  await wait(3600);
+  const { list, end } = await f.stop();
+  gif('assistants', { list }, 0, end);
+  await box.locator('.close').click();
+  await goHome();
+}
+// a file from elsewhere becomes a meeting, and is then written down once more
+if (wanted('bring') || wanted('again')) {
+  const file = path.join(work, 'Reading group 2026-12-18 10-00.m4a');
+  await ffmpeg(['-i', path.join(root, 'test/voices/them.wav'), '-c:a', 'aac', '-b:a', '96k', file]);
+  const strip = page.locator('#strip');
+  const ready = () => page.locator('#strip[data-step="ready"]').waitFor({ timeout: 300_000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
+  await page.locator('#history').click();
+  await wait(600);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // the pointer of the system carries the file, so it is not in the picture
+  const cdp = await page.context().newCDPSession(page);
+  const drag = (type) => cdp.send('Input.dispatchDragEvent', { type, x: 380, y: 340, data: { items: [], files: [file], dragOperationsMask: 1 } });
+  const f = film(page);
+  await wait(1000);
+  await drag('dragEnter');
+  await drag('dragOver');
+  await wait(1700);
+  await drag('drop');
+  await page.locator('#bring button.do:enabled').waitFor();
+  await wait(2200);
+  await press(page.locator('#bring button.do'));
+  const began = f.since();
+  await ready();
+  const over = f.since();
+  await wait(1200);
+  await press(strip.getByRole('button', { name: 'Open' }));
+  await view('done');
+  await wait(1800);
+  if (!(await page.locator('#lines li').first().isVisible())) await press(page.locator('#show-lines'));
+  await wait(2600);
+  const { list, end } = await f.stop();
+  gif('bring', { list }, 0, end, 1, [began + 1.5, over - 0.5]);
+  if (wanted('again')) {
+    await page.locator('#lines li .who:visible').first().click();
+    await page.locator('#correct input').fill('Priya Shah');
+    await page.locator('#correct .ways button').first().click();
+    await page.locator('#undo').waitFor();
+    await page.mouse.move(380, 100);
+    await wait(800);
+    const g = film(page);
+    await wait(1500);
+    await press(page.locator('#menu'));
+    await wait(900);
+    await press(page.locator('#redo'));
+    await page.locator('#bring button.do:enabled').waitFor();
+    await wait(2600);
+    await press(page.locator('#bring button.do'));
+    const from = g.since();
+    await ready();
+    const to = g.since();
+    await wait(3200);
+    const { list, end } = await g.stop();
+    gif('again', { list }, 0, end, 1, [from + 1.5, to - 0.5]);
+  }
+  await goHome();
+}
+// another style for a meeting: the picker, and the notes that the model writes for it
+if (styled) {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
+  const open = async (title) => {
+    await openPast(title);
+    await page.locator('#summary .gist').waitFor();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await wait(700);
+  };
+  const look = (name) => page.locator('.look', { hasText: name });
+  const written = () => page.locator('#summary .cards:not(.coming), #summary .steps').first().waitFor({ timeout: 400_000 });
+  if (wanted('standup')) {
+    await open('Platform team');
+    await page.locator('#style').click();
+    await look('Standup').click();
+    await written();
+    await page.locator('#summary .steps').nth(1).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await page.mouse.move(5, 5);
+    await wait(900);
+    await still('standup');
+    await goHome();
+  }
+  if (wanted('styles')) {
+    await open('Brightwater');
+    const f = film(page);
+    await wait(1400);
+    await page.locator('#style').hover();
+    await wait(500);
+    await page.locator('#style').click();
+    await wait(1200);
+    for (const name of ['Standup', 'Client call']) {
+      await look(name).hover();
+      await wait(900);
+    }
+    await look('Client call').click();
+    const asked = f.since();
+    await written();
+    const came = f.since();
+    await wait(3200);
+    await page.locator('#page').evaluate((e) => e.scrollTo({ top: 260, behavior: 'smooth' }));
+    await wait(2200);
+    await page.locator('#page').evaluate((e) => e.scrollTo({ top: 0, behavior: 'smooth' }));
+    await wait(900);
+    await page.locator('#summary .card .source').first().hover();
+    await wait(700);
+    await page.locator('#summary .card .source').first().click();
+    await wait(2400);
+    const { list, end } = await f.stop();
+    console.log(`the notes took ${(came - asked).toFixed(1)} s; the film shows the wait at up to 4 times the speed`);
+    gif('styles', { list }, 0, end, 1, [asked + 1.5, came - 0.5]);
+    await goHome();
+  }
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+}
+// the user's own words are typed in, and then written down in a call full of them
+if (wanted('words')) {
+  await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '1' }), path.join(root, 'test/words'));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const box = page.locator('#words-box');
+  const field = box.locator('input');
+  const f = film(page);
+  await wait(900);
+  await press(page.locator('#prefs'), 400);
+  await wait(900);
+  await press(page.locator('#spell'), 400);
+  await wait(4600);
+  await field.pressSequentially('OpenDebrief', { delay: 70 });
+  await field.press('Enter');
+  await wait(600);
+  await field.pressSequentially('Siobhan', { delay: 70 });
+  await field.press('Enter');
+  await wait(600);
+  await field.evaluate((e) => {
+    const d = new DataTransfer();
+    d.setData('text', 'Raffi\nPagerDuty\nKubernetes\nGrafana\nJoaquin');
+    e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
+  });
+  await wait(1800);
+  await still('words');
+  await box.locator('.close').click();
+  await wait(400);
+  await goHome();
+  await main.click();
+  await reaches('recording');
+  const began = f.since();
+  await wait(19_500);
+  const { list, end } = await f.stop();
+  gif('words', { list }, 0, end, 1, [began + 1, end - 4]);
+  await main.click();
+  await reaches('idle', 150_000);
+  await page.evaluate(() => window.opendebrief.setWords([]));
+  await page.evaluate(() => window.opendebrief.call('home'));
+  await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '' }), path.join(root, 'test/call'));
+  await wait(600);
 }
 const finish = async () => {
   jira?.close?.();
@@ -619,7 +968,7 @@ const finish = async () => {
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'login', 'brief', 'speech', 'layout', 'history', 'delete', 'search', 'ask', 'tickets', 'email', 'talk'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'login', 'download', 'brief', 'speech', 'layout', 'history', 'delete', 'search', 'ask', 'tickets', 'discard', 'email', 'talk', 'export', 'styles', 'standup', 'words', 'bring', 'again', 'assistants'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

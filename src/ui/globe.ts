@@ -2,7 +2,9 @@
 // beside the time, where it swells with the voices, in your colours when you talk and in the call's when the call does.
 // The canvas is only as large as the globe, and the points are written into its pixels directly, which takes half the processor time
 // of drawing 2,000 circles: speech recognition needs that time, also on a computer without a graphics card.
+// While a model is downloaded, forming.ts says where the points are. A second, small globe does the same in the choice of models.
 
+import { Forming, type Load } from './forming';
 import { Glide } from './glide';
 import { css, Picture } from './picture';
 
@@ -66,9 +68,13 @@ export class Globe extends Picture {
   private from?: Spot;
   private way = 1;
   private image?: ImageData;
+  private readonly forming = new Forming(POINTS);
+  private pace = 1;
+  /** where the points are on the whole globe, in pixels from its middle */
+  private readonly homes = new Float32Array(POINTS * 2);
 
-  /** `room`: the empty element in the page that the globe fills */
-  constructor(canvas: HTMLCanvasElement, private readonly room: HTMLElement) {
+  /** `room`: the empty element in the page that the globe fills. `inside`: the canvas is in that element, and the globe is as high as it */
+  constructor(canvas: HTMLCanvasElement, private readonly room: HTMLElement, private readonly inside = false) {
     super(canvas);
   }
 
@@ -76,6 +82,19 @@ export class Globe extends Picture {
   set(level: Level, busy: boolean): void {
     this.want = { me: loudness(level.me), them: loudness(level.them) };
     this.busy = busy;
+  }
+
+  /** What is being downloaded, or null. `done`: everything is here. */
+  load(load: Load | null, done = false): void {
+    this.forming.set(load, done);
+  }
+  /** the points start outside, for a globe that appears together with its download */
+  scatter(): void {
+    this.forming.scatter();
+  }
+  /** there is room for a globe, and so for the number in it */
+  get counts(): boolean {
+    return this.shown && this.spot.r > 0;
   }
 
   show(view: 'home' | 'live' | 'none'): void {
@@ -92,7 +111,7 @@ export class Globe extends Picture {
     if (!this.shown) return;
     this.way = still ? 1 : Math.min(1, this.way + dt / TRAVEL);
     const box = this.room.getBoundingClientRect();
-    const goal = { x: box.x + box.width / 2, y: box.y + box.height / 2, r: radius(box.width, box.height) };
+    const goal = this.inside ? { x: box.width / 2, y: box.height / 2, r: box.height / 2 } : { x: box.x + box.width / 2, y: box.y + box.height / 2, r: radius(box.width, box.height) };
     const gone = ease(this.way);
     this.spot = this.from && this.way < 1 ? { x: mix(this.from.x, goal.x, gone), y: mix(this.from.y, goal.y, gone), r: mix(this.from.r, goal.r, gone) } : goal;
     const half = Math.ceil(this.spot.r * REACH);
@@ -104,12 +123,16 @@ export class Globe extends Picture {
     const me = this.now.me.step(this.want.me, dt);
     const them = this.now.them.step(this.want.them, dt);
     const loud = Math.max(me, them);
-    const speed = this.busy ? 2.2 : 1;
+    this.pace += ((this.busy ? 2.2 : 1) - this.pace) * (1 - Math.exp(-dt * 2));
+    const speed = this.pace;
     this.turn += flow * (0.25 + loud * 0.5) * speed;
     this.wave += flow * (1 + loud * 1.6) * speed;
 
     const { r } = this.spot;
-    const { ctx, canvas } = this;
+    const { ctx, canvas, forming } = this;
+    const still = flow === 0;
+    forming.step(dt, still, r);
+    const { active, breath } = forming;
     if (this.image?.width !== canvas.width) this.image = new ImageData(canvas.width, canvas.height);
     else this.image.data.fill(0);
     // the canvas stands on whole pixels, the globe doesn't, so it moves without small jumps
@@ -120,7 +143,7 @@ export class Globe extends Picture {
 
     /** 0 on the home page, 1 while recording */
     const small = this.live ? gone : 1 - gone;
-    const R = r * (1 + 0.14 * loud);
+    const R = r * (1 + 0.14 * loud + 0.08 * breath);
     const rough = mix(0.26, 0.1 + loud * 0.42, small);
     // the whole globe takes the colour of whoever talks
     const lean = clamp(loud * 1.8);
@@ -142,20 +165,44 @@ export class Globe extends Picture {
       const pz = b * tiltSin + back * tiltCos;
       const near = Math.max(0, (pz * out + 1.2) / 2.4);
       const far = (out * R * 1.2) / (1.35 - pz * 0.3);
-      this.dot(
-        (cx + px * far) * scale,
-        (cy - py * far) * scale,
-        (0.5 + near * 1.2 + lift * 0.8) * dot * scale,
-        hue(mix(0.5 - py * 0.42 + px * 0.18, side + (px - py) * 0.1, lean)),
-        clamp(lift * 0.55 + loud * 0.12, WHITEST),
-        clamp((0.12 + near * near * 0.88) * seen),
-      );
+      const size = (0.5 + near * 1.2 + lift * 0.8) * dot * scale;
+      const color = hue(mix(0.5 - py * 0.42 + px * 0.18, side + (px - py) * 0.1, lean));
+      const white = clamp(lift * 0.55 + loud * 0.12 + breath * 0.3, WHITEST);
+      const alpha = clamp((0.12 + near * near * 0.88) * seen);
+      if (!active) {
+        this.dot((cx + px * far) * scale, (cy - py * far) * scale, size, color, white, alpha);
+        continue;
+      }
+      const x = (this.homes[i * 2] = px * far);
+      const y = (this.homes[i * 2 + 1] = -py * far);
+      const gone = forming.fly(i, x, y, r);
+      const rush = Math.sin(gone * Math.PI);
+      const hush = forming.hush(forming.x, forming.y, r);
+      const bright = mix(0.2 * forming.twinkle(i) * seen, alpha, gone) + rush * 0.4 * seen;
+      this.dot((cx + forming.x) * scale, (cy + forming.y) * scale, size * (1 + rush * 0.25), color, Math.max(white, rush * 0.55), clamp(bright * mix(hush, Math.max(hush, 0.3), rush)));
+      // a short trail behind a point that flies in
+      if (rush > 0.04)
+        for (let n = 1; n <= 4; n++) {
+          forming.fly(i, x, y, r, n * 0.011);
+          this.dot((cx + forming.x) * scale, (cy + forming.y) * scale, size * (1 - n * 0.17), color, 0.3, rush * 0.34 * (1 - n * 0.2) * Math.max(hush, 0.25) * seen);
+        }
     }
+    if (active)
+      forming.number(
+        dt,
+        still,
+        // points that are there on the small globe too
+        (i) => {
+          const k = ((i * 7) % Math.floor(POINTS / FEW)) * FEW;
+          return { x: this.homes[k * 2]!, y: this.homes[k * 2 + 1]! };
+        },
+        (x, y, size, part, white, alpha) => this.dot((cx + x) * scale, (cy + y) * scale, size * scale, hue(part), white, alpha),
+      );
     ctx.putImageData(this.image, 0, 0);
 
     const tone = hue(mix(0.6, side, lean)).map(Math.round).join(' ');
     const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.7);
-    glow.addColorStop(0, `rgb(${tone} / ${0.2 + loud * 0.3})`);
+    glow.addColorStop(0, `rgb(${tone} / ${0.2 + loud * 0.3 + breath * 0.25})`);
     glow.addColorStop(1, `rgb(${tone} / 0)`);
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = glow;

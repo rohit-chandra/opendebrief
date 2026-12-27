@@ -8,6 +8,8 @@ const PATHS = {
   mail: 'M2 4h12v8.5H2zM2.4 4.4 8 8.8l5.6-4.4',
   ticket: 'M8 2 14 8l-6 6-6-6zM8 6l2 2-2 2-2-2z',
   copy: 'M6 6h7.5v7.5H6zM10 6V2.5H2.5V10H6',
+  page: 'M4 2h5.5L12.5 5v9H4zM9 2.2V5.5h3.3',
+  lines: 'M2.5 3.5h11M2.5 6.5h7M2.5 9.5h11M2.5 12.5h5',
   folder: 'M2 12.5v-9h4l1.5 2H14v7z',
   again: 'M13 8a5 5 0 1 1-1.6-3.6M13 2.5v2.7h-2.7',
   trash: 'M2.5 4.2h11M6 4V2.3h4V4M4 4.2l.7 9.5h6.6l.7-9.5M6.8 6.8v4.2M9.2 6.8v4.2',

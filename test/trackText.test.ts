@@ -134,3 +134,25 @@ it('a mark that the model writes like a word goes with the word before it', () =
   expect(join(finals[0].words)).toBe('Yes, of course.');
   expect(finals[0].words).toHaveLength(3);
 });
+
+it('when the model changes its mind about words that a line already has, none is written twice or lost', () => {
+  let said: [string, number][] = [];
+  let loud = false;
+  const finals: Heard[] = [];
+  const t = new TrackText(
+    'them',
+    { acceptWaveform: (s) => void (loud = s.some((x) => x > 0.1)), isDetected: () => loud, isEmpty: () => true, pop() {}, reset() {} },
+    { accept() {}, result: () => ({ tokens: said.map(([w]) => w), timestamps: said.map(([, at]) => at) }), reset() { said = []; } },
+    { partial() {}, final: (h) => finals.push(h) },
+  );
+  const play = (from: number, to: number, level: number) => { for (let ms = from; ms < to; ms += 100) t.push(ms, new Float32Array(1600).fill(level)); };
+  play(0, 1000, 0.5);
+  said = [[' Open', 0.6], [' De', 0.9], ['brief', 1.1]];
+  play(1000, 1200, 0.5);
+  play(1200, 2700, 0);
+  // the run goes on, and the first words are now one piece
+  said = [[' OpenDebrief', 0.6], [' is', 3.1], [' here', 3.4]];
+  play(2700, 3500, 0.5);
+  play(3500, 7000, 0);
+  expect(finals.map((h) => join(h.words))).toEqual(['Open Debrief', 'is here']);
+});

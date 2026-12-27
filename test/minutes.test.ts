@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { MinutesWriter } from '../src/main/minutes';
-import { besideNote, byPerson, kept, minutesMarkdown, notesOf, once, parts, pointOf, pointPrompt, readDecisions, readPoint, readSummary, readTasks, renamed, SUMMARY_PROMPT, summaryPrompt, tasksPrompt, tooShort, type Meeting } from '../src/minutes/minutes';
+import { besideNote, byPerson, isTask, kept, labelled, minutesMarkdown, moved, notesOf, once, parts, saidPrompt, pointOf, pointPrompt, readDecisions, readPoint, readSummary, readTasks, renamed, stillDiscarded, SUMMARY_PROMPT, summaryPrompt, tasksPrompt, tooShort, type Meeting } from '../src/minutes/minutes';
 import { modelFile, modelOf } from '../src/minutes/model';
 import { lineAt, withNote } from '../src/notes';
 import { readNotes, saveNotes } from '../src/main/notes';
@@ -22,6 +22,8 @@ describe('what the model answers', () => {
     expect(readTasks('none')).toEqual([]);
     expect(readDecisions('[4] Release on Monday')).toEqual([{ line: 4, text: 'Release on Monday' }]);
     expect(readSummary('Title: **Release plan**\nThe team met.\nIt ended well.')).toEqual({ title: 'Release plan', summary: 'The team met. It ended well.' });
+    // the form stopped a title that went on and on
+    expect(readSummary(`${'Release plan and '.repeat(9).slice(0, 80)}\nThe team met.`)).toEqual({ title: `${'Release plan and '.repeat(4)}Release…`, summary: 'The team met.' });
   });
 
   it('is kept only when it can be traced to the transcript', () => {
@@ -39,6 +41,25 @@ describe('what the model answers', () => {
     // the line where somebody takes a task often doesn't name it, and a line that has some of the words keeps it
     expect(from(3, 'Repair the payment page tomorrow')).toBe(2);
     expect(from(1, 'Fix the payment form')).toBe(0);
+  });
+
+  it('is no task when it only repeats a sentence, and is judged by what was said', () => {
+    const said = [line('Tom Berg', 'Quick round. The migration went live on Tuesday.'), line('Tom Berg', 'Thanks. I will write the report', 1), line('You', 'I fixed the login bug yesterday', 2)];
+    const texts = ['The migration went live on Tuesday', 'Write the report', 'Fix the login bug'];
+    const { tasks } = kept({ title: '', summary: '', decisions: [], tasks: texts.map((text, i) => ({ line: i + 1, owner: i < 2 ? 'Tom Berg' : 'You', due: '-', text })) }, { ...meeting, lines: said }, [0, 3]);
+    expect(tasks.map((t) => t.text)).toEqual(['Write the report', 'Fix the login bug']);
+    // the model's own note would talk it into a task
+    expect(saidPrompt(said[2])).toContain('You: "I fixed the login bug yesterday"');
+    expect(saidPrompt(said[2])).not.toContain('Fix the login bug');
+    expect([...labelled('1. past', ['promise', 'need'])]).toEqual([]);
+    expect([...labelled('1. need', ['promise', 'need'])]).toEqual([0]);
+  });
+
+  it('stays a task when the work is asked for right after the line it names', async () => {
+    const said = ['past', 'request', 'promise', 'now', 'request', 'talk', 'promise'].map((text, i) => line('You', text, i));
+    const stays = await Promise.all(said.map((_, i) => isTask(i, said, async (l) => l.text)));
+    // sharing a screen is none, whatever comes next, and somebody else's promise doesn't make small talk a task
+    expect(stays).toEqual([true, true, true, false, true, false, true]);
   });
 
   it('says the same thing once', () => {
@@ -70,6 +91,32 @@ it('puts tasks under each person, you first and those without an owner last', ()
   const md = minutesMarkdown({ title: 'Release', summary: 'We met.', decisions: [], tasks }, lines);
   expect(md).toContain('### Priya Shah\n\n- [ ] Task 0 (by Friday)\n  > "I will write the release notes by Friday" Priya Shah, 00:00');
   expect(md).toContain('### No owner yet');
+});
+
+describe('a discarded task', () => {
+  const t = (text: string, line: number, owner: string | null = null) => ({ text, line, owner, due: null });
+  const m = { title: 'Release', summary: 'We met.', decisions: [], tasks: [t('Write the release notes', 0, 'Priya Shah'), t('Check the backup logs', 1, 'You'), t('Book the room', 2)] };
+
+  it('leaves the tasks and minutes.md, and comes back to its place', () => {
+    const off = moved(m, 1, true);
+    expect(off.tasks.map((x) => x.line)).toEqual([0, 2]);
+    expect(minutesMarkdown(off, lines)).not.toContain('backup');
+    const both = moved(off, 0, true);
+    expect(both.discarded!.map((x) => x.line)).toEqual([0, 1]);
+    expect(moved(moved(both, 1, false), 0, false)).toEqual({ ...m, discarded: [] });
+    expect(minutesMarkdown({ ...m, tasks: [] }, lines)).toContain('No tasks to assign were found in this meeting.');
+  });
+
+  it('gets a corrected name too', () => {
+    const now = renamed(moved(m, 0, true), { from: 'Priya Shah', to: 'Ana Ruiz', lines: [0], all: true });
+    expect(now.discarded![0].owner).toBe('Ana Ruiz');
+  });
+
+  it('stays away when the summary is written again', () => {
+    const again = { ...m, tasks: [t('Write release notes', 0, 'Priya Shah'), t('Check the backup logs', 1, 'You')] };
+    expect(stillDiscarded(again, [m.tasks[0]])).toEqual({ ...again, tasks: [again.tasks[1]], discarded: [m.tasks[0]] });
+    expect(stillDiscarded(again, [])).toBe(again);
+  });
 });
 
 describe('the queue', () => {
@@ -127,6 +174,7 @@ describe('the queue', () => {
     expect(readFileSync(join(a, 'minutes.md'), 'utf8')).toContain('# Ttrue');
     // after the app was closed: a summary is found again, and a meeting without one says so
     const later = setup(good).w;
+    expect(readFileSync(join(a, 'minutes.md'), 'utf8')).toContain('No tasks to assign');
     expect(later.show(a).meeting).toEqual({ step: 'done', minutes: { title: 'Ttrue', summary: 'S', tasks: [], decisions: [] } });
     expect(later.show(dir('c', talk)).meeting).toEqual({ step: 'none' });
   });
@@ -137,6 +185,41 @@ describe('the queue', () => {
     w.add(a);
     await vi.waitFor(() => expect(step(a)).toBe('failed'), 5000);
     expect(w.show(a).meeting).toEqual({ step: 'failed', why: 'gpu false' });
+  });
+
+  it('discards a task on the disk, keeps what the owner wrote in minutes.md, and can still take back a corrected name', async () => {
+    const task = (text: string, line: number, owner: string | null) => ({ text, line, owner, due: null });
+    const minutes = { title: 'T', summary: 'S', decisions: [], tasks: [task('Write the notes', 0, 'Priya Shah'), task('Check the logs', 1, 'You')] };
+    const { w, dir, step } = setup(`process.on('message', () => process.send({ t: 'done', ms: 1, minutes: ${JSON.stringify(minutes)} }, () => process.exit()))`);
+    const talk = [...lines, line('You', 'word '.repeat(30), 4)];
+    const a = dir('a', talk);
+    w.add(a);
+    await vi.waitFor(() => expect(step(a)).toBe('done'), 5000);
+    const saved = () => JSON.parse(readFileSync(join(a, 'minutes.json'), 'utf8'));
+    const md = () => readFileSync(join(a, 'minutes.md'), 'utf8');
+
+    const c = { from: 'Priya Shah', to: 'Ana Ruiz', lines: [0], all: true };
+    const now = [line('Ana Ruiz', talk[0].text), ...talk.slice(1)];
+    expect(w.correct(a, c, talk, now)).toBe(true);
+    expect(w.move(a, 1, true, now)).toBe(true);
+    expect(saved().tasks.map((t: { owner: string }) => t.owner)).toEqual(['Ana Ruiz']);
+    expect(md()).not.toContain('Check the logs');
+    expect(w.undo(a, c, now, talk)).toBe(true);
+    expect(saved()).toEqual({ ...minutes, tasks: [minutes.tasks[0]], discarded: [minutes.tasks[1]] });
+
+    writeFileSync(join(a, 'minutes.md'), `${md()}My own note`);
+    expect(w.move(a, 0, true, talk)).toBe(false);
+    expect(md()).toContain('My own note');
+    expect(saved().tasks).toEqual([]);
+
+    // written again, the model finds both once more
+    w.add(a);
+    await vi.waitFor(() => expect(step(a)).toBe('done'), 5000);
+    expect(saved()).toMatchObject({ tasks: [], discarded: [{ line: 0 }, { line: 1 }] });
+    // a file from before, with the words of then for no tasks, was not changed by its owner
+    writeFileSync(join(a, 'minutes.md'), md().replace('No tasks to assign were found in this meeting.', 'No tasks came up.'));
+    expect(w.move(a, 0, false, talk)).toBe(true);
+    expect(md()).toContain('Write the notes');
   });
 });
 

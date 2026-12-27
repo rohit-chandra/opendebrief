@@ -1,13 +1,18 @@
+import type { Assistant, AssistantsState } from '../main/assistants';
+import type { Format, Parts } from '../export/paper';
+import type { Exported } from '../main/export';
 import type { Brief } from '../brief/brief';
 import type { CalendarState } from '../main/calendar';
 import type { About, FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
+import type { Style } from '../minutes/styles';
 import type { Email, Way } from '../email/email';
 import type { EmailState, Opened } from '../main/email';
 import type { JiraState, Order } from '../main/jira';
 import type { SummaryState } from '../main/minutes';
 import type { Board, Person, Project } from '../jira/jira';
+import type { RecordingsState } from '../main/recordings';
 import type { SpeechState } from '../main/speech';
 import type { Quality } from '../model/speech';
 import type { SessionState } from '../main/session';
@@ -43,17 +48,26 @@ export interface AppState {
   sound: Record<Track, boolean>;
   /** the last name corrected in it, which can be taken back. kept: minutes.md still has the old one, because its owner changed that file */
   corrected: { from: string; to: string; lines: number; kept: boolean } | null;
+  /** the task discarded last in it, until it is put back or a name is corrected. ticket: the one it has in Jira, which stays. kept: minutes.md still has it, because its owner changed that file */
+  discarded: { text: string; line: number; ticket: string | null; kept: boolean } | null;
   /** the search in the past meetings; it stays while one of them is read */
   find: FindState;
   /** whether the floating recorder is on the screen */
   bar: boolean;
   /** recording starts and stops with the user's calls */
   auto: boolean;
+  /** the user's own words, which must be spelled right */
+  words: string[];
   /** the app opens when the user logs in, says the system */
   login: boolean;
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
+  assistants: AssistantsState;
+  /** recordings that are turned into text */
+  recordings: RecordingsState;
+  /** counts up when the meeting in the window gets another text */
+  text: number;
   email: EmailState;
   calendar: CalendarState;
 }
@@ -80,13 +94,30 @@ export interface Bridge {
   call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'live' | 'settings' | 'hush' | 'copy' | 'guide' | 'guided' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
   /** the floating recorder is held here, in its window, and follows the pointer until `drop` */
   dragBar(x: number, y: number): Promise<void>;
+  /** save the meeting in this folder as a file, if it is still the one in the window. The user is asked where */
+  exportMeeting(dir: string, format: Format, parts: Parts): Promise<Exported>;
+  /** open the file that was just saved, or the folder it is in */
+  openExported(what: 'file' | 'folder'): Promise<void>;
+  /** ask about this file, to turn it into a meeting */
+  bring(file: File): Promise<void>;
+  /** again: ask about the open meeting's recording. back: bring its earlier text back. forget: close the question. cancel: stop the one being written. open, away: the one that is ready */
+  recordings(what: 'again' | 'back' | 'forget' | 'cancel' | 'open' | 'away'): Promise<void>;
+  /** yes to the question with this number */
+  begin(id: number, answer: { title: string; startedAt: number; language: string }): Promise<void>;
   setName(name: string): Promise<void>;
   /** use this summary model, and download it first if it isn't here */
   setModel(tier: Tier): Promise<void>;
+  /** show the meeting in the window in this style, and write what is missing for it */
+  setStyle(style: Style): Promise<void>;
   /** use this speech model for English, and download it if it isn't here */
   setSpeech(quality: Quality): Promise<void>;
+  setWords(words: string[]): Promise<void>;
+  /** people from past meetings, to begin the list with */
+  names(): Promise<string[]>;
   /** start and stop with the user's calls */
   setAuto(on: boolean): Promise<void>;
+  /** on, off: whether AI assistants may read the past meetings. open: their page is on the screen. look: has one done so? Else tell this one how to */
+  assistants(what: 'on' | 'off' | 'open' | 'look' | Assistant): Promise<void>;
   /** open when the user logs in */
   setLogin(on: boolean): Promise<void>;
   setLanguage(language: string): Promise<void>;
@@ -128,6 +159,8 @@ export interface Bridge {
   correct(lines: number[], name: string): Promise<void>;
   /** Move the finished meeting in this folder to the system's trash, if it is still the one in the window. Answers why it could not be done, or null. */
   removeMeeting(dir: string): Promise<string | null>;
+  /** take this task off the finished meeting's list (off), or put a discarded one back. at: its place among those. text: what it says */
+  moveTask(at: number, text: string, off: boolean): Promise<void>;
   /** Keep this note of the meeting that began at `meeting`. ms: when you began to write it, which is also its name. Without text it goes away. */
   note(meeting: number, ms: number, text: string): Promise<void>;
   /** the names to choose from: who was heard, and who else was in the call */
