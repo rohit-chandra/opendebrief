@@ -5,6 +5,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | Feature | In short |
 | --- | --- |
 | [Ask your AI assistant about your meetings](#ask-your-ai-assistant-about-your-meetings) | Claude, Cursor and others look things up in your past meetings, if you turn it on |
+| [Talk time](#talk-time) | How much each person spoke, and when |
 | [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
 | [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
 | [Jira tickets from tasks](#jira-tickets-from-tasks) | Review the tasks of a meeting, and create the ones you approve in Jira |
@@ -76,6 +77,29 @@ question on.
 - On a Mac, the system may ask whether the assistant may read your Documents, because that is where the meetings are.
 
 *The GIF is the real app on Linux, where there is no Claude app to list. The meetings are made up, and a stand-in for Claude Code does the reading.*
+
+## Talk time
+
+**Shipped December 26, 2026**
+
+<img src="media/talk.gif" width="760" alt="The Talk time tab shows how the talking was shared, and when each person spoke. Speaker 2 gets a name, and a press on a lane opens the transcript there" />
+
+Did one person do all the talking? Open a finished meeting and press **Talk time**, beside **Transcript**.
+
+| You see | It means |
+| --- | --- |
+| **The ribbon on top** | How the talking was shared. The longer a colour, the more that person spoke |
+| **The time and percentage** | How long each person spoke, and their part of all the talking. Who spoke the most comes first |
+| **The lane under a name** | When they spoke, from the start of the meeting to the end |
+
+- **Point at a lane** to see the time and the words. **Press it** to read on from there in the transcript.
+- **Press a name to correct it,** for example when it says "Speaker 2". The times follow at once, and if you give two voices the same name, they become one person.
+- **It works for older recordings too,** from [Past meetings](#past-meetings), and needs no summary model.
+
+**Limits today:** the times come from the lines of the transcript, so short pauses inside a line count as talking. When two people talk at once, it
+counts for both. It is shown after the call, not during it, and it isn't in the saved files. If a line went to the wrong person, so did its time.
+
+*The meeting in this GIF is made up.*
 
 ## Starts and stops with your calls
 
