@@ -148,7 +148,7 @@ check((await page.locator('#summary .made').allInnerTexts()).join() === 'WEB-232
 // tasks that aren't relevant are discarded, and put back
 const inFile = () => JSON.parse(readFileSync(path.join(dir, 'minutes.json'), 'utf8'));
 const listed = () => page.locator('#summary .person .what').evaluateAll((all) => all.map((p) => p.firstChild.textContent).join(' | '));
-const tasksShown = (n) => page.waitForFunction((k) => document.querySelectorAll('#summary .person .drop').length === k, n);
+const tasksShown = (n) => page.waitForFunction((k) => document.querySelectorAll('#summary .person .toss').length === k, n);
 const drop = (name) => page.getByRole('button', { name: `Discard the task: ${name}` });
 await drop('Write the release notes').click();
 await page.locator('#change').filter({ hasText: 'Discarded “Write the release notes”. WEB-231 stays in Jira.' }).waitFor();

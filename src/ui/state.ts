@@ -92,6 +92,8 @@ export interface Bridge {
   correct(lines: number[], name: string): Promise<void>;
   /** take this task off the finished meeting's list (off), or put a discarded one back. at: its place among those. text: what it says */
   moveTask(at: number, text: string, off: boolean): Promise<void>;
+  /** Keep this note of the meeting that began at `meeting`. ms: when you began to write it, which is also its name. Without text it goes away. */
+  note(meeting: number, ms: number, text: string): Promise<void>;
   /** the names to choose from: who was heard, and who else was in the call */
   people(): Promise<string[]>;
 }

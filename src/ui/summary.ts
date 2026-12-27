@@ -2,7 +2,8 @@
 
 import type { Ticket } from '../jira/tickets';
 import type { SummaryState } from '../main/minutes';
-import { byPerson, ownerLabel, type Minutes, type Task } from '../minutes/minutes';
+import { byPerson, ownerLabel, type Minutes, type Point, type Task } from '../minutes/minutes';
+import { lineAt, type Note } from '../notes';
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { el } from './el';
@@ -40,13 +41,13 @@ export class Summary {
   ) {}
 
   /** busy: tickets are being made of the tasks, so they stay as they are. titled: the window's own title is taken, so the meeting's goes on top of the summary */
-  show(s: SummaryState, lines: readonly Line[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[], busy: boolean): void {
+  show(s: SummaryState, lines: readonly Line[], notes: readonly Note[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[], busy: boolean): void {
     const m = s.meeting;
-    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), titled, corrected, tickets.map((t) => t?.key), busy]);
+    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), notes, titled, corrected, tickets.map((t) => t?.key), busy]);
     if (key === this.key) return;
     this.key = key;
     this.busy = busy;
-    this.box.replaceChildren(...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.note('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
+    this.box.replaceChildren(...(m?.step === 'done' ? [] : this.noted(notes.map((n) => ({ ms: n.ms, note: n.text, text: null, line: lineAt(lines, n.ms) })), lines)), ...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.note('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
     if (this.next) {
       const { button, at } = this.next;
       this.next = null;
@@ -73,7 +74,7 @@ export class Summary {
   }
 
   private minutes(m: Minutes, lines: readonly Line[], tickets: readonly (Ticket | null)[]): Node[] {
-    const out: Node[] = [el('p', 'gist', m.summary)];
+    const out: Node[] = [el('p', 'gist', m.summary), ...this.noted(m.points ?? [], lines)];
     const left = m.tasks.some((_, i) => !tickets[i]?.key);
     const jira = el('button', 'jira', left ? 'Create Jira tickets' : 'Jira tickets');
     jira.onclick = this.ways.tickets;
@@ -97,7 +98,7 @@ export class Summary {
   }
 
   private discard(at: number, t: Task): HTMLElement {
-    const b = el('button', 'drop', '') as HTMLButtonElement;
+    const b = el('button', 'toss', '') as HTMLButtonElement;
     b.innerHTML = CROSS;
     b.title = 'Discard this task';
     b.ariaLabel = `Discard the task: ${t.text}`;
@@ -130,7 +131,7 @@ export class Summary {
     li.style.overflow = 'hidden';
     const fold = li.animate([{ height: `${li.offsetHeight}px`, opacity: 1 }, { height: '0px', paddingTop: '0px', opacity: 0 }], { duration: still ? 0 : LEAVE_MS, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' });
     await fold.finished;
-    const button = off ? '.drop' : '.back';
+    const button = off ? '.toss' : '.back';
     this.next = { button, at: [...this.box.querySelectorAll(button)].indexOf(b) };
     this.ways.move(at, t, off);
     // it is drawn again without the row. If it could not be done, the row comes back
@@ -147,6 +148,13 @@ export class Summary {
     const mark = el('span', 'mark', '');
     mark.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.6l4.4 4.4L19 7.4"/></svg>';
     return el('div', 'nothing', '', mark, el('div', '', '', el('h3', '', title), el('p', '', more)));
+  }
+
+  /** your notes: your own words as they were beside the call, and below them what was said about it */
+  private noted(points: readonly Point[], lines: readonly Line[]): HTMLElement[] {
+    if (!points.length) return [];
+    const one = (p: Point) => el('li', p.text ? 'told' : '', '', el('p', 'chip', '', el('span', 'at', clock(p.ms)), el('span', '', p.note)), ...(p.text ? [el('p', 'about', p.text)] : []), this.source(p.line, lines));
+    return [el('h2', '', 'Your notes'), el('ul', 'noted', '', ...points.map(one))];
   }
 
   private chip(task: number, tickets: readonly (Ticket | null)[]): HTMLElement[] {

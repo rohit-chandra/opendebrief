@@ -21,6 +21,7 @@ const bridge: Bridge = {
   ask: (question) => ipcRenderer.invoke('ask', question),
   correct: (lines, name) => ipcRenderer.invoke('correct', lines, name),
   moveTask: (at, text, off) => ipcRenderer.invoke('task', at, text, off),
+  note: (meeting, ms, text) => ipcRenderer.invoke('note', meeting, ms, text),
   people: () => ipcRenderer.invoke('people'),
   setName: (name) => ipcRenderer.invoke('name', name),
   setAuto: (on) => ipcRenderer.invoke('auto', on),

@@ -12,6 +12,7 @@ import type { Fetch } from '../model/install';
 import { othersIn, type CallSample } from '../names/attribute';
 import type { Line } from '../types';
 import { replaceFile } from './folder';
+import { readNotes } from './notes';
 
 /** none: nobody has asked for this meeting's summary yet */
 export type MinutesState = { step: 'none' } | { step: 'waiting' } | { step: 'writing'; part: number; of: number } | { step: 'short' } | { step: 'failed'; why: string } | { step: 'done'; minutes: Minutes };
@@ -115,6 +116,13 @@ export class MinutesWriter {
     const done = this.put(dir, s.minutes, moved(s.minutes, at, off), lines, lines);
     if (before) before.minutes = moved(before.minutes, at, off);
     return done;
+  }
+
+  /** A note was written or changed. If the writer has already read this meeting, it reads it again. */
+  noted(dir: string): void {
+    if (dir !== this.at) return;
+    this.ended = this.stale = true;
+    this.child?.kill();
   }
 
   private put(dir: string, old: Minutes, minutes: Minutes, was: readonly Line[], now: readonly Line[]): boolean {
@@ -311,5 +319,5 @@ function read(dir: string, myName: string): Meeting {
   } catch {
     /* only the people who spoke are known then */
   }
-  return { lines, people: peopleOf(lines, othersIn(samples, { myNames: myName ? [myName] : [] })), me: myName || (samples.findLast((s) => s.me)?.me ?? null) };
+  return { lines, people: peopleOf(lines, othersIn(samples, { myNames: myName ? [myName] : [] })), me: myName || (samples.findLast((s) => s.me)?.me ?? null), notes: readNotes(dir) };
 }
