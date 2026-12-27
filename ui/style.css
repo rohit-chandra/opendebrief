@@ -91,8 +91,11 @@ body[data-view="home"] #empty { margin-inline: auto; font-size: 17px; max-width:
 
 body[data-view="live"] #stage { justify-content: center; padding-top: 34px; }
 body[data-view="live"] #room { flex: none; width: 100%; height: clamp(0px, 100vh - 500px, 220px); }
+/* a notice above takes its room from the globe, not from the words */
+body[data-view="live"]:has(#warnings > p) #room { height: clamp(0px, 100vh - 640px, 220px); }
 #call { max-width: 560px; margin: 0; color: var(--soft); font-size: 14px; text-wrap: balance; }
-#caption { flex: none; max-width: 720px; min-height: 170px; }
+/* where there is room, the globe's ripples stay clear of the words */
+#caption { flex: none; max-width: 720px; min-height: 170px; margin-top: clamp(0px, 100vh - 680px, 28px); }
 #caption p { margin: 0; overflow-wrap: anywhere; }
 #caption .before { max-width: 600px; margin: 0 auto 14px; color: color-mix(in oklab, var(--soft) 72%, transparent); font-size: 18px; line-height: 1.4; }
 #caption .before:empty { display: none; }
@@ -143,10 +146,10 @@ body[data-view="live"] #call { position: absolute; top: 0; }
 .narrow .find { flex: 1; min-width: 0; padding: 0 16px; border-radius: 15px; }
 .narrow .find input { min-height: 48px; font-size: 16px; }
 .picks { flex: none; display: flex; gap: 8px; }
-.pick { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 13px 0 16px; border-radius: 15px; background: var(--panel-hover); font-size: 14px; white-space: nowrap; }
-.pick:hover { background: rgb(255 255 255 / 0.16); }
-.pick.chosen { background: var(--accent); color: var(--ink); }
-.pick.chosen:hover { background: var(--accent-hover); }
+.narrower { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 13px 0 16px; border-radius: 15px; background: var(--panel-hover); font-size: 14px; white-space: nowrap; }
+.narrower:hover { background: rgb(255 255 255 / 0.16); }
+.narrower.chosen { background: var(--accent); color: var(--ink); }
+.narrower.chosen:hover { background: var(--accent-hover); }
 #all.none .narrow { display: none; }
 .count { display: flex; gap: 14px; margin: 14px 0 0; color: var(--soft); font-size: 14px; }
 #all .scroll { flex: 1; min-height: 0; overflow-y: scroll; padding: 0 0 130px 12px; mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 120px), transparent calc(100% - 34px)); }
@@ -185,7 +188,7 @@ mark { border-radius: 3px; background: color-mix(in oklab, var(--accent) 38%, tr
 @container (max-width: 700px) {
   .narrow { flex-wrap: wrap; }
   .narrow .find { flex: 1 0 100%; }
-  .pick { min-height: 40px; border-radius: 12px; }
+  .narrower { min-height: 40px; border-radius: 12px; }
   .meeting { gap: 12px; }
   .meeting .faces { display: none; }
   .tools, #past, #found { width: calc(100% - 44px); }
@@ -243,7 +246,7 @@ body[data-view="live"] #dock > * { max-width: 800px; }
 
 /* a list of things to do, below or above the button that opened it */
 .menu { inset: auto; position-area: bottom span-left; position-try-fallbacks: flip-block, flip-inline; min-width: 216px; max-height: min(360px, 60vh); margin: 6px 0; padding: 6px; border: 0; border-radius: 14px; overflow-y: auto; background: #242944; color: var(--fg); box-shadow: inset 0 0 0 1px var(--edge), 0 18px 44px rgb(3 4 12 / 0.5); scrollbar-width: thin; }
-.pick + .menu { position-area: bottom span-right; }
+.narrower + .menu { position-area: bottom span-right; }
 .menu:popover-open { animation: rise 0.2s var(--out); }
 .menu button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 38px; padding: 0 10px; border-radius: 9px; background: none; font-size: 14px; font-weight: 500; text-align: left; }
 .menu button:hover, .menu button:focus-visible { background: var(--panel-hover); outline: none; }
@@ -330,7 +333,12 @@ input::placeholder { color: #8f97b8; }
 ::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: var(--move); }
 /* the globe moves by itself, so there is no old picture of it to fade out */
 ::view-transition-old(globe):not(:only-child) { display: none; }
+/* to a page without it, it is gone before the page is there: it would lie on top of the text */
+::view-transition-old(globe):only-child { animation-duration: 0.12s; animation-fill-mode: both; }
 ::view-transition-group(globe), ::view-transition-new(globe):not(:only-child) { animation: none; }
+/* the sidebar folds: its icons keep their size */
+::view-transition-group(side) { overflow: clip; }
+::view-transition-old(side), ::view-transition-new(side) { width: auto; height: 100%; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.25s; }
 @media (prefers-reduced-motion: reduce) { input[role="switch"]::before, .wave, .sun, .mail .flap { transition: none; } li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 header circle { stroke: var(--accent); }
@@ -395,7 +403,8 @@ dialog > * { flex: none; }
 dialog::-webkit-scrollbar-track { margin-block: 14px; }
 /* the title and the cross stay while the rest scrolls below them */
 dialog > h2 { position: sticky; z-index: 2; top: 0; margin: 0 -24px !important; padding: 22px 68px 10px 24px; background: linear-gradient(var(--raised) calc(100% - 10px), transparent); }
-dialog > .close { position: sticky; z-index: 3; order: -1; top: 16px; align-self: flex-end; margin: 16px -8px -52px 0; }
+dialog > .close { position: sticky; z-index: 3; order: -1; top: 16px; align-self: flex-end; margin: 16px -8px -52px 0; background: var(--raised); }
+dialog > .close:hover { background: var(--hover); }
 dialog::backdrop { background: rgb(6 8 18 / 0.68); backdrop-filter: blur(3px); }
 dialog h2 { margin: 0; font-size: 20px; font-weight: 650; }
 dialog p { margin: 0; color: var(--soft); font-size: 14px; text-wrap: pretty; }

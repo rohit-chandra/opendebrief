@@ -98,8 +98,7 @@ else {
   await call.evaluate(() => meet('before'));
   await call.evaluate(() => meet('call'));
 }
-const main = page.locator('#main');
-check(await until(async () => (await main.textContent()) === 'Stop', 45_000), 'a call is recorded, though nobody opened the app');
+check(await until(async () => (await page.evaluate(() => document.body.dataset.phase)) === 'recording', 45_000), 'a call is recorded, though nobody opened the app');
 const recorder = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.getTitle() === 'OpenDebrief recorder' && w.isVisible()));
 check((await until(recorder)) && !(await windowOf(app)).seen, 'only the floating recorder shows');
 await wait(3000);

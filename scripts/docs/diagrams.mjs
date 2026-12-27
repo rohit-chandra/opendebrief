@@ -196,7 +196,7 @@ function services() {
   const builder = node(220, 768, 560, 'lines', 'Transcript builder', 'Joins the words, voices and names, with a line for each speaker', 'app');
   const live = node(left, 912, w, 'wave', 'Live transcript', 'Lines appear as people talk', 'me');
   const files = node(mid, 912, w, 'folder', 'Meeting folder', 'Text and sound, on your disk', 'them');
-  const past = node(right, 912, w, 'restart', 'Past meetings', 'Find and read an old one', 'app');
+  const past = node(right, 912, w, 'restart', 'All meetings', 'Find and read an old one', 'app');
   const summary = service(mid, 1074, w, 'bolt', 'Summary writer', 'Runs the one model you choose', 'them', [
     ['AI model', 'Qwen3.5 2B', 'Low: Alibaba, 1.3 GB'],
     ['AI model', 'Gemma 4 E2B', 'Medium: Google, 3.3 GB'],

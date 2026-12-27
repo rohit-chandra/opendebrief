@@ -86,7 +86,10 @@ export class TalkTime {
       const s = at(e);
       this.tip.replaceChildren(el('b', '', clock(s.from)), el('span', '', lines[s.line].text));
       this.tip.hidden = false;
-      const [r, wide] = [lane.getBoundingClientRect(), this.tip.offsetWidth];
+      const r = lane.getBoundingClientRect();
+      // no wider than the lane: beside it can be the transcript
+      this.tip.style.maxWidth = `${r.width}px`;
+      const wide = this.tip.offsetWidth;
       this.tip.style.left = `${Math.max(r.left, Math.min(e.clientX - wide / 2, r.right - wide))}px`;
       this.tip.style.top = `${r.top - this.tip.offsetHeight - 8}px`;
     };

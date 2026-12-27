@@ -40,12 +40,27 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Set up one question at a time
+### 1. A sidebar, and one bar to ask in
 
 **Shipped December 26, 2026**
 
-The first time, OpenDebrief asks one thing at a time, and gets its speech model while you answer. Then a home page opens with three
-buttons, and everything else waits in **Settings**. [More](docs/features.md#guided-setup)
+A new look for the whole app. Your meetings are in a sidebar that folds away, each page shows one thing, and the bar at the bottom answers
+questions about whatever you are looking at, also in the middle of a call. [More](docs/features.md#a-sidebar-and-one-bar-to-ask-in)
+
+</td><td>
+
+<img src="docs/media/layout.gif" width="460" alt="From the home page to all meetings, into one of them with its tasks and its Share menu, then its transcript opens on the right and the sidebar folds" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Set up one question at a time
+
+**Shipped December 26, 2026**
+
+The first time, OpenDebrief asks one thing at a time, and gets its speech model while you answer. Then the home page opens with one
+button, and everything else waits in **Settings**. [More](docs/features.md#guided-setup)
 
 </td><td>
 
@@ -55,7 +70,7 @@ buttons, and everything else waits in **Settings**. [More](docs/features.md#guid
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A brief before each meeting
+### 3. A brief before each meeting
 
 **Shipped December 26, 2026**
 
@@ -70,22 +85,22 @@ them off right there. A small card reminds you five minutes before. [More](docs/
 
 <table><tr><td width="42%" valign="top">
 
-### 3. A follow-up email after each call
+### 4. A follow-up email after each call
 
 **Shipped December 26, 2026**
 
-When a call ends, an email with the summary and everyone's tasks is waiting for you. Check it, change what you like, and send it from your
-own email. It is off until you turn it on, and OpenDebrief never sends anything itself. [More](docs/features.md#follow-up-email)
+Press **Share**, and an email with the summary and everyone's tasks is written for you. Check it, change what you like, and send it from your
+own email. One switch drafts it after every call. OpenDebrief never sends anything itself. [More](docs/features.md#follow-up-email)
 
 </td><td>
 
-<img src="docs/media/email.gif" width="460" alt="The follow-up email is turned on, read, changed, and opened in Outlook" />
+<img src="docs/media/email.gif" width="460" alt="The follow-up email is opened from the Share menu, changed, and opened in Outlook" />
 
 </td></tr></table>
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Opens when your computer starts
+### 5. Opens when your computer starts
 
 **Shipped December 26, 2026**
 
@@ -98,21 +113,6 @@ meeting is missed because you forgot to open it. [More](docs/features.md#opens-w
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Your own notes, followed up
-
-**Shipped December 26, 2026**
-
-Jot a few words during the call, such as "payment form". The summary tells you what was said about each of them, with the quote, and gives those subjects
-more room. [More](docs/features.md#your-own-notes-during-the-call)
-
-</td><td>
-
-<img src="docs/media/notes.gif" width="460" alt="During a call, payment form and backup, urgent? are typed as notes. In the summary, each note stands above what was said about it" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -122,17 +122,16 @@ more room. [More](docs/features.md#your-own-notes-during-the-call)
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
 3. Answer six short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, whether you want summaries,
    your calendar, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model).
-4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press **Start listening**.
+4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press the globe.
    **Settings** has all your answers. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
-6. Something matters to you? Type a few words during the call, and the summary follows them up.
-7. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **Past meetings** keeps the summary
-   and the transcript; the button at the top left goes back. Click a line to hear it, and press a wrong name to correct it.
+6. Something matters to you? Type a few words during the call, and the summary follows them up. Missed something? Ask in the bar at the bottom.
+7. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **All meetings** keeps the summary
+   and the transcript. Click a line to hear it, and press a wrong name to correct it.
 8. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
-9. Want to share it? Turn on **Draft a follow-up email after each call** in **Settings**. From then on each meeting has [its email](docs/features.md#follow-up-email)
-   ready for you to check and send.
-10. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
+9. Want to share it? Press **Share**, then **Follow-up email**, and [check it before you send it](docs/features.md#follow-up-email).
+10. Weeks later, search in the sidebar, or ask in the bar at the bottom of any page.
 11. Connect your calendar in **Settings** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
 
 > [!IMPORTANT]
