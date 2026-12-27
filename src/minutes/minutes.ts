@@ -166,8 +166,11 @@ item ::= "[" num "] " text
 ${COMMON}`;
 export const POINT_GRAMMAR = `root ::= "none" | "[" num "] " text
 ${COMMON}`;
+/** a title has at most this many characters. Without a limit, a small model can go on with the summary in the title until its answer is full. A limit in words is no use: it leaves out the spaces */
+const TITLE = 80;
+// a counted repeat, in this one short place
 export const SUMMARY_GRAMMAR = `root ::= title "\\n" summary
-title ::= [^\\n.]+
+title ::= [^\\n.]{1,${TITLE}}
 summary ::= [^\\n]+
 `;
 
@@ -180,7 +183,9 @@ export const readTasks = (answer: string): PartAnswer['tasks'] => each(answer, /
 export const readDecisions = (answer: string): PartAnswer['decisions'] => each(answer, /^\[(\d+)\] (.+)$/).map(([line, text]) => ({ line: Number(line), text }));
 export function readSummary(answer: string): Pick<Minutes, 'title' | 'summary'> {
   const [title = '', ...rest] = answer.trim().split('\n');
-  return { title: title.replace(/^(title|#+)\s*:?\s*/i, '').replace(/^meeting (summary|minutes|notes)\s*[:–-]\s*/i, '').replace(/^[*"“]+|[*"”.]+$/g, '').trim() || 'Meeting', summary: rest.join(' ').replace(/^summary\s*:\s*/i, '').trim() };
+  // one that was stopped at the limit ends at its last whole word
+  const whole = title.length < TITLE ? title : `${title.replace(/\s+\S*$/, '')}…`;
+  return { title: whole.replace(/^(title|#+)\s*:?\s*/i, '').replace(/^meeting (summary|minutes|notes)\s*[:–-]\s*/i, '').replace(/^[*"“]+|[*"”.]+$/g, '').trim() || 'Meeting', summary: rest.join(' ').replace(/^summary\s*:\s*/i, '').trim() };
 }
 
 /** null: the model found nothing about the note */

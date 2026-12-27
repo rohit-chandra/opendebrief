@@ -188,7 +188,8 @@ app. It never runs during a recording: starting one ends the writer, and that me
 - **One question at a time.** Small models answer several questions at once badly. The questions share one chat, so the transcript is
   read only once.
 - **Held to a form.** A grammar allows only lines such as `[12] Priya Shah | Write the notes | by friday`, and only people who were in the
-  call as owners. `src/minutes/minutes.ts` has the prompts, the grammars and the checks, without any model code.
+  call as owners. A title ends after 80 characters, or a small model can put the whole summary into it. `src/minutes/minutes.ts` has the prompts, the grammars
+  and the checks, without any model code.
 - **Your own notes** are asked about one by one, in the chat that has just read their part: "what was said about that?". The answer needs a real line, and at least a
   third of its words must have been said around it. Otherwise the note stands alone (`pointOf`). The question for the summary then names the notes. Without notes, the
   model gets exactly the same questions as before.
