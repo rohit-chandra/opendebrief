@@ -2,7 +2,7 @@
 
 import { setPriority } from 'node:os';
 import { open, type Ask } from './llama';
-import { besideNote, DECISION_LABELS, DECISIONS_GRAMMAR, DECISIONS_PROMPT, highlightsGrammar, highlightsPrompt, kept, keptNotes, labelled, MISSED_PROMPT, MOST_DECISIONS, notesOf, once, parts, PICK_GRAMMAR, picked, pickPrompt, POINT_GRAMMAR, pointOf, pointPrompt, readDecisions, readNotes, readPoint, readSummary, readTasks, REVIEWED_AT_ONCE, reviewGrammar, reviewPrompt, SUMMARY_GRAMMAR, SUMMARY_PROMPT, stretches, summaryPrompt, SYSTEM, tasksGrammar, tasksPrompt, transcriptPrompt, weighPrompt, wholePrompt, type Decision, type Meeting, type Minutes, type PartAnswer, type Point, type StyleNote } from './minutes';
+import { besideNote, DECISION_LABELS, DECISIONS_GRAMMAR, DECISIONS_PROMPT, highlightsGrammar, highlightsPrompt, kept, keptNotes, labelled, MISSED_PROMPT, MOST_DECISIONS, notesOf, once, parts, PICK_GRAMMAR, picked, pickPrompt, POINT_GRAMMAR, pointOf, pointPrompt, readDecisions, readNotes, readPoint, readSummary, readTasks, REVIEWED_AT_ONCE, reviewGrammar, reviewPrompt, settled, SUMMARY_GRAMMAR, SUMMARY_PROMPT, stretches, summaryPrompt, SYSTEM, tasksGrammar, tasksPrompt, transcriptPrompt, weighPrompt, wholePrompt, type Decision, type Found, type Meeting, type Minutes, type PartAnswer, type Point, type StyleNote } from './minutes';
 import { headingPrompt, LAYOUTS, type Style } from './styles';
 
 export type ToWriter = { model: string; gpu: boolean; threads: number; meeting: Meeting; style: Style; /** the rest is written: only the notes for this style */ only: boolean };
@@ -64,7 +64,7 @@ async function write({ model: modelPath, gpu, threads, meeting, style, only }: T
   const of = cut.length + (cut.length > 1 ? 1 : 0);
   const answers: PartAnswer[] = [];
   const highlights: Decision[] = [];
-  const found: Pick<Minutes, 'tasks' | 'decisions'> = { tasks: [], decisions: [] };
+  const found: { tasks: Found[]; decisions: Decision[] } = { tasks: [], decisions: [] };
   for (const [i, span] of cut.entries()) {
     await tell({ t: 'part', part: i + 1, of });
     const ask = await chat();
@@ -93,7 +93,7 @@ async function write({ model: modelPath, gpu, threads, meeting, style, only }: T
     }
     return out;
   };
-  const tasks = await judged(once(found.tasks), (some) => reviewPrompt(some, meeting.lines), 'task');
+  const tasks = await judged(once(settled(found.tasks)), (some) => reviewPrompt(some, meeting.lines), 'task');
   const decisions = await most(await judged(once(found.decisions), (some) => weighPrompt(some, meeting.lines), 'decided', DECISION_LABELS), undefined, (d) => besideNote(d, points));
   let { title, summary } = answers[0];
   if (cut.length > 1) {

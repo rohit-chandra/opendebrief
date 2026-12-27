@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { MinutesWriter } from '../src/main/minutes';
-import { besideNote, byPerson, highlightsOf, highlightsPrompt, kept, minutesMarkdown, mostPoints, namedAsBefore, notesOf, once, parts, pointOf, pointPrompt, readDecisions, readPoint, readSummary, readTasks, renamed, stretches, SUMMARY_PROMPT, summaryPrompt, tasksPrompt, tooShort, type Meeting, type Minutes } from '../src/minutes/minutes';
+import { besideNote, byPerson, highlightsOf, highlightsPrompt, kept, minutesMarkdown, mostPoints, namedAsBefore, notesOf, once, parts, pointOf, pointPrompt, readDecisions, readPoint, readSummary, readTasks, renamed, settled, stretches, SUMMARY_PROMPT, summaryPrompt, tasksPrompt, tooShort, type Meeting, type Minutes } from '../src/minutes/minutes';
 import { modelFile, modelOf } from '../src/minutes/model';
 import { lineAt, withNote } from '../src/notes';
 import { readNotes, saveNotes } from '../src/main/notes';
@@ -41,6 +41,19 @@ describe('what the model answers', () => {
     // the line where somebody takes a task often doesn't name it, and a line that has some of the words keeps it
     expect(from(3, 'Repair the payment page tomorrow')).toBe(2);
     expect(from(1, 'Fix the payment form')).toBe(0);
+  });
+
+  it('belongs to who took it, not to who brought it up', () => {
+    const said = [line('Tom Berg', 'I still see a problem with the payment form'), line('You', 'I can take the payment form. I will have a fix ready by Friday', 1), line('Tom Berg', 'Can you send me the invoice?', 2), line('You', "I'll do that, and Tom, you book the room", 3)];
+    const found = (...tasks: [number, string, string][]) => kept({ title: '', summary: '', decisions: [], tasks: tasks.map(([n, owner, text]) => ({ line: n, owner, due: '-', text })) }, { ...meeting, lines: said }, [0, 4]).tasks;
+    const who = (...tasks: [number, string, string][]) => settled(found(...tasks)).map((t) => [t.line, t.owner, t.text]);
+    expect(who([1, 'Tom Berg', 'See the problem with the payment form'])).toEqual([[1, 'You', 'See the problem with the payment form']]);
+    // the words from the line where it was taken are better
+    expect(who([1, 'Tom Berg', 'See the problem with the payment form'], [2, 'You', 'Fix the payment form'])).toEqual([[1, 'You', 'Fix the payment form']]);
+    // "I can take" is said by the owner, unless they speak to the other one
+    expect(who([2, 'Tom Berg', 'Fix the form'], [4, 'Tom Berg', 'Book the room'])).toEqual([[1, 'You', 'Fix the form'], [3, 'Tom Berg', 'Book the room']]);
+    // somebody else than the speaker was named, so it stays
+    expect(who([1, 'Priya Shah', 'Fix the payment form'])).toEqual([[0, 'Priya Shah', 'Fix the payment form']]);
   });
 
   it('says the same thing once', () => {

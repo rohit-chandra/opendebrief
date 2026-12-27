@@ -267,7 +267,28 @@ const SEEKS = /\b(some(one|body)|any(one|body))\b|\bwho (can|could|will|wants)\b
 const TAKES = /\bI('ll| will| can| could|'m going to| have to| need to)\b|\blet me\b/i;
 function ownerOf(owner: string, m: Meeting, l: Line): string | null {
   if (!m.people.includes(owner)) return null;
-  return owner === speakerLabel(l) && SEEKS.test(l.text) && !TAKES.test(l.text) ? null : owner;
+  const who = speakerLabel(l);
+  if (owner === who) return SEEKS.test(l.text) && !TAKES.test(l.text) ? null : owner;
+  // "I'll check the logs" is the speaker's own, unless they speak to or about the one the model named
+  const about = new Set(plain(l.text));
+  return takes(l) && !['you', 'we', ...plain(owner)].some((w) => about.has(w)) ? who : owner;
+}
+const takes = (l: Line) => TAKES.test(l.text) && !SEEKS.test(l.text);
+
+/** words that say nothing about the subject of a task */
+const COMMON_WORDS = new Set(['about', 'again', 'today', 'tomorrow', 'morning', 'afternoon', 'evening', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'after', 'before', 'could', 'would', 'should', 'there', 'their', 'these', 'those', 'which', 'something', 'thing', 'things', 'check', 'write', 'start', 'finish', 'ready', 'meeting']);
+/** One person brings something up, and shortly after another takes it: "the payment form still fails", "I can take the payment form". The model
+    often gives the task to the first. It belongs to the line where it was taken. */
+const TAKEN_WITHIN = 4;
+function takenAt(text: string, owner: string | null, line: number, { lines }: Meeting, to: number): number {
+  const l = lines[line];
+  if ((owner !== null && owner !== speakerLabel(l)) || takes(l)) return line;
+  const subject = plain(text).filter((w) => w.length > 4 && !COMMON_WORDS.has(w));
+  for (let i = line + 1; i < to && i <= line + TAKEN_WITHIN; i++) {
+    const said = new Set(plain(lines[i].text));
+    if (speakerLabel(lines[i]) !== speakerLabel(l) && takes(lines[i]) && subject.some((w) => said.has(w))) return i;
+  }
+  return line;
 }
 
 /** Only a time that was said near the line, and only a time: a phrase about somebody is none */
@@ -297,16 +318,22 @@ function sourceOf(text: string, named: number, { lines, people }: Meeting, [from
 }
 
 const capital = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+/** taken: it was found where it was brought up, and moved to the line where somebody took it */
+export type Found = Task & { taken?: true };
+/** What the model found in the very line where somebody took a task says better what it is than words from where it was brought up. */
+export const settled = (found: readonly Found[]): Task[] =>
+  found.filter((t) => !t.taken || !found.some((o) => !o.taken && o.line === t.line && o.owner === t.owner)).map(({ text, owner, due, line }) => ({ text, owner, due, line }));
 /** Keeps what can be traced back: an item needs a line of this part, and a date must have been said near it. */
-export function kept(a: PartAnswer, m: Meeting, [from, to]: [number, number]): Pick<Minutes, 'tasks' | 'decisions'> {
+export function kept(a: PartAnswer, m: Meeting, [from, to]: [number, number]): { tasks: Found[]; decisions: Decision[] } {
   const at = (n: number) => (Number.isInteger(n) && n > from && n <= to ? n - 1 : null);
-  const tasks: Task[] = [];
+  const tasks: Found[] = [];
   for (const t of a.tasks) {
     const named = at(t.line);
     const what = capital(t.text.trim());
     if (named === null || !what) continue;
-    const line = sourceOf(what, named, m, [from, to]);
-    const task: Task = { text: what, owner: ownerOf(t.owner, m, m.lines[line]), due: dueOf(t.due, m.lines.slice(Math.max(0, line - 3), line + 4)), line };
+    const first = sourceOf(what, named, m, [from, to]);
+    const line = takenAt(what, ownerOf(t.owner, m, m.lines[first]), first, m, to);
+    const task: Found = { text: what, owner: line === first ? ownerOf(t.owner, m, m.lines[line]) : speakerLabel(m.lines[line]), due: dueOf(t.due, m.lines.slice(Math.max(0, line - 3), line + 4)), line, ...(line === first ? {} : { taken: true }) };
     if (!copied(task, m.lines)) tasks.push(task);
   }
   const decisions = a.decisions.flatMap((d) => {

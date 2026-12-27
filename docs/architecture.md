@@ -211,6 +211,10 @@ app. It never runs during a recording: starting one ends the writer, and that me
   `src/main/minutes.ts`). Without a chosen model it waits.
 - **Traced back.** A task without a real line number is dropped. If the model names one line and another has nearly all the words of the
   task, the task gets that one. A date counts only if somebody said it near that line.
+- **The right person.** Models give a task to whoever brought it up ("the payment form still fails"), although another person took it right after ("I can take the
+  payment form"). `takenAt` moves it to the line where it was taken. "I'll" and "let me" belong to the speaker. Both rules know English only.
+- **Missed or made up.** Asking for tasks stretch by stretch, as for highlights, found all 7 tasks of a 42-minute meeting instead of 5, but 24 lines that were none instead of 9.
+  So tasks are asked for once for each part, and once more for what was missed.
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
 - **Styles.** `src/minutes/styles.ts` has the headings of each [summary style](features.md#summary-styles) and what the model is asked for each. The
   questions come last in the same chat, one for each heading. For a meeting that has its summary, `pick` in `src/main/minutes.ts` starts the writer for these alone, so
