@@ -180,7 +180,6 @@ function render(s: AppState): void {
   const c = s.corrected;
   const d = s.discarded;
   text('change', silent || (d ? `Discarded “${d.text}”.${d.ticket ? ` ${d.ticket} stays in Jira.` : ''}${d.kept ? ' You have changed minutes.md yourself, so it is still in that file.' : ''}` : c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
-  text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
   if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets, s.jira.sending.length > 0);
   if (both) talk.show(meeting, m!.lines);
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);

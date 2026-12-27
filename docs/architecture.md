@@ -192,6 +192,11 @@ app. It never runs during a recording: starting one ends the writer, and that me
   model gets exactly the same questions as before.
 - **Traced back.** A task without a real line number is dropped. If the model names one line and another has nearly all the words of the
   task, the task gets that one. A date counts only if somebody said it near that line.
+- **Judged by what was said.** A small model that reads its own note ("Fix the login bug") takes it for a task, whatever was said ("I fixed it yesterday"). So the last
+  question about each task shows only its line, and asks for one word: a promise, a request, a need, past, now, an idea or talk (`saidPrompt`). The first three stay. Each line has
+  a question of its own, because in a list each answer leans towards the one before it.
+- **Discarded tasks** move from `tasks` to `discarded` in `minutes.json` (`moved`), so whatever reads the tasks never sees them. A summary that is written again leaves
+  them out by their line and words (`stillDiscarded`).
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
 - **Graphics card.** [node-llama-cpp](https://github.com/withcatai/node-llama-cpp) uses one when it can: through Metal on a Mac with Apple silicon, and Vulkan elsewhere. If that fails, the
   writer runs once more on the processor alone.

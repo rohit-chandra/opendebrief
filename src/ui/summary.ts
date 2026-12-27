@@ -118,7 +118,10 @@ export class Summary {
     });
     const box = el('details', 'gone', '', el('summary', '', `${tasks.length} discarded ${tasks.length === 1 ? 'task' : 'tasks'}`), el('ul', '', '', ...rows)) as HTMLDetailsElement;
     box.open = this.unfolded;
-    box.ontoggle = () => (this.unfolded = box.open);
+    box.ontoggle = () => {
+      if (box.open && !this.unfolded) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      this.unfolded = box.open;
+    };
     return box;
   }
 

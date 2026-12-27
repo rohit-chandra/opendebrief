@@ -273,7 +273,7 @@ export const TASK_LABELS: readonly string[] = ['promise', 'request', 'need'];
 export const saidPrompt = (l: Line): string => `This line was said in a meeting. Say what it is. Put one word after the number:
 - promise: the speaker takes on work for after the meeting, or agrees to do it. "I'll order the laptops tomorrow" or "Let me look into that this afternoon"
 - request: the speaker asks someone to do work after the meeting. "Can you check the invoice?"
-- need: work still has to be done, but nobody is named. "Somebody has to renew the contract"
+- need: work still has to be done but nobody is named, or something is wrong. "Somebody has to renew the contract" or "The printer still doesn't work"
 - past: the work is already finished. "I sent the report last week"
 - now: something that happens during this meeting. "I will share my screen, and here you see the list" or "We will get to that point later"
 - idea: a wish or a suggestion. "We should have lunch one of these days"
