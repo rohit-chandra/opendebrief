@@ -547,7 +547,8 @@ ipcMain.handle('find', (_e, query: unknown, only: unknown) => typeof query === '
 ipcMain.handle('ask', (_e, question: unknown, about: unknown) => {
   if (typeof question !== 'string') return;
   if (about === 'call' && state.call) finder.ask(question, 'call', session!.dir);
-  else if (about === 'meeting' && viewing) finder.ask(question, 'meeting', viewing.dir);
+  // asked again when the call is over, it is about the meeting that it became
+  else if (about !== 'all' && viewing) finder.ask(question, 'meeting', viewing.dir);
   else finder.ask(question);
 });
 ipcMain.handle('hush', () => finder.forget());
