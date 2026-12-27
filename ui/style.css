@@ -127,17 +127,31 @@ body[data-phase="starting"] #glyph, body[data-phase="stopping"] #glyph, #main.bu
 #settings { margin-left: auto; display: grid; justify-items: end; gap: 10px; color: var(--soft); font-size: 13px; }
 input, select { font: inherit; font-size: 14px; width: 210px; min-height: 40px; padding: 0 14px; margin-left: 8px; color: var(--fg); background: var(--raised); border: 0; border-radius: 20px; }
 select { border-right: 12px solid var(--raised); }
-#by-itself { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; }
-#auto { appearance: none; position: relative; width: 44px; min-height: 26px; padding: 0; border-radius: 13px; background: var(--hover); cursor: pointer; transition: background-color 0.18s ease-out; }
-#auto::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); transition: translate 0.22s var(--out), background-color 0.18s ease-out; }
-#auto:checked { background: var(--accent); }
-#auto:checked::before { translate: 18px 0; background: var(--ink); }
+/* what happens without a click, in one place; its edge lights up once nothing is left to press */
+#by-itself { justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; padding: 4px 20px; border: 1.5px solid transparent; border-radius: 26px; background: linear-gradient(var(--raised), var(--raised)) padding-box, linear-gradient(var(--raised), var(--raised)) border-box; }
+#by-itself:has(#auto:checked):has(#login:checked) { background: linear-gradient(var(--raised), var(--raised)) padding-box, linear-gradient(100deg, var(--me), var(--me-2), var(--them), var(--them-2)) border-box; }
+.switch { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
+.switch svg { flex: none; margin-right: 9px; fill: none; stroke: var(--soft); stroke-width: 1.8; stroke-linecap: round; transition: stroke 0.25s ease-out; }
+.switch:has(:checked) { color: var(--fg); }
+.switch:has(:checked) svg { stroke: var(--accent); }
+.wave { transform-box: fill-box; transform-origin: center; scale: 1 0.35; transition: scale 0.4s var(--out); }
+.wave:nth-child(2) { transition-delay: 0.05s; }
+.wave:nth-child(3) { transition-delay: 0.1s; }
+.wave:nth-child(4) { transition-delay: 0.15s; }
+.switch:has(:checked) .wave { scale: 1; }
+.sun { translate: 0 8px; transition: translate 0.6s var(--out); }
+.switch:has(:checked) .sun { translate: 0 1px; }
+.switch input { appearance: none; position: relative; width: 44px; min-height: 26px; padding: 0; border-radius: 13px; background: color-mix(in oklab, var(--hover) 75%, var(--soft)); cursor: pointer; transition: background-color 0.18s ease-out; }
+.switch input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--fg); transition: translate 0.22s var(--out), background-color 0.18s ease-out; }
+.switch input:checked { background: var(--accent); }
+.switch input:checked::before { translate: 18px 0; background: var(--ink); }
 input::placeholder { color: #8f97b8; }
 body[data-view="home"] footer { flex-direction: column; gap: 26px; padding: 8px 20px 44px; }
 body[data-view="home"] #main { min-height: 54px; padding: 0 30px; border-radius: 27px; font-size: 17px; }
 #more { display: contents; }
 body[data-view="home"] #more { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 body[data-view="home"] #settings { margin: 0; }
+@media (min-width: 700px) { body[data-view="home"] #settings { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 26px; } #by-itself { flex-basis: auto; margin: 0 40px; } }
 body:not([data-view="home"]) #settings { display: none; }
 
 @keyframes rise { from { opacity: 0; translate: 0 10px; } }
@@ -147,7 +161,7 @@ body:not([data-view="home"]) #settings { display: none; }
 ::view-transition-old(globe):not(:only-child) { display: none; }
 ::view-transition-group(globe), ::view-transition-new(globe):not(:only-child) { animation: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.25s; }
-@media (prefers-reduced-motion: reduce) { #auto::before { transition: none; } li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .switch input::before, .wave, .sun { transition: none; } li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 header circle { stroke: var(--accent); }
 body[data-os="mac"] header { padding-left: 84px; }
 

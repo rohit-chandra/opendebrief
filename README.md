@@ -55,7 +55,22 @@ stuck on. The app picks one from the call's name, and remembers yours. [More](do
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Your own notes, followed up
+### 2. Opens when your computer starts
+
+**Shipped December 26, 2026**
+
+One switch, and OpenDebrief is there after every restart, minimised and out of your way. With **Start and stop with my calls** on too, no
+meeting is missed because you forgot to open it. [More](docs/features.md#opens-when-your-computer-starts)
+
+</td><td>
+
+<img src="docs/media/login.gif" width="460" alt="The switch Open when my computer starts is turned on, and the frame around both switches lights up" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. Your own notes, followed up
 
 **Shipped December 26, 2026**
 
@@ -70,7 +85,7 @@ more room. [More](docs/features.md#your-own-notes-during-the-call)
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Talk time
+### 4. Talk time
 
 **Shipped December 26, 2026**
 
@@ -85,7 +100,7 @@ too. [More](docs/features.md#talk-time)
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Starts and stops with your calls
+### 5. Starts and stops with your calls
 
 **Shipped December 25, 2026**
 
@@ -98,21 +113,6 @@ accounts too, because it never needs your sign-in. [More](docs/features.md#start
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Nothing missed, from the first second
-
-**Shipped December 25, 2026**
-
-Recording begins the moment you press Start, while the models are still loading. A slow computer now finishes the text after the call,
-to the last word, and you can already start the next one. [More](docs/features.md#nothing-missed)
-
-</td><td>
-
-<img src="docs/media/catchup.gif" width="460" alt="After Stop, the window says how much is still to be written, and the missing lines appear one by one" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -122,7 +122,8 @@ to the last word, and you can already start the next one. [More](docs/features.m
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
 3. Press **Download** to get the speech and voice models (532 MB, once, or 202 MB with the light speech model).
 4. Type your name as Teams or Zoom shows it, and check the spoken language. Keep OpenDebrief open, minimised if you like, and join your
-   call: it starts by itself. You can also press **Start listening**. Headphones give the best result.
+   call: it starts by itself. You can also press **Start listening**.
+   Turn on **Open when my computer starts** and it is there after every restart. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
 6. Something matters to you? Type a few words during the call, and the summary follows them up.
