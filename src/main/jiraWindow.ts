@@ -1,17 +1,11 @@
 // Between the window and the Jira account. The window is not trusted with addresses or keys: it can only pick from what it was shown.
 
-import { ipcMain, net, safeStorage, shell } from 'electron';
+import { ipcMain, net, shell } from 'electron';
 import type { Board, Person, Project } from '../jira/jira';
 import { JIRA_SERVER, JiraAccount, type Draft, type Meeting } from './jira';
+import { safe } from './safe';
 
 const word = (x: unknown): string => (typeof x === 'string' ? x.slice(0, 1000) : '');
-
-/** Encrypted by the system: DPAPI on Windows, the Keychain on a Mac, the desktop's keyring on Linux. Without a keyring Linux has only a fixed key, which protects nothing. */
-const real = () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text');
-const safe = {
-  lock: (text: string) => (real() ? safeStorage.encryptString(text).toString('base64') : null),
-  open: (locked: string) => (real() ? safeStorage.decryptString(Buffer.from(locked, 'base64')) : null),
-};
 
 export function jiraAccount(o: { data: string; raise(): void; changed(): void; meeting(): Meeting | null }): JiraAccount {
   const browse = (url: string) => {

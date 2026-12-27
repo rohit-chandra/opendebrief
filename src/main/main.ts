@@ -13,6 +13,7 @@ import type { Line } from '../types';
 import { cleanWords } from '../words';
 import type { AppState } from '../ui/state';
 import { Bar } from './bar';
+import { calendarAccount } from './calendarWindow';
 import { Calls } from './calls';
 import type { Spot } from './barPlace';
 import { cleanName, setSpeakers, speakerFor, suggestions } from './correct';
@@ -118,6 +119,17 @@ const jira = jiraAccount({
   },
 });
 
+const calendar = calendarAccount({
+  data,
+  root,
+  window: () => win,
+  raise: () => raise(),
+  changed: () => show(),
+  myName: () => settings.name,
+  meetings: () => history.list(places()),
+  free: () => free() && !writing.size,
+});
+
 let win: BrowserWindow | undefined;
 let session: Session | undefined;
 /** recordings that are over, whose text is still being written */
@@ -136,7 +148,7 @@ const loaded = new Models({
   keepMs: totalmem() < SMALL_MEMORY ? 0 : KEEP_MS,
 });
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, words: settings.words, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined) };
+const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, words: settings.words, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), calendar: calendar.account.state };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -245,6 +257,7 @@ async function start(by?: string): Promise<void> {
   state.error = null;
   minutes.hold('recording');
   finder.close();
+  calendar.hush();
   show();
   try {
     for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Install the app again.`);
@@ -369,9 +382,8 @@ async function past(): Promise<void> {
 }
 
 async function openMeeting(dir: unknown): Promise<void> {
-  // only what the list showed, so the window can't have any other folder read or opened
-  const row = state.past?.find((m) => m.dir === dir);
-  if (!row) return;
+  // only what the list or a brief showed, so the window can't have any other folder read or opened
+  if (typeof dir !== 'string' || !free() || !(state.past?.some((m) => m.dir === dir) || calendar.account.has(dir))) return;
   const unfinished = [...writing].find((s) => s.dir === dir);
   if (unfinished) {
     viewing = { dir: unfinished.dir, state: unfinished.state, old: false };
@@ -379,11 +391,11 @@ async function openMeeting(dir: unknown): Promise<void> {
     state.error = null;
     return show();
   }
-  const m = await readMeeting(row.dir);
+  const m = await readMeeting(dir);
   if (!free()) return;
   if (!m) {
     await past();
-    state.error = `This meeting can't be read any more: ${row.dir}`;
+    state.error = `This meeting can't be read any more: ${dir}`;
     return show();
   }
   const why = { some: [], none: ['Nothing was heard in this meeting.'], missing: ['The recording broke off before anything was written down. Any sound that was saved is in the folder.'] }[m.text];
@@ -481,6 +493,7 @@ ipcMain.handle('home', () => {
   if (!free()) return;
   viewing = state.past = null;
   finder.close();
+  void calendar.account.look();
   show();
 });
 ipcMain.handle('name', (_e, name: unknown) => {
@@ -602,11 +615,15 @@ app.whenReady().then(() => {
     void finish();
   });
   // the app ends with this window; the floating recorder must not keep it running
-  win.on('closed', () => bar?.destroy());
+  win.on('closed', () => {
+    bar?.destroy();
+    calendar.close();
+  });
   void win.loadFile(path.join(root, 'ui', 'index.html'));
   // meetings that were still waiting when the app was closed
   minutes.next();
   calls.turn(settings.auto);
+  void calendar.account.start();
 });
 app.on('window-all-closed', () => {
   calls.turn(false);

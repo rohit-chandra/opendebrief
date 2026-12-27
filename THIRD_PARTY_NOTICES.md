@@ -428,6 +428,11 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## ical.js
+
+Reads calendar links. Copyright (c) Philipp Kewisch and contributors, Mozilla Public License 2.0, https://mozilla.org/MPL/2.0/. Used
+unchanged, version 2.2.1. Its source is at https://github.com/kewisch/ical.js.
+
 ## Downloaded by the app
 
 Nemotron 3.5 ASR Streaming 0.6B and Nemotron 3 Diarization by NVIDIA, OpenMDW License Agreement 1.1,
