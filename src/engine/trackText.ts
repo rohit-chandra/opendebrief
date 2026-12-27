@@ -80,6 +80,8 @@ export class TrackText {
   private open = false;
   /** tokens of this run already sent as lines */
   private sent = 0;
+  /** the last of them. A model that looks for the user's words can still change its mind about earlier ones, and then their number changes */
+  private last?: { token: string; at: number };
   private partial = '';
 
   constructor(
@@ -175,7 +177,7 @@ export class TrackText {
   private words(): Piece[] {
     const { tokens, timestamps } = this.stream.result();
     const words: Piece[] = [];
-    for (let i = this.sent; i < tokens.length; i++) {
+    for (let i = this.unsent(tokens, timestamps); i < tokens.length; i++) {
       const text = tokens[i];
       const at = Math.max(this.runStart, this.runStart + (timestamps[i] ?? 0) * 1000 - LEAD_MS);
       const last = words.at(-1);
@@ -190,6 +192,14 @@ export class TrackText {
       else last.text += text;
     }
     return words.filter((w) => w.text.trim());
+  }
+
+  /** the first token that no line has yet */
+  private unsent(tokens: string[], timestamps: number[]): number {
+    const last = this.last;
+    if (!this.sent || !last || (tokens[this.sent - 1] === last.token && timestamps[this.sent - 1] === last.at)) return this.sent;
+    const next = timestamps.findIndex((t) => t > last.at);
+    return next < 0 ? tokens.length : next;
   }
 
   private read(words: Piece[], quiet: number): void {
@@ -207,7 +217,9 @@ export class TrackText {
   }
 
   private send(words: Piece[], next?: Piece): void {
-    this.sent = next?.token ?? this.stream.result().tokens.length;
+    const { tokens, timestamps } = this.stream.result();
+    this.sent = next?.token ?? tokens.length;
+    this.last = { token: tokens[this.sent - 1], at: timestamps[this.sent - 1] };
     const endMs = next?.ms ?? Math.max(words.at(-1)!.ms + 200, Math.min(this.lastSpeech, this.at!));
     this.partial = '';
     this.out.partial({ track: this.track, startMs: endMs, endMs, words: [] });

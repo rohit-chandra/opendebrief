@@ -1,11 +1,13 @@
 // The speech engine, in its own process: decoding blocks its thread, and a crash in native code must not end the
 // recording. One model is loaded once and serves both tracks, each with its own stream.
 
+import { readFileSync } from 'node:fs';
 import { constants, setPriority } from 'node:os';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import type { Language } from '../languages';
 import type { FromEngine, ToEngine, Track } from '../types';
+import { expected, readPieces, speller } from '../words';
 import { RATE, TrackText, type StreamLike, type VadLike } from './trackText';
 
 interface OnlineStream {
@@ -27,6 +29,9 @@ setFlagsFromString('--expose-gc');
 const collect = runInNewContext('gc') as () => void;
 
 const send = (m: FromEngine) => process.send?.(m);
+/** How much more likely each piece of the user's words gets. In real calls 2 found most names; 3 found a few more, but also wrote names nobody had said */
+const EXPECT = 2;
+
 let tracks: Record<Track, TrackText> | undefined;
 let language: Language = 'auto';
 let audioSec = 0;
@@ -37,6 +42,10 @@ function load(m: Extract<ToEngine, { t: 'load' }>): void {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const sherpa = require('sherpa-onnx-node') as { OnlineRecognizer: new (c: unknown) => Recognizer; Vad: new (c: unknown, sec: number) => VadLike };
   const { features, lateMs, tokens, ...transducer } = m.speech;
+  // only a search along several paths can look out for words. Without a list the simple one stays
+  const hotwords = m.words.length ? Buffer.from(expected(m.words, readPieces(readFileSync(tokens, 'utf8')))) : Buffer.alloc(0);
+  const looking = hotwords.length ? { decodingMethod: 'modified_beam_search', maxActivePaths: 4, hotwordsBuf: hotwords.toString(), hotwordsBufSize: hotwords.length, hotwordsScore: EXPECT } : { decodingMethod: 'greedy_search' };
+  const spell = speller(m.words);
   const rec = new sherpa.OnlineRecognizer({
     featConfig: { sampleRate: RATE, featureDim: features },
     modelConfig: {
@@ -45,8 +54,10 @@ function load(m: Extract<ToEngine, { t: 'load' }>): void {
       numThreads: m.threads,
       provider: 'cpu',
       debug: 0,
+      // the words come in the model's own pieces, so nothing has to be cut up; it only has to be told some way of cutting
+      ...(hotwords.length ? { modelingUnit: 'cjkchar' } : {}),
     },
-    decodingMethod: 'greedy_search',
+    ...looking,
   });
   const make = (track: Track): TrackText => {
     // a new stream for each run: a reset one keeps the sound that did not fill a whole step, and would report every word of
@@ -77,7 +88,7 @@ function load(m: Extract<ToEngine, { t: 'load' }>): void {
       { sileroVad: { model: m.vad, threshold: 0.2, minSpeechDuration: 0.25, minSilenceDuration: 0.3, maxSpeechDuration: 20, windowSize: 512 }, sampleRate: RATE, debug: false, numThreads: 1 },
       60,
     );
-    return new TrackText(track, vad, stream, { partial: (heard) => send({ t: 'partial', heard }), final: (heard) => send({ t: 'final', heard }) });
+    return new TrackText(track, vad, stream, { partial: (h) => send({ t: 'partial', heard: { ...h, words: spell(h.words) } }), final: (h) => send({ t: 'final', heard: { ...h, words: spell(h.words) } }) });
   };
   tracks = { me: make('me'), them: make('them') };
 }

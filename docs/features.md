@@ -6,6 +6,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | --- | --- |
 | [Bring in a recording](#bring-in-a-recording) | Drop in a sound or video file, and get the transcript, the summary and the tasks |
 | [Write a transcript again](#write-a-transcript-again) | Turn a saved recording into text once more, with the names you corrected |
+| [Your own words](#your-own-words) | Names, products and jargon spelled the way you write them |
 | [A brief before each meeting](#a-brief-before-each-meeting) | Who you meet, what you discussed last time, and which tasks are still open |
 | [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
 | [Your own notes during the call](#your-own-notes-during-the-call) | Jot a few words, and the summary tells you what was said about them |
@@ -72,7 +73,7 @@ Everything happens on your computer, as with your own calls.
 <img src="media/again.gif" width="760" alt="Redo transcript is pressed in a finished meeting. The lines are written again, and the name that was corrected before is still there" />
 
 Open a meeting under **Past meetings** and press **Redo transcript**. OpenDebrief listens to the saved sound again and writes new text, for example after you
-chose [another speech model](#two-speech-models-for-english) or when the language was wrong.
+chose [another speech model](#two-speech-models-for-english), added [your own words](#your-own-words), or when the language was wrong.
 
 - **Names stay,** also the ones you corrected. A line gets the name that was there at the same moment before.
 - **The summary and tasks are written again** from the new text.
@@ -85,6 +86,43 @@ chose [another speech model](#two-speech-models-for-english) or when the languag
 **Limits today:** if you changed `transcript.md` by hand, your changes are in the earlier copy, not in the new one. A meeting whose sound files were deleted can't be written again.
 
 *The GIF is the real app with the same recording. The wait is played faster.*
+
+## Your own words
+
+**Shipped December 26, 2026**
+
+<img src="media/words.gif" width="760" alt="Names and jargon are typed and pasted into Your words. In the next call the transcript spells Siobhan, Raffi, OpenDebrief and PagerDuty that way" />
+
+A speech model can't know how your colleagues, products and abbreviations are spelled. Press **Add names and jargon** in the main window and tell it.
+
+- **Type or paste.** Press Enter after each word, or paste a whole list, with commas or one on each line. A word can be several, such as
+  "Zimmer Biomet". Up to 500 fit.
+- **One press for people you met.** Names from your past meetings are offered below the field.
+- **Press the cross** on a word to take it out, and **Undo** if that was a mistake.
+- **It counts from your next recording on,** with each speech model. Only English has been tested so far. The summary, the tasks and the search use the corrected text too.
+
+<img src="media/words.png" width="560" alt="The window Your words with seven words in a cloud, the field to add more, and the button Done" />
+
+**What it brings.** Tested on the beginnings of eight recorded company calls, where people introduce themselves. The list had the names and
+abbreviations of the call, and 50 words nobody says in it.
+
+| Speech model | Listed words spelled right, without the list | With it | Mistakes in all words |
+| --- | --- | --- | --- |
+| Most accurate | 41 of 79 | **58 of 79** | 11.5%, now 11.0% |
+| Light | 42 of 79 | **49 of 79** | 12.8%, now 12.7% |
+| Other languages (tested in English) | 37 of 79 | **54 of 79** | 13.3%, now 12.9% |
+
+**Ordinary words are left alone.** With "Will" and "IT" in the list, "it will" stays as it is.
+
+**Limits today:**
+
+- It helps, but not always. A name that sounds very different from how it is written, such as Aoife, is often still missed.
+- Now and then a word of the list is written where something similar was said. It happened once to four times in those 13 minutes, depending on the model. So leave out
+  words you don't need.
+- Old transcripts change only when you [have them written again](#write-a-transcript-again).
+- Letters that the speech model doesn't know, such as "&" in some models, are only put right where the rest was heard correctly.
+
+*The GIF is the real app on a made-up call with a computer voice. The middle of the call is played faster.*
 
 ## A brief before each meeting
 

@@ -55,7 +55,22 @@ better speech model: the names you corrected stay. [More](docs/features.md#bring
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A brief before each meeting
+### 2. Your own words
+
+**Shipped December 26, 2026**
+
+Add the names, products and jargon of your team, and transcripts spell them your way. Type them, paste a list, or pick people from your past
+meetings. [More](docs/features.md#your-own-words)
+
+</td><td>
+
+<img src="docs/media/words.gif" width="460" alt="Names and jargon are added to a list, and the next call's transcript spells them right" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. A brief before each meeting
 
 **Shipped December 26, 2026**
 
@@ -70,7 +85,7 @@ them off right there. A small card reminds you five minutes before. [More](docs/
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Opens when your computer starts
+### 4. Opens when your computer starts
 
 **Shipped December 26, 2026**
 
@@ -85,7 +100,7 @@ meeting is missed because you forgot to open it. [More](docs/features.md#opens-w
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Your own notes, followed up
+### 5. Your own notes, followed up
 
 **Shipped December 26, 2026**
 
@@ -98,21 +113,6 @@ more room. [More](docs/features.md#your-own-notes-during-the-call)
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Talk time
-
-**Shipped December 26, 2026**
-
-See at a glance how much each person spoke, and when. Press any moment to read what was said there. It works for your old recordings
-too. [More](docs/features.md#talk-time)
-
-</td><td>
-
-<img src="docs/media/talk.gif" width="460" alt="The Talk time tab shows how the talking was shared, and when each person spoke. Speaker 2 gets a name, and a press on a lane opens the transcript there" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -121,7 +121,7 @@ too. [More](docs/features.md#talk-time)
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
 3. Press **Download** to get the speech and voice models (532 MB, once, or 202 MB with the light speech model).
-4. Type your name as Teams or Zoom shows it, and check the spoken language. Keep OpenDebrief open, minimised if you like, and join your
+4. Type your name as Teams or Zoom shows it, and check the spoken language. Press **Add names and jargon** for words that are often misspelled. Keep OpenDebrief open, minimised if you like, and join your
    call: it starts by itself. You can also press **Start listening**.
    Turn on **Open when my computer starts** and it is there after every restart. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
