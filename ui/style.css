@@ -307,6 +307,42 @@ li.playing button.play { color: var(--who); }
 .ways button:not(.do):hover { background: #2d3459; }
 .ways button.do:hover { background: var(--accent-hover); }
 
+/* your words: a cloud that grows */
+#words-box { scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }
+.cloud { position: relative; margin: 18px 0 14px; padding: 18px; min-height: 148px; max-height: min(264px, 38vh); display: grid; align-content: center; overflow-y: auto; border-radius: 16px; background: radial-gradient(90% 120% at 12% 0%, color-mix(in oklab, var(--me) 17%, transparent), transparent 62%), radial-gradient(90% 130% at 92% 100%, color-mix(in oklab, var(--them-2) 22%, transparent), transparent 64%), var(--ink); scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }
+.cloud ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+:is(.cloud li, .pair) { --who: var(--p1); }
+:is(.cloud li, .pair)[data-hue="1"] { --who: var(--p2); }
+:is(.cloud li, .pair)[data-hue="2"] { --who: var(--p3); }
+:is(.cloud li, .pair)[data-hue="3"] { --who: var(--p4); }
+.cloud li { display: flex; align-items: center; min-width: 0; padding: 0 0 0 15px; border-radius: 18px; background: color-mix(in oklab, var(--who) 20%, var(--ink)); color: color-mix(in oklab, var(--who) 55%, var(--fg)); font-size: 15px; font-weight: 600; line-height: 36px; overflow-wrap: anywhere; animation: arrive 0.42s var(--out) backwards; }
+.cloud li:first-child { padding-top: 0; }
+.cloud li button { position: relative; flex: none; width: 32px; min-height: 36px; padding: 0; border-radius: 18px; background: none; opacity: 0.55; }
+.cloud li button:is(:hover, :focus-visible) { opacity: 1; }
+.cloud li button:focus-visible { outline-offset: -4px; }
+.cloud li button::before, .cloud li button::after { content: ""; position: absolute; left: 10px; top: 17px; width: 11px; height: 2px; border-radius: 1px; background: currentColor; rotate: 45deg; }
+.cloud li button::after { rotate: -45deg; }
+#words-box .pair { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 18px; margin: 0; }
+.pair s { color: var(--soft); font-size: 18px; text-decoration-color: color-mix(in oklab, var(--stop) 75%, transparent); text-decoration-thickness: 2px; animation: misheard 0.5s var(--out) backwards; }
+.pair b { color: color-mix(in oklab, var(--who) 70%, var(--fg)); font-size: 30px; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; animation: written 0.7s 0.55s var(--out) backwards; }
+#words-box form { display: flex; gap: 8px; }
+#words-box input { flex: 1; min-width: 0; width: auto; min-height: 46px; margin: 0; padding: 0 18px; border-radius: 23px; background: var(--ink); font-size: 16px; }
+#words-box input:focus-visible { outline-offset: -2px; }
+#words-box form .do { margin: 0; min-height: 46px; border-radius: 23px; }
+#words-box form .do:disabled { background: var(--hover); color: var(--soft); }
+.met h3 { margin: 20px 0 8px; color: var(--soft); font-size: 13px; font-weight: 500; }
+.met div { display: flex; flex-wrap: wrap; gap: 8px; }
+.met button { min-height: 34px; padding: 0 14px 0 11px; background: var(--hover); font-size: 14px; font-weight: 500; }
+.met button::before { content: "+"; margin-right: 6px; color: var(--accent-hover); font-weight: 650; }
+.met button:hover { background: color-mix(in oklab, var(--accent) 34%, var(--hover)); }
+#words-box .foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 22px; }
+#words-box .told { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+#words-box .close { flex: none; }
+@keyframes arrive { from { opacity: 0; scale: 0.7; translate: 0 14px; } }
+@keyframes misheard { from { opacity: 0; } }
+@keyframes written { from { opacity: 0; filter: blur(10px); translate: -14px 0; } }
+@media (prefers-reduced-motion: reduce) { :is(.cloud li, .pair s, .pair b) { animation: none; } }
+
 /* your own notes: a field during the call, and chips that come back above what was said about them */
 #jot { flex: none; margin: 0 20px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 118px; margin-bottom: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }

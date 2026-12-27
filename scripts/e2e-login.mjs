@@ -39,7 +39,7 @@ const byHand = [...extra, ...(packaged ? [] : [root])];
 async function open(args) {
   const app = await _electron.launch({ executablePath: program, args, env });
   const page = await app.firstWindow();
-  await page.waitForFunction(() => document.getElementById('main').textContent);
+  await page.waitForFunction(() => document.getElementById('main')?.textContent);
   return { app, page, auto: page.locator('#login') };
 }
 const windowOf = (app) =>
