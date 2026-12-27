@@ -60,8 +60,8 @@ check(/^Hi all,/.test(draft) && draft.includes('Sam Lee agreed to fix') && draft
 await shot(page, 'sheet');
 
 await text.click();
-await page.keyboard.press('ControlOrMeta+Home');
-await page.keyboard.press('End');
+// the keys that go to the end of the first line are others on a Mac
+await text.evaluate((e) => e.setSelectionRange(e.value.indexOf('\n'), e.value.indexOf('\n')));
 await page.keyboard.type(' and thank you!');
 await sheet.getByText('You changed this draft.').waitFor();
 // typed without a pause before it is opened, so nothing may get lost
