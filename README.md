@@ -126,7 +126,7 @@ the quotes it comes from. All on your own computer. [More](docs/features.md#sear
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
 6. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
-   and the transcript. Click a line to hear it, and press a wrong name to correct it.
+   and the transcript; the button at the top left goes back. Click a line to hear it, and press a wrong name to correct it.
 7. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
 8. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
 

@@ -1,6 +1,7 @@
 // The list of past meetings: a heading for each day, and a button for each meeting.
 
 import type { PastMeeting } from '../main/history';
+import { icon } from './icons';
 import { day, length, names, time } from './when';
 
 const NOTHING = { some: '', none: 'Nothing was heard', missing: 'No transcript, only the sound' };
@@ -18,6 +19,7 @@ export class Past {
     const key = JSON.stringify([new Date().toDateString(), meetings]);
     if (key === this.key) return;
     this.key = key;
+    if (!meetings.length) return this.box.replaceChildren(make('div', 'blank', '', icon('wave'), make('h2', '', 'No meetings yet'), make('p', '', 'Each meeting you record appears here, with its summary and transcript.')));
     const days = Map.groupBy(meetings, (m) => day(m.startedAt));
     this.box.replaceChildren(...[...days].map(([name, list]) => make('section', '', '', make('h2', '', name), ...list.map((m) => this.row(m)))));
   }

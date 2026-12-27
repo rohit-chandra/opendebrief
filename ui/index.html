@@ -11,8 +11,11 @@
   <body data-view="home">
     <canvas id="globe" aria-hidden="true"></canvas>
     <header>
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke-width="3.4" stroke-dasharray="50 13" stroke-linecap="round" /><path d="M9 11h8M9 15.5h5" stroke="#eef0fa" stroke-width="2" stroke-linecap="round" /></svg>
-      OpenDebrief
+      <span id="brand">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke-width="3.4" stroke-dasharray="50 13" stroke-linecap="round" /><path d="M9 11h8M9 15.5h5" stroke="#eef0fa" stroke-width="2" stroke-linecap="round" /></svg>
+        OpenDebrief
+      </span>
+      <button id="back" hidden><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" /></svg><span id="where"></span></button>
     </header>
     <section id="stage">
       <div id="room"></div>
@@ -36,6 +39,7 @@
     <section id="summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="0" hidden></section>
     <section id="talk" role="tabpanel" aria-labelledby="tab-talk" tabindex="0" hidden></section>
     <form id="find" role="search" hidden>
+      <svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10ZM10.8 10.8 14 14" /></svg>
       <input id="query" type="search" aria-label="Search past meetings, or ask a question" placeholder="Search, or ask: what did we decide about pricing?" maxlength="300" autocomplete="off" />
       <button id="ask">Ask</button>
     </form>
@@ -46,8 +50,8 @@
     <footer>
       <button id="main"><span id="fill"></span><span id="glyph"></span><span id="label"></span></button>
       <div id="more">
-        <button id="open" class="quiet" hidden>Open folder</button>
-        <button id="history" class="quiet" hidden></button>
+        <button id="open" class="quiet" hidden><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M2 12.5v-9h4l1.5 2H14v7z" /></svg>Open folder</button>
+        <button id="history" class="quiet" hidden><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12ZM8 4.8V8l2.2 1.6" /></svg>Past meetings</button>
         <button id="float" class="quiet" hidden></button>
         <button id="get" class="quiet" hidden></button>
         <button id="pick" class="quiet" hidden></button>
@@ -63,20 +67,18 @@
       <p>It writes the summary and each person's tasks after the call, on this computer. A bigger model misses less, and needs more memory and time.</p>
       <div class="tiers"></div>
       <p class="problem" role="alert" hidden></p>
-      <button class="quiet close">Close</button>
     </dialog>
     <dialog id="speech" aria-labelledby="speech-title">
       <h2 id="speech-title">Speech model for English</h2>
       <p>It writes down what is said, on this computer. For other languages the app uses a third model.</p>
       <div class="tiers"></div>
       <p class="problem" role="alert" hidden></p>
-      <button class="quiet close">Close</button>
     </dialog>
     <dialog id="tickets" aria-labelledby="tickets-title">
       <h2 id="tickets-title">Create Jira tickets</h2>
       <p class="problem" role="alert" hidden></p>
       <div class="body"></div>
-      <div class="foot"><button class="quiet close">Close</button></div>
+      <div class="foot"></div>
     </dialog>
     <dialog id="correct" aria-labelledby="correct-title">
       <h2 id="correct-title">Who said this?</h2>

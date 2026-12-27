@@ -6,6 +6,7 @@ import { Find } from './find';
 import { Past } from './past';
 import { Player } from './player';
 import type { AppState, Bridge } from './state';
+import { dialogs } from './dialogs';
 import { el } from './el';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
 import { Summary } from './summary';
@@ -13,7 +14,7 @@ import { TalkTime } from './talk';
 import { Tickets } from './tickets';
 import { ticks } from './ticks';
 import { Globe } from './globe';
-import { day, length, time } from './when';
+import { day, length, names, time } from './when';
 
 const app = (window as unknown as { opendebrief: Bridge }).opendebrief;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -80,12 +81,13 @@ function update(s: AppState): void {
 
 type Meeting = NonNullable<AppState['meeting']>;
 const when = (m: Meeting) => `${day(m.startedAt)}, ${time(m.startedAt)}`;
-/** below the title of a finished meeting: when it was, unless that is the title, how long, and where it is */
+/** the end of the path to the meeting's own folder. The button beside it opens that */
+const place = (folder: string) => folder.split(/[\\/]/).slice(-3, -1).join(' › ');
+/** below the title of a finished meeting: when it was, unless that is the title, how long, and who spoke. Of a new one, where it is */
 function saved(s: AppState, m: Meeting, heard: boolean, name: string | null): string {
-  if (m.writing) return `Saved in ${s.folder}`;
-  if (!s.old) return !name ? (s.folder ?? '') : `${heard ? 'Transcript saved' : 'Nothing was heard. Saved'} in ${s.folder}`;
-  const facts = [...(name ? [when(m)] : []), ...(heard ? [length(m.lines.at(-1)!.endMs).replace('Under', name ? 'under' : 'Under')] : [])];
-  return facts.length ? `${facts.join(', ')}, saved in ${s.folder}` : (s.folder ?? '');
+  if (!s.old || m.writing) return s.folder ? `${heard || !name || m.writing ? 'Saved' : 'Nothing was heard. Saved'} in ${place(s.folder)}` : '';
+  const people = names([...new Set(m.lines.map(speakerLabel))].filter((p) => p !== 'Other side'));
+  return [...(name ? [when(m)] : []), ...(heard ? [length(m.lines.at(-1)!.endMs)] : []), ...(people ? [people] : [])].join(' · ');
 }
 
 function render(s: AppState): void {
@@ -106,8 +108,13 @@ function render(s: AppState): void {
   language.value = s.language;
   language.disabled = name.disabled || !!s.progress;
   $('open').hidden = view !== 'done';
-  $('history').hidden = view === 'live';
-  text('history', view === 'past' ? 'Back' : view === 'done' && s.find.query.trim() ? 'Back to results' : 'Past meetings');
+  $('open').title = s.folder ?? '';
+  // an old meeting was opened from the list, which the button at the top goes back to
+  $('history').hidden = view === 'live' || view === 'past' || (view === 'done' && s.old);
+  $('back').hidden = view !== 'past' && view !== 'done';
+  $('brand').hidden = !$('back').hidden;
+  text('where', view === 'past' || !s.old ? 'Home' : s.find.query.trim() ? 'Results' : 'Past meetings');
+  $('back').ariaLabel = `Back to ${$('where').textContent!.toLowerCase()}`;
   $('find').hidden = view !== 'past' || !s.past!.length;
   const looking = view === 'past' && !!s.find.query.trim();
   $('found').hidden = !looking;
@@ -129,15 +136,15 @@ function render(s: AppState): void {
   const heard = !!m && (m.lines.length > 0 || m.live.me.length > 0 || m.live.them.length > 0);
   const written = s.summary.meeting?.step === 'done' ? s.summary.meeting.minutes.title : null;
   const called = m?.title ?? written;
-  const title = { home: s.phase === 'setup' ? (other ? 'This language needs another model' : 'First, get the speech and voice models') : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: called ?? (m?.writing ? 'Finishing the transcript' : s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
+  const title = { home: s.phase === 'setup' ? (other ? 'This language needs another model' : 'First, get the speech and voice models') : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: called ?? (m?.writing ? 'Finishing the transcript' : s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: 'Past meetings' }[view];
   if (s.phase !== 'stopping') ticks($('title'), title);
   text('empty', {
     home: s.phase === 'setup' ? other ? 'It runs on this computer, like the one for English, and is downloaded once.' : 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : s.auto ? 'Join a Teams, Zoom or Meet call and OpenDebrief starts by itself. It stops when the call ends.' : 'Join your call, then press Start listening. Headphones give the best result.',
     live: m && !m.ready ? 'Recording. The first words appear in a few seconds: the speech model is getting ready.' : 'Listening. Text appears here a second or two after someone speaks.',
     done: view === 'done' ? saved(s, m!, heard, called) : '',
-    past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read it, or ask a question about all of them.',
+    past: s.past?.length === 0 ? '' : 'Open one to read it, or ask a question about all of them.',
   }[view]);
-  $('empty').hidden = view === 'live' && (heard || !on);
+  $('empty').hidden = !$('empty').textContent || (view === 'live' && (heard || !on));
 
   globe.set(on && m ? m.level : { me: 0, them: 0 }, !!s.progress || s.phase === 'starting');
   globe.show(view === 'home' || view === 'live' ? view : 'none');
@@ -360,7 +367,17 @@ $('tabs').onkeydown = (e) => {
 $('get').onclick = () => models.open();
 $('pick').onclick = () => speech.open();
 $('open').onclick = () => void app.call('open');
-$('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
+$('history').onclick = () => void app.call('past');
+$('back').onclick = () => void app.call(document.body.dataset.view === 'done' && state?.old ? 'past' : 'home');
+const back = () => !$('back').hidden && !document.querySelector('dialog[open]') && $('back').click();
+// the keys and the mouse button that go back in a browser do so here
+document.addEventListener('keydown', (e) => {
+  if (!(state?.os === 'mac' ? e.metaKey && e.key === '[' : e.altKey && e.key === 'ArrowLeft')) return;
+  e.preventDefault();
+  back();
+});
+document.addEventListener('mouseup', (e) => e.button === 3 && back());
+dialogs(document.querySelectorAll('dialog'));
 let typing: number | undefined;
 query.oninput = () => {
   $<HTMLButtonElement>('ask').disabled = !query.value.trim();

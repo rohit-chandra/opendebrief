@@ -282,8 +282,8 @@ if (jira) {
   const { list, end } = await f.stop();
   gif('tickets', { list }, 0, end);
   await Promise.all(jobs);
-  await page.locator('#history').click();
-  await page.locator('#history').click();
+  await page.locator('#back').click();
+  await page.locator('#back').click();
 }
 // who spoke how much: a voice gets its name, and a lane leads to the transcript
 if (wanted('talk')) {
@@ -317,8 +317,8 @@ if (wanted('talk')) {
   const { list, end } = await f.stop();
   gif('talk', { list }, 0, end);
   await Promise.all(jobs);
-  await page.locator('#history').click();
-  await page.locator('#history').click();
+  await page.locator('#back').click();
+  await page.locator('#back').click();
 }
 // search and questions, in the earlier meetings
 if (old) {
@@ -344,7 +344,7 @@ if (old) {
     await wait(2800);
     const { list, end } = await f.stop();
     gif('search', { list }, 0, end);
-    await page.locator('#history').click();
+    await page.locator('#back').click();
     await query.fill('');
     await page.locator('#past .meeting').first().waitFor();
   }
@@ -373,9 +373,9 @@ if (old) {
     console.log(`the model took ${(answered - asked).toFixed(1)} s to begin its answer; the film shows the wait at up to 4 times the speed`);
     gif('ask', { list }, 0, end, 1, [asked + 1, answered - 0.5]);
   }
-  await page.locator('#history').click();
+  await page.locator('#back').click();
   await wait(800);
-  await page.locator('#history').click();
+  await page.locator('#back').click();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
 const finish = async () => {

@@ -241,7 +241,7 @@ await page.locator('.hit').first().click();
 const foundLine = page.locator('#lines li.found');
 await foundLine.waitFor({ timeout: 10_000 });
 check((await foundLine.innerText()).toLowerCase().includes(start), 'and opens the transcript at its line');
-await page.locator('#history').filter({ hasText: 'Back to results' }).click();
+await page.locator('#back').filter({ hasText: 'Results' }).click();
 await page.locator('.hit').first().waitFor({ timeout: 10_000 });
 if (summed && !byVoice) {
   const t4 = Date.now();
@@ -253,7 +253,7 @@ if (summed && !byVoice) {
   check(/notes/i.test(await page.locator('.answer .source').first().innerText({ timeout: 5000 }).catch(() => '')), 'a question gets an answer with the right quote');
   await page.locator('.answer .source').first().click();
   await page.locator('body[data-view="done"]').waitFor({ timeout: 10_000 });
-  await page.locator('#history').click();
+  await page.locator('#back').click();
 }
 await query.fill('');
 await row.first().waitFor({ timeout: 10_000 });
@@ -311,9 +311,9 @@ check((await page.locator('#lines li.found').innerText()) === (await page.locato
 await page.locator('#undo').click();
 await page.locator('#undo').waitFor({ state: 'hidden', timeout: 10_000 });
 check(JSON.stringify(await names()) === JSON.stringify(namesBefore) && JSON.stringify(saved()) === jsonBefore && readFileSync(path.join(files, 'transcript.md'), 'utf8') === mdBefore, 'and it can be taken back');
-await page.locator('#history').click();
+await page.locator('#back').click();
 await row.first().waitFor({ timeout: 10_000 });
-await page.locator('#history').click();
+await page.locator('#back').click();
 await page.locator('body[data-view="home"]').waitFor({ timeout: 10_000 });
 const recorded = () => readdirSync(meetings).length;
 if (callPage) {

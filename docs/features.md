@@ -187,7 +187,7 @@ stand-in for Atlassian, and the sign-in was compared with the real one up to its
 
 ## Search and ask your past meetings
 
-**Shipped December 25, 2026**
+**Shipped December 25, 2026 · Updated December 26, 2026**
 
 <img src="media/ask.gif" width="760" alt="A question about past meetings gets a short answer with a quote. Pressing the quote opens the transcript at that line" />
 
@@ -200,7 +200,7 @@ Open **Past meetings**. The field at the top does two things:
 | **Takes** | No time: it follows your typing | 10 to 15 seconds in our tests, on 4 processor cores without a graphics card |
 | **Needs** | Nothing | A [summary model](#summary-and-tasks), the same one that writes your summaries |
 
-**Press any line or quote** to open that meeting at that place. **Back to results** brings you back to where you were.
+**Press any line or quote** to open that meeting at that place. **Results**, at the top left, brings you back to where you were.
 
 ### Search
 
@@ -394,16 +394,18 @@ a browser shows OpenDebrief its page only a few seconds after you start listenin
 
 ## Past meetings
 
-**Shipped December 24, 2026 · Updated December 25, 2026**
+**Shipped December 24, 2026 · Updated December 26, 2026**
 
 <img src="media/history.gif" width="760" alt="A list of past meetings, grouped by day. One is opened and shows its transcript with a time on each line" />
 
 **Past meetings**, in the main window, lists everything you have recorded, newest first and grouped by day.
 
+- **Go back** with the button at the top left, which says where it leads. **Alt+Left**, or **Command+[** on a Mac, and the back button of a
+  mouse do the same. A window that opens over the app, such as the choice of model, closes with its cross, with **Esc**, or with a click beside it.
 - **Each row** shows the meeting's title, when the recording started, how long it is up to the last word, and who was heard. Without a
   title it shows how the talk began.
 - **Open one** to read its [summary and tasks](#summary-and-tasks) and its transcript. The time beside each name counts from the start of the recording. [Click a line](#hear-a-line-again-and-correct-a-name)
-  to hear it. **Open folder** takes you to its files.
+  to hear it. **Open folder** takes you to its files, and shows the full path when the pointer rests on it.
 - **Search them, or ask a question** about all of them: [how](#search-and-ask-your-past-meetings).
 - **Older recordings are there too.** The list is read from the meetings' folders, so it also has those from before this feature. Delete
   or move a folder, and the meeting leaves the list. Rename it, and it stays.
@@ -451,7 +453,7 @@ If you share your whole screen, others see it too.
 
 ## Live view
 
-**Shipped December 24, 2026 · Updated December 25, 2026**
+**Shipped December 24, 2026 · Updated December 26, 2026**
 
 <img src="media/live.gif" width="760" alt="The globe of light moves beside the time when the call starts, and ripples as people talk, with the transcript below" />
 
@@ -461,7 +463,7 @@ The main window changes with the meeting:
    thousand points that ripple slowly. It isn't listening yet. It turns faster while the app gets ready.
 2. **During:** the time, the call app, how many people are in the call and who is talking. The globe
    moves beside the time and follows the real sound: teal when you talk, violet when the call does, and wilder when it is louder.
-   So you can see at once that both are heard.
+   So you can see at once that both are heard. Until the first words come, grey lines show where they will appear.
 3. **After:** the summary, the whole transcript, where they are saved, **Open folder** and [**Past meetings**](#past-meetings).
 
 <img src="media/home.gif" width="500" alt="The window before a meeting: a turning globe of light above a Start listening button" />

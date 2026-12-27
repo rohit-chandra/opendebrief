@@ -32,10 +32,7 @@ abstract class Choice<T extends string> {
   constructor(
     protected readonly box: HTMLDialogElement,
     private readonly choose: (id: T) => void,
-  ) {
-    box.onclick = (e) => e.target === box && box.close();
-    box.querySelector<HTMLElement>('.close')!.onclick = () => box.close();
-  }
+  ) {}
 
   open(): void {
     this.box.showModal();
