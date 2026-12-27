@@ -4,7 +4,9 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { speakerLabel } from '../transcript';
+import type { Note } from '../notes';
 import type { Line } from '../types';
+import { readNotes } from './notes';
 
 /** one row of the list */
 export interface PastMeeting {
@@ -22,7 +24,7 @@ export interface PastMeeting {
   /** missing: the recording broke off before anything was written down */
   text: 'some' | 'none' | 'missing';
 }
-export type OldMeeting = PastMeeting & { lines: Line[] };
+export type OldMeeting = PastMeeting & { lines: Line[]; notes: Note[] };
 
 const FOLDER = /^(\d{4})-(\d\d)-(\d\d) (\d\d)\.(\d\d)\.(\d\d)$/;
 
@@ -72,13 +74,14 @@ export async function readMeeting(dir: string): Promise<OldMeeting | null> {
     about: firstWords(lines),
     text: !ours ? 'missing' : lines.length ? 'some' : 'none',
     lines,
+    notes: readNotes(dir),
   };
 }
 
 /** a different answer means that the meeting has to be read again */
 export async function changed(dir: string): Promise<string> {
   const at = (name: string) => fs.stat(path.join(dir, name)).then((s) => s.mtimeMs, () => 0);
-  return (await Promise.all(['transcript.json', 'minutes.json'].map(at))).join();
+  return (await Promise.all(['transcript.json', 'minutes.json', 'notes.json'].map(at))).join();
 }
 
 export class History {
@@ -103,7 +106,7 @@ export class History {
     const before = this.known.get(dir);
     if (before?.key === key) return before.row;
     const meeting = await readMeeting(dir);
-    const row = meeting && (({ lines: _, ...rest }) => rest)(meeting);
+    const row = meeting && (({ lines: _, notes: _n, ...rest }) => rest)(meeting);
     this.known.set(dir, { key, row });
     return row;
   }
