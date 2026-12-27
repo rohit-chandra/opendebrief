@@ -70,7 +70,22 @@ meeting is missed because you forgot to open it. [More](docs/features.md#opens-w
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Starts and stops with your calls
+### 3. Talk time
+
+**Shipped December 26, 2026**
+
+See at a glance how much each person spoke, and when. Press any moment to read what was said there. It works for your old recordings
+too. [More](docs/features.md#talk-time)
+
+</td><td>
+
+<img src="docs/media/talk.gif" width="460" alt="The Talk time tab shows how the talking was shared, and when each person spoke. Speaker 2 gets a name, and a press on a lane opens the transcript there" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 4. Starts and stops with your calls
 
 **Shipped December 25, 2026**
 
@@ -85,7 +100,7 @@ accounts too, because it never needs your sign-in. [More](docs/features.md#start
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Nothing missed, from the first second
+### 5. Nothing missed, from the first second
 
 **Shipped December 25, 2026**
 
@@ -95,21 +110,6 @@ to the last word, and you can already start the next one. [More](docs/features.m
 </td><td>
 
 <img src="docs/media/catchup.gif" width="460" alt="After Stop, the window says how much is still to be written, and the missing lines appear one by one" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Jira tickets from the tasks
-
-**Shipped December 25, 2026**
-
-Review the tasks of a meeting, change what you like, and create the ones you approve in Jira, on the board and in the sprint you choose. You sign in through your browser, with your company's
-single sign-on such as a Microsoft work account. [More](docs/features.md#jira-tickets-from-tasks)
-
-</td><td>
-
-<img src="docs/media/tickets.gif" width="460" alt="Three tasks of a meeting are reviewed and become Jira tickets" />
 
 </td></tr></table>
 
