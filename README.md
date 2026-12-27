@@ -44,18 +44,48 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 **Shipped December 26, 2026**
 
-Let Claude, Cursor, VS Code or another assistant on your computer look things up in your past meetings. It can read them, not change them.
-Off until you turn it on. [More](docs/features.md#ask-your-ai-assistant-about-your-meetings)
+Let OpenCode, Claude Code, Codex, Cursor or another assistant on your computer look things up in your past meetings. It can read them, not change them.
+Choose yours in the setup or in **Settings**. Off until you do. [More](docs/features.md#ask-your-ai-assistant-about-your-meetings)
 
 </td><td>
 
-<img src="docs/media/assistants.gif" width="460" alt="The switch is turned on, the command for Claude Code is copied, and a moment later the window says that it has read the meetings" />
+<img src="docs/media/assistants.gif" width="460" alt="In Settings, the reading is turned on and the command for OpenCode is copied. A moment later the window says that OpenCode has read the meetings" />
 
 </td></tr></table>
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Talk time
+### 2. Set up one question at a time
+
+**Shipped December 26, 2026**
+
+The first time, OpenDebrief asks one thing at a time, and gets its speech model while you answer. Then a home page opens with three
+buttons, and everything else waits in **Settings**. [More](docs/features.md#guided-setup)
+
+</td><td>
+
+<img src="docs/media/setup.gif" width="460" alt="Six questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. Opens when your computer starts
+
+**Shipped December 26, 2026**
+
+One switch, and OpenDebrief is there after every restart, minimised and out of your way. With **Start and stop with my calls** on too, no
+meeting is missed because you forgot to open it. [More](docs/features.md#opens-when-your-computer-starts)
+
+</td><td>
+
+<img src="docs/media/login.gif" width="460" alt="The switch Open when my computer starts is turned on, and the frame around both switches lights up" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 4. Talk time
 
 **Shipped December 26, 2026**
 
@@ -70,7 +100,7 @@ too. [More](docs/features.md#talk-time)
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Starts and stops with your calls
+### 5. Starts and stops with your calls
 
 **Shipped December 25, 2026**
 
@@ -83,36 +113,6 @@ accounts too, because it never needs your sign-in. [More](docs/features.md#start
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 4. Nothing missed, from the first second
-
-**Shipped December 25, 2026**
-
-Recording begins the moment you press Start, while the models are still loading. A slow computer now finishes the text after the call,
-to the last word, and you can already start the next one. [More](docs/features.md#nothing-missed)
-
-</td><td>
-
-<img src="docs/media/catchup.gif" width="460" alt="After Stop, the window says how much is still to be written, and the missing lines appear one by one" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Jira tickets from the tasks
-
-**Shipped December 25, 2026**
-
-Review the tasks of a meeting, change what you like, and create the ones you approve in Jira, on the board and in the sprint you choose. You sign in through your browser, with your company's
-single sign-on such as a Microsoft work account. [More](docs/features.md#jira-tickets-from-tasks)
-
-</td><td>
-
-<img src="docs/media/tickets.gif" width="460" alt="Three tasks of a meeting are reviewed and become Jira tickets" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -120,16 +120,17 @@ single sign-on such as a Microsoft work account. [More](docs/features.md#jira-ti
    [releases page](https://github.com/rohit-chandra/opendebrief/releases/latest) shows its date.
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
-3. Press **Download** to get the speech and voice models (532 MB, once, or 202 MB with the light speech model).
-4. Type your name as Teams or Zoom shows it, and check the spoken language. Keep OpenDebrief open, minimised if you like, and join your
-   call: it starts by itself. You can also press **Start listening**. Headphones give the best result.
+3. Answer six short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, whether you want summaries,
+   which AI assistant may read your meetings, if any, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model).
+4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press **Start listening**.
+   **Settings** has all your answers. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
-6. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
+6. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **Past meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
 7. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
-8. Weeks later, open **Past meetings** and type a word, or a question and **Ask**. To ask from Claude or another assistant, press
-   [**Use in AI assistants**](docs/features.md#ask-your-ai-assistant-about-your-meetings) there.
+8. Weeks later, open **Past meetings** and type a word, or a question and **Ask**. To ask from OpenCode, Claude, Codex or another
+   assistant, [choose it in **Settings**](docs/features.md#ask-your-ai-assistant-about-your-meetings).
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { crc32 } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { claudeBundle, claudeCommand, codeLink, cursorLink, zip } from '../src/assistants/connect';
+import { addCommand, claudeBundle, codeLink, cursorLink, zip } from '../src/assistants/connect';
 import { lookup, OFF } from '../src/assistants/lookup';
 import { speaker, type Service } from '../src/assistants/protocol';
 import { note, seen } from '../src/assistants/sharing';
@@ -155,8 +155,11 @@ describe('telling an assistant about it', () => {
     expect(JSON.parse(decodeURIComponent(codeLink(launch).split('?')[1]))).toEqual({ name: 'opendebrief', type: 'stdio', ...launch });
   });
   it('writes a command that a terminal reads as meant', () => {
-    expect(claudeCommand(launch, true)).toBe('claude mcp add --scope user --env ELECTRON_RUN_AS_NODE=1 --transport stdio opendebrief -- "C:\\Apps\\Open Debrief\\OpenDebrief.exe" "C:\\a.js" "C:\\Users\\Zoë\\s.json"');
-    expect(claudeCommand({ command: "/home/o'neil/$x", args: [] }, false)).toBe(`claude mcp add --scope user --transport stdio opendebrief -- '/home/o'\\''neil/$x'`);
+    const program = '"C:\\Apps\\Open Debrief\\OpenDebrief.exe" "C:\\a.js" "C:\\Users\\Zoë\\s.json"';
+    expect(addCommand('opencode', launch, true)).toBe(`opencode mcp add opendebrief --env ELECTRON_RUN_AS_NODE=1 "--" ${program}`);
+    expect(addCommand('codex', launch, true)).toBe(`codex mcp add opendebrief --env ELECTRON_RUN_AS_NODE=1 "--" ${program}`);
+    expect(addCommand('claude-code', launch, true)).toBe(`claude mcp add --scope user --env ELECTRON_RUN_AS_NODE=1 --transport stdio opendebrief "--" ${program}`);
+    expect(addCommand('claude-code', { command: "/home/o'neil/$x", args: [] }, false)).toBe(`claude mcp add --scope user --transport stdio opendebrief -- '/home/o'\\''neil/$x'`);
   });
   it('packs a bundle', () => {
     const b = claudeBundle({ program: '/app/assistants.js', copy: Buffer.from('copy'), sharing: '/data/assistants.json', icon: readFileSync('ui/icon.png'), version: '1.2.3' });

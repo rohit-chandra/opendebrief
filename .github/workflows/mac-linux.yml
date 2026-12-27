@@ -107,6 +107,12 @@ jobs:
       - name: Two real voices, told apart without names
         env: { E2E_OUT: e2e-voices, E2E_CALL: test/voices }
         run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" scripts/linux-desktop.sh node scripts/e2e.mjs /opt/OpenDebrief/opendebrief
+      - name: Opened by the system after logging in
+        env: { E2E_OUT: e2e-login }
+        run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" scripts/linux-desktop.sh node scripts/e2e-login.mjs /opt/OpenDebrief/opendebrief
+      - name: The guided setup, without a connection and for people who used the app before
+        env: { E2E_OUT: e2e-guide }
+        run: scripts/linux-desktop.sh npm run e2e:guide
       - name: The accessibility setting is still on in a new desktop session, so names keep working after a restart
         run: |
           dbus-run-session -- gdbus call --session -d org.a11y.Bus -o /org/a11y/bus -m org.freedesktop.DBus.Properties.Get org.a11y.Status IsEnabled | tee /dev/stderr | grep -q true
@@ -162,14 +168,14 @@ jobs:
           # nobody can press Allow here, so the answers are written where macOS keeps them (possible only on these machines)
           user="$HOME/Library/Application Support/com.apple.TCC/TCC.db"; system="/Library/Application Support/com.apple.TCC/TCC.db"
           app=io.github.rohit-chandra.opendebrief
-          allow() { sudo sqlite3 "$1" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('$2', '$3', $4, 2, 4, 1, 'UNUSED', 0);"; }
+          allow() { sudo sqlite3 -cmd ".timeout 10000" "$1" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('$2', '$3', $4, 2, 4, 1, 'UNUSED', 0);"; }
           for service in kTCCServiceMicrophone kTCCServiceAudioCapture kTCCServiceSystemPolicyDocumentsFolder; do allow "$user" $service $app 0; done
           allow "$user" kTCCServiceMicrophone com.google.Chrome 0
           allow "$system" kTCCServiceAccessibility $app 0
           allow "$system" kTCCServiceScreenCapture $app 0
           # the test starts the app from a script, so macOS asks whether the program behind the script is allowed too
           for db in "$user" "$system"; do
-            sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) SELECT DISTINCT 'kTCCServiceAudioCapture', client, client_type, 2, 4, 1, 'UNUSED', 0 FROM access WHERE service IN ('kTCCServiceAccessibility', 'kTCCServiceMicrophone', 'kTCCServiceScreenCapture');"
+            sudo sqlite3 -cmd ".timeout 10000" "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) SELECT DISTINCT 'kTCCServiceAudioCapture', client, client_type, 2, 4, 1, 'UNUSED', 0 FROM access WHERE service IN ('kTCCServiceAccessibility', 'kTCCServiceMicrophone', 'kTCCServiceScreenCapture');"
           done
           sudo killall tccd || true
       - name: Jira tickets, with a made-up Atlassian
@@ -184,6 +190,9 @@ jobs:
       - name: Two real voices, told apart without names
         env: { E2E_OUT: e2e-voices, E2E_CALL: test/voices }
         run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" node scripts/e2e.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
+      - name: Opened by the system after logging in
+        env: { E2E_OUT: e2e-login }
+        run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" node scripts/e2e-login.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -43,22 +43,100 @@
     <div id="past"></div>
     <ol id="lines" aria-label="Transcript"></ol>
     <p id="changed" hidden><span id="change" role="status"></span><button id="undo" class="quiet">Undo</button></p>
+    <form id="guide" aria-label="Set up OpenDebrief" hidden>
+      <div class="frame">
+        <div class="pages">
+          <section data-step="language" role="group">
+            <div>
+              <h1 tabindex="-1">What do you speak in your calls?</h1>
+              <p>OpenDebrief writes down what is said, on this computer. Nothing about your meetings leaves it.</p>
+              <!-- these controls are in the guide while it is open, and in the settings otherwise: see src/ui/window.ts -->
+              <div class="slot" data-holds="spoken">
+                <label id="spoken">Spoken language <select id="language"></select></label>
+              </div>
+            </div>
+          </section>
+          <section data-step="speech" role="group">
+            <div>
+              <h1 tabindex="-1">How should it listen?</h1>
+              <p>This model turns English speech into text. You can change it later.</p>
+              <div class="options-list" role="radiogroup" aria-label="Speech model"></div>
+            </div>
+          </section>
+          <section data-step="name" role="group">
+            <div>
+              <h1 tabindex="-1">What is your name in calls?</h1>
+              <p>Write it as Teams, Zoom or Meet shows it, so your own lines and tasks are marked as yours.</p>
+              <div class="slot" data-holds="who">
+                <label id="who">Your name in calls <input id="name" placeholder="As Teams or Zoom shows it" spellcheck="false" /></label>
+              </div>
+            </div>
+          </section>
+          <section data-step="summaries" role="group">
+            <div>
+              <h1 tabindex="-1">Want a summary after each call?</h1>
+              <p>With what was decided and the tasks for each person, written on this computer.</p>
+              <div class="options-list" role="radiogroup" aria-label="Summary model"></div>
+            </div>
+          </section>
+          <section data-step="assistants" role="group">
+            <div>
+              <h1 tabindex="-1">Ask your AI about your meetings?</h1>
+              <p>Choose an assistant that may look things up in your past meetings. It can't change them.</p>
+              <div class="options-list" role="radiogroup" aria-label="AI assistant"></div>
+              <p class="said" role="status"></p>
+              <p class="fine">What it reads goes to the company behind its AI model. You can turn this off in Settings.</p>
+            </div>
+          </section>
+          <section data-step="itself" role="group">
+            <div>
+              <h1 tabindex="-1">Let it run by itself?</h1>
+              <p>With both on, there is nothing to remember: join a call, and it is written down.</p>
+              <div class="slot" data-holds="by-itself">
+                <div id="by-itself" role="group" aria-label="Without pressing anything">
+                  <label class="switch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path class="wave" d="M4 9v4" /><path class="wave" d="M8.7 6v10" /><path class="wave" d="M13.3 4v14" /><path class="wave" d="M18 8v6" /></svg>Start and stop with my calls <input id="auto" type="checkbox" role="switch" /></label>
+                  <label class="switch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><clipPath id="sky"><path d="M0 0h22v15H0z" /></clipPath><g clip-path="url(#sky)"><g class="sun"><circle cx="11" cy="12" r="3.6" /><path d="M11 3.6v2M5.1 6.1l1.4 1.4M16.9 6.1l-1.4 1.4M2.6 12h2M17.4 12h2" /></g></g><path d="M2.5 17h17" /></svg>Open when my computer starts <input id="login" type="checkbox" role="switch" /></label>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section data-step="wait" role="group">
+            <div>
+              <h1 class="how-far" tabindex="-1"></h1>
+              <p class="what-then"></p>
+              <progress aria-label="Download of the speech model" max="1"></progress>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="steer">
+        <button type="button" class="quiet back"></button>
+        <div class="dots" aria-hidden="true"></div>
+        <button class="next"></button>
+      </div>
+      <p class="running"></p>
+    </form>
     <footer>
       <button id="main"><span id="fill"></span><span id="glyph"></span><span id="label"></span></button>
       <div id="more">
         <button id="open" class="quiet" hidden>Open folder</button>
         <button id="history" class="quiet" hidden></button>
         <button id="float" class="quiet" hidden></button>
-        <button id="get" class="quiet" hidden></button>
-        <button id="pick" class="quiet" hidden></button>
-        <button id="share" class="quiet" hidden></button>
-      </div>
-      <div id="settings">
-        <label id="by-itself">Start and stop with my calls <input id="auto" type="checkbox" role="switch" /></label>
-        <label id="spoken">Spoken language <select id="language"></select></label>
-        <label id="who">Your name in calls <input id="name" placeholder="As Teams or Zoom shows it" spellcheck="false" /></label>
+        <button id="prefs" class="quiet" hidden>Settings</button>
+        <button id="fetching" class="quiet" hidden></button>
       </div>
     </footer>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <div class="slot" data-holds="by-itself"></div>
+      <div class="slot" data-holds="who"></div>
+      <div class="slot" data-holds="spoken"></div>
+      <div class="set" id="english"><span id="pick-what">Speech model for English</span><button id="pick" class="quiet" aria-describedby="pick-what"></button></div>
+      <div class="set"><span id="get-what">Summaries and tasks</span><button id="get" class="quiet" aria-describedby="get-what"></button></div>
+      <div class="set"><span id="share-what">Ask about my meetings in other AI tools</span><button id="share" class="quiet" aria-describedby="share-what"></button></div>
+      <p class="problem" role="alert" hidden></p>
+      <div class="ways"><button id="again" class="quiet">Go through the setup again</button><button class="do close">Done</button></div>
+    </dialog>
     <dialog id="models" aria-labelledby="models-title">
       <h2 id="models-title">Summary model</h2>
       <p>It writes the summary and each person's tasks after the call, on this computer. A bigger model misses less, and needs more memory and time.</p>
@@ -76,10 +154,10 @@
     <dialog id="assistants" aria-labelledby="assistants-title">
       <div class="taste" aria-hidden="true"></div>
       <h2 id="assistants-title">Your meetings, in the AI you already use</h2>
-      <p>Ask Claude, Cursor or another assistant on this computer, and it looks up the answer in your past meetings.</p>
-      <label class="allow"><span>Let assistants read my meetings<small>They can't change or delete anything</small></span><input class="switch" type="checkbox" role="switch" /></label>
+      <p>Ask OpenCode, Claude, Codex or another assistant on this computer, and it looks up the answer in your past meetings.</p>
+      <label class="allow switch"><span>Let assistants read my meetings<small>They can't change or delete anything</small></span><input type="checkbox" role="switch" /></label>
       <div class="assistants"></div>
-      <p class="fine">What an assistant reads goes to the company behind it, such as Anthropic for Claude. Turn this on only if your meetings may be shared that way.</p>
+      <p class="fine">What an assistant reads goes to the company behind its AI model, such as Anthropic for Claude and OpenAI for Codex. Turn this on only if your meetings may be shared that way.</p>
       <button class="quiet close">Close</button>
     </dialog>
     <dialog id="tickets" aria-labelledby="tickets-title">

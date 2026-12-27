@@ -21,6 +21,7 @@ import { allowNames } from './helpers';
 import { Finder } from './find';
 import { History, readMeeting } from './history';
 import { jiraAccount } from './jiraWindow';
+import { byLogin, followMove, openAtLogin, openedAtLogin, opensAtLogin } from './login';
 import { MinutesWriter } from './minutes';
 import { CALL_APPS } from '../names/tracker';
 import { KEEP_MS, Models } from './models';
@@ -49,11 +50,11 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean; auto: boolean } = (() => {
+const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean; auto: boolean; /** the guided setup was gone through. Unknown until the first start of a version that has one */ setUp?: boolean } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; bar?: { x?: unknown; y?: unknown } | null };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; setUp?: unknown; bar?: { x?: unknown; y?: unknown } | null };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false, setUp: typeof s.setUp === 'boolean' ? s.setUp : undefined };
   } catch {
     return { name: '', bar: null, waiting: [], tier: null, speech: usualSpeech, asked: false, auto: true };
   }
@@ -137,7 +138,7 @@ const loaded = new Models({
   keepMs: totalmem() < SMALL_MEMORY ? 0 : KEEP_MS,
 });
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), assistants: assistants.state };
+const state: AppState = { os, guide: null, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), assistants: assistants.state };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -182,15 +183,19 @@ function show(): void {
   }, 100);
 }
 
+/** why the system didn't let the app open at login */
+let refused: string | null = null;
 /** set when a recording ends, until the floating recorder has said so */
 let ending: 'saved' | 'saving' | 'failed' | null = null;
 /** set for a moment when a recording has started by itself, so that the floating recorder says so */
 let began = false;
 const BEGAN_MS = 6000;
 const barPhase = () => ending ?? (state.phase === 'stopping' ? 'saving' : 'recording');
+/** follow the calls, if the user wants that. Nothing is recorded before they were asked */
+const listen = () => calls.turn(settings.auto && !!settings.setUp);
 const raise = () => {
   closing = false;
-  calls.turn(settings.auto);
+  listen();
   win?.show();
   if (win?.isMinimized()) win.restore();
   win?.focus();
@@ -263,7 +268,7 @@ async function start(by?: string): Promise<void> {
     if (by) session.log(`started by itself: a call in ${by}`);
     state.phase = 'recording';
     viewing = null;
-    state.past = null;
+    state.past = state.guide = null;
     ending = null;
     bar?.hide();
     bar?.show(win);
@@ -483,7 +488,18 @@ ipcMain.handle('auto', (_e, on: unknown) => {
   if (typeof on !== 'boolean') return;
   state.auto = settings.auto = on;
   saveSettings();
-  calls.turn(on);
+  listen();
+  show();
+});
+ipcMain.handle('login', (_e, on: unknown) => {
+  if (typeof on !== 'boolean') return;
+  state.error = null;
+  try {
+    openAtLogin(on);
+  } catch (e) {
+    state.error = refused = (e as Error).message;
+  }
+  state.login = opensAtLogin();
   show();
 });
 ipcMain.handle('language', (_e, language: unknown) => {
@@ -491,6 +507,19 @@ ipcMain.handle('language', (_e, language: unknown) => {
   state.language = settings.language = languageOf(language, app.getLocale());
   saveSettings();
   need();
+  show();
+});
+ipcMain.handle('guide', () => {
+  if (!free()) return;
+  state.guide = 'again';
+  viewing = state.past = null;
+  show();
+});
+ipcMain.handle('guided', () => {
+  state.guide = null;
+  settings.setUp = true;
+  saveSettings();
+  listen();
   show();
 });
 ipcMain.handle('window', () => {
@@ -511,7 +540,8 @@ ipcMain.handle('out', () => bar?.pointer(false));
 // a player asks for a piece in the middle of a file only from a source that streams
 protocol.registerSchemesAsPrivileged([{ scheme: 'sound', privileges: { standard: true, secure: true, stream: true } }]);
 if (!restartedForX11() && !app.requestSingleInstanceLock()) app.quit();
-app.on('second-instance', () => raise());
+// when the user logs in, a desktop may bring the app back by itself too
+app.on('second-instance', (_e, argv) => byLogin(argv) || raise());
 // a click in a Mac's Dock, while the window is out of sight
 app.on('activate', () => win && raise());
 app.whenReady().then(() => {
@@ -519,6 +549,14 @@ app.whenReady().then(() => {
   protocol.handle('sound', (r) => answer(viewing?.dir, r.url, r.headers.get('range')));
   state.language = languageOf(settings.language, app.getLocale());
   need();
+  // whoever has the models already used the app before it had a guided setup
+  if (settings.setUp === undefined) {
+    settings.setUp = state.phase === 'idle';
+    saveSettings();
+  }
+  if (!settings.setUp) state.guide = 'first';
+  followMove();
+  state.login = opensAtLogin();
   if (os === 'linux') allowNames(exe('opendebrief-callwindow'));
   bar = new Bar(
     root,
@@ -529,7 +567,10 @@ app.whenReady().then(() => {
     },
     wayland,
   );
+  // out of the way, unless there is something to do first: without its models the app can't record
+  const quiet = openedAtLogin() && state.phase !== 'setup' && !state.guide;
   win = new BrowserWindow({
+    show: !quiet,
     width: 760,
     height: 720,
     minWidth: 480,
@@ -542,6 +583,16 @@ app.whenReady().then(() => {
     trafficLightPosition: { x: 14, y: 13 },
     titleBarOverlay: { color: '#0d1020', symbolColor: '#aab1cf', height: 40 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
+  });
+  // on a Mac it stays in the Dock, as an app without a window
+  if (quiet && os !== 'mac') win.minimize();
+  // it can have been changed in the system's own settings meanwhile
+  win.on('focus', () => {
+    const on = opensAtLogin();
+    if (on === state.login) return;
+    state.login = on;
+    if (state.error === refused) state.error = null;
+    show();
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -558,7 +609,7 @@ app.whenReady().then(() => {
   void win.loadFile(path.join(root, 'ui', 'index.html'));
   // meetings that were still waiting when the app was closed
   minutes.next();
-  calls.turn(settings.auto);
+  listen();
 });
 app.on('window-all-closed', () => {
   calls.turn(false);

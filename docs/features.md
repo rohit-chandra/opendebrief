@@ -4,7 +4,9 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
-| [Ask your AI assistant about your meetings](#ask-your-ai-assistant-about-your-meetings) | Claude, Cursor and others look things up in your past meetings, if you turn it on |
+| [Ask your AI assistant about your meetings](#ask-your-ai-assistant-about-your-meetings) | OpenCode, Claude, Codex and others look things up in your past meetings, if you turn it on |
+| [Guided setup](#guided-setup) | One question at a time the first time, and then a home page with three buttons |
+| [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
 | [Talk time](#talk-time) | How much each person spoke, and when |
 | [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
 | [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
@@ -32,22 +34,24 @@ mistakes included.
 
 **Shipped December 26, 2026**
 
-<img src="media/assistants.gif" width="760" alt="The switch is turned on, the command for Claude Code is copied, and a moment later the window says that it has read the meetings" />
+<img src="media/assistants.gif" width="760" alt="In Settings, the reading is turned on and the command for OpenCode is copied. A moment later the window says that OpenCode has read the meetings" />
 
-Ask Claude, Cursor, VS Code or another assistant on your computer *What did I promise Priya?* or *Write to Tom about the new price*. It
+Ask OpenCode, Claude Code, Codex or another assistant on your computer *What did I promise Priya?* or *Write to Tom about the new price*. It
 looks the answer up in your past meetings and says which one it comes from.
 
 ### Turn it on
 
-It is off until you do this. Open **Past meetings**, press **Use in AI assistants**, and switch on **Let assistants read my meetings**.
-Then connect the assistants you use:
+It is off until you choose an assistant. The [setup](#guided-setup) asks for one. To add another, or to do it later, open **Settings**, press **Choose an
+assistant**, and switch on **Let assistants read my meetings**. Then connect the assistants you use:
 
 | Assistant | What to press |
 | --- | --- |
+| **OpenCode**, **Claude Code**, **Codex** | **Copy command**, then paste it in a terminal. If the assistant is open, start it again |
 | **Claude**, the app for Windows and macOS | **Add**. Claude opens and asks if you want to install it |
-| **Claude Code** | **Copy command**, then paste it in a terminal |
 | **Cursor**, **VS Code** | **Add**. The program opens and asks if you want to install it |
 | Any other that speaks MCP | **Copy settings**, then paste them in its MCP settings |
+
+The Codex app and its editor extension use the same settings as Codex in the terminal, so one command is enough for all three.
 
 Once an assistant has read something, the window shows a green dot and when that was.
 
@@ -63,20 +67,84 @@ Once an assistant has read something, the window shows a green dot and when that
 OpenDebrief doesn't have to be open for this.
 
 **What leaves your computer:** OpenDebrief itself sends nothing. But what an assistant reads goes where the assistant runs, such as Anthropic's
-servers for Claude. Check that your meetings may be shared that way, especially at work.
+servers for Claude, OpenAI's for Codex, or those of the model you chose in OpenCode. Check that your meetings may be shared that way, especially at work.
 
 **To stop it,** turn the same switch off. Assistants that are connected stay in their own lists, but get nothing any more, from the next
 question on.
 
 **Limits today:**
 
-- Tested with the official MCP libraries and a stand-in for an assistant, not yet inside the Claude app, Cursor or VS Code themselves.
+- Tested in the real OpenCode and Codex programs, with a stand-in for their AI model, and with the official MCP libraries. Not yet inside the Claude app,
+  Cursor or VS Code themselves.
+- The commands for OpenCode, Claude Code and Codex need the version for the terminal, not only the desktop app.
 - It finds words, not meanings. Assistants usually try other words when the first ones find nothing.
 - Tasks are listed only for meetings that have a [summary](#summary-and-tasks).
 - If you move OpenDebrief to another folder, connect your assistants again. On a Mac, put it in Applications first.
 - On a Mac, the system may ask whether the assistant may read your Documents, because that is where the meetings are.
 
-*The GIF is the real app on Linux, where there is no Claude app to list. The meetings are made up, and a stand-in for Claude Code does the reading.*
+*The GIF is the real app on Linux, where there is no Claude app to list. The meetings are made up, and a stand-in for OpenCode does the reading.*
+
+## Guided setup
+
+**Shipped December 26, 2026**
+
+<img src="media/setup.gif" width="500" alt="Six questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
+
+The first time you open OpenDebrief, it asks one thing at a time. Each page has one question, and **Back** changes an earlier answer.
+
+1. **What do you speak in your calls?** It starts with your computer's language.
+2. **How should it listen?** One of the [two speech models](#two-speech-models-for-english), with the one that fits your computer already chosen. Only English
+   has this page. From here on the model downloads while you answer the rest.
+3. **What is your name in calls?** You can skip it.
+4. **Want a summary after each call?** One of three [summary models](#summary-and-tasks), or **Not now**.
+5. **Ask your AI about your meetings?** [OpenCode, Claude Code, Codex or another assistant](#ask-your-ai-assistant-about-your-meetings), or **Not now**, which is
+   chosen beforehand.
+6. **Let it run by itself?** Whether it [starts and stops with your calls](#starts-and-stops-with-your-calls) and
+   [opens when your computer starts](#opens-when-your-computer-starts).
+
+If the speech model is still on its way after the last question, the window shows how far it is. Then the home page opens by itself.
+
+**The home page is short:** **Start listening**, **Past meetings** and **Settings**. Everything the setup asked is in **Settings**, where
+**Go through the setup again** also opens the guide once more.
+
+| What happens | What OpenDebrief does |
+| --- | --- |
+| You used OpenDebrief before this | Opens with the home page. Your answers are in **Settings** |
+| The download breaks off | Says why, keeps your answers, and offers **Try again** |
+| You close the window halfway | Starts the setup again next time. Your name, language and switches are kept |
+| A call begins during your first setup | Doesn't record it: nothing is recorded before you were asked |
+| A call begins while you go through the setup again | Records it, as always |
+
+**Limits today:** the summary model goes on downloading on the home page. If you close the app before it is there, choose it again in **Settings**.
+
+*This GIF is the real app with a real download. The wait for the rest of the download is sped up.*
+
+## Opens when your computer starts
+
+**Shipped December 26, 2026**
+
+<img src="media/login.gif" width="760" alt="The switch Open when my computer starts is turned on: a small sun rises beside it, and the frame around both switches lights up" />
+
+OpenDebrief can notice a call only while it is open. Turn on **Open when my computer starts** in the [setup](#guided-setup) or in **Settings**, and it opens by itself
+each time you log in. It is off until you turn it on.
+
+**It stays out of the way.** No window comes up: on Windows and Linux it waits minimised in the taskbar, on a Mac in the Dock. When a call
+begins, the [floating recorder](#floating-recorder) shows it, as always. Click OpenDebrief in the taskbar or the Dock to see its window.
+
+| What happens | What OpenDebrief does |
+| --- | --- |
+| Both switches are on | Records every call from joining to leaving, with nothing to press or remember |
+| The speech and voice models aren't downloaded yet | Shows its window, because it can't record without them |
+| You turn it off in Task Manager, System Settings or your Linux desktop's settings | Stays off, and the switch shows it |
+| You put a new download in another folder and open it once | Opens that one from then on |
+| You open it while it is already running | Shows its window |
+
+**Limits today:**
+
+- Closing the window still ends OpenDebrief until you open it or log in again. Minimise it instead.
+- On a Mac, move OpenDebrief to **Applications** first. macOS may ask you to allow it under **System Settings, General, Login Items & Extensions**.
+- A company can forbid it. Then the switch stays off and the window says so.
+- Tested by starting the app the way each system does. Not yet confirmed by restarting a real computer.
 
 ## Talk time
 
@@ -103,7 +171,7 @@ counts for both. It is shown after the call, not during it, and it isn't in the 
 
 ## Starts and stops with your calls
 
-**Shipped December 25, 2026**
+**Shipped December 25, 2026 · Updated December 26, 2026**
 
 <img src="media/calls.gif" width="760" alt="Nobody presses anything: a call begins, the app starts to write it down, and when the call ends it stops and saves" />
 
@@ -134,7 +202,7 @@ the call is open on your screen.
 **Limits today:**
 
 - Tested on made-up calls, not yet confirmed on real ones or with a real company account.
-- It works while OpenDebrief is open. Closing its window ends it.
+- It works while OpenDebrief is open. Closing its window ends it. It can [open with your computer](#opens-when-your-computer-starts).
 - If you join with the microphone blocked, it may start only once you unmute.
 - Two calls that follow each other within about five seconds can end up in one recording.
 - After you leave a call by switching to another tab, it can take 20 seconds until it stops, and up to a minute with Teams if Teams
@@ -326,11 +394,11 @@ microphone or the others. A corrected voice is not recognised in the next meetin
 
 ## Two speech models for English
 
-**Shipped December 25, 2026**
+**Shipped December 25, 2026 · Updated December 26, 2026**
 
 <img src="media/speech.gif" width="760" alt="The speech model for English is changed from Most accurate to Light" />
 
-Press **Speech model** in the main window to choose which model writes down English calls. Both run on your own computer, without a
+The [setup](#guided-setup) asks once, and **Settings** has it later under **Speech model for English**. There you choose which model writes down English calls. Both run on your own computer, without a
 graphics card.
 
 | | Model | Download | Processor, for one side of the call | Memory | Mistakes: US call, Indian call |
@@ -345,7 +413,7 @@ one from India. The light one did best on the US call, and the most accurate one
 - **It starts with the most accurate one,** except on a Mac with an Intel processor, where that one can't keep up. Take the light one if your computer is slow or gets hot, or if the window says that the text is
   behind.
 - **Another one is fetched in the background.** You can keep recording with the one you have until the new one is ready.
-- **If you used OpenDebrief before,** your model keeps working. **Get the better English model** downloads the new one when you want it.
+- **If you used OpenDebrief before,** your model keeps working. **Get the better one** in **Settings** downloads the new one when you want it.
 - **For other languages,** and with **Detect it**, the app uses Nemotron 3.5, which knows them all. It is downloaded when you first choose
   another language.
 
@@ -502,13 +570,13 @@ If you share your whole screen, others see it too.
 
 ## Live view
 
-**Shipped December 24, 2026 · Updated December 25, 2026**
+**Shipped December 24, 2026 · Updated December 26, 2026**
 
 <img src="media/live.gif" width="760" alt="The globe of light moves beside the time when the call starts, and ripples as people talk, with the transcript below" />
 
 The main window changes with the meeting:
 
-1. **Before:** a large **Start listening** button, and a field for your name. Above it turns a globe of light, made of two
+1. **Before:** a large **Start listening** button, **Past meetings** and **Settings**. Above it turns a globe of light, made of two
    thousand points that ripple slowly. It isn't listening yet. It turns faster while the app gets ready.
 2. **During:** the time, the call app, how many people are in the call and who is talking. The globe
    moves beside the time and follows the real sound: teal when you talk, violet when the call does, and wilder when it is louder.
@@ -616,16 +684,16 @@ The computer's sound means all of it: music or a video that you play during the 
 
 ## Speech model on your computer
 
-**Shipped December 24, 2026 · Updated December 25, 2026**
+**Shipped December 24, 2026 · Updated December 26, 2026**
 
-<img src="media/setup.gif" width="760" alt="The speech and voice models are downloaded once, and then the app is ready" />
+<img src="media/setup.gif" width="500" alt="The speech model downloads while the setup asks its questions, and then the app is ready" />
 
-The first time, press **Download**. You get two models, one for speech and one for voices: 532 MB together, and about two minutes to
+The first time, the [setup](#guided-setup) downloads them while you answer its questions. You get two models, one for speech and one for voices: 532 MB together, and about two minutes to
 unpack. With the [light speech model](#two-speech-models-for-english) it is 202 MB. They come from
 GitHub. OpenDebrief uses the network only to download models: these, and a [summary model](#summary-and-tasks) from Hugging Face if you
 choose one.
 
-- If the download breaks off, press the button again and it carries on from there.
+- If the download breaks off, press **Try again** and it carries on from there.
 - Each file is checked before it is used. One that isn't exactly the expected file is deleted.
 - Your company's proxy settings apply. If the download is blocked, the app names the addresses that IT needs to allow.
 
@@ -634,7 +702,7 @@ choose one.
 The speech model is NVIDIA's Nemotron Speech Streaming for English, or [X-ASR](#two-speech-models-for-english) if you choose the light one,
 and NVIDIA's Nemotron 3.5 for other languages. The voice model is NVIDIA's Nemotron 3 Diarization. All are compact versions that run on the processor. No graphics card is needed.
 
-*This GIF is sped up.*
+*In this GIF the end of the download is sped up.*
 
 ## A folder for each meeting
 

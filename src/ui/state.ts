@@ -14,6 +14,8 @@ import type { Track } from '../types';
 
 export interface AppState {
   os: Os;
+  /** the guided setup is open: the first time, or once more from the settings */
+  guide: 'first' | 'again' | null;
   phase: 'setup' | 'idle' | 'starting' | 'recording' | 'stopping';
   progress: { step: 'download' | 'unpack'; part: number } | null;
   /** bytes of the models still to be downloaded */
@@ -39,6 +41,8 @@ export interface AppState {
   bar: boolean;
   /** recording starts and stops with the user's calls */
   auto: boolean;
+  /** the app opens when the user logs in, says the system */
+  login: boolean;
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
@@ -57,8 +61,8 @@ export interface BarState {
 export interface Bridge {
   onState(fn: (s: AppState) => void): void;
   onBar(fn: (s: BarState) => void): void;
-  /** undo: take the last corrected name back. again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drop: the pointer let go of it. over, out: the pointer is on it. */
-  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
+  /** undo: take the last corrected name back. again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. guide: go through the setup once more. guided: it is done, or was closed. window: bring the main window up. bar: show or hide the floating recorder. drop: the pointer let go of it. over, out: the pointer is on it. */
+  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'guide' | 'guided' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
   /** the floating recorder is held here, in its window, and follows the pointer until `drop` */
   dragBar(x: number, y: number): Promise<void>;
   setName(name: string): Promise<void>;
@@ -70,6 +74,8 @@ export interface Bridge {
   setAuto(on: boolean): Promise<void>;
   /** on, off: whether AI assistants may read the past meetings. open: their page is on the screen. look: has one done so? Else tell this one how to */
   assistants(what: 'on' | 'off' | 'open' | 'look' | Assistant): Promise<void>;
+  /** open when the user logs in */
+  setLogin(on: boolean): Promise<void>;
   setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */
   openMeeting(dir: string): Promise<void>;

@@ -22,6 +22,8 @@ const check = (ok, what) => {
   if (!ok) failed++;
 };
 const lines = [['Priya Shah', 'I will write the release notes by Wednesday.'], [null, 'Okay, I will fix the payment form tomorrow.']].map(([speaker, text], i) => ({ track: speaker ? 'them' : 'me', startMs: i * 9000 + 2000, endMs: i * 9000 + 8000, speaker, text }));
+mkdirSync(data, { recursive: true });
+writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ setUp: true }));
 writeFileSync(path.join(dir, 'transcript.json'), JSON.stringify({ callTitle: 'Release', startedAt: new Date(2026, 11, 22, 9, 30).toISOString(), lines }));
 
 const env = { ...process.env, OPENDEBRIEF_DATA: data, OPENDEBRIEF_MEETINGS: path.join(work, 'meetings'), OPENDEBRIEF_MODELS: process.env.OPENDEBRIEF_MODELS ?? path.join(work, 'models') };
@@ -37,10 +39,9 @@ await app.evaluate(({ shell }) => {
 const box = page.locator('#assistants');
 const shot = (name) => page.waitForTimeout(1900).then(() => page.screenshot({ path: path.join(work, `${name}.png`) }));
 
-await page.locator('#history').click();
-await page.locator('#past .meeting').waitFor();
+await page.locator('#prefs').click();
 await page.waitForTimeout(700);
-await page.screenshot({ path: path.join(work, 'past.png') });
+await page.screenshot({ path: path.join(work, 'settings.png') });
 await page.locator('#share').click();
 const on = box.getByRole('switch');
 check(!(await on.isChecked()), 'it is off until somebody turns it on');
@@ -48,6 +49,14 @@ check(!existsSync(path.join(data, 'assistants.json')), 'and then nothing is shar
 await shot('off');
 await on.click();
 await box.locator('.assistants:not(.off)').waitFor();
+const first = await box.locator('.assistant button').first().getAttribute('data-assistant');
+check(first === 'opencode', 'OpenCode is at the top');
+for (const [name, cli] of [['OpenCode', 'opencode'], ['Claude Code', 'claude'], ['Codex', 'codex']]) {
+  await box.getByRole('button', { name: `${name}: Copy command` }).click();
+  await box.getByText(`If ${name} is open, start it again.`).waitFor();
+  const copied = await app.evaluate(({ clipboard }) => clipboard.readText());
+  check(copied.startsWith(`${cli} mcp add `) && copied.includes('assistants.json'), `${name} gets its command`);
+}
 await box.getByRole('button', { name: 'Another assistant: Copy settings' }).click();
 await box.getByText('Copied. Paste it in the MCP settings').waitFor();
 const { command, args, env: extra } = JSON.parse(await app.evaluate(({ clipboard }) => clipboard.readText())).mcpServers.opendebrief;
@@ -87,7 +96,7 @@ if (process.platform !== 'linux') {
 }
 await shot('on');
 await page.keyboard.press('Escape');
-await page.locator('#share').filter({ hasText: 'AI assistants: On' }).click();
+await page.locator('#share').filter({ hasText: /^On$/ }).click();
 await on.click();
 await box.locator('.assistants.off').waitFor();
 const refused = await use('search_meetings', { query: 'payment form' });

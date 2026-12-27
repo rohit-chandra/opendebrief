@@ -15,11 +15,18 @@ export const codeLink = (l: Launch) => `vscode:mcp/install?${encodeURIComponent(
 /** what most assistants take in their settings file */
 export const settingsText = (l: Launch) => JSON.stringify({ mcpServers: { opendebrief: l } }, null, 2);
 
-/** for Claude Code, in PowerShell and the command prompt on Windows, and in the usual shells elsewhere */
-export function claudeCommand(l: Launch, windows: boolean): string {
+const ADD = {
+  opencode: ['opencode mcp add opendebrief', ''],
+  'claude-code': ['claude mcp add --scope user', ' --transport stdio opendebrief'],
+  codex: ['codex mcp add opendebrief', ''],
+};
+export type Terminal = keyof typeof ADD;
+/** what adds it to an assistant for the terminal: in PowerShell and the command prompt on Windows, and in the usual shells elsewhere */
+export function addCommand(to: Terminal, l: Launch, windows: boolean): string {
   const quote = (s: string) => (/^[\w./:=-]+$/.test(s) ? s : windows ? `"${s}"` : `'${s.replaceAll("'", `'\\''`)}'`);
-  const env = Object.entries(l.env ?? {}).flatMap(([k, v]) => ['--env', quote(`${k}=${v}`)]);
-  return ['claude mcp add --scope user', ...env, '--transport stdio opendebrief --', ...[l.command, ...l.args].map(quote)].join(' ');
+  const env = Object.entries(l.env ?? {}).map(([k, v]) => ` --env ${quote(`${k}=${v}`)}`);
+  // PowerShell keeps a bare -- for itself when npm installed the assistant, which makes it a script
+  return `${ADD[to][0]}${env.join('')}${ADD[to][1]} ${windows ? '"--"' : '--'} ${[l.command, ...l.args].map(quote).join(' ')}`;
 }
 
 /** A bundle for the Claude app (.mcpb), which brings its own Node.js. The program in it is the one in the installed app, so that both stay the same version; its own copy is for when the app was moved. */

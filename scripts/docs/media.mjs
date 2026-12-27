@@ -12,9 +12,10 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
+import { goThrough, guided } from '../guide.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'talk', 'catchup', 'assistants'];
+const NAMES = ['hero', 'setup', 'home', 'login', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'talk', 'catchup', 'assistants'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -100,8 +101,10 @@ if (old) {
   earlier('Designer interviews', 5, 11, 0, 31, ['Ana Ruiz', 'We have two finalists for the designer role, Lena and Marcus.'], [null, 'I liked the work that Lena showed us.'], ['Ana Ruiz', 'Then it is Lena. I will call her this afternoon.']);
 }
 
-const env = { ...process.env, ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
+const env = { ...process.env, XDG_CONFIG_HOME: path.join(home, '.config'), ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
 delete env.OPENDEBRIEF_MEETINGS;
+// the switch for opening at login writes a file here on Linux
+delete env.XDG_CONFIG_HOME;
 const app = await _electron.launch({ executablePath: electron, args: ['--no-sandbox', '--force-device-scale-factor=2', root], env });
 const page = await app.firstWindow();
 const main = page.locator('#main');
@@ -141,10 +144,10 @@ function film(target, options = {}) {
 
 const ffmpeg = (args) => promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
 const PALETTE = 'split[a][b];[a]palettegen=max_colors=200:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle';
-/** a film of the main window, [from, to] in seconds. wait: a stretch in it when nothing happens, shown 4 times as fast */
-function gif(name, { list }, from, to, speed = 1, wait = null) {
+/** a film of the main window, [from, to] in seconds. wait: a stretch in it when nothing happens, shown 4 times as fast, or as many times as `fast` says */
+function gif(name, { list }, from, to, speed = 1, wait = null, { fast = 4, fps = speed > 2 ? 8 : 12, width = 760 } = {}) {
   if (!wanted(name)) return;
-  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${wait && wait[1] > wait[0] ? `,setpts='(T-0.75*clip(T-${wait[0] - from},0,${wait[1] - wait[0]}))/TB'` : ''},fps=${speed > 2 ? 8 : 12},scale=760:-1:flags=lanczos,${PALETTE}`;
+  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${wait && wait[1] > wait[0] ? `,setpts='(T-${1 - 1 / fast}*clip(T-${wait[0] - from},0,${wait[1] - wait[0]}))/TB'` : ''},fps=${fps},scale=${width}:-1:flags=lanczos,${PALETTE}`;
   jobs.push(ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-filter_complex', filter, path.join(media, `${name}.gif`)]));
 }
 const still = (name, height = 720) => wanted(name) && page.screenshot({ path: path.join(media, `${name}.png`), clip: { x: 0, y: 0, width: 760, height } });
@@ -162,26 +165,70 @@ async function draw(name, width, height, file, query = {}) {
   return file;
 }
 
-// the speech model
+// the guided setup, with the download of the speech model
 await page.waitForFunction(() => document.getElementById('main').textContent);
-if ((await main.textContent()).startsWith('Download')) {
+if (await guided(page)) {
   const models = process.env.OPENDEBRIEF_MODELS;
   if (models) throw new Error(`There is no speech model in ${models}`);
   await wait(500);
   const f = film(page);
-  await wait(1500);
-  await main.click();
-  await Promise.race([says('Start listening', 540_000), page.locator('#error:visible').waitFor({ timeout: 540_000 })]);
+  await goThrough(page, {
+    on: async (step) => {
+      await wait(1300);
+      if (step === 'name') {
+        await page.locator('#name').fill('');
+        await page.locator('#name').pressSequentially('Sam Lee', { delay: 90 });
+        await wait(300);
+      }
+      if (step === 'assistants') {
+        await page.locator('#guide input[value="opencode"]').click();
+        await wait(1100);
+        await page.locator('#guide .next').click();
+        await page.locator('#guide .said', { hasText: 'Copied' }).waitFor();
+        await wait(1900);
+      }
+      if (step === 'itself') {
+        await page.locator('#login').click();
+        await wait(1100);
+      }
+      await page.locator('#guide .next').hover();
+      await wait(200);
+    },
+  });
+  await wait(1000);
+  const waited = f.since();
+  await Promise.race([page.locator('body[data-view="home"]').waitFor({ timeout: 540_000 }), page.locator('#error:visible').waitFor({ timeout: 540_000 })]);
   if (await page.locator('#error').isVisible()) throw new Error(await page.locator('#error').innerText());
-  await wait(1500);
+  const came = f.since();
+  await wait(1800);
   const { list, end } = await f.stop();
-  gif('setup', { list }, 0, end, Math.max(1, end / 9));
+  // the wait for the download is cut to a second and a half
+  gif('setup', { list }, 0.4, end, 1, [waited, Math.max(waited, came - 0.8)], { fast: Math.max(1, (came - waited) / 1.5), fps: 8, width: 500 });
+  await page.evaluate(() => window.opendebrief.setLogin(false));
+  await page.evaluate(() => window.opendebrief.assistants('off'));
 }
 await wait(600);
 if (wanted('home')) {
   const f = film(page);
   await wait(6000);
   gif('home', await f.stop(), 0, 6);
+}
+// the switch for opening at login, in the settings
+if (wanted('login')) {
+  const f = film(page);
+  await wait(1200);
+  await page.locator('#prefs').hover();
+  await wait(400);
+  await page.locator('#prefs').click();
+  await wait(1300);
+  await page.locator('label:has(#login)').hover();
+  await wait(500);
+  await page.locator('#login').click();
+  await wait(3000);
+  gif('login', await f.stop(), 0, 6.5);
+  await page.locator('#login').click();
+  await page.keyboard.press('Escape');
+  await wait(700);
 }
 // nobody presses anything: the call begins and ends, and the app follows
 if (wanted('calls')) {
@@ -207,6 +254,8 @@ if (wanted('speech')) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
   const f = film(page);
   await wait(1200);
+  await page.locator('#prefs').click();
+  await wait(1000);
   await page.locator('#pick').hover();
   await wait(500);
   await page.locator('#pick').click();
@@ -217,12 +266,13 @@ if (wanted('speech')) {
   await page.locator('#speech .using button[data-tier="light"]').waitFor({ timeout: 540_000 });
   await wait(2200);
   await page.locator('#speech .close').click();
-  await wait(1800);
+  await wait(1500);
   const { list, end } = await f.stop();
   gif('speech', { list }, 0, end);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.locator('#pick').click();
   await card('best').click();
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
 }
 // from the tasks of a meeting to tickets. The pages in the browser are a stand-in too, so they are not shown
@@ -380,8 +430,6 @@ if (wanted('search') || wanted('ask')) {
 }
 // assistants get to read the meetings, and one does. The assistant is a stand-in: it is started from the copied settings, and asks one thing
 if (wanted('assistants')) {
-  await page.locator('#history').click();
-  await page.locator('#past .meeting').first().waitFor();
   const box = page.locator('#assistants');
   const press = async (it) => {
     await it.hover();
@@ -391,17 +439,19 @@ if (wanted('assistants')) {
   await wait(700);
   const f = film(page);
   await wait(1200);
+  await press(page.locator('#prefs'));
+  await wait(1100);
   await press(page.locator('#share'));
   await wait(4200);
   await press(box.getByRole('switch'));
   await wait(1500);
-  await press(box.locator('button[data-assistant="claude-code"]'));
+  await press(box.locator('button[data-assistant="opencode"]'));
   await wait(2200);
   const said = await app.evaluate(({ clipboard }) => clipboard.readText());
   const [command, ...args] = said.split(' -- ')[1].match(/'[^']*'|\S+/g).map((s) => s.replaceAll("'", ''));
   const child = spawn(command, args, { stdio: ['pipe', 'ignore', 'inherit'] });
   const send = (id, method, params) => child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
-  send(1, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'claude-code', version: '1' } });
+  send(1, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'opencode', version: '1' } });
   send(2, 'tools/call', { name: 'list_meetings', arguments: {} });
   child.stdin.end();
   await box.locator('.known').waitFor();
@@ -409,7 +459,7 @@ if (wanted('assistants')) {
   const { list, end } = await f.stop();
   gif('assistants', { list }, 0, end);
   await box.locator('.close').click();
-  await page.locator('#history').click();
+  await page.locator('#settings .close').click();
   await wait(600);
 }
 const finish = async () => {

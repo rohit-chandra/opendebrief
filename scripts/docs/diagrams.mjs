@@ -212,7 +212,7 @@ function services() {
   const connect = service(mid, 1400, w, 'branch', 'Jira connection', 'Sends what you approved', 'them', [['Built with', 'OAuth 2.1 and MCP', 'Company single sign-on']]);
   const jira = node(left, 1428, 250, 'box', 'Your company’s Jira', 'On Atlassian’s cloud', 'calm');
   const lookup = service(left, 1606, w, 'ask', 'Meeting lookup', 'Only reads, and only while it is on', 'me', [['Built with', 'MCP', 'What assistants speak']]);
-  const assistant = node(mid, 1634, w, 'bolt', 'Your AI assistant', 'Claude, Cursor, VS Code and more', 'calm');
+  const assistant = node(mid, 1634, w, 'bolt', 'Your AI assistant', 'OpenCode, Claude, Codex and more', 'calm');
   const down = { from: 'bottom', to: 'top' };
   return picture(1762, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks, the answers to questions, listening to a line again, Jira tickets, and AI assistants', {
     back: [[36, 'What it hears and sees'], [372, 'On your computer'], [892, 'What you get'], [1054, 'After the call'], [1380, 'Leaves your computer, if you connect Jira'], [1586, 'Read by an AI assistant, if you turn it on']].map(([y, t]) => label(left, y, t)).join(''),

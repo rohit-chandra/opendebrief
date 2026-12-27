@@ -3,12 +3,14 @@
 import type { Assistant, AssistantsState } from '../main/assistants';
 import { el } from './el';
 
-const ABOUT: Record<Assistant, { title: string; button: string; is: RegExp }> = {
-  claude: { title: 'Claude', button: 'Add', is: /^claude(?!.*code)/i },
-  'claude-code': { title: 'Claude Code', button: 'Copy command', is: /^claude.*code/i },
-  cursor: { title: 'Cursor', button: 'Add', is: /cursor/i },
-  vscode: { title: 'VS Code', button: 'Add', is: /visual studio code|vs ?code/i },
-  other: { title: 'Another assistant', button: 'Copy settings', is: /^/ },
+export const ABOUT: Record<Assistant, { title: string; about: string; button: string; is: RegExp }> = {
+  opencode: { title: 'OpenCode', about: 'Open source, with the AI model you choose', button: 'Copy command', is: /opencode/i },
+  'claude-code': { title: 'Claude Code', about: 'From Anthropic', button: 'Copy command', is: /^claude.*code/i },
+  codex: { title: 'Codex', about: 'From OpenAI', button: 'Copy command', is: /codex/i },
+  claude: { title: 'Claude', about: 'The app on your computer', button: 'Add', is: /^claude(?!.*code)/i },
+  cursor: { title: 'Cursor', about: 'The code editor', button: 'Add', is: /cursor/i },
+  vscode: { title: 'VS Code', about: 'With Copilot', button: 'Add', is: /visual studio code|vs ?code/i },
+  other: { title: 'Another assistant', about: 'Any that speaks MCP', button: 'Copy settings', is: /^/ },
 };
 /** what can be asked, and where the answer comes from */
 const TASTES = [
@@ -19,7 +21,17 @@ const TASTES = [
 const TASTE_MS = 5600;
 const LOOK_MS = 1500;
 
-export const assistantsLabel = (s: AssistantsState) => (s.on ? 'AI assistants: On' : 'Use in AI assistants');
+export const assistantsLabel = (s: AssistantsState) => (s.on ? 'On' : 'Choose an assistant');
+
+/** the last to read as each assistant, and when. Whoever has no button of their own is under "Another assistant" */
+export function readers(s: AssistantsState): Map<Assistant, [string, number]> {
+  const read = new Map<Assistant, [string, number]>();
+  for (const [name, at] of Object.entries(s.seen)) {
+    const id = s.offers.find((a) => ABOUT[a].is.test(name))!;
+    if (!read.has(id)) read.set(id, [name, at]);
+  }
+  return read;
+}
 
 export class AssistantsPage {
   private key = '';
@@ -57,12 +69,7 @@ export class AssistantsPage {
   show(s: AssistantsState): void {
     if (!this.box.open) return;
     this.on.checked = s.on;
-    // whoever has no button of their own is under "Another assistant"
-    const read = new Map<Assistant, [string, number]>();
-    for (const [name, at] of Object.entries(s.seen)) {
-      const id = s.offers.find((a) => ABOUT[a].is.test(name))!;
-      if (!read.has(id)) read.set(id, [name, at]);
-    }
+    const read = readers(s);
     const rows = s.offers.map((id) => {
       const by = read.get(id);
       // once it has read something, it is connected and needs no advice
