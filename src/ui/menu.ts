@@ -8,6 +8,8 @@ export interface Item {
   icon?: Parameters<typeof icon>[0];
   /** for tests and films */
   id?: string;
+  /** it takes something away */
+  danger?: boolean;
   /** one of several to choose from, and whether it is the one */
   on?: boolean;
   act(): void;
@@ -29,7 +31,7 @@ export function menu(button: HTMLButtonElement, items: () => Item[]): void {
     if ((e as ToggleEvent).newState !== 'open') return;
     list.replaceChildren(
       ...items().map((x) => {
-        const b = el('button', '', '', ...(x.icon ? [icon(x.icon)] : []), el('span', '', x.label), ...(x.on ? [icon('tick')] : [])) as HTMLButtonElement;
+        const b = el('button', x.danger ? 'danger' : '', '', ...(x.icon ? [icon(x.icon)] : []), el('span', '', x.label), ...(x.on ? [icon('tick')] : [])) as HTMLButtonElement;
         b.type = 'button';
         if (x.id) b.id = x.id;
         b.role = x.on === undefined ? 'menuitem' : 'menuitemradio';

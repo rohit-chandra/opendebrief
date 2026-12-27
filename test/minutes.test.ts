@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -136,6 +136,25 @@ describe('the queue', () => {
     return { w, dir, saved: () => saved, step: (d: string) => w.show(d).meeting?.step };
   };
   const good = `process.on('message', (m) => setTimeout(() => process.send({ t: 'done', ms: 1, minutes: { title: 'T' + m.gpu, summary: 'S', tasks: [], decisions: [] } }, () => process.exit()), 150))`;
+
+  it('writes nothing more about a meeting that is deleted, and goes on with the next', async () => {
+    const { w, dir, saved, step } = setup(good);
+    const talk = [...lines, line('You', 'word '.repeat(30), 4)];
+    const [a, b, c] = [dir('a', talk), dir('b', talk), dir('c', talk)];
+    w.add(a);
+    w.add(b);
+    w.add(c);
+    expect(step(a)).toBe('writing');
+    expect([w.forget(a), w.forget(b)]).toEqual([true, true]);
+    expect(saved()).toEqual([c]);
+    await vi.waitFor(() => expect(step(c)).toBe('done'), 5000);
+    expect([existsSync(join(a, 'minutes.json')), existsSync(join(b, 'minutes.json'))]).toEqual([false, false]);
+    expect(step(a)).toBe('none');
+    // it could not be deleted after all: its summary comes like before
+    w.add(a);
+    await vi.waitFor(() => expect(step(a)).toBe('done'), 5000);
+    expect(w.forget(a)).toBe(false);
+  });
 
   it('writes each meeting, and stops for a recording and starts over after it', async () => {
     const { w, dir, saved, step } = setup(good);

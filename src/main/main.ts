@@ -13,7 +13,7 @@ import { othersIn, type CallSample } from '../names/attribute';
 import { speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { cleanWords } from '../words';
-import type { AppState } from '../ui/state';
+import { TRASH, type AppState } from '../ui/state';
 import { Assistants } from './assistants';
 import { Bar } from './bar';
 import { calendarAccount } from './calendarWindow';
@@ -34,7 +34,7 @@ import { missing } from './missing';
 import { KEEP_MS, Models } from './models';
 import { Recordings, tracksOf } from './recordings';
 import { finished, Session, type SessionState } from './session';
-import { answer, soundsIn } from './sound';
+import { answer, letGo, soundsIn } from './sound';
 import { Speech } from './speech';
 import { askPermissions, os, restartedForX11, usualSpeech, wayland } from './system';
 
@@ -558,6 +558,36 @@ async function openFolder(dir: string): Promise<void> {
   show();
 }
 
+/**
+ * Moves the finished meeting in the window, with all that is in its folder, to the system's trash. Never past it: where there is
+ * no trash, nothing is deleted. Says why it could not be done, or null.
+ */
+async function remove(dir: unknown): Promise<string | null> {
+  // only the one that the user is looking at, and not while its text is still being written
+  if (!viewing || viewing.dir !== dir || viewing.state.writing) return 'This meeting is not open any more.';
+  if (jira.state.sending.length) return 'Jira tickets are being created. Try again when they are done.';
+  // its text can be on the way to being written again
+  await recordings.letGo(dir);
+  const waited = minutes.forget(dir);
+  try {
+    await letGo(dir);
+    await shell.trashItem(dir);
+  } catch (e) {
+    session?.log(`a meeting could not be moved to the trash: ${(e as Error).message}`);
+    if (waited) minutes.add(dir);
+    show();
+    return `It could not be moved to the ${TRASH[os]}, so nothing was deleted. Close any of its files that are open in another app and try again, or delete its folder yourself.`;
+  }
+  // its summary can have been asked for meanwhile
+  minutes.forget(dir);
+  await refresh();
+  finder.gone(dir);
+  void calendar.account.look();
+  // somebody can have gone on to another page meanwhile
+  if (viewing?.dir === dir) turn('past');
+  return null;
+}
+
 /** These lines of the finished meeting in the window get another name, on the disk too */
 function correct(which: unknown, name: unknown): void {
   // while lines still come, the transcript is written again and would lose the name
@@ -640,6 +670,7 @@ ipcMain.handle('note', (_e, meeting: unknown, ms: unknown, text: unknown) => {
   minutes.noted(s.dir);
 });
 ipcMain.handle('undo', () => undo());
+ipcMain.handle('remove', (_e, dir: unknown) => remove(dir));
 ipcMain.handle('task', (_e, at: unknown, text: unknown, off: unknown) => moveTask(at, text, off));
 ipcMain.handle('people', () => people());
 ipcMain.handle('ready', () => {

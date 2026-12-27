@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. A sidebar, and one bar to ask in
+### 1. Delete a meeting
+
+**Shipped December 27, 2026**
+
+Choose **Delete this meeting** behind the three dots, and its sound, transcript, summary, tasks and notes go together. They go to your
+computer's trash, so you can still get them back. [More](docs/features.md#delete-a-meeting)
+
+</td><td>
+
+<img src="docs/media/delete.gif" width="460" alt="A meeting is opened and deleted behind the three dots, after a question, and the list no longer has it" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. A sidebar, and one bar to ask in
 
 **Shipped December 27, 2026**
 
@@ -55,7 +70,7 @@ questions about whatever you are looking at, also in the middle of a call. [More
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Downloads you can watch
+### 3. Downloads you can watch
 
 **Shipped December 27, 2026**
 
@@ -70,7 +85,7 @@ joins the globe. [More](docs/features.md#downloads-you-can-watch)
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Only the tasks that matter
+### 4. Only the tasks that matter
 
 **Shipped December 27, 2026**
 
@@ -85,7 +100,7 @@ says so. [More](docs/features.md#discard-a-task)
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Ask your AI assistant about your meetings
+### 5. Ask your AI assistant about your meetings
 
 **Shipped December 27, 2026**
 
@@ -95,20 +110,6 @@ Choose yours in the setup or in **Settings**. Off until you do. [More](docs/feat
 </td><td>
 
 <img src="docs/media/assistants.gif" width="460" alt="In Settings, the reading is turned on and the command for OpenCode is copied. A moment later the window says that OpenCode has read the meetings" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Export to Word and PDF
-
-**Shipped December 26, 2026**
-
-Share a meeting with anyone. Choose the summary, the transcript or both, look through the page as it will be, and save a clean Word file or PDF. [More](docs/features.md#export-to-word-and-pdf)
-
-</td><td>
-
-<img src="docs/media/export.gif" width="460" alt="The page of a meeting is shown, the transcript is added and scrolled through, and a PDF is saved" />
 
 </td></tr></table>
 

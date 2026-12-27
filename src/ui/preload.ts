@@ -36,6 +36,7 @@ const bridge: Bridge = {
   correct: (lines, name) => ipcRenderer.invoke('correct', lines, name),
   moveTask: (at, text, off) => ipcRenderer.invoke('task', at, text, off),
   note: (meeting, ms, text) => ipcRenderer.invoke('note', meeting, ms, text),
+  removeMeeting: (dir) => ipcRenderer.invoke('remove', dir),
   people: () => ipcRenderer.invoke('people'),
   exportMeeting: (dir, format, parts) => ipcRenderer.invoke('export', dir, format, parts),
   openExported: (what) => ipcRenderer.invoke('exported', what),
