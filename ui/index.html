@@ -42,6 +42,14 @@
     <div id="found" hidden></div>
     <div id="past"></div>
     <ol id="lines" aria-label="Transcript"></ol>
+    <section id="jot" aria-label="Your notes" hidden>
+      <div class="chips" role="list"></div>
+      <form>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16"><path d="M10.6 2.6 13.4 5.4 5.6 13.2 2.4 13.6 2.8 10.4z" /></svg>
+        <input id="note" aria-label="Write a note" placeholder="Jot a few words, and the summary follows them up" maxlength="300" autocomplete="off" />
+        <button hidden>Keep</button>
+      </form>
+    </section>
     <p id="changed" hidden><span id="change" role="status"></span><button id="undo" class="quiet">Undo</button></p>
     <footer>
       <button id="main"><span id="fill"></span><span id="glyph"></span><span id="label"></span></button>
@@ -53,7 +61,10 @@
         <button id="pick" class="quiet" hidden></button>
       </div>
       <div id="settings">
-        <label id="by-itself">Start and stop with my calls <input id="auto" type="checkbox" role="switch" /></label>
+        <div id="by-itself" role="group" aria-label="Without pressing anything">
+          <label class="switch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path class="wave" d="M4 9v4" /><path class="wave" d="M8.7 6v10" /><path class="wave" d="M13.3 4v14" /><path class="wave" d="M18 8v6" /></svg>Start and stop with my calls <input id="auto" type="checkbox" role="switch" /></label>
+          <label class="switch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><clipPath id="sky"><path d="M0 0h22v15H0z" /></clipPath><g clip-path="url(#sky)"><g class="sun"><circle cx="11" cy="12" r="3.6" /><path d="M11 3.6v2M5.1 6.1l1.4 1.4M16.9 6.1l-1.4 1.4M2.6 12h2M17.4 12h2" /></g></g><path d="M2.5 17h17" /></svg>Open when my computer starts <input id="login" type="checkbox" role="switch" /></label>
+        </div>
         <label id="spoken">Spoken language <select id="language"></select></label>
         <label id="who">Your name in calls <input id="name" placeholder="As Teams or Zoom shows it" spellcheck="false" /></label>
       </div>
