@@ -225,4 +225,4 @@ export function drops(cover: HTMLElement, allowed: () => boolean, bring: (files:
   });
 }
 
-export const canBring = (s: AppState | undefined): boolean => s?.phase === 'idle';
+export const canBring = (s: AppState | undefined): boolean => s?.phase === 'idle' && !s.guide;

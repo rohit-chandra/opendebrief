@@ -2,7 +2,9 @@ import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { Briefs } from './brief';
 import { Correct } from './correct';
+import { dialogs } from './dialogs';
 import { Find } from './find';
+import { Guide } from './guide';
 import { Notes } from './notes';
 import { Past } from './past';
 import { Player } from './player';
@@ -33,6 +35,7 @@ const login = $<HTMLInputElement>('login');
 const past = new Past($('past'), (dir) => openMeeting(dir, null));
 const find = new Find($('found'), { open: openMeeting, ask, choose: () => models.open() });
 const query = $<HTMLInputElement>('query');
+const settings = $<HTMLDialogElement>('settings');
 /** where the meeting that is being opened should show: a line of its transcript, or its summary */
 let jump: number | 'summary' | null = null;
 function openMeeting(dir: string, at: typeof jump): void {
@@ -74,14 +77,20 @@ function callText(s: AppState): string {
   return `${where}: ${c.people} ${c.people === 1 ? 'person' : 'people'}${c.talking.length ? `, ${c.talking.join(' and ')} talking` : ''}`;
 }
 
-/** home: before a meeting. live: while one is recorded. done: its transcript. past: the list of old ones. */
-type View = 'home' | 'live' | 'done' | 'past';
-const viewOf = (s: AppState): View => (s.phase === 'recording' || s.phase === 'stopping' ? 'live' : s.past ? 'past' : s.meeting && s.phase !== 'starting' ? 'done' : 'home');
+/** guide: the setup, one question at a time. home: before a meeting. live: while one is recorded. done: its transcript. past: the list of old ones. */
+type View = 'guide' | 'home' | 'live' | 'done' | 'past';
+const viewOf = (s: AppState): View => (s.phase === 'recording' || s.phase === 'stopping' ? 'live' : s.past ? 'past' : s.meeting && s.phase !== 'starting' ? 'done' : s.guide ? 'guide' : 'home');
 
 function update(s: AppState): void {
+  const opened = !state;
   state = s;
   const view = viewOf(s);
+  if (view === 'guide' && document.body.dataset.view !== 'guide') guide.begin();
   if (document.body.dataset.view === view) return render(s);
+  if (opened) {
+    document.body.dataset.view = view;
+    return render(s);
+  }
   // from one view to the next, the parts they share move to their new places
   document.startViewTransition(() => {
     document.body.dataset.view = viewOf(state!);
@@ -118,6 +127,9 @@ function render(s: AppState): void {
   language.value = s.language;
   language.disabled = name.disabled || !!s.progress;
   $('open').hidden = view !== 'done';
+  $('prefs').hidden = view !== 'home' || s.phase === 'starting';
+  if (view === 'live' || view === 'guide') settings.close();
+  place(view === 'guide' ? $('guide') : settings);
   $('history').hidden = view === 'live';
   text('history', view === 'past' ? 'Back' : view === 'done' && s.find.query.trim() ? 'Back to results' : 'Past meetings');
   $('find').hidden = view !== 'past' || !s.past!.length;
@@ -141,9 +153,10 @@ function render(s: AppState): void {
   const heard = !!m && (m.lines.length > 0 || m.live.me.length > 0 || m.live.them.length > 0);
   const written = s.summary.meeting?.step === 'done' ? s.summary.meeting.minutes.title : null;
   const called = m?.title ?? written;
-  const title = { home: s.phase === 'setup' ? (other ? 'This language needs another model' : 'First, get the speech and voice models') : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: called ?? (m?.writing ? 'Finishing the transcript' : s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
+  const title = { guide: '', home: s.phase === 'setup' ? (other ? 'This language needs another model' : 'First, get the speech and voice models') : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: called ?? (m?.writing ? 'Finishing the transcript' : s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
   if (s.phase !== 'stopping') ticks($('title'), title);
   text('empty', {
+    guide: '',
     home: s.phase === 'setup' ? other ? 'It runs on this computer, like the one for English, and is downloaded once.' : 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : s.auto ? `Join a Teams, Zoom or Meet call and OpenDebrief starts by itself${s.login ? ', also after a restart' : ''}. It stops when the call ends.` : 'Join your call, then press Start listening. Headphones give the best result.',
     live: m && !m.ready ? 'Recording. The first words appear in a few seconds: the speech model is getting ready.' : 'Listening. Text appears here a second or two after someone speaks.',
     done: view === 'done' ? saved(s, m!, heard, called) : '',
@@ -152,12 +165,12 @@ function render(s: AppState): void {
   $('empty').hidden = view === 'live' && (heard || !on);
 
   globe.set(on && m ? m.level : { me: 0, them: 0 }, !!s.progress || s.phase === 'starting');
-  globe.show(view === 'home' || view === 'live' ? view : 'none');
+  globe.show(view === 'guide' ? 'home' : view === 'home' || view === 'live' ? view : 'none');
   if (on && m) {
     text('mic', m.mic ?? 'Microphone');
     text('call', callText(s));
   }
-  const warnings = !m || view === 'home' || view === 'past' ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : []), ...(view === 'done' && m.writing ? [`Still writing down the last ${left(m.behindMs)}. You can start your next call meanwhile, or close the window: nothing is lost.`] : [])];
+  const warnings = !m || view === 'guide' || view === 'home' || view === 'past' ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : []), ...(view === 'done' && m.writing ? [`Still writing down the last ${left(m.behindMs)}. You can start your next call meanwhile, or close the window: nothing is lost.`] : [])];
   if (warnings.join('\n') !== [...$('warnings').children].map((p) => p.textContent).join('\n')) $('warnings').replaceChildren(...warnings.map((w) => el('p', '', w)));
   $('from-file').hidden = view !== 'past' || !canBring(s);
   $('rewrite').hidden = view !== 'done' || !!m?.writing || !(s.sound.me || s.sound.them) || s.recordings.job?.step !== undefined;
@@ -203,15 +216,32 @@ function render(s: AppState): void {
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
   models.show(s.summary);
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
-  $('pick').hidden = view !== 'home' || s.language !== 'en' || (s.phase !== 'idle' && s.phase !== 'setup');
+  $('english').hidden = s.language !== 'en';
   text('pick', speechLabel(s.speech, s.phase === 'setup'));
   words.show(s.words);
   $('spell').hidden = view !== 'home' || (s.phase !== 'idle' && s.phase !== 'setup');
   text('spell', s.words.length ? `Your words: ${s.words.length}` : 'Add names and jargon');
   briefs.show(s.calendar, view === 'home' && s.phase !== 'starting');
   if (view === 'live' || s.phase === 'starting') briefs.close();
-  $('get').hidden = view !== 'home' || s.phase !== 'idle';
-  text('get', progress(s.summary) ?? (s.summary.using ? `Summary model: ${TIER[s.summary.using]}` : 'Get summaries and tasks too'));
+  const coming = progress(s.summary);
+  text('get', coming ?? (s.summary.using ? `${TIER[s.summary.using]} model` : 'Choose a model'));
+  // the home page only speaks of the models while one is on its way, or didn't arrive, and of a calendar that can't be read
+  const fetching = coming ?? (s.speech.download ? speechLabel(s.speech, false) : s.summary.error && !s.summary.using ? 'The summary model is missing' : s.calendar.step === 'on' && s.calendar.error ? 'Calendar problem' : null);
+  $('fetching').hidden = view !== 'home' || s.phase === 'starting' || !fetching;
+  text('fetching', fetching ?? '');
+  const problem = settings.querySelector<HTMLElement>('.problem')!;
+  problem.hidden = !s.error;
+  problem.textContent = s.error;
+  $('guide').hidden = view !== 'guide';
+  if (view === 'guide') guide.show(s);
+}
+
+/** The name, the language and the switches exist once. They are in the guided setup while it is open, and in the settings otherwise. */
+function place(within: HTMLElement): void {
+  for (const slot of within.querySelectorAll<HTMLElement>('.slot')) {
+    const control = $(slot.dataset.holds!);
+    if (control.parentElement !== slot) slot.append(control);
+  }
 }
 
 /** to the line in the transcript that something came from */
@@ -233,6 +263,7 @@ function choose(t: keyof typeof tabs): void {
   if (state) render(state);
 }
 const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
+const guide = new Guide($<HTMLFormElement>('guide'), app);
 const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
 const words = new Words($<HTMLDialogElement>('words-box'), {
   save: (list) => void app.setWords(list),
@@ -403,7 +434,17 @@ $('tabs').onkeydown = (e) => {
   choose(all[(all.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length]);
   tabs[tab].focus();
 };
+$('prefs').onclick = () => settings.showModal();
+dialogs([settings]);
+$('again').onclick = () => void app.call('guide');
 $('get').onclick = () => models.open();
+$('fetching').onclick = () => {
+  const s = state!;
+  if (s.summary.download) models.open();
+  else if (s.speech.download) speech.open();
+  else if (s.summary.error && !s.summary.using) models.open();
+  else briefs.open(null, true);
+};
 $('pick').onclick = () => speech.open();
 $('spell').onclick = () => void words.open();
 $('open').onclick = () => void app.call('open');
