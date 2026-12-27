@@ -11,6 +11,7 @@ import type { EmailState, Opened } from '../main/email';
 import type { JiraState, Order } from '../main/jira';
 import type { SummaryState } from '../main/minutes';
 import type { Board, Person, Project } from '../jira/jira';
+import type { RecordingsState } from '../main/recordings';
 import type { SpeechState } from '../main/speech';
 import type { Quality } from '../model/speech';
 import type { SessionState } from '../main/session';
@@ -20,6 +21,8 @@ import type { Track } from '../types';
 
 export interface AppState {
   os: Os;
+  /** the guided setup is open: the first time, or once more from the settings */
+  guide: 'first' | 'again' | null;
   phase: 'setup' | 'idle' | 'starting' | 'recording' | 'stopping';
   progress: { step: 'download' | 'unpack'; part: number } | null;
   /** bytes of the models still to be downloaded */
@@ -52,6 +55,10 @@ export interface AppState {
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
+  /** recordings that are turned into text */
+  recordings: RecordingsState;
+  /** counts up when the meeting in the window gets another text */
+  text: number;
   email: EmailState;
   calendar: CalendarState;
 }
@@ -72,14 +79,20 @@ export interface Bridge {
   onNudge(fn: (b: Brief) => void): void;
   /** show the brief for this meeting */
   onBrief(fn: (id: string) => void): void;
-  /** undo: take the last corrected name back. again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drop: the pointer let go of it. over, out: the pointer is on it. */
-  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
+  /** undo: take the last corrected name back. again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. guide: go through the setup once more. guided: it is done, or was closed. window: bring the main window up. bar: show or hide the floating recorder. drop: the pointer let go of it. over, out: the pointer is on it. */
+  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'guide' | 'guided' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
   /** the floating recorder is held here, in its window, and follows the pointer until `drop` */
   dragBar(x: number, y: number): Promise<void>;
   /** save the meeting in this folder as a file, if it is still the one in the window. The user is asked where */
   exportMeeting(dir: string, format: Format, parts: Parts): Promise<Exported>;
   /** open the file that was just saved, or the folder it is in */
   openExported(what: 'file' | 'folder'): Promise<void>;
+  /** ask about this file, to turn it into a meeting */
+  bring(file: File): Promise<void>;
+  /** again: ask about the open meeting's recording. back: bring its earlier text back. forget: close the question. cancel: stop the one being written. open, away: the one that is ready */
+  recordings(what: 'again' | 'back' | 'forget' | 'cancel' | 'open' | 'away'): Promise<void>;
+  /** yes to the question with this number */
+  begin(id: number, answer: { title: string; startedAt: number; language: string }): Promise<void>;
   setName(name: string): Promise<void>;
   /** use this summary model, and download it first if it isn't here */
   setModel(tier: Tier): Promise<void>;

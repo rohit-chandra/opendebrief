@@ -57,10 +57,6 @@ export class Export {
       };
     this.me.oninput = () => this.draw();
     this.me.onchange = () => o.name(this.me.value);
-    find('.close').onclick = () => box.close();
-    box.onclick = (e) => {
-      if (e.target === box) box.close();
-    };
   }
 
   /** null: there is nothing to export in the window */

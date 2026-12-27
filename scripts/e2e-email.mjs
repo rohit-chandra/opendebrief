@@ -25,7 +25,7 @@ const tasks = [['Write the release notes', 'Priya Shah', 'by Friday'], ['Fix the
 writeFileSync(path.join(dir, 'transcript.json'), JSON.stringify({ callTitle: 'Release', startedAt: new Date(2026, 11, 22, 9, 30).toISOString(), lines }));
 writeFileSync(path.join(dir, 'minutes.json'), JSON.stringify({ title: 'Release', summary: 'The team went through what is left before the release. You agreed to fix the payment form.', decisions: [], tasks }));
 mkdirSync(path.join(work, 'data'), { recursive: true });
-writeFileSync(path.join(work, 'data/settings.json'), JSON.stringify({ name: 'Sam Lee', auto: false }));
+writeFileSync(path.join(work, 'data/settings.json'), JSON.stringify({ name: 'Sam Lee', auto: false, setUp: true }));
 const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: path.join(work, 'meetings') };
 if (!packaged) env.OPENDEBRIEF_BIN = path.join(root, 'test/fake');
 
@@ -99,8 +99,9 @@ await page.setViewportSize({ width: 480, height: 420 }).catch(() => {});
 await shot(page, 'small');
 await page.keyboard.press('Escape');
 await page.locator('#history').click();
+await page.locator('body[data-view="past"]').waitFor();
 await page.locator('#history').click();
-await page.locator('#get').click({ timeout: 2000 }).catch(() => page.evaluate(() => document.getElementById('models').showModal()));
+await page.locator('#prefs').click();
 await shot(page, 'switch');
 await page.getByRole('switch', { name: 'Draft a follow-up email after each call' }).click();
 await page.waitForTimeout(300);

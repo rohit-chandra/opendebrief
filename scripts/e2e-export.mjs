@@ -42,6 +42,8 @@ const styled = (day, title, style, notes, tasks) => meeting(day, title, [['Priya
 styled(19, 'Client call', 'client', [[said('Priya wants the import to run every night.', 0)], [said('The price still worries them.', 0)], []], [task('Send the offer', 'You', 'today', 1)]);
 styled(18, 'Standup', 'standup', [[said('Priya finished the import.', 0)], [said('Tom waits for the test server.', 2)]], [task('Send the offer', 'You', 'today', 1), task('Set up the test server', 'Tom Berg', null, 2)]);
 
+mkdirSync(path.join(work, 'data'), { recursive: true });
+writeFileSync(path.join(work, 'data/settings.json'), JSON.stringify({ setUp: true }));
 const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: path.join(work, 'meetings') };
 if (!packaged) env.OPENDEBRIEF_BIN = path.join(root, 'test/fake');
 const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? (process.env.E2E_ARGS?.split(' ') ?? []) : ['--no-sandbox', root], env });

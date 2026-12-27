@@ -12,10 +12,11 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
+import { goThrough, guided } from '../guide.mjs';
 import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'brief', 'login', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes'];
+const NAMES = ['hero', 'setup', 'home', 'brief', 'login', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes', 'bring', 'again'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -98,6 +99,7 @@ if (wanted('export')) {
     title: 'Website relaunch', summary: 'The new website goes live on January 12, after a week of testing. The contact form has to be fixed first. The old site stays online until the end of January, in case something breaks.',
     decisions: [{ text: 'The new website goes live on January 12.', line: 6 }, { text: 'The old site stays online until the end of January.', line: 6 }],
     tasks: [task('Fix the contact form', 'You', 'by Thursday', 3), task('Tell the customers about the new website', 'Maria Lopez', 'a week before', 5), task('Set up redirects for the old links', 'Tom Berg', null, 7), task('Make the pictures smaller', null, null, 8), task('Write the checklist for the launch day', 'Priya Shah', 'tomorrow', 10)] }));
+}
 
 // two meetings that have their summary, for the styles
 const styled = wanted('styles') || wanted('standup');
@@ -195,7 +197,7 @@ if (old) {
   earlier('Designer interviews', 5, 11, 0, 31, ['Ana Ruiz', 'We have two finalists for the designer role, Lena and Marcus.'], [null, 'I liked the work that Lena showed us.'], ['Ana Ruiz', 'Then it is Lena. I will call her this afternoon.']);
 }
 
-const env = { ...process.env, ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), ...(ms ? { OPENDEBRIEF_MICROSOFT: ms.url, OPENDEBRIEF_MICROSOFT_CLIENT: CLIENT } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
+const env = { ...process.env, XDG_CONFIG_HOME: path.join(home, '.config'), ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), ...(ms ? { OPENDEBRIEF_MICROSOFT: ms.url, OPENDEBRIEF_MICROSOFT_CLIENT: CLIENT } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
 delete env.OPENDEBRIEF_MEETINGS;
 // the switch for opening at login writes a file here on Linux
 delete env.XDG_CONFIG_HOME;
@@ -238,10 +240,10 @@ function film(target, options = {}) {
 
 const ffmpeg = (args) => promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
 const PALETTE = 'split[a][b];[a]palettegen=max_colors=200:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle';
-/** a film of the main window, [from, to] in seconds. wait: a stretch in it when nothing happens, shown 4 times as fast */
-function gif(name, { list }, from, to, speed = 1, wait = null) {
+/** a film of the main window, [from, to] in seconds. wait: a stretch in it when nothing happens, shown 4 times as fast, or as many times as `fast` says */
+function gif(name, { list }, from, to, speed = 1, wait = null, { fast = 4, fps = speed > 2 ? 8 : 12, width = 760 } = {}) {
   if (!wanted(name)) return;
-  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${wait && wait[1] > wait[0] ? `,setpts='(T-0.75*clip(T-${wait[0] - from},0,${wait[1] - wait[0]}))/TB'` : ''},fps=${speed > 2 ? 8 : 12},scale=760:-1:flags=lanczos,${PALETTE}`;
+  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${wait && wait[1] > wait[0] ? `,setpts='(T-${1 - 1 / fast}*clip(T-${wait[0] - from},0,${wait[1] - wait[0]}))/TB'` : ''},fps=${fps},scale=${width}:-1:flags=lanczos,${PALETTE}`;
   jobs.push(ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-filter_complex', filter, path.join(media, `${name}.gif`)]));
 }
 const still = (name, height = 720) => wanted(name) && page.screenshot({ path: path.join(media, `${name}.png`), clip: { x: 0, y: 0, width: 760, height } });
@@ -259,20 +261,39 @@ async function draw(name, width, height, file, query = {}) {
   return file;
 }
 
-// the speech model
+// the guided setup, with the download of the speech model
 await page.waitForFunction(() => document.getElementById('main')?.textContent);
-if ((await main.textContent()).startsWith('Download')) {
+if (await guided(page)) {
   const models = process.env.OPENDEBRIEF_MODELS;
   if (models) throw new Error(`There is no speech model in ${models}`);
   await wait(500);
   const f = film(page);
-  await wait(1500);
-  await main.click();
-  await Promise.race([says('Start listening', 540_000), page.locator('#error:visible').waitFor({ timeout: 540_000 })]);
+  await goThrough(page, {
+    on: async (step) => {
+      await wait(1300);
+      if (step === 'name') {
+        await page.locator('#name').fill('');
+        await page.locator('#name').pressSequentially('Sam Lee', { delay: 90 });
+        await wait(300);
+      }
+      if (step === 'itself') {
+        await page.locator('#login').click();
+        await wait(1100);
+      }
+      await page.locator('#guide .next').hover();
+      await wait(200);
+    },
+  });
+  await wait(1000);
+  const waited = f.since();
+  await Promise.race([page.locator('body[data-view="home"]').waitFor({ timeout: 540_000 }), page.locator('#error:visible').waitFor({ timeout: 540_000 })]);
   if (await page.locator('#error').isVisible()) throw new Error(await page.locator('#error').innerText());
-  await wait(1500);
+  const came = f.since();
+  await wait(1800);
   const { list, end } = await f.stop();
-  gif('setup', { list }, 0, end, Math.max(1, end / 9));
+  // the wait for the download is cut to a second and a half
+  gif('setup', { list }, 0.4, end, 1, [waited, Math.max(waited, came - 0.8)], { fast: Math.max(1, (came - waited) / 1.5), fps: 7, width: 460 });
+  await page.evaluate(() => window.opendebrief.setLogin(false));
 }
 await wait(600);
 if (wanted('home')) {
@@ -280,6 +301,24 @@ if (wanted('home')) {
   await wait(6000);
   gif('home', await f.stop(), 0, 6);
 }
+// the switch for opening at login, in the settings
+if (wanted('login')) {
+  const f = film(page);
+  await wait(1200);
+  await page.locator('#prefs').hover();
+  await wait(400);
+  await page.locator('#prefs').click();
+  await wait(1300);
+  await page.locator('label:has(#login)').hover();
+  await wait(500);
+  await page.locator('#login').click();
+  await wait(3000);
+  gif('login', await f.stop(), 0, 6.5);
+  await page.locator('#login').click();
+  await page.keyboard.press('Escape');
+  await wait(700);
+}
+
 // the next meeting on the home page, and its brief. The sign-in in the browser is a stand-in, so it is not shown
 if (ms) {
   await app.evaluate(({ BrowserWindow, shell, safeStorage }) => {
@@ -295,6 +334,7 @@ if (ms) {
     await wait(rest);
     await it.click();
   };
+  await page.locator('#prefs').click();
   await page.locator('#calendar').click();
   await wait(500);
   await box.getByRole('button', { name: /Sign in with Microsoft/ }).click();
@@ -303,6 +343,7 @@ if (ms) {
   await throughMicrosoft(await app.evaluate(() => globalThis.opened));
   await box.getByText('Connected as').waitFor();
   await box.locator('.close').click();
+  await page.locator('#settings .close').click();
   await page.locator('#next').waitFor();
   await page.mouse.move(5, 300);
   await wait(800);
@@ -335,18 +376,6 @@ if (ms) {
   await card.locator('#close').click();
   await page.evaluate(() => window.opendebrief.calendar('off'));
 }
-// the switch for opening at login, and what it changes on the page
-if (wanted('login')) {
-  const f = film(page);
-  await wait(1200);
-  await page.locator('label:has(#login)').hover();
-  await wait(500);
-  await page.locator('#login').click();
-  await wait(3300);
-  gif('login', await f.stop(), 0, 5);
-  await page.locator('#login').click();
-  await wait(700);
-}
 // nobody presses anything: the call begins and ends, and the app follows
 if (wanted('calls')) {
   const f = film(page);
@@ -371,6 +400,8 @@ if (wanted('speech')) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
   const f = film(page);
   await wait(1200);
+  await page.locator('#prefs').click();
+  await wait(1000);
   await page.locator('#pick').hover();
   await wait(500);
   await page.locator('#pick').click();
@@ -381,12 +412,13 @@ if (wanted('speech')) {
   await page.locator('#speech .using button[data-tier="light"]').waitFor({ timeout: 540_000 });
   await wait(2200);
   await page.locator('#speech .close').click();
-  await wait(1800);
+  await wait(1500);
   const { list, end } = await f.stop();
   gif('speech', { list }, 0, end);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.locator('#pick').click();
   await card('best').click();
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
 }
 // from the tasks of a meeting to tickets. The pages in the browser are a stand-in too, so they are not shown
@@ -398,7 +430,7 @@ if (jira) {
     safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
   });
   await page.locator('#history').click();
-  await page.locator('#past .meeting', { hasText: 'Release planning' }).click();
+  await page.locator('#past .meeting', { hasText: 'Release planning' }).first().click();
   await page.locator('#summary .gist').waitFor();
   const box = page.locator('#tickets');
   const press = async (it, rest = 500) => {
@@ -481,13 +513,15 @@ if (wanted('export')) {
   await promisify(execFile)('pdftoppm', ['-r', '110', '-f', '1', '-l', '1', '-singlefile', '-png', file, path.join(media, 'export-page')]);
   await Promise.all(jobs);
   await page.keyboard.press('Escape');
-
+  await page.locator('#history').click();
+  await page.locator('#history').click();
+}
 // the follow-up email is turned on, changed and opened. The email app is not shown
 if (wanted('email')) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
   await app.evaluate(({ shell }) => void (shell.openExternal = async () => {}));
   await page.locator('#history').click();
-  await page.locator('#past .meeting', { hasText: 'Release planning' }).click();
+  await page.locator('#past .meeting', { hasText: 'Release planning' }).first().click();
   await page.locator('#summary .gist').waitFor();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const press = async (it, rest = 600) => {
@@ -618,6 +652,66 @@ if (old) {
   await page.locator('#history').click();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
+// a file from elsewhere becomes a meeting, and is then written down once more
+if (wanted('bring') || wanted('again')) {
+  const file = path.join(work, 'Reading group 2026-12-18 10-00.m4a');
+  await ffmpeg(['-i', path.join(root, 'test/voices/them.wav'), '-c:a', 'aac', '-b:a', '96k', file]);
+  const strip = page.locator('#strip');
+  const press = async (it, rest = 500) => {
+    await it.hover();
+    await wait(rest);
+    await it.click();
+  };
+  const ready = () => page.locator('#strip[data-step="ready"]').waitFor({ timeout: 300_000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
+  await page.locator('#history').click();
+  await wait(600);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // the pointer of the system carries the file, so it is not in the picture
+  const cdp = await page.context().newCDPSession(page);
+  const drag = (type) => cdp.send('Input.dispatchDragEvent', { type, x: 380, y: 340, data: { items: [], files: [file], dragOperationsMask: 1 } });
+  const f = film(page);
+  await wait(1000);
+  await drag('dragEnter');
+  await drag('dragOver');
+  await wait(1700);
+  await drag('drop');
+  await page.locator('#bring button.do:enabled').waitFor();
+  await wait(2200);
+  await press(page.locator('#bring button.do'));
+  const began = f.since();
+  await ready();
+  const over = f.since();
+  await wait(1200);
+  await press(strip.getByRole('button', { name: 'Open' }));
+  await wait(600);
+  if (await page.locator('#tab-lines').isVisible()) await page.locator('#tab-lines').click();
+  await wait(2600);
+  const { list, end } = await f.stop();
+  gif('bring', { list }, 0, end, 1, [began + 1.5, over - 0.5]);
+  if (wanted('again')) {
+    await page.locator('#lines li .who:visible').first().click();
+    await page.locator('#correct input').fill('Priya Shah');
+    await page.locator('#correct .ways button').first().click();
+    await page.locator('#undo').waitFor();
+    await page.mouse.move(380, 100);
+    await wait(800);
+    const g = film(page);
+    await wait(1500);
+    await press(page.locator('#rewrite'));
+    await page.locator('#bring button.do:enabled').waitFor();
+    await wait(2600);
+    await press(page.locator('#bring button.do'));
+    const from = g.since();
+    await ready();
+    const to = g.since();
+    await wait(3200);
+    const { list, end } = await g.stop();
+    gif('again', { list }, 0, end, 1, [from + 1.5, to - 0.5]);
+  }
+  await page.locator('#history').click();
+  await page.locator('#history').click();
+}
 // another style for a meeting: the picker, and the notes that the model writes for it
 if (styled) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
@@ -687,6 +781,8 @@ if (wanted('words')) {
   const field = box.locator('input');
   const f = film(page);
   await wait(900);
+  await page.locator('#prefs').click();
+  await wait(900);
   await page.locator('#spell').hover();
   await wait(400);
   await page.locator('#spell').click();
@@ -705,6 +801,8 @@ if (wanted('words')) {
   await wait(1800);
   await still('words');
   await box.locator('.close').click();
+  await wait(400);
+  await page.locator('#settings .close').click();
   await wait(700);
   await main.click();
   await says('Stop');
@@ -727,8 +825,7 @@ const finish = async () => {
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets', 'talk', 'export'].includes(n))) await finish();
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'brief', 'speech', 'search', 'ask', 'tickets', 'email', 'talk', 'styles', 'standup', 'words'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'brief', 'speech', 'search', 'ask', 'tickets', 'email', 'talk', 'export', 'styles', 'standup', 'words', 'bring', 'again'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

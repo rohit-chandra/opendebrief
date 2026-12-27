@@ -303,6 +303,14 @@ const nothingMissed = () =>
     ['4', 'Rest', 'me', [['lines', 'Summary', 'Once text is done'], ['people', 'Models stay', '5 minutes more'], ['check', 'Memory', '1.1 GB given back']]],
   ]);
 
+const fileSteps = () =>
+  journey('A file becomes a meeting in four steps: choose it, read its sound, write it down, then keep both texts', [
+    ['1', 'Choose', 'app', [['down', 'Drop a file', 'Sound or video'], ['restart', 'Or redo one', 'A saved meeting'], ['name', 'Title and day', 'From the file']]],
+    ['2', 'Read', 'me', [['window', 'Hidden page', 'Reads this file only'], ['wave', 'One clock', 'Holes are silence'], ['bolt', 'Never ahead', '10 s at most']]],
+    ['3', 'Write down', 'them', [['text', 'Words, voices', 'As in a call'], ['mic', 'A call begins?', 'The file waits'], ['people', 'Old names', 'Stay on lines']]],
+    ['4', 'Keep', 'me', [['folder', 'A meeting', 'Like the others'], ['restart', 'Text before', 'In earlier/1'], ['check', 'Summary', 'And the tasks']]],
+  ]);
+
 const jiraSteps = () =>
   journey('Tasks become Jira tickets in four steps: sign in once, review, create, then keep', [
     ['1', 'Sign in once', 'app', [['window', 'Your browser', 'Atlassian’s page'], ['people', 'Your company', 'Single sign-on'], ['check', 'You allow it', 'For your site']]],
@@ -390,6 +398,7 @@ const make = {
   'line-journey': lineJourney,
   'summary-steps': summarySteps,
   'nothing-missed': nothingMissed,
+  'file-steps': fileSteps,
   'jira-steps': jiraSteps,
   'email-steps': emailSteps,
   'ask-steps': askSteps,

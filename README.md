@@ -54,7 +54,37 @@ Share a meeting with anyone. Choose the summary, the transcript or both, look th
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Summary styles
+### 2. Set up one question at a time
+
+**Shipped December 26, 2026**
+
+The first time, OpenDebrief asks one thing at a time, and gets its speech model while you answer. Then a home page opens with three
+buttons, and everything else waits in **Settings**. [More](docs/features.md#guided-setup)
+
+</td><td>
+
+<img src="docs/media/setup.gif" width="460" alt="Six questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. Bring in a recording, or redo an old one
+
+**Shipped December 26, 2026**
+
+Drop a sound or video file on the window and get its transcript, summary and tasks. Or have a saved meeting written down again, for example with a
+better speech model: the names you corrected stay. [More](docs/features.md#bring-in-a-recording)
+
+</td><td>
+
+<img src="docs/media/bring.gif" width="460" alt="A sound file is dropped on the window, and a little later it is a meeting with a transcript and speakers" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 4. Summary styles
 
 **Shipped December 26, 2026**
 
@@ -69,7 +99,7 @@ stuck on. The app picks one from the call's name, and remembers yours. [More](do
 
 <table><tr><td width="42%" valign="top">
 
-### 3. A follow-up email after each call
+### 5. A follow-up email after each call
 
 **Shipped December 26, 2026**
 
@@ -82,36 +112,6 @@ own email. It is off until you turn it on, and OpenDebrief never sends anything 
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 4. Your own words
-
-**Shipped December 26, 2026**
-
-Add the names, products and jargon of your team, and transcripts spell them your way. Type them, paste a list, or pick people from your past
-meetings. [More](docs/features.md#your-own-words)
-
-</td><td>
-
-<img src="docs/media/words.gif" width="460" alt="Names and jargon are added to a list, and the next call's transcript spells them right" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. A brief before each meeting
-
-**Shipped December 26, 2026**
-
-Connect your calendar, and OpenDebrief shows who you are about to meet, what you discussed last time and which tasks are still open. Tick
-them off right there. A small card reminds you five minutes before. [More](docs/features.md#a-brief-before-each-meeting)
-
-</td><td>
-
-<img src="docs/media/brief.gif" width="460" alt="The next meeting on the home page opens into its brief: who comes, the last meeting, and open tasks, of which one is ticked" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -119,21 +119,22 @@ them off right there. A small card reminds you five minutes before. [More](docs/
    [releases page](https://github.com/rohit-chandra/opendebrief/releases/latest) shows its date.
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
-3. Press **Download** to get the speech and voice models (532 MB, once, or 202 MB with the light speech model).
-4. Type your name as Teams or Zoom shows it, and check the spoken language. Press **Add names and jargon** for words that are often misspelled. Keep OpenDebrief open, minimised if you like, and join your
-   call: it starts by itself. You can also press **Start listening**.
-   Turn on **Open when my computer starts** and it is there after every restart. Headphones give the best result.
+3. Answer six short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, whether you want summaries,
+   your calendar, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model).
+4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press **Start listening**.
+   **Settings** has all your answers, and **Add names and jargon** for words that are often misspelled. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
 6. Something matters to you? Type a few words during the call, and the summary follows them up.
-7. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
+7. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **Past meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
 8. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
-9. Want to share it? Press **Draft a follow-up email after each call** under a summary. From then on each meeting has [its email](docs/features.md#follow-up-email)
+9. Want to share it? Turn on **Draft a follow-up email after each call** in **Settings**. From then on each meeting has [its email](docs/features.md#follow-up-email)
    ready for you to check and send.
 10. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
-11. Press **Connect your calendar** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
-12. To share a meeting, press **Export** and choose Word or PDF.
+11. Connect your calendar in **Settings** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
+12. Have a recording from elsewhere? Drop the file on the window.
+13. To share a meeting, press **Export** and choose Word or PDF.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with

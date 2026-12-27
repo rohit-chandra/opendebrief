@@ -12,12 +12,13 @@
 // Set E2E_CALL=test/words for a call full of names and jargon: they are put into the user's own list first, and must be spelled right.
 // Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { _electron, chromium } from 'playwright-core';
+import { goThrough, guided } from './guide.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const packaged = process.argv[2] && path.resolve(process.argv[2]);
@@ -54,7 +55,18 @@ page.on('console', (m) => console.log('window:', m.text()));
 const main = page.locator('#main');
 const says = (text, timeout) => main.filter({ hasText: text }).waitFor({ timeout });
 await page.waitForFunction(() => document.getElementById('main')?.textContent);
+if (await guided(page)) {
+  // the models are downloaded while the questions of the setup are answered, and then the home page opens by itself
+  const t0 = Date.now();
+  await goThrough(page, { speech: process.env.E2E_SPEECH });
+  await page.locator('body[data-view="home"][data-phase="idle"]').waitFor({ timeout: 540_000 }).catch(async (e) => {
+    console.log('window says:', await page.locator('body').innerText());
+    throw e;
+  });
+  check(true, `set up, models included, in ${Math.round((Date.now() - t0) / 1000)} s`);
+}
 if (process.env.E2E_SPEECH) {
+  await page.locator('#prefs').click();
   await page.locator('#pick').click();
   const card = page.locator(`#speech button[data-tier="${process.env.E2E_SPEECH}"]`);
   if (await card.isEnabled()) await card.click();
@@ -62,18 +74,11 @@ if (process.env.E2E_SPEECH) {
   await used.waitFor({ timeout: 540_000 });
   await page.screenshot({ path: path.join(work, 'speech.png') });
   await page.keyboard.press('Escape');
-}
-if ((await main.textContent()).startsWith('Download')) {
-  const t0 = Date.now();
-  await main.click();
-  await says('Start listening', 540_000).catch(async (e) => {
-    console.log('window says:', await page.locator('body').innerText());
-    throw e;
-  });
-  console.log(`model installed in ${Math.round((Date.now() - t0) / 1000)} s`);
+  await page.keyboard.press('Escape');
 }
 /** types these into the list of the user's own words */
 const addWords = async (list) => {
+  await page.locator('#prefs').click();
   await page.locator('#spell').click();
   const box = page.locator('#words-box');
   await box.locator('input').fill(list.join(', '));
@@ -86,6 +91,7 @@ const addWords = async (list) => {
   await box.locator('.close').click();
   await page.locator('#spell', { hasText: `Your words: ${list.length}` }).waitFor({ timeout: 5000 });
   const kept = JSON.parse(readFileSync(path.join(work, 'data/settings.json'), 'utf8')).words.join();
+  await page.locator('#settings .close').click();
   check(shown === list.join() && kept === shown, `the user's own words are listed and saved: ${kept}`);
 };
 if (jargon.length) await addWords(jargon);
@@ -252,9 +258,7 @@ if (summed) {
     await start.click();
     await page.screenshot({ path: path.join(work, 'models.png') });
     await page.locator('button[data-tier="medium"]').click();
-    // it is off until somebody wants it, and then follows each summary
-    emailed = !(await page.locator('#drafts').isChecked());
-    await page.locator('#drafts').click();
+    emailed = true;
     await page.keyboard.press('Escape');
   }
   const t3 = Date.now();
@@ -271,6 +275,9 @@ if (summed) {
   console.log(`summary ready ${Math.round((Date.now() - t3) / 1000)} s after the model was chosen`);
   await page.screenshot({ path: path.join(work, 'summary.png') });
   if (emailed) {
+    // it is off until somebody wants it, and then follows each summary
+    check((await page.locator('.letter').count()) === 0, 'no email is drafted until somebody wants it');
+    await panel.getByRole('button', { name: 'Draft a follow-up email after each call' }).click();
     await page.locator('.letter').click();
     const email = await page.locator('#email .text').inputValue();
     check(/^Hi \w+,\n/.test(email) && email.includes('Who does what'), `the follow-up email is drafted: ${email.replace(/\s+/g, ' ').slice(0, 600)}`);
@@ -384,8 +391,55 @@ check((await page.locator('#lines li.found').innerText()) === (await page.locato
 await page.locator('#undo').click();
 await page.locator('#undo').waitFor({ state: 'hidden', timeout: 10_000 });
 check(JSON.stringify(await names()) === JSON.stringify(namesBefore) && JSON.stringify(saved()) === jsonBefore && readFileSync(path.join(files, 'transcript.md'), 'utf8') === mdBefore, 'and it can be taken back');
+
+// the same recording is written down once more, from its sound files, and the text before comes back
+const strip = page.locator('#strip');
+const wordsOf = (all) => all.map((l) => l.text).join(' ').toLowerCase().replace(/[^a-z' ]/g, '').split(/\s+/).filter(Boolean);
+const shared = (want, got) => want.filter((w) => got.includes(w)).length / want.length;
+const agree = async () => {
+  await page.locator('#bring button.do:enabled').waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(work, 'bring.png') });
+  await page.locator('#bring button.do').click();
+  const t = Date.now();
+  await page.locator('#strip:is([data-step="ready"], [data-step="error"])').waitFor({ timeout: 300_000 });
+  return `${(await strip.locator('.text').innerText()).replace(/\n+/g, ' ')} After ${Math.round((Date.now() - t) / 1000)} s`;
+};
+await page.locator('#rewrite').click();
+const redone = await agree();
+await page.screenshot({ path: path.join(work, 'again.png') });
+const asBefore = shared(wordsOf(JSON.parse(jsonBefore)), wordsOf(saved()));
+check(asBefore > 0.85 && existsSync(path.join(files, 'earlier/1/transcript.json')), `the transcript can be written again, with ${Math.round(asBefore * 100)}% of the same words: ${redone}`);
+if (named) check(JSON.stringify([...new Set(saved().map((l) => l.speaker))].sort()) === JSON.stringify([...new Set(JSON.parse(jsonBefore).map((l) => l.speaker))].sort()), 'with the same names');
+check(JSON.stringify(JSON.parse(readFileSync(path.join(files, 'notes.json'), 'utf8')).map((n) => n.text)) === JSON.stringify(jotted), 'and your notes stay');
+await strip.getByRole('button', { name: 'Undo' }).click();
+await strip.waitFor({ state: 'hidden', timeout: 10_000 });
+check(JSON.stringify(saved()) === jsonBefore && JSON.stringify(await names()) === JSON.stringify(namesBefore) && (!summed || existsSync(path.join(files, 'minutes.json'))), 'and the text before comes back');
+
+// a file from elsewhere becomes a meeting of its own
+const others = new Set(readdirSync(meetings));
+await page.locator('#history').click();
+await page.locator('#file').setInputFiles(path.join(call, 'them.wav'));
+const brought = await agree();
+const added = readdirSync(meetings).filter((d) => !others.has(d));
+const fromFile = added.length === 1 ? JSON.parse(readFileSync(path.join(meetings, added[0], 'transcript.json'), 'utf8')) : { lines: [] };
+const wanted = wordsOf(truth.filter((l) => l.track === 'them'));
+check(shared(wanted, wordsOf(fromFile.lines)) > 0.85 && existsSync(path.join(meetings, added[0] ?? '', 'them.ogg')), `a recording from elsewhere becomes a meeting: ${brought}`);
+if (jargon.length) {
+  const missed = jargon.filter((w) => !fromFile.lines.some((l) => l.text.includes(w)));
+  check(missed.length <= (process.env.E2E_SPEECH === 'light' ? 3 : 0), `with the user's own words spelled right${missed.length ? `, but not ${missed.join(', ')}` : ''}`);
+}
+await strip.getByRole('button', { name: 'Open' }).click();
+await page.locator('body[data-view="done"]').waitFor({ timeout: 10_000 });
+await page.locator('#tab-lines').click();
+await page.locator('#lines li .play').first().click();
+await page.waitForTimeout(1500);
+check((await page.locator('#lines li.playing').count()) === 1, 'and its lines can be heard');
+await page.screenshot({ path: path.join(work, 'brought.png') });
 await page.locator('#history').click();
 await row.first().waitFor({ timeout: 10_000 });
+// the checks below are about the recording alone
+for (const d of added) rmSync(path.join(meetings, d), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 await page.locator('#history').click();
 await page.locator('body[data-view="home"]').waitFor({ timeout: 10_000 });
 const recorded = () => readdirSync(meetings).length;
