@@ -6,7 +6,9 @@
     <title>OpenDebrief</title>
     <link rel="stylesheet" href="colors.css" />
     <link rel="stylesheet" href="font.css" />
+    <link rel="stylesheet" href="ring.css" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="brief.css" />
   </head>
   <body data-view="home">
     <canvas id="globe" aria-hidden="true"></canvas>
@@ -60,11 +62,13 @@
     </section>
     <p id="changed" hidden><span id="change" role="status"></span><button id="undo" class="quiet">Undo</button></p>
     <footer>
+      <button id="next" hidden></button>
       <button id="main"><span id="fill"></span><span id="glyph"></span><span id="label"></span></button>
       <div id="more">
         <button id="open" class="quiet" hidden>Open folder</button>
         <button id="history" class="quiet" hidden></button>
         <button id="float" class="quiet" hidden></button>
+        <button id="calendar" class="quiet" hidden></button>
         <button id="get" class="quiet" hidden></button>
         <button id="pick" class="quiet" hidden></button>
       </div>
@@ -94,6 +98,10 @@
     <dialog id="tickets" aria-labelledby="tickets-title">
       <h2 id="tickets-title">Create Jira tickets</h2>
       <p class="problem" role="alert" hidden></p>
+      <div class="body"></div>
+      <div class="foot"><button class="quiet close">Close</button></div>
+    </dialog>
+    <dialog id="brief" aria-labelledby="brief-title">
       <div class="body"></div>
       <div class="foot"><button class="quiet close">Close</button></div>
     </dialog>
