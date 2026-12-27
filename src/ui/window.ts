@@ -281,8 +281,8 @@ function transcript(m: AppState['meeting'], old: boolean, done: AppState | null)
     hues.clear();
     player.stop();
     silent = '';
-    // an old meeting that has no summary opens with its text
-    tab = state?.summary.meeting?.step === 'none' && !m?.notes.length ? 'lines' : 'summary';
+    // an old meeting opens with its text when nothing can write its summary
+    tab = (state?.summary.meeting?.step === 'none' || (old && !state?.summary.using && state?.summary.meeting?.step === 'waiting')) && !m?.notes.length ? 'lines' : 'summary';
     list.replaceChildren();
   }
   if (!m) return;

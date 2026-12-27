@@ -203,6 +203,12 @@ app. It never runs during a recording: starting one ends the writer, and that me
 - **Your own notes** are asked about one by one, in the chat that has just read their part: "what was said about that?". The answer needs a real line, and at least a
   third of its words must have been said around it. Otherwise the note stands alone (`pointOf`). The question for the summary then names the notes. Without notes, the
   model gets exactly the same questions as before.
+- **Highlights.** The model is asked stretch by stretch, about 1,800 characters of transcript at a time, for the points made there (`stretches` and
+  `highlightsPrompt`). Asked for a whole part at once, a small model filled its list from the beginning and left out the end. Each point keeps its line.
+  `minutes.json` has them as `highlights`, beside the `summary` in sentences that emails, briefs and the search read. `highlightsOf` cuts an older
+  summary, which has none, into its sentences.
+- **By itself.** A recording joins the queue when its transcript is complete, and an older one without a summary when it is opened (`want` in
+  `src/main/minutes.ts`). Without a chosen model it waits.
 - **Traced back.** A task without a real line number is dropped. If the model names one line and another has nearly all the words of the
   task, the task gets that one. A date counts only if somebody said it near that line.
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
@@ -504,6 +510,8 @@ The transcript is written to a second file that then replaces the first, so a cr
   `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
 - `npm run e2e:login` turns the switch on, starts the app with the very command on the system's list, and lets a call come. It checks that no window
   shows, that the call is recorded, and that turning it off in the system's settings is respected. CI runs it on each system.
+- `npm run e2e:summary` opens a saved meeting without a summary, and checks that its highlights and tasks appear with nothing pressed. It takes about a minute, and
+  needs the medium summary model in `OPENDEBRIEF_MODELS`.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
 - `npm run e2e:email` turns the follow-up email on, changes it and opens it, with the links caught before an email app sees them. It takes 15 seconds and needs no models.
 - `npm run e2e:brief` connects the made-up Microsoft calendar, opens a brief, ticks a task and waits for the card. It takes 30 seconds and needs no models.

@@ -3,7 +3,7 @@
 import type { Ticket } from '../jira/tickets';
 import type { EmailState } from '../main/email';
 import type { More, SummaryState } from '../main/minutes';
-import { board, byPerson, ownerLabel, styleNotes, styleOf, type Minutes, type Point, type StyleNote, type Task } from '../minutes/minutes';
+import { board, byPerson, highlightsOf, ownerLabel, styleNotes, styleOf, type Highlight, type Minutes, type Point, type StyleNote, type Task } from '../minutes/minutes';
 import { LAYOUTS, type Heading, type Layout, type Style } from '../minutes/styles';
 import { lineAt, type Note } from '../notes';
 import { clock, speakerLabel } from '../transcript';
@@ -79,7 +79,7 @@ export class Summary {
   private minutes(m: Minutes, more: More | null, s: SummaryState, lines: readonly Line[], tickets: readonly (Ticket | null)[]): Node[] {
     const layout = LAYOUTS[styleOf(m)];
     const notes = styleNotes(m);
-    const out: Node[] = [el('p', 'gist', m.summary), ...this.noted(m.points ?? [], lines)];
+    const out: Node[] = [el('h2', '', 'Key highlights'), el('ul', 'gist', '', ...highlightsOf(m).map((h) => this.highlight(h, lines))), ...this.noted(m.points ?? [], lines)];
     if (!notes) out.push(...this.coming(styleOf(m), more, s));
     else if (!layout.byPerson) out.push(...this.cards(layout, notes, lines));
     const left = m.tasks.some((_, i) => !tickets[i]?.key);
@@ -131,6 +131,16 @@ export class Summary {
     const head = el('h2', '', '', sign(h.icon), document.createTextNode(h.title));
     head.dataset.icon = h.icon;
     return el('section', 'card', '', head, has);
+  }
+
+  private highlight(h: Highlight, lines: readonly Line[]): HTMLElement {
+    const l = h.line === null ? undefined : lines[h.line];
+    if (!l) return el('li', '', h.text);
+    const b = el('button', 'at', clock(l.startMs));
+    b.title = `${speakerLabel(l)}: “${l.text}”`;
+    b.ariaLabel = `Show where this was said, at ${clock(l.startMs)}`;
+    b.onclick = () => this.ways.source(h.line!);
+    return el('li', '', `${h.text} `, b);
   }
 
   /** a note says nearly what the line said, so only who and when stand under it */
