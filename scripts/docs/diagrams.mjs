@@ -290,7 +290,7 @@ const lineJourney = () =>
 const summarySteps = () =>
   journey('A transcript becomes tasks in four steps: split, ask, check, then write', [
     ['1', 'Split', 'app', [['lines', 'Transcript', 'Every line'], ['box', 'Parts', 'About 10 minutes'], ['restart', 'Overlap', 'Three shared lines']]],
-    ['2', 'Ask', 'them', [['people', 'Tasks', 'Who does what'], ['restart', 'Missed any?', 'A second look'], ['bolt', 'Decisions, notes', 'Each of your notes']]],
+    ['2', 'Ask', 'them', [['people', 'Tasks', 'Asked for twice'], ['bolt', 'Decisions, notes', 'Each of your notes'], ['lines', 'Style', 'What it adds']]],
     ['3', 'Check', 'app', [['text', 'Source line', 'Must be real'], ['name', 'Owner, date', 'As they were said'], ['check', 'Really a task?', 'One at a time']]],
     ['4', 'Write', 'me', [['text', 'Summary', 'Of the whole call'], ['name', 'Tasks', 'For each person'], ['folder', 'Files', 'minutes.md, .json']]],
   ]);
@@ -301,6 +301,14 @@ const nothingMissed = () =>
     ['2', 'Call', 'them', [['text', 'Text', 'As fast as it can'], ['bolt', 'Behind?', 'The window says so'], ['folder', 'Files', 'After every line']]],
     ['3', 'Stop', 'app', [['sound', 'Sound', 'Saved in full'], ['text', 'Text goes on', 'To the last word'], ['mic', 'Next call', 'Can start already']]],
     ['4', 'Rest', 'me', [['lines', 'Summary', 'Once text is done'], ['people', 'Models stay', '5 minutes more'], ['check', 'Memory', '1.1 GB given back']]],
+  ]);
+
+const fileSteps = () =>
+  journey('A file becomes a meeting in four steps: choose it, read its sound, write it down, then keep both texts', [
+    ['1', 'Choose', 'app', [['down', 'Drop a file', 'Sound or video'], ['restart', 'Or redo one', 'A saved meeting'], ['name', 'Title and day', 'From the file']]],
+    ['2', 'Read', 'me', [['window', 'Hidden page', 'Reads this file only'], ['wave', 'One clock', 'Holes are silence'], ['bolt', 'Never ahead', '10 s at most']]],
+    ['3', 'Write down', 'them', [['text', 'Words, voices', 'As in a call'], ['mic', 'A call begins?', 'The file waits'], ['people', 'Old names', 'Stay on lines']]],
+    ['4', 'Keep', 'me', [['folder', 'A meeting', 'Like the others'], ['restart', 'Text before', 'In earlier/1'], ['check', 'Summary', 'And the tasks']]],
   ]);
 
 const jiraSteps = () =>
@@ -390,6 +398,7 @@ const make = {
   'line-journey': lineJourney,
   'summary-steps': summarySteps,
   'nothing-missed': nothingMissed,
+  'file-steps': fileSteps,
   'jira-steps': jiraSteps,
   'email-steps': emailSteps,
   'ask-steps': askSteps,

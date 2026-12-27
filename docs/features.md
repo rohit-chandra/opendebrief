@@ -5,6 +5,9 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | Feature | In short |
 | --- | --- |
 | [Guided setup](#guided-setup) | One question at a time the first time, and then a home page with three buttons |
+| [Bring in a recording](#bring-in-a-recording) | Drop in a sound or video file, and get the transcript, the summary and the tasks |
+| [Write a transcript again](#write-a-transcript-again) | Turn a saved recording into text once more, with the names you corrected |
+| [Summary styles](#summary-styles) | A layout of its own for a standup, a client call, an interview and a one-to-one |
 | [Follow-up email](#follow-up-email) | A draft with the summary and everyone's tasks after each call, for you to check and send |
 | [Your own words](#your-own-words) | Names, products and jargon spelled the way you write them |
 | [A brief before each meeting](#a-brief-before-each-meeting) | Who you meet, what you discussed last time, and which tasks are still open |
@@ -67,6 +70,96 @@ If the speech model is still on its way after the last question, the window show
 
 *This GIF is the real app with a real download. The wait for the rest of the download is sped up.*
 
+## Bring in a recording
+
+**Shipped December 26, 2026**
+
+<img src="media/bring.gif" width="760" alt="A sound file is dropped on the window. A picture of its sound appears with a title and a date, and a little later it is a meeting with a transcript and speakers" />
+
+Drop a sound or video file anywhere on the window, or press **Bring in a recording** under **Past meetings**. It becomes a meeting like any other: with a
+transcript, a [summary and tasks](#summary-and-tasks), and lines that you can [hear, search and correct](#hear-a-line-again-and-correct-a-name).
+
+1. **Check the title, the day and the language.** The title and the day are filled in from the file.
+2. **Press Write it down.** A strip at the bottom of the window shows how far it is and how long it will take. You can go on using the app, or start with
+   the next file: they are done one after the other.
+3. **Press Open** when it is ready, and name the people: press **Speaker 1** beside a line, and type who it is.
+
+| | |
+| --- | --- |
+| **Files** | MP3, M4A, AAC, WAV, FLAC, OGG, Opus and WebM, and the sound of MP4, MOV and MKV videos |
+| **Time** | About 7 minutes for a call of half an hour with the most accurate model, on a computer with four cores. The light model is only a little faster, because telling the voices apart takes the same time |
+| **Your file** | Is only read, never changed. The meeting's folder gets a small copy of the sound, about 15 MB an hour |
+| **A call begins meanwhile** | The call goes first. The file waits, and goes on after it |
+| **You close the window** | The app finishes the file out of sight, and then ends |
+| **Stop** in the strip | Nothing is kept |
+
+Everything happens on your computer, as with your own calls.
+
+**Limits today:**
+
+- A file has all voices on one track, so OpenDebrief can't know which of them is you. They are Speaker 1, Speaker 2 and so on, up to eight, until you name them.
+- The sound of some files can't be read, such as copy-protected ones and old formats like WMA. The window then says so.
+- When the app or the computer stops in the middle, bring in the file again.
+
+*The GIF is the real app with a recording of two real people reading aloud. The wait is played faster.*
+
+## Write a transcript again
+
+**Shipped December 26, 2026**
+
+<img src="media/again.gif" width="760" alt="Redo transcript is pressed in a finished meeting. The lines are written again, and the name that was corrected before is still there" />
+
+Open a meeting under **Past meetings** and press **Redo transcript**. OpenDebrief listens to the saved sound again and writes new text, for example after you
+chose [another speech model](#two-speech-models-for-english), added [your own words](#your-own-words), or when the language was wrong.
+
+- **Names stay,** also the ones you corrected. A line gets the name that was there at the same moment before.
+- **The summary and tasks are written again** from the new text.
+- **Your [follow-up email](#follow-up-email)** follows the new summary, unless you have changed it. Then the app tells you.
+- **Jira tickets** stay beside their tasks, and [your own notes](#your-own-notes-during-the-call) are followed up again.
+- **The text before is kept,** in the folder `earlier` inside the meeting's folder. To have it back, press **Undo** in the strip, or later
+  **Redo transcript** and **Bring back the earlier text**.
+
+**A recording that broke off,** for example because the computer shut down, has its sound but no text. It says **Write the transcript** there, and becomes a full meeting.
+
+**Limits today:** if you changed `transcript.md` by hand, your changes are in the earlier copy, not in the new one. A meeting whose sound files were deleted can't be written again.
+
+*The GIF is the real app with the same recording. The wait is played faster.*
+
+## Summary styles
+
+**Shipped December 26, 2026**
+
+<img src="media/styles.gif" width="760" alt="The style of a meeting changes to Client call. Three cards appear while they are written, and then say what the client wants, what worries them and what is still open. Pressing a name opens the transcript at that line" />
+
+A standup isn't a client call. Press the small page beside the tabs, say what kind of meeting it was, and the summary gets the layout for it:
+
+| Style | What it adds |
+| --- | --- |
+| **Any meeting** | Nothing: the summary, the tasks and what was decided |
+| **Standup** | For each person: done, next, and what they are stuck on |
+| **Client call** | What they want, concerns, open questions |
+| **Interview** | Experience, how they work, what they look for, what they asked |
+| **One-to-one** | Going well, hard right now, feedback, goals |
+
+<img src="media/standup.png" width="500" alt="A standup, person by person: what each one has done, does next, and is stuck on" />
+
+- **Often you don't have to choose:** a call named "Daily standup", "1:1 Sam / Priya", "Interview: Lena" or "Client call" starts in that style.
+- **It remembers:** pick a style once, and the next call with the same name gets it too.
+- **Your tasks stay:** another style writes only what it adds, so tasks and their Jira tickets don't change. Going back to a style you had is
+  instant.
+- **Every note shows its source:** press the name and time under it to see that line in the transcript.
+- **Older meetings too:** open one from [Past meetings](#past-meetings) and pick a style.
+- `minutes.md` in the meeting's folder gets the same layout, unless you have changed that file yourself.
+
+The notes are written by the [summary model](#summary-and-tasks) on your computer, together with the summary: in our test, a call of 36 minutes took
+15% longer. Changing the style later means reading the meeting again. That took half a minute for a short call and 8 minutes for the one of 36
+minutes, on a computer with four processor cores and no graphics card.
+An interview gets notes on what was said, never a verdict about the person.
+
+**What it can't do yet:** you can't make a style of your own. In a client call or an interview the model works out from the talk who the client or
+the candidate is, and can be wrong. The low model puts more notes in the wrong place than the medium one.
+
+
 ## Follow-up email
 
 **Shipped December 26, 2026**
@@ -92,6 +185,7 @@ Click the subject or the text and type. Your changes are saved with the meeting.
 | "You agreed to fix the payment form" | "Sam Lee agreed to fix the payment form", with your name from **Settings** or the call |
 | Due "by Friday" | "by Friday, December 25", because it is read on another day. Only when the date is certain |
 | [Your own notes](#your-own-notes-during-the-call) | Left out, because they are yours |
+| The notes of a [summary style](#summary-styles) | Left out, because concerns or feedback aren't for everyone. Copy what you want to share |
 | A task that nobody took | Under "No owner yet" |
 | A [corrected name](#hear-a-line-again-and-correct-a-name) | Corrected too, unless you have changed the email. Then the app tells you, and **Start over** makes a new draft |
 
@@ -147,7 +241,7 @@ abbreviations of the call, and 50 words nobody says in it.
 - It helps, but not always. A name that sounds very different from how it is written, such as Aoife, is often still missed.
 - Now and then a word of the list is written where something similar was said. It happened once to four times in those 13 minutes, depending on the model. So leave out
   words you don't need.
-- Old transcripts don't change.
+- Old transcripts change only when you [have them written again](#write-a-transcript-again).
 - Letters that the speech model doesn't know, such as "&" in some models, are only put right where the rest was heard correctly.
 
 *The GIF is the real app on a made-up call with a computer voice. The middle of the call is played faster.*
@@ -338,7 +432,7 @@ the call is open on your screen.
 
 ## Nothing missed
 
-**Shipped December 25, 2026**
+**Shipped December 25, 2026 · Updated December 26, 2026**
 
 <img src="media/catchup.gif" width="760" alt="After Stop, the window says how much is still to be written, and the missing lines appear one by one" />
 
@@ -360,8 +454,8 @@ The sound is recorded from the moment you press **Start listening**, and every b
 - **If a model can't be loaded or stops,** the sound is still recorded, and the window tells you.
 - **With less than 12 GB of memory,** the models are let go right after each call, to leave room for the summary.
 
-**Limits today:** if the computer shuts down while text is still being written, the rest stays unwritten. The sound is saved, but the app can't
-turn a saved recording into text yet.
+**Limits today:** if the computer shuts down while text is still being written, the rest stays unwritten. The sound is saved, so you can have the
+[transcript written again](#write-a-transcript-again).
 
 *This GIF is the real app, slowed down on purpose so that it can't keep up, and played faster.*
 
@@ -639,7 +733,7 @@ a browser shows OpenDebrief its page only a few seconds after you start listenin
 
 ## Past meetings
 
-**Shipped December 24, 2026 · Updated December 25, 2026**
+**Shipped December 24, 2026 · Updated December 26, 2026**
 
 <img src="media/history.gif" width="760" alt="A list of past meetings, grouped by day. One is opened and shows its transcript with a time on each line" />
 
@@ -652,7 +746,8 @@ a browser shows OpenDebrief its page only a few seconds after you start listenin
 - **Search them, or ask a question** about all of them: [how](#search-and-ask-your-past-meetings).
 - **Older recordings are there too.** The list is read from the meetings' folders, so it also has those from before this feature. Delete
   or move a folder, and the meeting leaves the list. Rename it, and it stays.
-- **Recordings that broke off** are listed as well, so that you can find their sound.
+- **Recordings that broke off** are listed as well. [Write the transcript](#write-a-transcript-again) turns their sound into text.
+- **Recordings from elsewhere** can join the list: [how](#bring-in-a-recording).
 
 **The title is the scheduled one**, read from the call window while you record, so no calendar sign-in is needed. It also heads the
 transcript and is saved in it.
@@ -833,7 +928,7 @@ and NVIDIA's Nemotron 3.5 for other languages. The voice model is NVIDIA's Nemot
 
 ## A folder for each meeting
 
-**Shipped December 24, 2026 · Updated December 24, 2026**
+**Shipped December 24, 2026 · Updated December 26, 2026**
 
 <img src="media/saved.gif" width="760" alt="After Stop, the window says Transcript saved and shows the folder" />
 
@@ -849,6 +944,7 @@ Each meeting gets a folder in `OpenDebrief` in your Documents, named after the d
 | `tickets.json` | The Jira tickets made from the tasks, if there are any |
 | `done.json` | The tasks you have ticked in [a brief](#a-brief-before-each-meeting), if there are any |
 | `me.ogg`, `them.ogg` | Your microphone, and the computer's sound (`.m4a` on a Mac) |
+| `earlier` | The transcript and summary from before, if you had it written again |
 | `call-window.json` | Who was in the call and who was talking, moment by moment |
 | `log.txt` | What happened, and the shape of the call window with names blanked out |
 

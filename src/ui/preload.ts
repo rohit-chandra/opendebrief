@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { Brief } from '../brief/brief';
 import type { AppState, BarState, Bridge } from './state';
 
@@ -10,6 +10,7 @@ const bridge: Bridge = {
   call: (what) => ipcRenderer.invoke(what),
   dragBar: (x, y) => ipcRenderer.invoke('drag', x, y),
   setModel: (tier) => ipcRenderer.invoke('model', tier),
+  setStyle: (style) => ipcRenderer.invoke('style', style),
   setSpeech: (quality) => ipcRenderer.invoke('speech', quality),
   openMeeting: (dir) => ipcRenderer.invoke('meeting', dir),
   jira: (what) => ipcRenderer.invoke('jira', what),
@@ -32,6 +33,10 @@ const bridge: Bridge = {
   correct: (lines, name) => ipcRenderer.invoke('correct', lines, name),
   note: (meeting, ms, text) => ipcRenderer.invoke('note', meeting, ms, text),
   people: () => ipcRenderer.invoke('people'),
+  // a page can't make up a path: it only has the files that the user chose or dropped
+  bring: (file) => ipcRenderer.invoke('bring', webUtils.getPathForFile(file)),
+  recordings: (what) => ipcRenderer.invoke('recordings', what),
+  begin: (id, answer) => ipcRenderer.invoke('begin', id, answer),
   setName: (name) => ipcRenderer.invoke('name', name),
   setWords: (words) => ipcRenderer.invoke('words', words),
   names: () => ipcRenderer.invoke('names'),
