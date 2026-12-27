@@ -6,12 +6,13 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
 import { fits, getModel, hasModel, modelFile, modelOf, MODELS, recommended, type Tier } from '../minutes/model';
-import { minutesMarkdown, namedAsBefore, styleNotes, peopleOf, renamed, styleOf, tooShort, type Correction, type Meeting, type Minutes, type StyleNote } from '../minutes/minutes';
+import { minutesMarkdown, moved, namedAsBefore, NO_TASKS, NO_TASKS_THEN, peopleOf, renamed, stillDiscarded, styleNotes, styleOf, tooShort, type Correction, type Meeting, type Minutes, type StyleNote } from '../minutes/minutes';
 import { guess, isStyle, type Style } from '../minutes/styles';
 import type { FromWriter, ToWriter } from '../minutes/writer';
 import type { Fetch } from '../model/install';
 import { othersIn, type CallSample } from '../names/attribute';
 import type { Line } from '../types';
+import { discardedEarlier } from './again';
 import { replaceFile } from './folder';
 import { readNotes } from './notes';
 
@@ -40,8 +41,13 @@ const MOST_CALLS = 200;
 const named = (title: string) => title.trim().toLowerCase();
 const missesNotes = (s: MinutesState) => s.step === 'done' && !styleNotes(s.minutes);
 
+/** file: a recording is being written down, on a computer without the memory for both */
+type Hold = 'recording' | 'question' | 'file';
+
 export class MinutesWriter {
   readonly state: SummaryState;
+  /** how many summaries were written since the app was opened */
+  written = 0;
   private readonly states = new Map<string, MinutesState>();
   /** the style of meetings that have no summary yet */
   private readonly styles = new Map<string, Style>();
@@ -51,10 +57,10 @@ export class MinutesWriter {
   /** the folder of the meeting that the writer is at, and the names corrected since it read the transcript */
   private at?: string;
   private late: Correction[] = [];
-  /** the minutes as they were before a correction, for taking it back */
-  private readonly before = new WeakMap<Correction, Minutes>();
+  /** each meeting's minutes as they were before its last correction, for taking it back */
+  private readonly before = new Map<string, { c: Correction; minutes: Minutes }>();
   /** what the computer is needed for now, more than for this */
-  private readonly held = new Set<'recording' | 'question'>();
+  private readonly held = new Set<Hold>();
   /** the writer was ended here, not by a fault */
   private ended = false;
   /** what it answers has a name that was taken back, also if the answer is already here */
@@ -156,6 +162,8 @@ export class MinutesWriter {
     if (s?.step === 'done') this.styles.set(dir, styleOf(s.minutes));
     this.usual(dir);
     this.states.set(dir, { step: 'waiting' });
+    // other minutes are coming, and what was before a correction says nothing about them
+    this.before.delete(dir);
     this.next();
   }
 
@@ -165,13 +173,35 @@ export class MinutesWriter {
     if (this.look(dir).step === 'none' && !existsSync(path.join(dir, 'minutes.json'))) this.add(dir);
   }
 
+  /** Its transcript is another one now, and what is being written comes from the old one. */
+  restart(dir: string): void {
+    this.drop(dir);
+    this.add(dir);
+  }
+  /** Its files were put back as they were, with the summary they had. */
+  reread(dir: string): void {
+    this.drop(dir);
+    this.o.waiting = this.o.waiting.filter((d) => d !== dir);
+    this.save();
+    this.states.set(dir, saved(dir));
+    this.before.delete(dir);
+    // it may have been put aside before the notes of its style were there
+    this.complete(dir);
+    this.o.changed();
+  }
+  private drop(dir: string): void {
+    if (dir !== this.at) return;
+    this.ended = this.stale = true;
+    this.child?.kill();
+  }
+
   /** Takes a corrected name over into the minutes. was, now: the transcript before and after. False if minutes.md keeps the old name, because its owner has changed that file. */
   correct(dir: string, c: Correction, was: readonly Line[], now: readonly Line[]): boolean {
     const s = this.states.get(dir);
     // the writer has the old name, and gets the new one when it is done
     if (dir === this.at) this.late.push(c);
     if (s?.step !== 'done') return true;
-    this.before.set(c, s.minutes);
+    this.before.set(dir, { c, minutes: s.minutes });
     return this.put(dir, s.minutes, renamed(s.minutes, c), was, now);
   }
 
@@ -186,9 +216,9 @@ export class MinutesWriter {
       }
     }
     if (s?.step !== 'done') return true;
-    const before = this.before.get(c);
-    if (before) {
-      const same = this.put(dir, s.minutes, namedAsBefore(s.minutes, before), was, now);
+    const before = this.before.get(dir);
+    if (before?.c === c) {
+      const same = this.put(dir, s.minutes, namedAsBefore(s.minutes, before.minutes), was, now);
       if (dir !== this.at) this.complete(dir);
       return same;
     }
@@ -196,11 +226,20 @@ export class MinutesWriter {
     return true;
   }
 
+  /** Takes a task off the list (off), or puts a discarded one back. False if minutes.md stays as it is, because its owner has changed that file. */
+  move(dir: string, at: number, off: boolean, lines: readonly Line[]): boolean {
+    const s = this.states.get(dir);
+    if (s?.step !== 'done') return true;
+    // so that the last correction can still be taken back
+    const before = this.before.get(dir);
+    const done = this.put(dir, s.minutes, moved(s.minutes, at, off), lines, lines);
+    if (before) before.minutes = moved(before.minutes, at, off);
+    return done;
+  }
+
   /** A note was written or changed. If the writer has already read this meeting, it reads it again. */
   noted(dir: string): void {
-    if (dir !== this.at) return;
-    this.ended = this.stale = true;
-    this.child?.kill();
+    this.drop(dir);
   }
 
   private put(dir: string, old: Minutes, minutes: Minutes, was: readonly Line[], now: readonly Line[]): boolean {
@@ -215,18 +254,18 @@ export class MinutesWriter {
       return true;
     }
     // ticked boxes and notes are worth more than the names
-    if (text !== minutesMarkdown(old, was)) return false;
+    if (text.replace(NO_TASKS_THEN, NO_TASKS) !== minutesMarkdown(old, was)) return false;
     replaceFile(md, minutesMarkdown(minutes, now));
     return true;
   }
 
   /** A recording needs the computer for itself, and so does a question: what was being written starts over afterwards. */
-  hold(by: 'recording' | 'question'): void {
+  hold(by: Hold): void {
     this.held.add(by);
     this.ended = !!this.child;
     this.child?.kill();
   }
-  release(by: 'recording' | 'question'): void {
+  release(by: Hold): void {
     this.held.delete(by);
     this.next();
   }
@@ -362,8 +401,10 @@ export class MinutesWriter {
       }
       if (done && !this.stale) {
         try {
+          // before the names: the discarded tasks have those that were corrected already, and the line decides
+          done = stillDiscarded(done, savedMinutes(dir)?.discarded ?? discardedEarlier(dir));
           for (const c of this.late) {
-            this.before.set(c, done);
+            this.before.set(dir, { c, minutes: done });
             done = renamed(done, c);
           }
           replaceFile(path.join(dir, 'minutes.json'), JSON.stringify(done, null, 2));
@@ -371,6 +412,7 @@ export class MinutesWriter {
         } catch (e) {
           return this.finish(dir, { step: 'failed', why: `The summary could not be saved: ${(e as Error).message}` });
         }
+        this.written++;
         const picked = this.styles.get(dir);
         this.finish(dir, { step: 'done', minutes: done });
         if (picked && picked !== styleOf(done)) this.pick(dir, picked);
@@ -379,7 +421,7 @@ export class MinutesWriter {
       if (this.ended || notes) {
         this.ended = false;
         if (now?.step === 'done') return this.complete(dir);
-        this.states.set(dir, { step: 'waiting' });
+        this.states.set(dir, this.o.waiting.includes(dir) ? { step: 'waiting' } : saved(dir));
         return this.next();
       }
       why ||= `It stopped (code ${code}).`;
@@ -416,7 +458,7 @@ function saved(dir: string): MinutesState {
 export function savedMinutes(dir: string): Minutes | null {
   try {
     const m = JSON.parse(readFileSync(path.join(dir, 'minutes.json'), 'utf8')) as Partial<Minutes>;
-    if (typeof m.title === 'string' && (m.style === undefined || isStyle(m.style)) && typeof m.summary === 'string' && Array.isArray(m.tasks) && Array.isArray(m.decisions)) return m as Minutes;
+    if (typeof m.title === 'string' && (m.style === undefined || isStyle(m.style)) && typeof m.summary === 'string' && (m.highlights === undefined || Array.isArray(m.highlights)) && Array.isArray(m.tasks) && Array.isArray(m.decisions)) return m as Minutes;
   } catch {
     /* there is none, or it can't be read */
   }

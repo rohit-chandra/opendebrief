@@ -40,14 +40,10 @@ export class Words {
     this.met = find('.met');
     this.said = find('.told span');
     this.undo = find('.told button');
-    box.onclick = (e) => {
-      if (e.target === box) box.close();
-    };
-    box.onclose = () => clearInterval(this.turn);
-    find('.close').onclick = () => {
+    box.onclose = () => {
       // what was typed and not added yet is meant to be in the list too
       this.take(this.field.value);
-      box.close();
+      clearInterval(this.turn);
     };
     find<HTMLFormElement>('form').onsubmit = (e) => {
       e.preventDefault();

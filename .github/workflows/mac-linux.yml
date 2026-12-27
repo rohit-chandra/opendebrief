@@ -98,6 +98,12 @@ jobs:
       - name: Jira tickets, with a made-up Atlassian
         env: { E2E_OUT: e2e-jira, E2E_CHROME: /opt/google/chrome/chrome }
         run: scripts/linux-desktop.sh node scripts/e2e-jira.mjs /opt/OpenDebrief/opendebrief
+      - name: An AI assistant looks something up
+        env: { E2E_OUT: e2e-assistants }
+        run: scripts/linux-desktop.sh node scripts/e2e-assistants.mjs /opt/OpenDebrief/opendebrief
+      - name: Export to Word and PDF
+        env: { E2E_OUT: e2e-export }
+        run: scripts/linux-desktop.sh node scripts/e2e-export.mjs /opt/OpenDebrief/opendebrief
       - name: Follow-up email, without sending any
         env: { E2E_OUT: e2e-email }
         run: scripts/linux-desktop.sh node scripts/e2e-email.mjs /opt/OpenDebrief/opendebrief
@@ -116,6 +122,9 @@ jobs:
       - name: Opened by the system after logging in
         env: { E2E_OUT: e2e-login }
         run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" scripts/linux-desktop.sh node scripts/e2e-login.mjs /opt/OpenDebrief/opendebrief
+      - name: The guided setup, without a connection and for people who used the app before
+        env: { E2E_OUT: e2e-guide }
+        run: scripts/linux-desktop.sh npm run e2e:guide
       - name: The accessibility setting is still on in a new desktop session, so names keep working after a restart
         run: |
           dbus-run-session -- gdbus call --session -d org.a11y.Bus -o /org/a11y/bus -m org.freedesktop.DBus.Properties.Get org.a11y.Status IsEnabled | tee /dev/stderr | grep -q true
@@ -184,6 +193,12 @@ jobs:
       - name: Jira tickets, with a made-up Atlassian
         env: { E2E_OUT: e2e-jira }
         run: node scripts/e2e-jira.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
+      - name: An AI assistant looks something up
+        env: { E2E_OUT: e2e-assistants }
+        run: node scripts/e2e-assistants.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
+      - name: Export to Word and PDF
+        env: { E2E_OUT: e2e-export }
+        run: node scripts/e2e-export.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
       - name: Follow-up email, without sending any
         env: { E2E_OUT: e2e-email }
         run: node scripts/e2e-email.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief

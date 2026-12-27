@@ -1,7 +1,8 @@
-// The choice of a summary style: a button beside the tabs that shows the style in use, and a small page for each to pick from.
+// The choice of a summary style: a button above the summary that names the style in use, and a small page for each to pick from.
 
 import { LAYOUTS, STYLES, type Style } from '../minutes/styles';
 import { el } from './el';
+import { icon } from './icons';
 import { page } from './look';
 
 export class Styles {
@@ -42,7 +43,7 @@ export class Styles {
     if (!style && this.box.matches(':popover-open')) this.box.hidePopover();
     if (!style || style === this.now) return;
     this.now = style;
-    this.button.replaceChildren(page(style), el('span', '', LAYOUTS[style].name));
+    this.button.replaceChildren(icon('page'), el('span', '', LAYOUTS[style].name));
     this.button.ariaLabel = `Summary style: ${LAYOUTS[style].name}`;
     this.all.forEach((b, i) => (b.ariaPressed = String(STYLES[i] === style)));
   }

@@ -60,10 +60,6 @@ export class Briefs {
     Object.assign(this.link, { type: 'text', inputMode: 'url', placeholder: 'https://…/basic.ics', spellcheck: false, autocomplete: 'off', maxLength: 4000 });
     card.onclick = () => this.open(null);
     connect.onclick = () => this.open(null, true);
-    box.onclick = (e) => {
-      if (e.target === box) box.close();
-    };
-    box.querySelector<HTMLElement>('.close')!.onclick = () => box.close();
     box.onclose = () => ways.calendar('cancel');
     setInterval(() => this.tick(), 5000);
   }
@@ -88,9 +84,7 @@ export class Briefs {
     this.state = s;
     const next = s.next[0];
     this.card.hidden = !home || !next;
-    // the way to the calendar when there is no card to press
-    this.connect.hidden = !home || !!next;
-    const label = s.step === 'reading' ? 'Reading your calendar' : s.step === 'on' ? (s.error ? 'Calendar problem' : 'No meetings in the next 7 days') : 'Connect your calendar';
+    const label = { off: 'Connect your calendar', waiting: 'Waiting for your browser', reading: 'Reading your calendar', on: s.error ? 'Calendar problem' : 'Connected' }[s.step];
     if (this.connect.textContent !== label) this.connect.textContent = label;
     if (next) this.onHome(next);
     this.draw(s);

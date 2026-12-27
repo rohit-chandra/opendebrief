@@ -38,6 +38,8 @@ export interface Minutes {
   highlights?: Highlight[];
   decisions: Decision[];
   tasks: Task[];
+  /** tasks the person took off the list, which can be put back. They are not in `tasks`, so nothing that reads those has to know */
+  discarded?: Task[];
   /** the layout it is shown in; summaries from before there were styles have none */
   style?: Style;
   /** what was written for each style so far: one list for each of its headings, in order */
@@ -373,28 +375,36 @@ export function pointOf(n: Note, a: ReturnType<typeof readPoint>, m: Meeting, [f
   return { ...alone, text: capital(a.text.trim()), line };
 }
 
-/** A small model sometimes copies lines out instead of finding tasks in them. Somebody asking another person ("send me the plan") is no copy. */
+/** A small model sometimes copies a line, or a sentence of it, instead of finding a task in it. Somebody asking another person ("send me the plan") is no copy. */
 const FILLER = new Set(['um', 'uh', 'okay', 'ok', 'right', 'so', 'well', 'yeah', 'yes', 'and', 'but', 'oh']);
 function copied(t: Task, lines: readonly Line[]): boolean {
   const l = lines[t.line];
   const words = (s: string) => plain(s).filter((w) => !FILLER.has(w)).join(' ');
-  return t.owner === speakerLabel(l) && `${words(l.text)} `.startsWith(`${words(t.text)} `);
+  return t.owner === speakerLabel(l) && [l.text, ...l.text.split(/(?<=[.?!])\s+/)].some((s) => `${words(s)} `.startsWith(`${words(t.text)} `));
 }
 
-/** One word for each item, because a small model judges one thing well and a list badly. It doesn't see the transcript, only the words each item came from. */
-const LABELS = ['task', 'now', 'idea', 'remark', 'unclear'] as const;
-export function reviewPrompt(tasks: readonly Task[], lines: readonly Line[]): string {
-  return `These notes were taken in a meeting as possible tasks. After each is what was said.
-
-${tasks.map((t, i) => `${i + 1}. ${t.owner ?? NOBODY}: ${t.text}\n   ${speakerLabel(lines[t.line])} said: "${lines[t.line].text}"`).join('\n')}
-
-Put one word after each number:
-- task: a person will do this work after the meeting, for example write, send, fix, book, ask or test something
-- idea: an opinion or wish about what a product should be like, for example its colour, shape, buttons or parts
-- now: done on the spot during the meeting, for example giving a rating, writing something on the board, adding up numbers or showing slides
-- remark: small talk, an explanation or moving on to the next subject
-- unclear: the note makes no sense`;
+/** A small model that reads its own note ("Fix the login bug") takes it for a task, whatever was said ("I fixed it yesterday"). So it
+    judges only the words that were said, one line at a time: in a list, each answer leans towards the one before it. */
+export const SAID_LABELS = ['promise', 'request', 'need', 'past', 'now', 'idea', 'talk'] as const;
+const TASK_LABELS: readonly string[] = ['promise', 'request', 'need'];
+/** Whether a task from this line stays. The model sometimes names the line that tells what is wrong ("The pictures are still the old ones"), and the work is asked for right after it ("Can you replace those?"). */
+export async function isTask(line: number, lines: readonly Line[], judge: (l: Line) => Promise<string>): Promise<boolean> {
+  const word = await judge(lines[line]);
+  if (TASK_LABELS.includes(word)) return true;
+  if (word !== 'past' && word !== 'talk') return false;
+  for (const l of lines.slice(line + 1, line + 3)) if (['request', 'need'].includes(await judge(l))) return true;
+  return false;
 }
+export const saidPrompt = (l: Line): string => `This line was said in a meeting. Say what it is. Put one word after the number:
+- promise: the speaker takes on work for after the meeting, or agrees to do it. "I'll order the laptops tomorrow" or "Let me look into that this afternoon"
+- request: the speaker asks someone to do work after the meeting. "Can you check the invoice?"
+- need: work still has to be done but nobody is named, or something is wrong. "Somebody has to renew the contract" or "The printer still doesn't work"
+- past: the work is already finished. "I sent the report last week"
+- now: something that happens during this meeting. "I will share my screen, and here you see the list" or "We will get to that point later"
+- idea: a wish or a suggestion. "We should have lunch one of these days"
+- talk: small talk, a question, how something works, or saying goodbye. "How was your trip?" or "You can open it from the menu"
+
+1. ${speakerLabel(l)}: "${l.text}"`;
 export const DECISION_LABELS = ['decided', 'step', 'idea', 'unclear'] as const;
 export function weighPrompt(decisions: readonly Decision[], lines: readonly Line[]): string {
   return `These notes were taken in a meeting as possible decisions. After each is what was said.
@@ -409,15 +419,15 @@ Put one word after each number:
 }
 /** more than this at once and a small model stops telling them apart */
 export const REVIEWED_AT_ONCE = 8;
-export const reviewGrammar = (n: number, labels: readonly string[] = LABELS) => `root ::= ${Array.from({ length: n }, (_, i) => `"${i ? '\\n' : ''}${i + 1}. " label`).join(' ')}
+export const reviewGrammar = (n: number, labels: readonly string[]) => `root ::= ${Array.from({ length: n }, (_, i) => `"${i ? '\\n' : ''}${i + 1}. " label`).join(' ')}
 label ::= ${labels.map((l) => `"${l}"`).join(' | ')}
 `;
-/** which items, counted from 0, got this label */
-export const labelled = (answer: string, label: string): Set<number> =>
+/** which items, counted from 0, got one of these labels */
+export const labelled = (answer: string, labels: readonly string[]): Set<number> =>
   new Set(
     answer.split('\n').flatMap((l) => {
       const m = /^(\d+)\. (\w+)/.exec(l.trim());
-      return m?.[2] === label ? [Number(m[1]) - 1] : [];
+      return m && labels.includes(m[2]) ? [Number(m[1]) - 1] : [];
     }),
   );
 
@@ -474,22 +484,42 @@ export function renamed(m: Minutes, c: Correction): Minutes {
   // in a text, "you" and "the other side" are also ordinary words
   const whole = c.all && c.from !== 'You' && c.from !== 'Other side' ? new RegExp(`(?<![\\p{L}\\p{N}])${c.from.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'gu') : null;
   const text = (s: string) => (whole ? s.replace(whole, () => c.to) : s);
-  return { ...m, title: text(m.title), summary: text(m.summary), ...(m.highlights ? { highlights: m.highlights.map((h) => ({ ...h, text: text(h.text) })) } : {}), decisions: m.decisions.map((d) => ({ ...d, text: text(d.text) })), tasks: m.tasks.map((t) => ({ ...t, text: text(t.text), owner: owner(t) })), ...(m.notes ? { notes: eachStyle(m.notes, (n) => ({ ...n, text: text(n.text) })) } : {}), ...(m.points ? { points: m.points.map((p) => ({ ...p, text: p.text && text(p.text) })) } : {}) };
+  const task = (t: Task) => ({ ...t, text: text(t.text), owner: owner(t) });
+  return { ...m, title: text(m.title), summary: text(m.summary), ...(m.highlights ? { highlights: m.highlights.map((h) => ({ ...h, text: text(h.text) })) } : {}), decisions: m.decisions.map((d) => ({ ...d, text: text(d.text) })), tasks: m.tasks.map(task), ...(m.notes ? { notes: eachStyle(m.notes, (n) => ({ ...n, text: text(n.text) })) } : {}), ...(m.points ? { points: m.points.map((p) => ({ ...p, text: p.text && text(p.text) })) } : {}), ...(m.discarded ? { discarded: m.discarded.map(task) } : {}) };
 }
 function eachStyle(notes: NonNullable<Minutes['notes']>, change: (n: StyleNote) => StyleNote): NonNullable<Minutes['notes']> {
   return Object.fromEntries(Object.entries(notes).map(([s, lists]) => [s, lists.map((list) => list.map(change))]));
 }
-/** The same minutes with the names and texts they had before. Notes that were written since are left out, because they have the other name. */
-export const namedAsBefore = (m: Minutes, before: Minutes): Minutes => ({
-  ...m,
-  title: before.title,
-  summary: before.summary,
-  ...(before.highlights ? { highlights: before.highlights } : {}),
-  decisions: m.decisions.map((d, i) => ({ ...d, text: before.decisions[i].text })),
-  tasks: m.tasks.map((t, i) => ({ ...t, text: before.tasks[i].text, owner: before.tasks[i].owner })),
-  notes: before.notes,
-  ...(m.points ? { points: m.points.map((p, i) => ({ ...p, text: before.points?.[i]?.text ?? p.text })) } : {}),
-});
+/** The same minutes with the names and texts they had before. Both have the same tasks in the same places. Notes that were written since are left out, because they have the other name. */
+export function namedAsBefore(m: Minutes, before: Minutes): Minutes {
+  const as = (tasks: Task[], then: Task[]) => tasks.map((t, i) => ({ ...t, text: then[i].text, owner: then[i].owner }));
+  return {
+    ...m,
+    title: before.title,
+    summary: before.summary,
+    ...(before.highlights ? { highlights: before.highlights } : {}),
+    decisions: m.decisions.map((d, i) => ({ ...d, text: before.decisions[i].text })),
+    tasks: as(m.tasks, before.tasks),
+    notes: before.notes,
+    ...(m.discarded ? { discarded: as(m.discarded, before.discarded!) } : {}),
+    ...(m.points ? { points: m.points.map((p, i) => ({ ...p, text: before.points?.[i]?.text ?? p.text })) } : {}),
+  };
+}
+
+/** Takes the task at this place off the list (off), or puts a discarded one back where it was said in the meeting. */
+export function moved(m: Minutes, at: number, off: boolean): Minutes {
+  const [from, to] = off ? [m.tasks, m.discarded ?? []] : [m.discarded ?? [], m.tasks];
+  const rest = from.filter((_, i) => i !== at);
+  const next = to.findIndex((t) => t.line > from[at].line);
+  const more = to.toSpliced(next < 0 ? to.length : next, 0, from[at]);
+  return { ...m, tasks: off ? rest : more, discarded: off ? more : rest };
+}
+/** A summary that is written again doesn't bring back what was discarded, also when the model now says it in other words. */
+export function stillDiscarded(m: Minutes, before: readonly Task[]): Minutes {
+  if (!before.length) return m;
+  const gone = (t: Task) => before.some((d) => alike(t, d));
+  return { ...m, tasks: m.tasks.filter((t) => !gone(t)), discarded: [...before] };
+}
 
 /** Tasks under the person who has them: you first, then the others as they came up, then those without an owner */
 export function byPerson(tasks: readonly Task[]): { owner: string | null; tasks: Task[] }[] {
@@ -509,6 +539,9 @@ export function board(m: Minutes, notes: readonly StyleNote[][], lines: readonly
 
 export const ownerLabel = (owner: string | null): string => owner ?? 'No owner yet';
 
+export const NO_TASKS = 'No tasks to assign were found in this meeting.';
+/** what versions before December 27, 2026 wrote instead */
+export const NO_TASKS_THEN = 'No tasks came up.';
 export function minutesMarkdown(m: Minutes, lines: readonly Line[]): string {
   const from = (i: number) => `${speakerLabel(lines[i])}, ${clock(lines[i].startMs)}`;
   const out = [`# ${m.title}`, '## Key highlights', highlightsOf(m).map((h) => `- ${h.text}${h.line === null ? '' : ` (${from(h.line)})`}`).join('\n')];
@@ -528,7 +561,7 @@ export function minutesMarkdown(m: Minutes, lines: readonly Line[]): string {
   if (m.decisions.length) out.push('## Decisions', m.decisions.map((d) => `- ${d.text} (${from(d.line)})`).join('\n'));
   if (!layout.byPerson || !notes) {
     out.push('## Tasks');
-    if (!m.tasks.length) out.push('No tasks came up.');
+    if (!m.tasks.length) out.push(NO_TASKS);
     for (const p of byPerson(m.tasks)) out.push(`### ${ownerLabel(p.owner)}`, p.tasks.map(box).join('\n'));
   }
   return `${out.join('\n\n')}\n\nWritten by a language model on this computer. Check it against transcript.md.\n`;

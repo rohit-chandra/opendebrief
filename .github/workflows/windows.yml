@@ -118,6 +118,12 @@ jobs:
       - name: Jira tickets, with a made-up Atlassian
         env: { E2E_OUT: e2e-jira }
         run: node scripts/e2e-jira.mjs app/OpenDebrief.exe
+      - name: An AI assistant looks something up
+        env: { E2E_OUT: e2e-assistants }
+        run: node scripts/e2e-assistants.mjs app/OpenDebrief.exe
+      - name: Export to Word and PDF
+        env: { E2E_OUT: e2e-export }
+        run: node scripts/e2e-export.mjs app/OpenDebrief.exe
       - name: Follow-up email, without sending any
         env: { E2E_OUT: e2e-email }
         run: node scripts/e2e-email.mjs app/OpenDebrief.exe

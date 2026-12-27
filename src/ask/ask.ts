@@ -50,7 +50,7 @@ const weekday = (at: Date) => (at.getDay() + 6) % 7;
 const LATEST = /\b(last|latest|most recent|previous|newest) (meeting|call)\b/i;
 const TASKS = /\b(tasks?|to-?dos?|action items?|promised?|(have|has|need|needs|supposed|want|wanted) to do|assigned|agreed? to do)\b/i;
 const DECISIONS = /\b(decided?|decisions?|agreed? (on|to)|settled?|conclusions?)\b/i;
-const WHOLE = /\b(meetings?|calls?)\b.*\babout\b|\b(summary|summari[sz]e|sum up|recap|main points|catch me up|what did (we|i|they) (talk about|discuss)|what happened)\b/i;
+const WHOLE = /\b(meetings?|calls?)\b.*\babout\b|\b(summary|summari[sz]e|sum up|recap|main points|catch me up|so far|did i miss|have i missed|what did (we|i|they) (talk about|discuss)|what happened)\b/i;
 
 export function readAim(words: string, question: string, now = Date.now()): Aim {
   const at = new Date(now);

@@ -3,7 +3,8 @@
 
 import { appendFileSync, mkdirSync, promises as fs, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
-import { brief, doneOf, isMark, marked, type Brief, type Mark, type Past } from '../brief/brief';
+import { brief, doneOf, marked, type Brief, type Past } from '../brief/brief';
+import { marks } from './done';
 import type { Event, Me } from '../calendar/event';
 import { address, download, events as linked, owner } from '../calendar/link';
 import { events, renew, signIn, type Keys, type Places } from '../calendar/microsoft';
@@ -396,14 +397,6 @@ async function samples(dir: string): Promise<CallSample[]> {
   try {
     const x: unknown = JSON.parse(await fs.readFile(path.join(dir, 'call-window.json'), 'utf8'));
     return Array.isArray(x) ? (x as CallSample[]).filter((s) => Array.isArray(s?.participants)) : [];
-  } catch {
-    return [];
-  }
-}
-function marks(dir: string): Mark[] {
-  try {
-    const x: unknown = JSON.parse(readFileSync(path.join(dir, 'done.json'), 'utf8'));
-    return Array.isArray(x) ? x.filter(isMark) : [];
   } catch {
     return [];
   }

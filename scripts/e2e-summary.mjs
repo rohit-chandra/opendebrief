@@ -29,7 +29,7 @@ const never = meeting(22, 'Release');
 const older = meeting(21, 'Planning');
 writeFileSync(path.join(older, 'minutes.json'), JSON.stringify({ title: 'Planning', summary: 'The login page is finished. The payment form fails on older phones.', decisions: [], tasks: [] }));
 mkdirSync(path.join(work, 'data'), { recursive: true });
-writeFileSync(path.join(work, 'data/settings.json'), JSON.stringify({ name: 'Sam Lee', auto: false }));
+writeFileSync(path.join(work, 'data/settings.json'), JSON.stringify({ name: 'Sam Lee', auto: false, setUp: true }));
 const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: path.join(work, 'meetings') };
 if (!packaged) Object.assign(env, { OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath });
 

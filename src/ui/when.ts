@@ -30,3 +30,24 @@ export function names(people: readonly string[]): string {
   const shown = all.length > 4 ? [...all.slice(0, 3), `${all.length - 3} more`] : all;
   return `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}`;
 }
+
+/** days since the Monday of that week */
+const weekday = (ms: number) => (new Date(ms).getDay() + 6) % 7;
+/** the heading that a meeting stands under in a long list: "This week", "Last week", "Earlier in December", "November" or "November 2025" */
+export function period(ms: number, now = Date.now()): string {
+  const weeks = Math.round((midnight(now) - weekday(now) * DAY - (midnight(ms) - weekday(ms) * DAY)) / (7 * DAY));
+  if (weeks <= 0) return 'This week';
+  if (weeks === 1) return 'Last week';
+  const [then, today] = [new Date(ms), new Date(now)];
+  const month = then.toLocaleDateString('en-US', { month: 'long' });
+  if (then.getFullYear() !== today.getFullYear()) return `${month} ${then.getFullYear()}`;
+  return then.getMonth() === today.getMonth() ? `Earlier in ${month}` : month;
+}
+/** "Today", "Yesterday", "Tue 15" within these two weeks, or "Sep 4" */
+export function date(ms: number, now = Date.now()): string {
+  const d = day(ms, now);
+  if (d === 'Today' || d === 'Yesterday') return d;
+  const near = /week$/.test(period(ms, now));
+  const at = new Date(ms);
+  return near ? `${at.toLocaleDateString('en-US', { weekday: 'short' })} ${at.getDate()}` : at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}

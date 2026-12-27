@@ -28,7 +28,7 @@
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
 down what is said while people talk, and puts names on the lines. When the meeting ends, it writes a summary with the tasks for each
 person, laid out for the kind of meeting it was. It turns the tasks you approve into Jira tickets, and can draft the follow-up email. Later you can
-search all your meetings, or ask them a question, and before the next one you see what is still open. No bot joins the call.
+search all your meetings, or ask them a question, also from OpenCode, Claude and other AI assistants. Before the next one you see what is still open. No bot joins the call.
 
 > [!NOTE]
 > This is an early test app for Windows, macOS and Linux. It checks two things on real calls: is the live transcript readable, and are the
@@ -40,76 +40,75 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Summary styles
+### 1. A sidebar, and one bar to ask in
 
-**Shipped December 26, 2026**
+**Shipped December 27, 2026**
 
-A standup, a client call, an interview and a one-to-one each get their own layout, such as what each person has done, does next and is
-stuck on. The app picks one from the call's name, and remembers yours. [More](docs/features.md#summary-styles)
+A new look for the whole app. Your meetings are in a sidebar that folds away, each page shows one thing, and the bar at the bottom answers
+questions about whatever you are looking at, also in the middle of a call. [More](docs/features.md#a-sidebar-and-one-bar-to-ask-in)
 
 </td><td>
 
-<img src="docs/media/styles.gif" width="460" alt="The style of a meeting changes to Client call, and cards say what the client wants, what worries them and what is still open" />
+<img src="docs/media/layout.gif" width="460" alt="From the home page to all meetings, into one of them with its tasks and its Share menu, then its transcript opens on the right and the sidebar folds" />
 
 </td></tr></table>
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A follow-up email after each call
+### 2. Downloads you can watch
 
-**Shipped December 26, 2026**
+**Shipped December 27, 2026**
 
-When a call ends, an email with the summary and everyone's tasks is waiting for you. Check it, change what you like, and send it from your
-own email. It is off until you turn it on, and OpenDebrief never sends anything itself. [More](docs/features.md#follow-up-email)
+A globe of light forms while a model is downloaded, and some of its points write the percentage. When the model is here, the number
+joins the globe. [More](docs/features.md#downloads-you-can-watch)
 
 </td><td>
 
-<img src="docs/media/email.gif" width="460" alt="The follow-up email is turned on, read, changed, and opened in Outlook" />
+<img src="docs/media/download.gif" width="460" alt="Points of light form a globe with the percentage in front of it, until the model is ready" />
 
 </td></tr></table>
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Your own words
+### 3. Only the tasks that matter
 
-**Shipped December 26, 2026**
+**Shipped December 27, 2026**
 
-Add the names, products and jargon of your team, and transcripts spell them your way. Type them, paste a list, or pick people from your past
-meetings. [More](docs/features.md#your-own-words)
+Discard a task that isn't one with its cross, and put it back if you change your mind. Fewer remarks end up as tasks in the first place, and a meeting without any
+says so. [More](docs/features.md#discard-a-task)
 
 </td><td>
 
-<img src="docs/media/words.gif" width="460" alt="Names and jargon are added to a list, and the next call's transcript spells them right" />
+<img src="docs/media/discard.gif" width="460" alt="The task Go to a match is discarded with its cross. It moves to the discarded tasks, is put back, and is discarded again" />
 
 </td></tr></table>
 
 <table><tr><td width="42%" valign="top">
 
-### 4. A brief before each meeting
+### 4. Ask your AI assistant about your meetings
 
-**Shipped December 26, 2026**
+**Shipped December 27, 2026**
 
-Connect your calendar, and OpenDebrief shows who you are about to meet, what you discussed last time and which tasks are still open. Tick
-them off right there. A small card reminds you five minutes before. [More](docs/features.md#a-brief-before-each-meeting)
+Let OpenCode, Claude Code, Codex, Cursor or another assistant on your computer look things up in your past meetings. It can read them, not change them.
+Choose yours in the setup or in **Settings**. Off until you do. [More](docs/features.md#ask-your-ai-assistant-about-your-meetings)
 
 </td><td>
 
-<img src="docs/media/brief.gif" width="460" alt="The next meeting on the home page opens into its brief: who comes, the last meeting, and open tasks, of which one is ticked" />
+<img src="docs/media/assistants.gif" width="460" alt="In Settings, the reading is turned on and the command for OpenCode is copied. A moment later the window says that OpenCode has read the meetings" />
 
 </td></tr></table>
 
 <table><tr><td width="42%" valign="top">
 
-### 5. Opens when your computer starts
+### 5. Export to Word and PDF
 
 **Shipped December 26, 2026**
 
-One switch, and OpenDebrief is there after every restart, minimised and out of your way. With **Start and stop with my calls** on too, no
-meeting is missed because you forgot to open it. [More](docs/features.md#opens-when-your-computer-starts)
+Share a meeting with anyone. Choose the summary, the transcript or both, look through the page as it will be, and save a clean Word file or PDF. [More](docs/features.md#export-to-word-and-pdf)
 
 </td><td>
 
-<img src="docs/media/login.gif" width="460" alt="The switch Open when my computer starts is turned on, and the frame around both switches lights up" />
+<img src="docs/media/export.gif" width="460" alt="The page of a meeting is shown, the transcript is added and scrolled through, and a PDF is saved" />
 
 </td></tr></table>
 
@@ -120,20 +119,21 @@ meeting is missed because you forgot to open it. [More](docs/features.md#opens-w
    [releases page](https://github.com/rohit-chandra/opendebrief/releases/latest) shows its date.
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
-3. Press **Download** to get the speech and voice models (532 MB, once, or 202 MB with the light speech model).
-4. Type your name as Teams or Zoom shows it, and check the spoken language. Press **Add names and jargon** for words that are often misspelled. Keep OpenDebrief open, minimised if you like, and join your
-   call: it starts by itself. You can also press **Start listening**.
-   Turn on **Open when my computer starts** and it is there after every restart. Headphones give the best result.
+3. Answer seven short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, whether you want summaries,
+   your calendar, which AI assistant may read your meetings, if any, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model).
+4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press the globe.
+   **Settings** has all your answers, and **Names and jargon** for words that are often misspelled. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
-6. Something matters to you? Type a few words during the call, and the summary follows them up.
-7. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
+6. Something matters to you? Type a few words during the call, and the summary follows them up. Missed something? Ask in the bar at the bottom.
+7. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **All meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
 8. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
-9. Want to share it? Press **Draft a follow-up email after each call** under a summary. From then on each meeting has [its email](docs/features.md#follow-up-email)
-   ready for you to check and send.
-10. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
-11. Press **Connect your calendar** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
+9. Want to share it? Press **Share** for [a follow-up email](docs/features.md#follow-up-email), or [a Word file or PDF](docs/features.md#export-to-word-and-pdf).
+10. Weeks later, search in the sidebar, or ask in the bar at the bottom of any page. To ask from OpenCode, Claude, Codex or another
+    assistant, [choose it in **Settings**](docs/features.md#ask-your-ai-assistant-about-your-meetings).
+11. Connect your calendar in **Settings** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
+12. Have a recording from elsewhere? Drop the file on the window.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with
@@ -144,7 +144,8 @@ meeting is missed because you forgot to open it. [More](docs/features.md#opens-w
 <img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks, and answers to your questions" />
 
 Everything in this picture runs on your computer. Only if you connect Jira, the tickets you approve go to your company's Jira
-([what is sent](docs/features.md#if-something-goes-wrong)), and a [follow-up email](docs/features.md#follow-up-email) goes only where you send it. A connected calendar is only read. [The architecture page](docs/architecture.md) explains each part.
+([what is sent](docs/features.md#if-something-goes-wrong)), and a [follow-up email](docs/features.md#follow-up-email) goes only where you send it. A connected calendar is only read. If you let an AI assistant read your meetings,
+what it reads goes to [the company behind it](docs/features.md#ask-your-ai-assistant-about-your-meetings). [The architecture page](docs/architecture.md) explains each part.
 
 ## Models
 

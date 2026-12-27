@@ -25,7 +25,7 @@ const tasks = [['Write the release notes', 'Priya Shah', 'by Friday'], ['Fix the
 writeFileSync(path.join(dir, 'transcript.json'), JSON.stringify({ callTitle: 'Release', startedAt: new Date(2026, 11, 22, 9, 30).toISOString(), lines }));
 writeFileSync(path.join(dir, 'minutes.json'), JSON.stringify({ title: 'Release', summary: 'The team went through what is left before the release. You agreed to fix the payment form.', decisions: [], tasks }));
 mkdirSync(path.join(work, 'data'), { recursive: true });
-writeFileSync(path.join(work, 'data/settings.json'), JSON.stringify({ name: 'Sam Lee', auto: false }));
+writeFileSync(path.join(work, 'data/settings.json'), JSON.stringify({ name: 'Sam Lee', auto: false, setUp: true }));
 const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: path.join(work, 'meetings') };
 if (!packaged) env.OPENDEBRIEF_BIN = path.join(root, 'test/fake');
 
@@ -49,7 +49,16 @@ const shot = (page, name) => page.waitForTimeout(500).then(() => page.screenshot
 let { app, page, sheet, last } = await open();
 check((await page.locator('.letter').count()) === 0, 'nothing is drafted until it is turned on');
 await shot(page, 'off');
-await page.getByRole('button', { name: 'Draft a follow-up email after each call' }).click();
+await page.locator('#sharing').click();
+await page.locator('#share-email').click();
+await sheet.getByLabel('Text of the email').waitFor();
+await page.keyboard.press('Escape');
+const settingsFile = () => JSON.parse(readFileSync(path.join(work, 'data/settings.json'), 'utf8'));
+check(!settingsFile().email, 'the Share menu drafts one for this meeting only');
+await page.locator('#prefs').click();
+await page.getByRole('switch', { name: 'Draft a follow-up email after each call' }).click();
+await page.locator('#history').click();
+await page.locator('#past .meeting').first().click();
 const card = page.locator('.letter');
 await card.filter({ hasText: 'Your follow-up email is ready' }).waitFor();
 await shot(page, 'ready');
@@ -99,8 +108,8 @@ await page.setViewportSize({ width: 480, height: 420 }).catch(() => {});
 await shot(page, 'small');
 await page.keyboard.press('Escape');
 await page.locator('#history').click();
-await page.locator('#history').click();
-await page.locator('#get').click({ timeout: 2000 }).catch(() => page.evaluate(() => document.getElementById('models').showModal()));
+await page.locator('body[data-view="past"]').waitFor();
+await page.locator('#prefs').click();
 await shot(page, 'switch');
 await page.getByRole('switch', { name: 'Draft a follow-up email after each call' }).click();
 await page.waitForTimeout(300);

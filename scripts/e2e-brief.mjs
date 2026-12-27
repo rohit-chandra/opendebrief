@@ -34,6 +34,8 @@ const past = (days, title, summary, said, decisions, tasks) => {
 const last = past(7, 'Release planning', 'The team went through what is left before the release. The notes and the payment form have an owner, and the bank still needs a call.', [['Priya Shah', 'I will write the release notes by Friday.'], [null, 'Okay, I will fix the payment form.'], ['Tom Berg', 'Somebody should call the bank.']], ['The release goes out on January 12'], [['Write the release notes', 'Priya Shah', 'by Friday', 0], ['Fix the payment form', 'You', null, 1], ['Call the bank about the new account', null, null, 2]]);
 past(3, 'Support numbers', 'Tickets are down by a third.', [['Tom Berg', 'Support tickets are down by a third.'], ['Maria Lopez', 'Good.']], [], [['Send the ticket report', 'Tom Berg', null, 0]]);
 
+mkdirSync(path.join(work, 'data'), { recursive: true });
+writeFileSync(path.join(work, 'data/settings.json'), JSON.stringify({ setUp: true }));
 const ms = await microsoft();
 ms.events.push(
   meeting('Release planning', now + 14 * MIN, 30, [['Shah, Priya', 'priya.shah@northwind.example', 'accepted'], ['Tom Berg', 'tom@northwind.example', 'tentativelyAccepted'], ['Ana Ruiz', 'ana@contoso.example', 'accepted']]),
@@ -67,6 +69,7 @@ async function inBrowser(app, page) {
 const shot = (page, name) => page.waitForTimeout(600).then(() => page.screenshot({ path: path.join(work, `${name}.png`) }));
 
 let { app, page, box } = await open();
+await page.locator('#prefs').click();
 await page.locator('#calendar', { hasText: 'Connect your calendar' }).click();
 await shot(page, 'connect');
 await box.getByRole('button', { name: /Sign in with Microsoft/ }).click();
@@ -76,6 +79,7 @@ await box.getByText('Connected as sam@northwind.example').waitFor();
 check(true, "signed in through the company's page");
 await shot(page, 'connected');
 await box.locator('.close').click();
+await page.locator('#go-home').click();
 const card = page.locator('#next');
 await card.waitFor();
 check(/14|13/.test(await card.locator('.ring').innerText()) && /Release planning/.test(await card.innerText()), 'the home page shows the next meeting and the time until it');
@@ -111,12 +115,14 @@ ms.events.unshift(meeting('Support numbers', Date.now() + 4 * MIN, 30, [['Tom Be
 await page.waitForFunction(() => !document.getElementById('next').hidden || /Connect|problem/.test(document.getElementById('calendar').textContent));
 if (process.platform === 'linux') {
   // the app has looked for its key before the stand-in for the keyring was there
+  await page.locator('#prefs').click();
   await page.locator('#calendar').click();
   await box.getByText('Connect your calendar again').waitFor();
   await box.getByRole('button', { name: /Sign in with Microsoft/ }).click();
   await inBrowser(app, page);
   await box.getByText('Connected as').waitFor();
   await box.locator('.close').click();
+  await page.locator('#go-home').click();
 } else check(await page.locator('#next').isVisible(), 'opened again, the calendar is still connected');
 await app.evaluate(({ BrowserWindow }) => void (BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'OpenDebrief').isFocused = () => false));
 let nudge;

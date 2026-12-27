@@ -1,0 +1,44 @@
+/* the export window: the page itself, on a stage, and one bar below with the choices */
+#export { position: fixed; width: min(860px, calc(100vw - 32px)); height: min(820px, calc(100vh - 40px)); max-height: none; padding: 0; overflow: hidden; border-radius: 24px; background: radial-gradient(75% 60% at 8% 0%, #14606a, transparent 72%), radial-gradient(80% 75% at 100% 100%, #56309f, transparent 74%), #10132a; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 40px 120px rgb(0 0 0 / 0.55); }
+#export[open] { display: flex; flex-direction: column; animation: export 0.35s var(--out); }
+@keyframes export { from { opacity: 0; translate: 0 14px; } }
+#export h2 { flex: none; margin: 0 !important; background: none; padding: 17px 60px 15px 24px; font-size: 16px; line-height: 24px; }
+#export > .icon.close { position: absolute; top: 8px; right: 10px; margin: 0; }
+#export > .icon.close:hover { background: rgb(255 255 255 / 0.12); }
+#export .desk { flex: 1; min-height: 0; padding: 4px 16px 130px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.28) transparent; outline-offset: -4px; mask-image: linear-gradient(#000 calc(100% - 118px), transparent calc(100% - 45px)); }
+#export:has(.mine:not([hidden]), #export .problem:not([hidden]), #export .saved:not(:empty)) .desk { padding-bottom: 196px; }
+/* the paper has the size of the printed one, and is shown smaller */
+#export .leaf { position: relative; width: 794px; margin: 0 auto; zoom: 0.7; }
+#export .leaf .print { position: relative; min-height: 1123px; background: #fff; padding: 67px 72px; border-radius: 10px; box-shadow: 0 30px 80px rgb(4 6 18 / 0.5); }
+#export .leaf::before { content: ""; position: absolute; inset: 10px -9px auto 9px; height: 1123px; border-radius: 10px; background: #b9bfe4; opacity: 0; transition: opacity 0.3s ease-out, translate 0.45s var(--out); translate: -9px 0; }
+#export .leaf.many::before { opacity: 1; translate: 0; }
+#export .desk .beyond { margin: 16px 0 0; color: var(--fg); text-align: center; }
+#export .dock { position: absolute; z-index: 1; inset: auto 0 0; padding: 44px 20px 20px; pointer-events: none; }
+#export .dock > * { width: fit-content; max-width: 100%; margin-inline: auto; pointer-events: auto; }
+#export .dock .bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; padding: 7px; border-radius: 22px; background: #1d2140; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 16px 44px rgb(0 0 0 / 0.5); }
+#export .dock fieldset { display: flex; margin: 0; padding: 0; border: 0; }
+#export .dock fieldset label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: 15px; color: var(--soft); font-size: 15px; font-weight: 600; cursor: pointer; transition: background-color 0.18s ease-out, color 0.18s ease-out; }
+#export .dock fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+#export .dock fieldset label:hover { color: var(--fg); }
+#export .dock fieldset label:has(:checked) { background: rgb(255 255 255 / 0.14); color: var(--fg); }
+#export .dock fieldset label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+#export .dock fieldset label:has(:disabled) { opacity: 0.45; color: var(--soft); cursor: default; }
+#export .formats { display: flex; gap: 6px; }
+#export .formats button { min-width: 88px; border-radius: 15px; background: rgb(255 255 255 / 0.14); }
+#export .formats button:not(:disabled):hover { background: rgb(255 255 255 / 0.24); }
+#export .formats button[data-format="pdf"] { background: #f4f5fc; color: var(--ink); }
+#export .formats button[data-format="pdf"]:not(:disabled):hover { background: #fff; }
+#export .formats button.busy { animation: wait 0.7s ease-in-out infinite alternate; }
+#export .dock :is(.mine, #export .problem, #export .saved:not(:empty)) { margin-bottom: 10px; border-radius: 17px; background: #1d2140; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 12px 32px rgb(0 0 0 / 0.4); font-size: 14px; }
+#export .dock .mine:not([hidden]) { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 18px; color: var(--soft); font-weight: 600; }
+#export .dock .mine input { width: 230px; min-height: 38px; margin: 0; border-radius: 12px; background: rgb(0 0 0 / 0.32); font-size: 15px; }
+#export .dock:has(.saved:not(:empty)) .mine:not([hidden]) { display: none; }
+#export .dock .problem { padding: 11px 18px; color: #ffc6d0; }
+#export .saved:not(:empty) { display: flex; align-items: center; gap: 4px; padding: 5px; animation: export 0.35s var(--out); }
+#export .saved p { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0 12px; min-width: 0; color: var(--fg); }
+#export .saved p::before { content: ""; flex: none; width: 12px; height: 6px; margin-top: -4px; border: solid var(--me); border-width: 0 0 2.5px 2.5px; rotate: -45deg; }
+#export .saved bdi { overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+#export .saved button { flex: none; min-height: 38px; padding: 0 14px; border-radius: 12px; background: none; color: #c3c4ff; font-size: 14px; }
+#export .saved button:hover { background: rgb(255 255 255 / 0.12); }
+@media (max-width: 620px) { #export .leaf { zoom: 0.52; } #export .dock { padding-inline: 12px; } #export .dock .mine:not([hidden]) { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { #export[open], #export .saved:not(:empty), #export .formats button.busy { animation: none; } #export .leaf::before { transition: none; } }

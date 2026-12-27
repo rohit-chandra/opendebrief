@@ -11,7 +11,6 @@ const UNNAMED = /^Speaker \d+$/;
 export class Correct {
   private readonly name: HTMLInputElement;
   private readonly form: HTMLFormElement;
-  private readonly cancel = el('button', 'close', 'Cancel') as HTMLButtonElement;
 
   constructor(
     private readonly box: HTMLDialogElement,
@@ -19,12 +18,6 @@ export class Correct {
   ) {
     this.form = box.querySelector('form')!;
     this.name = box.querySelector('input')!;
-    // in braces: a handler that returns false would also stop the buttons in the form
-    box.onclick = (e) => {
-      if (e.target === box) box.close();
-    };
-    this.cancel.type = 'button';
-    this.cancel.onclick = () => box.close();
   }
 
   async open(lines: readonly Line[], here: number[]): Promise<void> {
@@ -42,7 +35,7 @@ export class Correct {
     // Enter presses the first one
     const buttons = every.length === here.length ? [only] : UNNAMED.test(from) ? [all, only] : [only, all];
     buttons.slice(1).forEach((b) => (b.className = ''));
-    this.box.querySelector('.ways')!.replaceChildren(...buttons, this.cancel);
+    this.box.querySelector('.ways')!.replaceChildren(...buttons);
     this.form.onsubmit = (e) => {
       if (!this.name.value.trim()) {
         e.preventDefault();

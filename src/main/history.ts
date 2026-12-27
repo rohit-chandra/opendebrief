@@ -19,7 +19,7 @@ export interface PastMeeting {
   people: string[];
   /** the meeting's title in the call app, or else the one that minutes gave it */
   title: string | null;
-  /** how it began: the first real sentence */
+  /** what it came to: the first sentence of its summary. Without one, how it began: the first real sentence */
   about: string;
   /** missing: the recording broke off before anything was written down */
   text: 'some' | 'none' | 'missing';
@@ -47,6 +47,9 @@ function firstWords(lines: readonly Line[]): string {
   return text.length > 160 ? `${text.slice(0, 160).trimEnd()}…` : text;
 }
 
+/** the first sentence of a text, which can have a "3.5" or an "e.g." in it */
+const firstSentence = (text: string): string => /^.*?[.!?。！？](?=\s+[\p{Lu}\p{N}\p{Lo}]|\s*$)/su.exec(text.trim())?.[0] ?? text.trim();
+
 const json = async (file: string): Promise<Record<string, unknown> | null> => {
   try {
     const x: unknown = JSON.parse(await fs.readFile(file, 'utf8'));
@@ -71,7 +74,7 @@ export async function readMeeting(dir: string): Promise<OldMeeting | null> {
     lengthMs: lines.reduce((ms, l) => Math.max(ms, l.endMs), 0),
     people: [...new Set(lines.map(speakerLabel))].filter((p) => p !== 'Other side'),
     title: [ours?.callTitle, minutes?.title].find((t): t is string => typeof t === 'string' && t !== '') ?? null,
-    about: firstWords(lines),
+    about: typeof minutes?.summary === 'string' && minutes.summary.trim() ? firstSentence(minutes.summary) : firstWords(lines),
     text: !ours ? 'missing' : lines.length ? 'some' : 'none',
     lines,
     notes: readNotes(dir),
