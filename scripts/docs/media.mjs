@@ -3,7 +3,7 @@
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
 // Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (532 MB), which also films `setup`.
-// `search` and `ask` are about made-up earlier meetings, and need no recording. `ask`, `summary` and `notes` need the medium summary model too, and the last two download it if it isn't there (3.3 GB).
+// `search`, `ask` and `talk` are about made-up earlier meetings, and need no recording. `ask`, `summary` and `notes` need the medium summary model too, and the last two download it if it isn't there (3.3 GB).
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -14,7 +14,7 @@ import electron from 'electron';
 import { _electron } from 'playwright-core';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'catchup', 'notes'];
+const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'talk', 'catchup', 'notes'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -50,6 +50,29 @@ if (wanted('history')) {
   earlier('Spring numbers', 1, 15, 30, 47, ['Maria Lopez', 'Let us go through the numbers for the spring release.'], [null, 'I have the first draft here.'], ['Tom Berg', 'Support tickets are down by a third.']);
   earlier(null, 1, 10, 0, 28, ['Priya Shah', 'The new sign-in page is ready to try out.'], [null, 'Great, I will test it today.']);
   earlier('Contract with Ana Ruiz', 3, 14, 0, 65, ['Ken Ito', 'Thanks for making time to talk about the contract.'], [null, 'Of course, where should we begin?'], ['Ana Ruiz', 'With the delivery dates, please.']);
+}
+// a meeting in which some talk more than others: [who, seconds, what]. A number is a voice that has no name yet
+if (wanted('talk')) {
+  const said = [
+    ['Priya Shah', 21, 'Thanks for coming, everyone. Today is about the plan for the new onboarding, and I would like to leave with a date.'], [null, 9, 'Good, I have twenty minutes before my next call.'],
+    ['Priya Shah', 38, 'Then let me start with the numbers. Four in ten people stop at the second step, where we ask them to invite their team.'], ['Tom Berg', 17, 'That is the step we added in September, isn’t it?'],
+    ['Priya Shah', 26, 'Yes. Before that it was two in ten, so the step itself seems to be the problem.'], [2, 14, 'Support hears the same. People want to look around first.'],
+    [null, 31, 'We could move the invitation to the end, or ask for it on the second day. Both are small changes on our side.'], ['Tom Berg', 24, 'The second day would need an email, and that one has to be written and translated.'],
+    ['Priya Shah', 33, 'Let us begin with moving it to the end. If the numbers come back, we don’t need the email at all.'], [2, 8, 'I like that.'],
+    [null, 27, 'I can have it ready for testing on Wednesday, and we could show it to one in ten people first.'], ['Priya Shah', 19, 'Perfect. Who tells the sales team that the screens will change?'],
+    [2, 16, 'I will do that, I talk to them tomorrow anyway.'], ['Tom Berg', 22, 'And I will update the pictures in the help pages once it is live.'],
+    ['Priya Shah', 29, 'Then we meet again next Thursday, look at the first numbers, and decide whether everybody gets it.'], [null, 11, 'Works for me. Talk to you then.'], ['Tom Berg', 6, 'See you Thursday.'],
+  ];
+  earlier('Onboarding plan', 1, 11, 0, 1);
+  const dir = path.join(home, 'Documents/OpenDebrief');
+  const file = path.join(dir, readdirSync(dir).find((d) => d.endsWith('11.00.00')), 'transcript.json');
+  let ms = 3000;
+  const lines = said.map(([who, sec, text]) => {
+    const startMs = ms;
+    ms += sec * 1000 + 1400;
+    return { track: who === null ? 'me' : 'them', startMs, endMs: startMs + sec * 1000, speaker: typeof who === 'string' ? who : null, ...(typeof who === 'number' ? { voice: who } : {}), text };
+  });
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), lines }));
 }
 // a meeting with tasks, and a made-up Atlassian to send them to
 const jira = wanted('tickets') && (await atlassian());
@@ -262,6 +285,41 @@ if (jira) {
   await page.locator('#history').click();
   await page.locator('#history').click();
 }
+// who spoke how much: a voice gets its name, and a lane leads to the transcript
+if (wanted('talk')) {
+  await page.locator('#history').click();
+  await page.locator('#past .meeting', { hasText: 'Onboarding plan' }).click();
+  await page.locator('#tab-lines').click();
+  const unnamed = page.locator('.talker', { hasText: 'Speaker 2' });
+  await wait(800);
+  const f = film(page);
+  await wait(900);
+  await page.locator('#tab-talk').hover();
+  await wait(400);
+  await page.locator('#tab-talk').click();
+  await wait(3200);
+  await unnamed.locator('.who').hover();
+  await wait(500);
+  await unnamed.locator('.who').click();
+  await wait(900);
+  await page.locator('#correct input').pressSequentially('Ana Ruiz', { delay: 90 });
+  await wait(500);
+  await page.locator('#correct .do').click();
+  await wait(2200);
+  const lane = page.locator('.talker', { hasText: 'Tom Berg' }).locator('.lane');
+  const { width } = await lane.boundingBox();
+  for (const at of [0.3, 0.38, 0.46, 0.5, 0.52]) {
+    await lane.hover({ position: { x: width * at, y: 9 } });
+    await wait(at === 0.52 ? 1700 : 160);
+  }
+  await lane.click({ position: { x: width * 0.52, y: 9 } });
+  await wait(2600);
+  const { list, end } = await f.stop();
+  gif('talk', { list }, 0, end);
+  await Promise.all(jobs);
+  await page.locator('#history').click();
+  await page.locator('#history').click();
+}
 // search and questions, in the earlier meetings
 if (old) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
@@ -327,7 +385,7 @@ const finish = async () => {
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets', 'talk'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);
