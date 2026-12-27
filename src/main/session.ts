@@ -54,7 +54,7 @@ const WARNINGS: Record<string, string> = {
   'mic-gone': 'The microphone was unplugged. Another one is used if there is one.',
 };
 
-const stamp = (d: Date) => {
+export const stamp = (d: Date) => {
   const two = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
 };

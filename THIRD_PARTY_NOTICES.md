@@ -148,6 +148,11 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Mediabunny 1.66.8 (bundled into dist/reader.js)
+
+Copyright (c) Vanilagy and contributors. Unchanged, under the Mozilla Public License 2.0, https://www.mozilla.org/en-US/MPL/2.0/. Its source code is
+at https://github.com/Vanilagy/mediabunny/tree/v1.66.8 and https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz.
+
 ## webrtcaec3.js 0.3.0 (WebRTC echo canceller)
 
 ```

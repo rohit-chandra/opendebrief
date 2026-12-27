@@ -11,7 +11,7 @@
 // E2E_SLOW=200 plays a computer that can't keep up (that many ms more for each tenth of a second): the text must still be complete
 // Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -300,8 +300,50 @@ check(saved()[0].speaker === 'Ana Ruiz' && readFileSync(path.join(files, 'transc
 await page.locator('#undo').click();
 await page.locator('#undo').waitFor({ state: 'hidden', timeout: 10_000 });
 check(JSON.stringify(await names()) === JSON.stringify(namesBefore) && JSON.stringify(saved()) === jsonBefore && readFileSync(path.join(files, 'transcript.md'), 'utf8') === mdBefore, 'and it can be taken back');
+
+// the same recording is written down once more, from its sound files, and the text before comes back
+const strip = page.locator('#strip');
+const wordsOf = (all) => all.map((l) => l.text).join(' ').toLowerCase().replace(/[^a-z' ]/g, '').split(/\s+/).filter(Boolean);
+const shared = (want, got) => want.filter((w) => got.includes(w)).length / want.length;
+const agree = async () => {
+  await page.locator('#bring button.do:enabled').waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(work, 'bring.png') });
+  await page.locator('#bring button.do').click();
+  const t = Date.now();
+  await page.locator('#strip:is([data-step="ready"], [data-step="error"])').waitFor({ timeout: 300_000 });
+  return `${(await strip.locator('.text').innerText()).replace(/\n+/g, ' ')} After ${Math.round((Date.now() - t) / 1000)} s`;
+};
+await page.locator('#rewrite').click();
+const redone = await agree();
+await page.screenshot({ path: path.join(work, 'again.png') });
+const asBefore = shared(wordsOf(JSON.parse(jsonBefore)), wordsOf(saved()));
+check(asBefore > 0.85 && existsSync(path.join(files, 'earlier/1/transcript.json')), `the transcript can be written again, with ${Math.round(asBefore * 100)}% of the same words: ${redone}`);
+if (named) check(JSON.stringify([...new Set(saved().map((l) => l.speaker))].sort()) === JSON.stringify([...new Set(JSON.parse(jsonBefore).map((l) => l.speaker))].sort()), 'with the same names');
+await strip.getByRole('button', { name: 'Undo' }).click();
+await strip.waitFor({ state: 'hidden', timeout: 10_000 });
+check(JSON.stringify(saved()) === jsonBefore && JSON.stringify(await names()) === JSON.stringify(namesBefore) && (!summed || existsSync(path.join(files, 'minutes.json'))), 'and the text before comes back');
+
+// a file from elsewhere becomes a meeting of its own
+const others = new Set(readdirSync(meetings));
+await page.locator('#history').click();
+await page.locator('#file').setInputFiles(path.join(call, 'them.wav'));
+const brought = await agree();
+const added = readdirSync(meetings).filter((d) => !others.has(d));
+const fromFile = added.length === 1 ? JSON.parse(readFileSync(path.join(meetings, added[0], 'transcript.json'), 'utf8')) : { lines: [] };
+const wanted = wordsOf(truth.filter((l) => l.track === 'them'));
+check(shared(wanted, wordsOf(fromFile.lines)) > 0.85 && existsSync(path.join(meetings, added[0] ?? '', 'them.ogg')), `a recording from elsewhere becomes a meeting: ${brought}`);
+await strip.getByRole('button', { name: 'Open' }).click();
+await page.locator('body[data-view="done"]').waitFor({ timeout: 10_000 });
+await page.locator('#tab-lines').click();
+await page.locator('#lines li .play').first().click();
+await page.waitForTimeout(1500);
+check((await page.locator('#lines li.playing').count()) === 1, 'and its lines can be heard');
+await page.screenshot({ path: path.join(work, 'brought.png') });
 await page.locator('#history').click();
 await row.first().waitFor({ timeout: 10_000 });
+// the checks below are about the recording alone
+for (const d of added) rmSync(path.join(meetings, d), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 await page.locator('#history').click();
 await page.locator('body[data-view="home"]').waitFor({ timeout: 10_000 });
 const recorded = () => readdirSync(meetings).length;

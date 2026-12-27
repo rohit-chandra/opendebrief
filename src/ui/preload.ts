@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { AppState, BarState, Bridge } from './state';
 
 const bridge: Bridge = {
@@ -21,6 +21,10 @@ const bridge: Bridge = {
   ask: (question) => ipcRenderer.invoke('ask', question),
   correct: (lines, name) => ipcRenderer.invoke('correct', lines, name),
   people: () => ipcRenderer.invoke('people'),
+  // a page can't make up a path: it only has the files that the user chose or dropped
+  bring: (file) => ipcRenderer.invoke('bring', webUtils.getPathForFile(file)),
+  recordings: (what) => ipcRenderer.invoke('recordings', what),
+  begin: (id, answer) => ipcRenderer.invoke('begin', id, answer),
   setName: (name) => ipcRenderer.invoke('name', name),
   setAuto: (on) => ipcRenderer.invoke('auto', on),
   setLanguage: (language) => ipcRenderer.invoke('language', language),

@@ -30,6 +30,9 @@ export interface SummaryState {
 const SILENT_MS = 15 * 60_000;
 const MOST_WAITING = 20;
 
+/** file: a recording is being written down, on a computer without the memory for both */
+type Hold = 'recording' | 'question' | 'file';
+
 export class MinutesWriter {
   readonly state: SummaryState;
   private readonly states = new Map<string, MinutesState>();
@@ -40,7 +43,7 @@ export class MinutesWriter {
   /** the minutes as they were before a correction, for taking it back */
   private readonly before = new WeakMap<Correction, Minutes>();
   /** what the computer is needed for now, more than for this */
-  private readonly held = new Set<'recording' | 'question'>();
+  private readonly held = new Set<Hold>();
   /** the writer was ended here, not by a fault */
   private ended = false;
   /** what it answers has a name that was taken back, also if the answer is already here */
@@ -74,6 +77,25 @@ export class MinutesWriter {
     this.save();
     this.states.set(dir, { step: 'waiting' });
     this.next();
+  }
+
+  /** Its transcript is another one now, and what is being written comes from the old one. */
+  restart(dir: string): void {
+    this.drop(dir);
+    this.add(dir);
+  }
+  /** Its files were put back as they were, with the summary they had. */
+  reread(dir: string): void {
+    this.drop(dir);
+    this.o.waiting = this.o.waiting.filter((d) => d !== dir);
+    this.save();
+    this.states.set(dir, saved(dir));
+    this.o.changed();
+  }
+  private drop(dir: string): void {
+    if (dir !== this.at) return;
+    this.ended = this.stale = true;
+    this.child?.kill();
   }
 
   /** Takes a corrected name over into the minutes. was, now: the transcript before and after. False if minutes.md keeps the old name, because its owner has changed that file. */
@@ -121,12 +143,12 @@ export class MinutesWriter {
   }
 
   /** A recording needs the computer for itself, and so does a question: what was being written starts over afterwards. */
-  hold(by: 'recording' | 'question'): void {
+  hold(by: Hold): void {
     this.held.add(by);
     this.ended = !!this.child;
     this.child?.kill();
   }
-  release(by: 'recording' | 'question'): void {
+  release(by: Hold): void {
     this.held.delete(by);
     this.next();
   }
@@ -249,7 +271,7 @@ export class MinutesWriter {
       }
       if (this.ended) {
         this.ended = false;
-        this.states.set(dir, { step: 'waiting' });
+        this.states.set(dir, this.o.waiting.includes(dir) ? { step: 'waiting' } : saved(dir));
         return this.next();
       }
       why ||= `It stopped (code ${code}).`;

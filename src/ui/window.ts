@@ -1,5 +1,4 @@
 import { clock, speakerLabel } from '../transcript';
-import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
 import { Correct } from './correct';
 import { Find } from './find';
@@ -8,6 +7,7 @@ import { Player } from './player';
 import type { AppState, Bridge } from './state';
 import { el } from './el';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
+import { AskRecording, canBring, drops, languages, Strip } from './recordings';
 import { Summary } from './summary';
 import { Tickets } from './tickets';
 import { ticks } from './ticks';
@@ -46,6 +46,9 @@ const correct = new Correct($<HTMLDialogElement>('correct'), {
   people: () => app.people(),
   save: (lines, name) => void app.correct(lines, name),
 });
+const recordingWays = { do: (what: Parameters<Bridge['recordings']>[0]) => void app.recordings(what), begin: (...a: Parameters<Bridge['begin']>) => void app.begin(...a) };
+const askRecording = new AskRecording($<HTMLDialogElement>('bring'), recordingWays);
+const strip = new Strip($('strip'), recordingWays);
 
 const LABEL: Record<AppState['phase'], string> = { setup: 'Download', idle: 'Start listening', starting: 'Starting', recording: 'Stop', stopping: 'Finishing the transcript' };
 
@@ -146,9 +149,14 @@ function render(s: AppState): void {
   }
   const warnings = !m || view === 'home' || view === 'past' ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : []), ...(view === 'done' && m.writing ? [`Still writing down the last ${left(m.behindMs)}. You can start your next call meanwhile, or close the window: nothing is lost.`] : [])];
   if (warnings.join('\n') !== [...$('warnings').children].map((p) => p.textContent).join('\n')) $('warnings').replaceChildren(...warnings.map((w) => el('p', '', w)));
+  $('from-file').hidden = view !== 'past' || !canBring(s);
+  $('rewrite').hidden = view !== 'done' || !!m?.writing || !(s.sound.me || s.sound.them) || s.recordings.job?.step !== undefined;
+  text('rewrite', heard ? 'Redo transcript' : 'Write the transcript');
+  strip.show(s.recordings, view, view === 'done' ? s.folder : null);
+  askRecording.show(view === 'live' ? null : s.recordings.asking, s.language);
   // names can be corrected once no more lines come
   const done = view === 'done' && s.phase !== 'starting' && !m?.writing;
-  transcript(m, s.old, done ? s : null);
+  transcript(m, s.old, done ? s : null, s.text);
   if (view === 'live') jump = null;
   if (view === 'done' && jump !== null) {
     tab = jump === 'summary' ? 'summary' : 'lines';
@@ -229,11 +237,22 @@ type Row = { line: Line; at: string; live: boolean };
 const ICONS = { play: '<path class="go" d="M5 3.2v9.6L12.8 8z"/><path class="halt" d="M4 4h8v8H4z"/>', fix: '<path d="M10.6 2.6 13.4 5.4 5.6 13.2 2.4 13.6 2.8 10.4z"/>' };
 const hues = new Map<string, number>();
 let meeting = '';
+/** which of its texts, see AppState */
+let version = 0;
 
 /** Rows are kept and changed in place, so text can be selected and only new lines move. */
-function transcript(m: AppState['meeting'], old: boolean, done: AppState | null): void {
+function transcript(m: AppState['meeting'], old: boolean, done: AppState | null, now: number): void {
   const list = $('lines');
   const id = m ? `${m.startedAt} ${old}` : '';
+  if (version !== now) {
+    // the places of the lines are others now
+    version = now;
+    player.stop();
+    correct.close();
+    silent = '';
+    // the same meeting, so its tab stays
+    meeting = id;
+  }
   if (meeting !== id) {
     meeting = id;
     hues.clear();
@@ -317,11 +336,6 @@ const initials = (who: string) => {
   return who === 'You' ? 'You' : ([...(w[0] ?? '?')][0] + (w.length > 1 ? [...w.at(-1)!][0] : '')).toUpperCase();
 };
 
-function languages(): HTMLOptionElement[] {
-  const called = new Intl.DisplayNames(['en'], { type: 'language' });
-  const all = LANGUAGES.map((l) => new Option(called.of(l.split('-')[0]), l)).sort((a, b) => a.text.localeCompare(b.text));
-  return [new Option('Detect it', 'auto'), ...all];
-}
 function blank(): HTMLElement {
   const li = el('li', '', '');
   const face = el('span', 'face', '');
@@ -353,6 +367,19 @@ $('tabs').onkeydown = (e) => {
 $('get').onclick = () => models.open();
 $('pick').onclick = () => speech.open();
 $('open').onclick = () => void app.call('open');
+$('rewrite').onclick = () => void app.recordings('again');
+const chosen = $<HTMLInputElement>('file');
+const bring = async (files: Iterable<File>) => {
+  for (const f of files) await app.bring(f);
+};
+$('from-file').onclick = () => chosen.click();
+chosen.onchange = () => {
+  const files = [...(chosen.files ?? [])];
+  // the same file can be chosen again
+  chosen.value = '';
+  void bring(files);
+};
+drops($('drop'), () => canBring(state) && document.querySelector('dialog[open]') === null, (files) => void bring(files));
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
 let typing: number | undefined;
 query.oninput = () => {

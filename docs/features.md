@@ -4,6 +4,8 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Bring in a recording](#bring-in-a-recording) | Drop in a sound or video file, and get the transcript, the summary and the tasks |
+| [Write a transcript again](#write-a-transcript-again) | Turn a saved recording into text once more, with the names you corrected |
 | [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
 | [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
 | [Jira tickets from tasks](#jira-tickets-from-tasks) | Review the tasks of a meeting, and create the ones you approve in Jira |
@@ -25,6 +27,60 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Bring in a recording
+
+**Shipped December 26, 2026**
+
+<img src="media/bring.gif" width="760" alt="A sound file is dropped on the window. A picture of its sound appears with a title and a date, and a little later it is a meeting with a transcript and speakers" />
+
+Drop a sound or video file anywhere on the window, or press **Bring in a recording** under **Past meetings**. It becomes a meeting like any other: with a
+transcript, a [summary and tasks](#summary-and-tasks), and lines that you can [hear, search and correct](#hear-a-line-again-and-correct-a-name).
+
+1. **Check the title, the day and the language.** The title and the day are filled in from the file.
+2. **Press Write it down.** A strip at the bottom of the window shows how far it is and how long it will take. You can go on using the app, or start with
+   the next file: they are done one after the other.
+3. **Press Open** when it is ready, and name the people: press **Speaker 1** beside a line, and type who it is.
+
+| | |
+| --- | --- |
+| **Files** | MP3, M4A, AAC, WAV, FLAC, OGG, Opus and WebM, and the sound of MP4, MOV and MKV videos |
+| **Time** | About 7 minutes for a call of half an hour with the most accurate model, on a computer with four cores. The light model is only a little faster, because telling the voices apart takes the same time |
+| **Your file** | Is only read, never changed. The meeting's folder gets a small copy of the sound, about 15 MB an hour |
+| **A call begins meanwhile** | The call goes first. The file waits, and goes on after it |
+| **You close the window** | The app finishes the file out of sight, and then ends |
+| **Stop** in the strip | Nothing is kept |
+
+Everything happens on your computer, as with your own calls.
+
+**Limits today:**
+
+- A file has all voices on one track, so OpenDebrief can't know which of them is you. They are Speaker 1, Speaker 2 and so on, up to eight, until you name them.
+- The sound of some files can't be read, such as copy-protected ones and old formats like WMA. The window then says so.
+- When the app or the computer stops in the middle, bring in the file again.
+
+*The GIF is the real app with a recording of two real people reading aloud. The wait is played faster.*
+
+## Write a transcript again
+
+**Shipped December 26, 2026**
+
+<img src="media/again.gif" width="760" alt="Redo transcript is pressed in a finished meeting. The lines are written again, and the name that was corrected before is still there" />
+
+Open a meeting under **Past meetings** and press **Redo transcript**. OpenDebrief listens to the saved sound again and writes new text, for example after you
+chose [another speech model](#two-speech-models-for-english) or when the language was wrong.
+
+- **Names stay,** also the ones you corrected. A line gets the name that was there at the same moment before.
+- **The summary and tasks are written again** from the new text.
+- **Jira tickets** stay beside their tasks.
+- **The text before is kept,** in the folder `earlier` inside the meeting's folder. To have it back, press **Undo** in the strip, or later
+  **Redo transcript** and **Bring back the earlier text**.
+
+**A recording that broke off,** for example because the computer shut down, has its sound but no text. It says **Write the transcript** there, and becomes a full meeting.
+
+**Limits today:** if you changed `transcript.md` by hand, your changes are in the earlier copy, not in the new one. A meeting whose sound files were deleted can't be written again.
+
+*The GIF is the real app with the same recording. The wait is played faster.*
 
 ## Starts and stops with your calls
 
@@ -70,7 +126,7 @@ the call is open on your screen.
 
 ## Nothing missed
 
-**Shipped December 25, 2026**
+**Shipped December 25, 2026 · Updated December 26, 2026**
 
 <img src="media/catchup.gif" width="760" alt="After Stop, the window says how much is still to be written, and the missing lines appear one by one" />
 
@@ -92,8 +148,8 @@ The sound is recorded from the moment you press **Start listening**, and every b
 - **If a model can't be loaded or stops,** the sound is still recorded, and the window tells you.
 - **With less than 12 GB of memory,** the models are let go right after each call, to leave room for the summary.
 
-**Limits today:** if the computer shuts down while text is still being written, the rest stays unwritten. The sound is saved, but the app can't
-turn a saved recording into text yet.
+**Limits today:** if the computer shuts down while text is still being written, the rest stays unwritten. The sound is saved, so you can have the
+[transcript written again](#write-a-transcript-again).
 
 *This GIF is the real app, slowed down on purpose so that it can't keep up, and played faster.*
 
@@ -370,7 +426,7 @@ a browser shows OpenDebrief its page only a few seconds after you start listenin
 
 ## Past meetings
 
-**Shipped December 24, 2026 · Updated December 25, 2026**
+**Shipped December 24, 2026 · Updated December 26, 2026**
 
 <img src="media/history.gif" width="760" alt="A list of past meetings, grouped by day. One is opened and shows its transcript with a time on each line" />
 
@@ -383,7 +439,8 @@ a browser shows OpenDebrief its page only a few seconds after you start listenin
 - **Search them, or ask a question** about all of them: [how](#search-and-ask-your-past-meetings).
 - **Older recordings are there too.** The list is read from the meetings' folders, so it also has those from before this feature. Delete
   or move a folder, and the meeting leaves the list. Rename it, and it stays.
-- **Recordings that broke off** are listed as well, so that you can find their sound.
+- **Recordings that broke off** are listed as well. [Write the transcript](#write-a-transcript-again) turns their sound into text.
+- **Recordings from elsewhere** can join the list: [how](#bring-in-a-recording).
 
 **The title is the scheduled one**, read from the call window while you record, so no calendar sign-in is needed. It also heads the
 transcript and is saved in it.
@@ -563,7 +620,7 @@ and NVIDIA's Nemotron 3.5 for other languages. The voice model is NVIDIA's Nemot
 
 ## A folder for each meeting
 
-**Shipped December 24, 2026 · Updated December 24, 2026**
+**Shipped December 24, 2026 · Updated December 26, 2026**
 
 <img src="media/saved.gif" width="760" alt="After Stop, the window says Transcript saved and shows the folder" />
 
@@ -576,6 +633,7 @@ Each meeting gets a folder in `OpenDebrief` in your Documents, named after the d
 | `minutes.md`, `minutes.json` | The summary, decisions and tasks, to read or for other programs |
 | `tickets.json` | The Jira tickets made from the tasks, if there are any |
 | `me.ogg`, `them.ogg` | Your microphone, and the computer's sound (`.m4a` on a Mac) |
+| `earlier` | The transcript and summary from before, if you had it written again |
 | `call-window.json` | Who was in the call and who was talking, moment by moment |
 | `log.txt` | What happened, and the shape of the call window with names blanked out |
 

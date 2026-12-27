@@ -4,6 +4,7 @@ import type { Tier } from '../minutes/model';
 import type { JiraState, Order } from '../main/jira';
 import type { SummaryState } from '../main/minutes';
 import type { Board, Person, Project } from '../jira/jira';
+import type { RecordingsState } from '../main/recordings';
 import type { SpeechState } from '../main/speech';
 import type { Quality } from '../model/speech';
 import type { SessionState } from '../main/session';
@@ -41,6 +42,10 @@ export interface AppState {
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
+  /** recordings that are turned into text */
+  recordings: RecordingsState;
+  /** counts up when the meeting in the window gets another text */
+  text: number;
 }
 /** what the floating recorder shows */
 export interface BarState {
@@ -59,6 +64,12 @@ export interface Bridge {
   call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
   /** the floating recorder is held here, in its window, and follows the pointer until `drop` */
   dragBar(x: number, y: number): Promise<void>;
+  /** ask about this file, to turn it into a meeting */
+  bring(file: File): Promise<void>;
+  /** again: ask about the open meeting's recording. back: bring its earlier text back. forget: close the question. cancel: stop the one being written. open, away: the one that is ready */
+  recordings(what: 'again' | 'back' | 'forget' | 'cancel' | 'open' | 'away'): Promise<void>;
+  /** yes to the question with this number */
+  begin(id: number, answer: { title: string; startedAt: number; language: string }): Promise<void>;
   setName(name: string): Promise<void>;
   /** use this summary model, and download it first if it isn't here */
   setModel(tier: Tier): Promise<void>;
