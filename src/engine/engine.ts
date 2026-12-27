@@ -113,7 +113,7 @@ process.on('message', (m: ToEngine) => {
       audioSec += tracks[m.track].push(m.ms, m.samples);
       tracks[m.track === 'me' ? 'them' : 'me'].idle(end);
       decodeSec += (performance.now() - t0) / 1000;
-      if (Date.now() - told > 2000) {
+      if (m.tell || Date.now() - told > 2000) {
         told = Date.now();
         send({ t: 'speed', audioSec, decodeSec, ms: end });
       }

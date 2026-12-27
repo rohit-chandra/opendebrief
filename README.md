@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Summary styles
+### 1. Bring in a recording, or redo an old one
+
+**Shipped December 26, 2026**
+
+Drop a sound or video file on the window and get its transcript, summary and tasks. Or have a saved meeting written down again, for example with a
+better speech model: the names you corrected stay. [More](docs/features.md#bring-in-a-recording)
+
+</td><td>
+
+<img src="docs/media/bring.gif" width="460" alt="A sound file is dropped on the window, and a little later it is a meeting with a transcript and speakers" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Summary styles
 
 **Shipped December 26, 2026**
 
@@ -55,7 +70,7 @@ stuck on. The app picks one from the call's name, and remembers yours. [More](do
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A follow-up email after each call
+### 3. A follow-up email after each call
 
 **Shipped December 26, 2026**
 
@@ -70,7 +85,7 @@ own email. It is off until you turn it on, and OpenDebrief never sends anything 
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Your own words
+### 4. Your own words
 
 **Shipped December 26, 2026**
 
@@ -85,7 +100,7 @@ meetings. [More](docs/features.md#your-own-words)
 
 <table><tr><td width="42%" valign="top">
 
-### 4. A brief before each meeting
+### 5. A brief before each meeting
 
 **Shipped December 26, 2026**
 
@@ -95,21 +110,6 @@ them off right there. A small card reminds you five minutes before. [More](docs/
 </td><td>
 
 <img src="docs/media/brief.gif" width="460" alt="The next meeting on the home page opens into its brief: who comes, the last meeting, and open tasks, of which one is ticked" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Opens when your computer starts
-
-**Shipped December 26, 2026**
-
-One switch, and OpenDebrief is there after every restart, minimised and out of your way. With **Start and stop with my calls** on too, no
-meeting is missed because you forgot to open it. [More](docs/features.md#opens-when-your-computer-starts)
-
-</td><td>
-
-<img src="docs/media/login.gif" width="460" alt="The switch Open when my computer starts is turned on, and the frame around both switches lights up" />
 
 </td></tr></table>
 
@@ -134,6 +134,7 @@ meeting is missed because you forgot to open it. [More](docs/features.md#opens-w
    ready for you to check and send.
 10. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
 11. Press **Connect your calendar** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
+12. Have a recording from elsewhere? Drop the file on the window.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with

@@ -15,7 +15,7 @@ import { _electron } from 'playwright-core';
 import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'brief', 'login', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'email', 'talk', 'catchup', 'styles', 'standup', 'notes'];
+const NAMES = ['hero', 'setup', 'home', 'brief', 'login', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'email', 'talk', 'catchup', 'styles', 'standup', 'notes', 'bring', 'again'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -570,6 +570,66 @@ if (old) {
   await page.locator('#history').click();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
+// a file from elsewhere becomes a meeting, and is then written down once more
+if (wanted('bring') || wanted('again')) {
+  const file = path.join(work, 'Reading group 2026-12-18 10-00.m4a');
+  await ffmpeg(['-i', path.join(root, 'test/voices/them.wav'), '-c:a', 'aac', '-b:a', '96k', file]);
+  const strip = page.locator('#strip');
+  const press = async (it, rest = 500) => {
+    await it.hover();
+    await wait(rest);
+    await it.click();
+  };
+  const ready = () => page.locator('#strip[data-step="ready"]').waitFor({ timeout: 300_000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
+  await page.locator('#history').click();
+  await wait(600);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // the pointer of the system carries the file, so it is not in the picture
+  const cdp = await page.context().newCDPSession(page);
+  const drag = (type) => cdp.send('Input.dispatchDragEvent', { type, x: 380, y: 340, data: { items: [], files: [file], dragOperationsMask: 1 } });
+  const f = film(page);
+  await wait(1000);
+  await drag('dragEnter');
+  await drag('dragOver');
+  await wait(1700);
+  await drag('drop');
+  await page.locator('#bring button.do:enabled').waitFor();
+  await wait(2200);
+  await press(page.locator('#bring button.do'));
+  const began = f.since();
+  await ready();
+  const over = f.since();
+  await wait(1200);
+  await press(strip.getByRole('button', { name: 'Open' }));
+  await wait(600);
+  if (await page.locator('#tab-lines').isVisible()) await page.locator('#tab-lines').click();
+  await wait(2600);
+  const { list, end } = await f.stop();
+  gif('bring', { list }, 0, end, 1, [began + 1.5, over - 0.5]);
+  if (wanted('again')) {
+    await page.locator('#lines li .who:visible').first().click();
+    await page.locator('#correct input').fill('Priya Shah');
+    await page.locator('#correct .ways button').first().click();
+    await page.locator('#undo').waitFor();
+    await page.mouse.move(380, 100);
+    await wait(800);
+    const g = film(page);
+    await wait(1500);
+    await press(page.locator('#rewrite'));
+    await page.locator('#bring button.do:enabled').waitFor();
+    await wait(2600);
+    await press(page.locator('#bring button.do'));
+    const from = g.since();
+    await ready();
+    const to = g.since();
+    await wait(3200);
+    const { list, end } = await g.stop();
+    gif('again', { list }, 0, end, 1, [from + 1.5, to - 0.5]);
+  }
+  await page.locator('#history').click();
+  await page.locator('#history').click();
+}
 // another style for a meeting: the picker, and the notes that the model writes for it
 if (styled) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
@@ -679,7 +739,7 @@ const finish = async () => {
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'brief', 'speech', 'search', 'ask', 'tickets', 'email', 'talk', 'styles', 'standup', 'words'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'brief', 'speech', 'search', 'ask', 'tickets', 'email', 'talk', 'styles', 'standup', 'words', 'bring', 'again'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

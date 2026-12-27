@@ -47,7 +47,8 @@ export type ToEngine =
   /** words: the user's own, see src/words.ts */
   | { t: 'load'; speech: SpeechFiles; vad: string; threads: number; words: string[] }
   | { t: 'begin'; language: Language }
-  | { t: 'audio'; track: Track; ms: number; samples: Float32Array }
+  /** tell: say so with 'speed' once this is worked off */
+  | { t: 'audio'; track: Track; ms: number; samples: Float32Array; tell?: boolean }
   | { t: 'end' };
 
 export type FromEngine =
@@ -62,9 +63,10 @@ export type FromEngine =
 export type ToVoices =
   | { t: 'load'; model: string; threads: number }
   | { t: 'begin' }
-  | { t: 'audio'; ms: number; samples: Float32Array }
+  /** tell: say so with 'heard' once this is worked off */
+  | { t: 'audio'; ms: number; samples: Float32Array; tell?: boolean }
   /** the call has reached this time, whether or not the computer plays anything */
   | { t: 'idle'; ms: number }
   | { t: 'end' };
 
-export type FromVoices = { t: 'loaded' } | { t: 'voices'; block: VoiceBlock } | { t: 'ended'; /** seconds at which the call's sound had short breaks */ breaks?: number[] } | { t: 'error'; message: string };
+export type FromVoices = { t: 'loaded' } | { t: 'voices'; block: VoiceBlock } | { t: 'heard'; ms: number } | { t: 'ended'; /** seconds at which the call's sound had short breaks */ breaks?: number[] } | { t: 'error'; message: string };

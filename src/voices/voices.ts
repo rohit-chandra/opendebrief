@@ -40,6 +40,7 @@ async function handle(m: ToVoices): Promise<void> {
   } else if (m.t === 'audio') {
     track?.push(m.ms, m.samples);
     await track?.drain();
+    if (m.tell) send({ t: 'heard', ms: m.ms + m.samples.length / 16 });
   } else if (m.t === 'idle') {
     track?.idle(m.ms);
     await track?.drain();
