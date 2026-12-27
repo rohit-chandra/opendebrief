@@ -34,23 +34,23 @@ mistakes included.
 
 **Shipped December 26, 2026**
 
-<img src="media/export.gif" width="760" alt="Export is pressed in a finished meeting. The page is shown beside two switches. Full transcript is switched on, more sheets appear behind the page, and a PDF is saved" />
+<img src="media/export.gif" width="760" alt="Export is pressed in a finished meeting. The page itself is shown, with one bar below it. Both is chosen, the page is scrolled down to the transcript, and a PDF is saved" />
 
 Share a meeting with people who don't have OpenDebrief. In a finished meeting, also an old one, press **Export**.
 
-1. **Choose what goes in:** the summary and tasks, the full transcript, or both. The page beside it changes with you.
+1. **Choose what goes in:** the **Summary** with its tasks, the full **Transcript**, or **Both**. You see the page as it will be, and can scroll through it.
 2. **Press Word or PDF,** and say where to save it. Then **Open** it, or **Show in folder**, ready to attach.
 
-<img src="media/export-page.png" width="560" alt="The first page of the PDF: the title and date, a coloured band that shows who spoke when, the summary, the tasks of each person with boxes to tick, the decisions and the transcript" />
+<img src="media/export-page.png" width="560" alt="The first page of the PDF: the date and title on a soft panel from teal to violet, a coloured band that shows who spoke when with the share of each person, the summary, the tasks of each person with circles to tick, the decisions and the transcript" />
 
 | | Word | PDF |
 | --- | --- | --- |
 | **Good for** | Changing the text, or pasting it into another document | Reading, printing and sending |
-| **Tasks** | Boxes you can tick in Word | Boxes to tick on paper |
+| **Tasks** | Boxes you can tick in Word | Circles to tick on paper |
 | **To find your way** | Word's own headings, for its navigation pane | Bookmarks for each part, and text you can search and copy |
 | **Letters** | Calibri | The app's own, inside the file |
 
-- **The coloured band** under the title shows who spoke when, from the start of the recording to its end.
+- **The coloured band** under the title shows who spoke when, from the start of the recording to its end. Below it stands how much of the talking each person did.
 - **Your name, not "You".** The file uses your name from **Your name in calls**. If that is empty, the export window asks for it. In the summary's own
   sentences "You" stays, with a line below that says who it is.
 - **The file has a clear name,** such as `Website relaunch 2026-12-25.pdf`. The page is A4 or Letter, whichever your country uses.

@@ -334,8 +334,11 @@ if (wanted('export')) {
   await wait(1300);
   await press(page.locator('#share'));
   await wait(2200);
-  await press(box.locator('[name="transcript"]'));
-  await wait(1900);
+  await press(box.locator('label', { hasText: 'Both' }));
+  await wait(1300);
+  const desk = box.locator('.desk');
+  for (let y = 0; y < 560; y += 20) await desk.evaluate((e, to) => void (e.scrollTop = to), y);
+  await wait(1500);
   await press(box.locator('[data-format="pdf"]'));
   await box.locator('.saved p').waitFor();
   await wait(2800);

@@ -1,4 +1,4 @@
-// "Export meeting": what goes into the file, with the page itself beside it, and the two kinds of file.
+// "Export meeting": the page itself, and a bar below it with what goes into the file and the two kinds of file.
 
 import { page } from '../export/page';
 import { paper, type Format, type Parts, type Source } from '../export/paper';
@@ -6,19 +6,22 @@ import type { Exported } from '../main/export';
 import { speakerLabel } from '../transcript';
 import { el } from './el';
 
-/** more than fits on the first page */
-const PREVIEW_TURNS = 24;
+/** a few pages to scroll through; three hours would be slow to draw */
+const PREVIEW_TURNS = 60;
+
+type Choice = 'summary' | 'transcript' | 'both';
 
 export class Export {
   private meeting: (Source & { dir: string }) | null = null;
-  /** the meeting that the switches were set for */
+  /** the meeting that the choice was made for */
   private dir = '';
   private drawn = '';
   private busy = false;
-  private readonly sheets: HTMLElement;
+  private readonly desk: HTMLElement;
+  private readonly sheet: HTMLElement;
   private readonly paper: HTMLElement;
-  private readonly summary: HTMLInputElement;
-  private readonly transcript: HTMLInputElement;
+  private readonly rest: HTMLElement;
+  private readonly choices: HTMLInputElement[];
   private readonly me: HTMLInputElement;
   private readonly formats: HTMLButtonElement[];
   private readonly problem: HTMLElement;
@@ -29,19 +32,29 @@ export class Export {
     private readonly o: { save(dir: string, format: Format, parts: Parts): Promise<Exported>; open(what: 'file' | 'folder'): void; name(name: string): void },
   ) {
     const find = <T extends HTMLElement>(q: string) => box.querySelector<T>(q)!;
-    this.sheets = find('.sheets');
-    this.paper = find('.paper');
-    this.summary = find('[name="summary"]');
-    this.transcript = find('[name="transcript"]');
+    this.desk = find('.desk');
+    this.sheet = find('.sheet');
+    // on its own, so that the window's styles leave the page as it is printed
+    const root = find('.page').attachShadow({ mode: 'open' });
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'paper.css';
+    this.paper = el('div', 'paper', '');
+    root.append(css, this.paper);
+    this.rest = find('.rest');
+    this.choices = [...box.querySelectorAll<HTMLInputElement>('[name="parts"]')];
     this.me = find('[name="me"]');
     this.problem = find('.problem');
     this.saved = find('.saved');
     this.formats = [...box.querySelectorAll<HTMLButtonElement>('[data-format]')];
     for (const b of this.formats) b.onclick = () => void this.save(b);
-    this.summary.onchange = this.transcript.onchange = () => {
-      this.said(null);
-      this.draw();
-    };
+    for (const c of this.choices)
+      c.onchange = () => {
+        this.said(null);
+        this.draw();
+        this.desk.scrollTop = 0;
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) this.sheet.animate([{ translate: '0 26px', opacity: 0.35 }, {}], { duration: 380, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+      };
     this.me.oninput = () => this.draw();
     this.me.onchange = () => o.name(this.me.value);
     find('.close').onclick = () => box.close();
@@ -57,7 +70,7 @@ export class Export {
     if (!this.box.open) return;
     if (!meeting || meeting.dir !== this.dir) return this.box.close();
     // the summary was written while this was open
-    if (meeting.minutes && !had) this.summary.checked = true;
+    if (meeting.minutes && !had) this.choose('summary');
     this.draw();
   }
 
@@ -66,8 +79,7 @@ export class Export {
     if (!m) return;
     if (m.dir !== this.dir) {
       this.dir = m.dir;
-      this.transcript.checked = !m.minutes;
-      this.summary.checked = !!m.minutes;
+      this.choose(m.minutes ? 'summary' : 'transcript');
     }
     this.me.value = m.me;
     // asked for only while the app doesn't know it, and somebody would wonder who "You" is
@@ -75,24 +87,32 @@ export class Export {
     this.said(null);
     this.draw();
     this.box.showModal();
-    this.formats[0].focus();
+    this.desk.scrollTop = 0;
+    this.formats.at(-1)!.focus();
+  }
+
+  private choose(it: Choice): void {
+    for (const c of this.choices) c.checked = c.value === it;
   }
 
   private get parts(): Parts {
-    return { summary: this.summary.checked && !!this.meeting?.minutes, transcript: this.transcript.checked };
+    const it = this.choices.find((c) => c.checked)?.value as Choice;
+    return { summary: it !== 'transcript', transcript: it !== 'summary' };
   }
 
   private draw(): void {
     const m = this.meeting!;
-    this.summary.disabled = !m.minutes;
-    if (!m.minutes) this.summary.checked = false;
-    this.box.querySelector<HTMLElement>('.unwritten')!.hidden = !!m.minutes;
+    if (!m.minutes) this.choose('transcript');
+    for (const c of this.choices) {
+      c.disabled = !m.minutes && c.value !== 'transcript';
+      c.parentElement!.title = c.disabled ? 'There is no summary of this meeting yet' : '';
+    }
     const parts = this.parts;
-    const none = !parts.summary && !parts.transcript;
-    for (const b of this.formats) b.disabled = this.busy || none;
-    this.sheets.classList.toggle('many', parts.transcript);
-    this.sheets.classList.toggle('empty', none);
-    const html = page(paper({ ...m, me: this.me.value }, parts), PREVIEW_TURNS);
+    for (const b of this.formats) b.disabled = this.busy;
+    const it = paper({ ...m, me: this.me.value }, parts);
+    this.sheet.classList.toggle('many', parts.transcript);
+    this.rest.hidden = (it.turns?.length ?? 0) <= PREVIEW_TURNS;
+    const html = page(it, PREVIEW_TURNS);
     if (html === this.drawn) return;
     this.drawn = html;
     this.paper.innerHTML = html;
@@ -119,13 +139,12 @@ export class Export {
   private said(done: Exported): void {
     this.problem.hidden = !(done && 'why' in done);
     this.problem.textContent = done && 'why' in done ? done.why : '';
-    this.sheets.classList.toggle('done', !!done && 'file' in done);
     if (!done || !('file' in done)) return this.saved.replaceChildren();
     const act = (label: string, what: 'file' | 'folder') => {
-      const b = el('button', 'link', label);
+      const b = el('button', '', label);
       b.onclick = () => this.o.open(what);
       return b;
     };
-    this.saved.replaceChildren(el('p', '', 'Saved ', el('bdi', '', done.file)), act('Open', 'file'), act('Show in folder', 'folder'));
+    this.saved.replaceChildren(el('p', '', '', el('bdi', '', done.file)), act('Open', 'file'), act('Show in folder', 'folder'));
   }
 }

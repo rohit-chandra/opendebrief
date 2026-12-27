@@ -1,7 +1,7 @@
 import { inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { page } from '../src/export/page';
-import { fileName, paper, type Source } from '../src/export/paper';
+import { fileName, initials, paper, type Source } from '../src/export/paper';
 import { rightToLeft, word } from '../src/export/word';
 import type { Line } from '../src/types';
 
@@ -24,6 +24,10 @@ describe('what an exported meeting says', () => {
     expect(p.summary!.tasks.map((t) => t.owner)).toEqual(['Sam Lee', 'Priya Shah', 'No owner yet']);
     expect(p.summary!.text).toBe('You and Priya Shah talked.');
     expect(p.summary!.you).toBe('Sam Lee');
+  });
+
+  it('says how much each person spoke', () => {
+    expect(paper(meeting, all).people.map((x) => x.share)).toEqual([0.2, 0.4, 0.2]);
   });
 
   it('keeps "You" while the name is not known', () => {
@@ -51,6 +55,10 @@ it('writes a page in which nothing that was said is markup', () => {
   expect(html).not.toMatch(/<b>it|<img/);
   expect(html).toContain('I will write &#60;b&#62;it&#60;/b&#62; &#38; more');
   expect(page(paper(meeting, all), 1)).not.toContain('hello');
+});
+
+it('shortens a name for its circle', () => {
+  expect(['Priya Shah', 'Anna', 'Speaker 12', 'Ana (Acme) de Ruiz', '田中 雪', '—', ''].map(initials)).toEqual(['PS', 'A', '12', 'AR', '田雪', '', '']);
 });
 
 it('names the file so that every system takes it', () => {

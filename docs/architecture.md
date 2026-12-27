@@ -303,7 +303,7 @@ What the file says is decided once, and drawn in two ways:
 | Step | Where | What happens |
 | --- | --- | --- |
 | **Say** | `src/export/paper.ts` | Lines and minutes become a `Paper`: title, people, who spoke when, tasks by person, turns. "You" becomes the user's name here, except inside the summary's sentences, where it can be an ordinary word |
-| **Draw a page** | `src/export/page.ts`, `ui/paper.css` | One piece of HTML with classes only. The export window shows it as the preview, so what you see is what is printed |
+| **Draw a page** | `src/export/page.ts`, `ui/paper.css` | One piece of HTML with classes only. The export window shows it as the preview, in a shadow root that the window's own styles don't reach, so what you see is what is printed |
 | **Print it** | `src/main/export.ts` | A window out of sight loads `ui/paper.html`, gets that HTML, and prints it with bookmarks and tags for screen readers. It takes the fonts for other languages from the computer |
 | **Or write Word** | `src/export/word.ts` | Word's own headings, lists, tick boxes and footer. The band of who spoke when is a small picture |
 

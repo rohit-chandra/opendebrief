@@ -1,6 +1,7 @@
 // The meeting as a Word file, made of Word's own headings, lists and tick boxes, so that it can be edited like any other.
 
 import { AlignmentType, BorderStyle, CheckBox, Document, Footer, HeadingLevel, ImageRun, LevelFormat, Packer, PageNumber, Paragraph, TabStopType, TextRun, type IParagraphOptions } from 'docx';
+import { percent } from '../talk';
 import { fine, INK, NOBODY_INK, type Hue, type Paper } from './paper';
 
 const DXA = 1440;
@@ -30,13 +31,13 @@ export async function word(m: Paper, o: { size: PageSize; ribbon: Buffer | null 
     const about = { name: 'Who spoke when', title: 'Who spoke when', description: `Who spoke when: ${m.people.map((p) => p.name).join(', ')}` };
     out.push(new Paragraph({ spacing: { after: 100 }, children: [new ImageRun({ type: 'png', data: o.ribbon, transformation: { width, height: 11 }, altText: about })] }));
   }
-  if (m.people.length) out.push(new Paragraph({ spacing: { after: 120 }, children: m.people.flatMap((p, i) => [run(`${i ? '     ' : ''}●  `, { color: ink(p.hue) }), run(p.name)]) }));
+  if (m.people.length) out.push(new Paragraph({ spacing: { after: 120 }, children: m.people.flatMap((p, i) => [run(`${i ? '     ' : ''}●  `, { color: ink(p.hue) }), run(p.name, { bold: true }), run(`  ${percent(p.share)}`, { color: SOFT })]) }));
 
   const heading = (text: string) => para(text, { heading: HeadingLevel.HEADING_1 });
   const person = (name: string, hue: Hue) => para(name, { heading: HeadingLevel.HEADING_2 }, { color: ink(hue) });
   const s = m.summary;
   if (s) {
-    out.push(heading('Summary'), para(s.text));
+    out.push(heading('Summary'), para(s.text, {}, { size: 26 }));
     if (s.you) out.push(para(`“You” is ${s.you}.`, {}, { color: SOFT }));
     out.push(heading('Tasks'));
     if (!s.tasks.length) out.push(para('No tasks came up in this meeting.', {}, { color: SOFT }));
@@ -68,7 +69,7 @@ export async function word(m: Paper, o: { size: PageSize; ribbon: Buffer | null 
     styles: {
       default: {
         document: { run: { font, size: 22, color: '1b2036' }, paragraph: { spacing: { after: 120, line: 276 } } },
-        title: { run: { font, size: 52, bold: true, color: '1b2036' }, paragraph: { spacing: { after: 40, line: 240 } } },
+        title: { run: { font, size: 56, bold: true, color: '1b2036' }, paragraph: { spacing: { after: 40, line: 240 } } },
         heading1: { run: { font, size: 30, bold: true, color: '1b2036' }, paragraph: { spacing: { before: 360, after: 100 }, keepNext: true } },
         heading2: { run: { font, size: 23, bold: true }, paragraph: { spacing: { before: 180, after: 60 }, keepNext: true } },
       },

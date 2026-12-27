@@ -44,12 +44,11 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 **Shipped December 26, 2026**
 
-Share a meeting with anyone. Choose the summary and tasks, the transcript, or both, see the page change beside it, and save a clean Word file or
-PDF. [More](docs/features.md#export-to-word-and-pdf)
+Share a meeting with anyone. Choose the summary, the transcript or both, look through the page as it will be, and save a clean Word file or PDF. [More](docs/features.md#export-to-word-and-pdf)
 
 </td><td>
 
-<img src="docs/media/export.gif" width="460" alt="The page of a meeting is shown beside two switches, the transcript is added, and a PDF is saved" />
+<img src="docs/media/export.gif" width="460" alt="The page of a meeting is shown, the transcript is added and scrolled through, and a PDF is saved" />
 
 </td></tr></table>
 

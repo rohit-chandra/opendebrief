@@ -7,7 +7,6 @@
     <link rel="stylesheet" href="colors.css" />
     <link rel="stylesheet" href="font.css" />
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="paper.css" />
   </head>
   <body data-view="home">
     <canvas id="globe" aria-hidden="true"></canvas>
@@ -92,21 +91,24 @@
       <div class="foot"><button class="quiet close">Close</button></div>
     </dialog>
     <dialog id="export" aria-labelledby="export-title">
-      <div class="desk" aria-hidden="true"><div class="sheets"><div class="paper"></div></div></div>
-      <div class="side">
-        <h2 id="export-title">Export meeting</h2>
-        <p>A clean copy for anyone, with or without OpenDebrief.</p>
-        <label class="choice">Summary and tasks <input class="switch" type="checkbox" role="switch" name="summary" /></label>
-        <p class="unwritten" hidden>There is no summary of this meeting yet.</p>
-        <label class="choice">Full transcript <input class="switch" type="checkbox" role="switch" name="transcript" /></label>
-        <label class="mine" hidden>Your name, shown instead of “You” <input name="me" maxlength="100" spellcheck="false" autocomplete="off" /></label>
-        <div class="formats">
-          <button data-format="docx"><b>Word</b>To edit</button>
-          <button data-format="pdf"><b>PDF</b>To read or print</button>
-        </div>
+      <h2 id="export-title">Export meeting</h2>
+      <button class="close" aria-label="Close" title="Close"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" /></svg></button>
+      <div class="desk" role="region" aria-label="Preview" tabindex="0"><div class="sheet"><div class="page"></div></div><p class="rest" hidden>The rest of the transcript is in the file.</p></div>
+      <div class="dock">
+        <label class="mine" hidden>Your name <input name="me" placeholder="Shown instead of “You”" maxlength="100" spellcheck="false" autocomplete="off" /></label>
         <p class="problem" role="alert" hidden></p>
         <div class="saved" role="status"></div>
-        <button class="quiet close">Close</button>
+        <div class="bar">
+          <fieldset aria-label="What goes in">
+            <label><input type="radio" name="parts" value="summary" />Summary</label>
+            <label><input type="radio" name="parts" value="transcript" />Transcript</label>
+            <label><input type="radio" name="parts" value="both" />Both</label>
+          </fieldset>
+          <div class="formats" role="group" aria-label="Save as">
+            <button data-format="docx">Word</button>
+            <button data-format="pdf">PDF</button>
+          </div>
+        </div>
       </div>
     </dialog>
     <dialog id="correct" aria-labelledby="correct-title">

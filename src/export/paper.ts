@@ -2,6 +2,7 @@
 // have the app, so "You" becomes the user's name wherever it is certain.
 
 import { byPerson, ownerLabel, type Minutes } from '../minutes/minutes';
+import { talkTime } from '../talk';
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { length, time } from '../ui/when';
@@ -29,7 +30,8 @@ export interface Paper {
   title: string;
   /** when it was, and how long */
   facts: string;
-  people: { name: string; hue: Hue }[];
+  /** share: of everybody's talking, 0 to 1 */
+  people: { name: string; hue: Hue; share: number }[];
   /** who spoke when: from and to are parts of the meeting, 0 to 1 */
   ribbon: { from: number; to: number; hue: Hue }[];
   summary: { text: string; decisions: string[]; tasks: { owner: string; hue: Hue; tasks: { text: string; due: string | null }[] }[]; /** who "you" is in the texts */ you: string | null } | null;
@@ -57,7 +59,8 @@ export function paper(m: Source, parts: Parts): Paper {
   };
   const end = m.lines.reduce((ms, l) => Math.max(ms, l.endMs), 0);
   const ribbon = m.lines.map((l) => ({ from: l.startMs / (end || 1), to: l.endMs / (end || 1), hue: hue(speakerLabel(l)) }));
-  const people = [...new Set(m.lines.map(speakerLabel))].filter((p) => p !== NOT_HEARD).map((p) => ({ name: called(p), hue: hue(p) }));
+  const shares = new Map(talkTime(m.lines).map((t) => [t.who, t.share]));
+  const people = [...new Set(m.lines.map(speakerLabel))].filter((p) => p !== NOT_HEARD).map((p) => ({ name: called(p), hue: hue(p), share: shares.get(p) ?? 0 }));
   const at = new Date(m.startedAt);
   const date = at.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   const facts = [date, time(m.startedAt), ...(end ? [length(end).replace('Under', 'under')] : [])].join(' · ');
@@ -87,6 +90,15 @@ export function paper(m: Source, parts: Parts): Paper {
     },
     turns: parts.transcript ? turns : null,
   };
+}
+
+/** What stands in the circle beside a name: "PS" for Priya Shah, "2" for Speaker 2, nothing for nobody */
+export function initials(name: string): string {
+  const speaker = /^Speaker (\d+)$/.exec(name);
+  if (speaker) return speaker[1];
+  const words = name.split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{N}]+/u, '')).filter(Boolean);
+  const first = (w?: string) => (w ? [...w][0].toUpperCase() : '');
+  return first(words[0]) + (words.length > 1 ? first(words.at(-1)) : '');
 }
 
 export const fine = (p: Paper): string => `Made with OpenDebrief. The words were written down by a speech model${p.summary ? ', and the summary by a language model' : ''}, so there can be mistakes.`;
