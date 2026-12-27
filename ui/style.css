@@ -127,9 +127,22 @@ body[data-phase="starting"] #glyph, body[data-phase="stopping"] #glyph, #main.bu
 #settings { margin-left: auto; display: grid; justify-items: end; gap: 10px; color: var(--soft); font-size: 13px; }
 input, select { font: inherit; font-size: 14px; width: 210px; min-height: 40px; padding: 0 14px; margin-left: 8px; color: var(--fg); background: var(--raised); border: 0; border-radius: 20px; }
 select { border-right: 12px solid var(--raised); }
-#by-itself { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; }
-input[role="switch"] { appearance: none; position: relative; width: 44px; min-height: 26px; padding: 0; border-radius: 13px; background: var(--hover); cursor: pointer; transition: background-color 0.18s ease-out; }
-input[role="switch"]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); transition: translate 0.22s var(--out), background-color 0.18s ease-out; }
+/* what happens without a click, in one place; its edge lights up once nothing is left to press */
+#by-itself { justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; padding: 4px 20px; border: 1.5px solid transparent; border-radius: 26px; background: linear-gradient(var(--raised), var(--raised)) padding-box, linear-gradient(var(--raised), var(--raised)) border-box; }
+#by-itself:has(#auto:checked):has(#login:checked) { background: linear-gradient(var(--raised), var(--raised)) padding-box, linear-gradient(100deg, var(--me), var(--me-2), var(--them), var(--them-2)) border-box; }
+.switch { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
+.switch svg { flex: none; margin-right: 9px; fill: none; stroke: var(--soft); stroke-width: 1.8; stroke-linecap: round; transition: stroke 0.25s ease-out; }
+.switch:has(:checked) { color: var(--fg); }
+.switch:has(:checked) svg { stroke: var(--accent); }
+.wave { transform-box: fill-box; transform-origin: center; scale: 1 0.35; transition: scale 0.4s var(--out); }
+.wave:nth-child(2) { transition-delay: 0.05s; }
+.wave:nth-child(3) { transition-delay: 0.1s; }
+.wave:nth-child(4) { transition-delay: 0.15s; }
+.switch:has(:checked) .wave { scale: 1; }
+.sun { translate: 0 8px; transition: translate 0.6s var(--out); }
+.switch:has(:checked) .sun { translate: 0 1px; }
+input[role="switch"] { appearance: none; position: relative; width: 44px; min-height: 26px; padding: 0; border-radius: 13px; background: color-mix(in oklab, var(--hover) 75%, var(--soft)); cursor: pointer; transition: background-color 0.18s ease-out; }
+input[role="switch"]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--fg); transition: translate 0.22s var(--out), background-color 0.18s ease-out; }
 input[role="switch"]:checked { background: var(--accent); }
 input[role="switch"]:checked::before { translate: 18px 0; background: var(--ink); }
 input::placeholder { color: #8f97b8; }
@@ -138,6 +151,7 @@ body[data-view="home"] #main { min-height: 54px; padding: 0 30px; border-radius:
 #more { display: contents; }
 body[data-view="home"] #more { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 body[data-view="home"] #settings { margin: 0; }
+@media (min-width: 700px) { body[data-view="home"] #settings { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 26px; } #by-itself { flex-basis: auto; margin: 0 40px; } }
 body:not([data-view="home"]) #settings { display: none; }
 
 @keyframes rise { from { opacity: 0; translate: 0 10px; } }
@@ -147,7 +161,7 @@ body:not([data-view="home"]) #settings { display: none; }
 ::view-transition-old(globe):not(:only-child) { display: none; }
 ::view-transition-group(globe), ::view-transition-new(globe):not(:only-child) { animation: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.25s; }
-@media (prefers-reduced-motion: reduce) { input[role="switch"]::before { transition: none; } li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { input[role="switch"]::before, .wave, .sun { transition: none; } li { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 header circle { stroke: var(--accent); }
 body[data-os="mac"] header { padding-left: 84px; }
 
@@ -331,16 +345,42 @@ li.playing button.play { color: var(--who); }
 #email .told:not(:empty) { margin-top: 12px; color: var(--fg); }
 #email .told.problem { color: #ffc6d0; }
 #email .over { margin-bottom: 10px !important; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips label { cursor: pointer; }
-.chips input { position: absolute; width: 1px; min-height: 0; height: 1px; margin: 0; padding: 0; opacity: 0; }
-.chips span { display: block; padding: 6px 14px; border-radius: 17px; background: none; color: var(--soft); font-size: 14px; font-weight: 500; transition: background-color 0.15s ease-out; }
-.chips label:hover span { color: var(--fg); }
-.chips input:checked + span { background: var(--hover); color: var(--fg); }
-.chips input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sendto { display: flex; flex-wrap: wrap; gap: 6px; }
+.sendto label { cursor: pointer; }
+.sendto input { position: absolute; width: 1px; min-height: 0; height: 1px; margin: 0; padding: 0; opacity: 0; }
+.sendto span { display: block; padding: 6px 14px; border-radius: 17px; background: none; color: var(--soft); font-size: 14px; font-weight: 500; transition: background-color 0.15s ease-out; }
+.sendto label:hover span { color: var(--fg); }
+.sendto input:checked + span { background: var(--hover); color: var(--fg); }
+.sendto input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 #email .acts { margin-top: 12px; }
 #email .acts .close { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .letter :is(.flap, .page) { transition: none; } }
+/* your own notes: a field during the call, and chips that come back above what was said about them */
+#jot { flex: none; margin: 0 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 118px; margin-bottom: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }
+.chip { --chip: color-mix(in oklab, var(--me) 15%, var(--ink)); display: inline-flex; align-items: center; max-width: 100%; border-radius: 17px; background: var(--chip); color: color-mix(in oklab, var(--me) 45%, var(--fg)); font-size: 14px; }
+.chip .at { flex: none; margin-right: 8px; color: var(--me); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chips .chip { animation: pop 0.34s cubic-bezier(0.22, 1.2, 0.36, 1) backwards; transition: background-color 0.15s ease-out; }
+.chips .chip:hover { --chip: color-mix(in oklab, var(--me) 24%, var(--ink)); }
+.chips button { min-height: 34px; background: none; color: inherit; font-weight: 500; }
+.chips button:focus-visible { outline-offset: -2px; }
+.chips .edit { display: flex; align-items: baseline; min-width: 0; padding: 6px 2px 6px 14px; }
+.chips .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips .drop { flex: none; display: grid; place-items: center; width: 32px; padding: 0; opacity: 0.65; }
+.chips .drop:hover { opacity: 1; }
+.chips svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+#jot form { position: relative; display: flex; align-items: center; border-radius: 24px; background: linear-gradient(var(--raised), var(--raised)) padding-box, linear-gradient(100deg, var(--me), var(--me-2)) border-box; border: 1.5px solid transparent; }
+#jot form:not(:focus-within) { background: var(--raised); }
+#jot form svg { position: absolute; left: 16px; fill: var(--me); pointer-events: none; }
+#note { flex: 1; min-width: 0; min-height: 44px; margin: 0; padding: 0 12px 0 44px; background: none; font-size: 15px; outline: none; }
+#jot form button { min-height: 34px; margin-right: 5px; padding: 0 16px; background: var(--me); color: var(--ink); font-size: 14px; }
+@keyframes pop { from { opacity: 0; translate: 0 26px; scale: 0.92; } }
+#summary .noted { display: grid; gap: 12px; margin-top: 12px; }
+#summary .noted li { padding: 0; }
+#summary .noted li.told { padding: 14px 16px 12px; border-radius: 16px; background: color-mix(in oklab, var(--raised) 60%, var(--ink)); }
+#summary .noted .chip { align-items: baseline; padding: 5px 14px; font-weight: 600; }
+#summary .noted .about { margin: 8px 0 0; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .chips .chip { animation: none; } }
 
 /* how much each person spoke, and when */
 #talk { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 28px 28px; mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 28px), transparent); scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }

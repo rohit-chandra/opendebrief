@@ -188,6 +188,9 @@ app. It never runs during a recording: starting one ends the writer, and that me
   read only once.
 - **Held to a form.** A grammar allows only lines such as `[12] Priya Shah | Write the notes | by friday`, and only people who were in the
   call as owners. `src/minutes/minutes.ts` has the prompts, the grammars and the checks, without any model code.
+- **Your own notes** are asked about one by one, in the chat that has just read their part: "what was said about that?". The answer needs a real line, and at least a
+  third of its words must have been said around it. Otherwise the note stands alone (`pointOf`). The question for the summary then names the notes. Without notes, the
+  model gets exactly the same questions as before.
 - **Traced back.** A task without a real line number is dropped. If the model names one line and another has nearly all the words of the
   task, the task gets that one. A date counts only if somebody said it near that line.
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
@@ -195,6 +198,19 @@ app. It never runs during a recording: starting one ends the writer, and that me
   writer runs once more on the processor alone.
 - **On Linux** the writer needs a plain Node.js (`OPENDEBRIEF_NODE`, or `node` beside the helpers, which the package has). Electron's memory allocator there
   ends a process that asks for about 2 GB at once, which the model does.
+
+## From a note to the summary
+
+A note is a time and a text (`src/notes.ts`). The time is that of its first letter, and it is also the note's name, so changing a note is writing it again.
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| Type | `src/ui/notes.ts` | Sent a quarter of a second after the last key, without waiting for Enter, with the start time of its meeting |
+| Save | `note` in `src/main/session.ts` | `notes.json` is replaced. A text that is empty takes the note away |
+| Too late? | `noted` in `src/main/minutes.ts` | If the writer has already read this meeting, it starts over |
+| Use | `src/minutes/writer.ts` | Each note goes to the part of the meeting with the line that was being said, and gets a `Point` in `minutes.json` |
+
+Notes go by time and not by line, so they stay right if the transcript is written again.
 
 ## From tasks to Jira tickets
 
@@ -294,6 +310,23 @@ as the window shows anything else.
 
 If the minutes are being written meanwhile, the correction waits until they are done. **Undo** goes back the same way. It is kept in memory, for the last correction only.
 
+## Opening at login
+
+`src/main/login.ts` puts the app on the system's own list of what opens at login. People also change that list in the system's settings,
+so the app keeps no copy: the switch is read from the list at the start and each time the window gets the focus.
+
+| System | The list | How the app knows that the system started it |
+| --- | --- | --- |
+| Windows | The value `OpenDebrief` in the user's `Run` key, and `StartupApproved`, where Task Manager turns entries off | `--at-login` in the command |
+| macOS | The app's own login item (`SMAppService`) | macOS says so (`wasOpenedAtLogin`) |
+| Linux | `~/.config/autostart/opendebrief.desktop` | `--at-login` in the command |
+
+- **Quiet.** Started by the system, the window is made minimised, or hidden on a Mac. Everything else runs as usual, so calls are noticed. If the
+  models are missing, the window shows.
+- **Moved.** The Windows app is a folder that people put anywhere. So at each start an entry that exists gets the path of the app that is
+  running. Only the path is written: an entry turned off in the system's settings stays off.
+- **Twice.** A desktop can also bring back what was open before. The second start ends at once, and with `--at-login` it doesn't raise the window.
+
 ## Talk time
 
 `src/talk.ts` adds up the lines of each person, and `src/ui/talk.ts` draws them. It is worked out in the window from the lines that are already there, and
@@ -320,11 +353,13 @@ that overlap count once, and two people talking at once count both.
 | `src/find` | Compares words, and finds lines and passages. No model |
 | `src/ask` | Questions: prompts, checks, and the process that answers |
 | `src/minutes` | The summary: models, prompts, checks, and the process that writes it |
+| `src/main/login.ts`, `autostart.ts` | Opening when the user logs in, on each system |
 | `src/main/system.ts` | What differs between the systems: permissions, X11 on Wayland, wording |
 | `src/main/history.ts` | Lists past meetings from their folders, and reads one again |
 | `src/main/correct.ts` | Corrected names in a finished meeting's files |
 | `src/talk.ts` | How long each person spoke |
 | `src/main/sound.ts` | Gives the window the sound of the open meeting |
+| `src/notes.ts`, `src/main/notes.ts` | The user's own notes: what one is, and their file |
 | `src/main/folder.ts` | Finds a folder that can be written to, and replaces a file safely |
 | `src/main/bar.ts`, `barPlace.ts` | The floating recorder: where it sits, and when it takes clicks |
 | `src/engine` | Speech to text, with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) |
@@ -352,6 +387,7 @@ Change one of these and both sides have to change.
 | Main process and minutes writer | `ToWriter` and `FromWriter` in `src/minutes/writer.ts` |
 | Main process and answerer | `ToAnswerer` and `FromAnswerer` in `src/ask/answerer.ts` |
 | `minutes.json` | `Minutes` in `src/minutes/minutes.ts` |
+| `notes.json` | `Note` in `src/notes.ts` |
 | `tickets.json` | `Ticket` in `src/jira/tickets.ts` |
 | `email.json` | `Saved` in `src/main/email.ts` |
 | Main process and voice model | `ToVoices` and `FromVoices` in `src/types.ts` |
@@ -370,6 +406,8 @@ Change one of these and both sides have to change.
 | Settings (your name, whether to start and stop with your calls, whether to draft follow-up emails and where they open, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
 | The Jira sign-in, encrypted, and the last project, board and sprint | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
 | Speech, voice and summary models | `models` in the app's data folder |
+
+Whether the app opens at login is not in the settings: the system's own list has it ([below](#opening-at-login)).
 
 The app's data folder is `%APPDATA%\OpenDebrief` on Windows, `~/Library/Application Support/OpenDebrief` on a Mac and
 `~/.config/OpenDebrief` on Linux.
@@ -408,6 +446,8 @@ The transcript is written to a second file that then replaces the first, so a cr
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
   `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
+- `npm run e2e:login` turns the switch on, starts the app with the very command on the system's list, and lets a call come. It checks that no window
+  shows, that the call is recorded, and that turning it off in the system's settings is respected. CI runs it on each system.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
 - `npm run e2e:email` turns the follow-up email on, changes it and opens it, with the links caught before an email app sees them. It takes 15 seconds and needs no models.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.

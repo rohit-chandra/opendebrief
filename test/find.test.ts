@@ -157,3 +157,13 @@ describe('the answer', () => {
     expect(answerGrammar(7)).toContain('num ::= [1-7]');
   });
 });
+
+describe('your own notes in past meetings', () => {
+  const lines = [{ track: 'them' as const, startMs: 0, endMs: 4000, speaker: 'Priya Shah', text: 'Ten spots for all of us.' }];
+  const found = (minutes: Minutes | null, query: string) => search([prepare({ dir: 'a', startedAt: NOW, title: null, people: [], lines, minutes, notes: [{ ms: 5000, text: 'parking' }] })], query).meetings[0]?.hits[0];
+  it('are found by your own words, and by what was said about them', () => {
+    expect(found(null, 'parking')).toMatchObject({ kind: 'note', text: 'parking', line: 0 });
+    const minutes: Minutes = { title: '', summary: '', tasks: [], decisions: [], points: [{ ms: 5000, note: 'parking', text: 'The garage next door is asked.', line: 0 }] };
+    expect(found(minutes, 'garage')).toMatchObject({ kind: 'note', text: 'parking: The garage next door is asked.', line: 0 });
+  });
+});
