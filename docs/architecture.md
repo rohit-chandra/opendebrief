@@ -196,7 +196,7 @@ app. It never runs during a recording: starting one ends the writer, and that me
   task, the task gets that one. A date counts only if somebody said it near that line.
 - **Judged by what was said.** A small model that reads its own note ("Fix the login bug") takes it for a task, whatever was said ("I fixed it yesterday"). So the last
   question about each task shows only its line, and asks for one word: a promise, a request, a need, past, now, an idea or talk (`saidPrompt`). The first three stay. Each line has
-  a question of its own, because in a list each answer leans towards the one before it.
+  a question of its own, because in a list each answer leans towards the one before it. If the line only tells what is wrong, the task still stays when one of the next two lines asks for work (`isTask`).
 - **Discarded tasks** move from `tasks` to `discarded` in `minutes.json` (`moved`), so whatever reads the tasks never sees them. A summary that is written again leaves
   them out by their line and words (`stillDiscarded`).
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.

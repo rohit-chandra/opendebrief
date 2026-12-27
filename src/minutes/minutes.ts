@@ -269,7 +269,15 @@ function copied(t: Task, lines: readonly Line[]): boolean {
 /** A small model that reads its own note ("Fix the login bug") takes it for a task, whatever was said ("I fixed it yesterday"). So it
     judges only the words that were said, one line at a time: in a list, each answer leans towards the one before it. */
 export const SAID_LABELS = ['promise', 'request', 'need', 'past', 'now', 'idea', 'talk'] as const;
-export const TASK_LABELS: readonly string[] = ['promise', 'request', 'need'];
+const TASK_LABELS: readonly string[] = ['promise', 'request', 'need'];
+/** Whether a task from this line stays. The model sometimes names the line that tells what is wrong ("The pictures are still the old ones"), and the work is asked for right after it ("Can you replace those?"). */
+export async function isTask(line: number, lines: readonly Line[], judge: (l: Line) => Promise<string>): Promise<boolean> {
+  const word = await judge(lines[line]);
+  if (TASK_LABELS.includes(word)) return true;
+  if (word !== 'past' && word !== 'talk') return false;
+  for (const l of lines.slice(line + 1, line + 3)) if (['request', 'need'].includes(await judge(l))) return true;
+  return false;
+}
 export const saidPrompt = (l: Line): string => `This line was said in a meeting. Say what it is. Put one word after the number:
 - promise: the speaker takes on work for after the meeting, or agrees to do it. "I'll order the laptops tomorrow" or "Let me look into that this afternoon"
 - request: the speaker asks someone to do work after the meeting. "Can you check the invoice?"

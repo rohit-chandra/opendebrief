@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { MinutesWriter } from '../src/main/minutes';
-import { besideNote, byPerson, kept, labelled, minutesMarkdown, moved, notesOf, once, parts, saidPrompt, pointOf, pointPrompt, readDecisions, readPoint, readSummary, readTasks, renamed, stillDiscarded, SUMMARY_PROMPT, summaryPrompt, tasksPrompt, tooShort, type Meeting } from '../src/minutes/minutes';
+import { besideNote, byPerson, isTask, kept, labelled, minutesMarkdown, moved, notesOf, once, parts, saidPrompt, pointOf, pointPrompt, readDecisions, readPoint, readSummary, readTasks, renamed, stillDiscarded, SUMMARY_PROMPT, summaryPrompt, tasksPrompt, tooShort, type Meeting } from '../src/minutes/minutes';
 import { modelFile, modelOf } from '../src/minutes/model';
 import { lineAt, withNote } from '../src/notes';
 import { readNotes, saveNotes } from '../src/main/notes';
@@ -51,6 +51,13 @@ describe('what the model answers', () => {
     expect(saidPrompt(said[2])).not.toContain('Fix the login bug');
     expect([...labelled('1. past', ['promise', 'need'])]).toEqual([]);
     expect([...labelled('1. need', ['promise', 'need'])]).toEqual([0]);
+  });
+
+  it('stays a task when the work is asked for right after the line it names', async () => {
+    const said = ['past', 'request', 'promise', 'now', 'request', 'talk', 'promise'].map((text, i) => line('You', text, i));
+    const stays = await Promise.all(said.map((_, i) => isTask(i, said, async (l) => l.text)));
+    // sharing a screen is none, whatever comes next, and somebody else's promise doesn't make small talk a task
+    expect(stays).toEqual([true, true, true, false, true, false, true]);
   });
 
   it('says the same thing once', () => {
