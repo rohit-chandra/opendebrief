@@ -1,12 +1,14 @@
 import { clock, speakerLabel } from '../transcript';
 import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
+import { Briefs } from './brief';
 import { Correct } from './correct';
 import { Find } from './find';
 import { Past } from './past';
 import { Player } from './player';
 import type { AppState, Bridge } from './state';
 import { el } from './el';
+import { initials } from './faces';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
 import { Summary } from './summary';
 import { Tickets } from './tickets';
@@ -179,6 +181,8 @@ function render(s: AppState): void {
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
   $('pick').hidden = view !== 'home' || s.language !== 'en' || (s.phase !== 'idle' && s.phase !== 'setup');
   text('pick', speechLabel(s.speech, s.phase === 'setup'));
+  briefs.show(s.calendar, view === 'home' && s.phase !== 'starting');
+  if (view === 'live' || s.phase === 'starting') briefs.close();
   $('get').hidden = view !== 'home' || s.phase !== 'idle';
   text('get', progress(s.summary) ?? (s.summary.using ? `Summary model: ${TIER[s.summary.using]}` : 'Get summaries and tasks too'));
 }
@@ -213,6 +217,7 @@ const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
   create: (dir, order) => void app.createTickets(dir, order),
   open: (task) => void app.openTicket(task),
 });
+const briefs = new Briefs($<HTMLDialogElement>('brief'), $<HTMLButtonElement>('next'), $<HTMLButtonElement>('calendar'), { calendar: (what, value) => app.calendar(what, value), open: (dir) => openMeeting(dir, 'summary') });
 const summary = new Summary($('summary'), {
   again: () => void app.call('again'),
   choose: () => models.open(),
@@ -312,11 +317,6 @@ $('lines').onclick = (e) => {
   render(state!);
 };
 
-const initials = (who: string) => {
-  const w = who.split(/\s+/).filter((x) => /^\p{L}/u.test(x));
-  return who === 'You' ? 'You' : ([...(w[0] ?? '?')][0] + (w.length > 1 ? [...w.at(-1)!][0] : '')).toUpperCase();
-};
-
 function languages(): HTMLOptionElement[] {
   const called = new Intl.DisplayNames(['en'], { type: 'language' });
   const all = LANGUAGES.map((l) => new Option(called.of(l.split('-')[0]), l)).sort((a, b) => a.text.localeCompare(b.text));
@@ -376,4 +376,5 @@ language.onchange = () => void app.setLanguage(language.value);
 auto.onchange = () => void app.setAuto(auto.checked);
 name.onchange = () => void app.setName(name.value);
 app.onState(update);
+app.onBrief((id) => state && viewOf(state) !== 'live' && briefs.open(id));
 void app.call('ready');
