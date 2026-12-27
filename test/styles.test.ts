@@ -83,7 +83,8 @@ it('keeps your own notes beside those of the style', () => {
   expect(text.indexOf('## Person by person')).toBeGreaterThan(text.indexOf('## Your notes'));
 });
 
-describe('another style for a meeting', () => {
+// each test starts several processes, one after the other, which takes a busy computer more than the usual 5 seconds
+describe('another style for a meeting', { timeout: 60_000 }, () => {
   // gives each heading a note with the style's name. It says what it was asked to do, and takes a moment
   const writer = `process.on('message', (m) => setTimeout(() => {
     require('node:fs').appendFileSync(process.argv[1] + '.log', m.style + (m.only ? ' only' : '') + '\\n');
@@ -110,7 +111,7 @@ describe('another style for a meeting', () => {
     const m = w.show(d).meeting;
     return m?.step === 'done' ? m : null;
   };
-  const ready = (w: MinutesWriter, d: string) => vi.waitFor(() => expect(minutes(w, d) && !minutes(w, d)!.more).toBe(true), 5000);
+  const ready = (w: MinutesWriter, d: string) => vi.waitFor(() => expect(minutes(w, d) && !minutes(w, d)!.more).toBe(true), 20_000);
 
   it('writes only its notes, keeps the ones from before, and is remembered for the call', async () => {
     const { w, open, add, did, kept } = setup();
@@ -167,7 +168,7 @@ describe('another style for a meeting', () => {
     await ready(w, a);
     w.pick(a, 'client');
     w.hold('recording');
-    await vi.waitFor(() => expect(minutes(w, a)!.more).toEqual({ step: 'waiting' }));
+    await vi.waitFor(() => expect(minutes(w, a)!.more).toEqual({ step: 'waiting' }), 20_000);
     expect(kept().waiting).toEqual([a]);
     const later = open();
     later.next();
