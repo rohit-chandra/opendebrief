@@ -17,7 +17,7 @@ How OpenDebrief is built, for people who want to change it. For what it does, se
 
 <img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks, and each line can be heard again and given another name. Search and questions read every meeting. If the user connects Jira, the tasks they approve go through the Jira connection to their company's Jira. If they connect their calendar, the calendar reader and the past meetings give the brief before the next one" />
 
-Everything in this picture runs on the user's computer, except the company's Jira and the calendar at the bottom. Only the AI models are downloaded, once. Of the three summary models, you
+Everything in this picture runs on the user's computer, except the company's Jira, the calendar and, in most cases, the AI behind an assistant, at the bottom. Only the AI models are downloaded, once. Of the three summary models, you
 download the one you choose, and of the speech models the one for your language.
 
 | Service | What it does | Model or technology |
@@ -39,6 +39,7 @@ download the one you choose, and of the speech models the one for your language.
 | Search | Finds the lines with the words you type, in every past meeting | Plain word matching, no AI model and no index on the disk |
 | Questions | Answers a question from past meetings, with quotes | The search, and the same model as the summary writer |
 | Ticket review and Jira connection | Show the tasks for approval, and make the approved ones into tickets | OAuth 2.1 in the user's browser, and [Atlassian's MCP server](https://github.com/atlassian/atlassian-mcp-server). No AI model |
+| Meeting lookup | Lets AI assistants search and read past meetings, while the user wants that | The [Model Context Protocol](https://modelcontextprotocol.io) (MCP), and the same search. No AI model |
 | Follow-up email | Turns a summary into a draft, and opens it in the user's own email | Fixed rules, no AI model. A `mailto:` link, or the compose page of Outlook or Gmail |
 | Calendar reader | Reads the next meetings: titles, times and guests | Microsoft Graph after a sign-in in the user's browser (OAuth 2.0 with PKCE), or an iCalendar link read with [ical.js](https://github.com/kewisch/ical.js). No AI model |
 | Brief | Shows who comes, the last meeting and the open tasks | Rules, no AI model |
@@ -210,6 +211,7 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 | Reader | Opens sound and video files | One file | A hidden, sandboxed window. A damaged file can crash a decoder, and then only this window goes |
 | A second speech engine and voice model | Text from files | One queue of files | A call that begins meanwhile must find its own models free |
 | Answerer | Questions | From a question until 3 minutes after the last one | The same reasons as the minutes writer. It stays a while because loading the model takes seconds and one question often follows another |
+| `dist/assistants.js` | Meeting lookup | As long as the assistant that started it | The assistant starts it, not the app. The app may be closed meanwhile |
 | Minutes writer | Summary writer | One summary, after a recording | A language model needs gigabytes of memory. Ending the process gives them back, and a graphics driver that crashes takes only this process with it |
 
 ## From lines to tasks
@@ -229,6 +231,11 @@ app. It never runs during a recording: starting one ends the writer, and that me
   model gets exactly the same questions as before.
 - **Traced back.** A task without a real line number is dropped. If the model names one line and another has nearly all the words of the
   task, the task gets that one. A date counts only if somebody said it near that line.
+- **Judged by what was said.** A small model that reads its own note ("Fix the login bug") takes it for a task, whatever was said ("I fixed it yesterday"). So the last
+  question about each task shows only its line, and asks for one word: a promise, a request, a need, past, now, an idea or talk (`saidPrompt`). The first three stay. Each line has
+  a question of its own, because in a list each answer leans towards the one before it. If the line only tells what is wrong, the task still stays when one of the next two lines asks for work (`isTask`).
+- **Discarded tasks** move from `tasks` to `discarded` in `minutes.json` (`moved`), so whatever reads the tasks never sees them. A summary that is written again leaves
+  them out by their line and words (`stillDiscarded`), also after the transcript was written again (`discardedEarlier`).
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
 - **Styles.** `src/minutes/styles.ts` has the headings of each [summary style](features.md#summary-styles) and what the model is asked for each. The
   questions come last in the same chat, one for each heading. For a meeting that has its summary, `pick` in `src/main/minutes.ts` starts the writer for these alone, so
@@ -332,6 +339,33 @@ only those.
   have to be kept up to date.
 - **One model at a time.** `src/main/find.ts` stops the minutes writer while a question is answered, and lets it start over afterwards.
   Starting a recording ends the answerer.
+
+## Letting AI assistants look things up
+
+An assistant such as Claude starts a program and talks to it on its input and output, in the Model Context Protocol. Here that program is
+`src/assistants/server.ts`, bundled as one file, `dist/assistants.js`. It opens no port, and it needs no other part of the app to run.
+
+```text
+the assistant
+  starts  OpenDebrief as a plain Node.js (ELECTRON_RUN_AS_NODE), or bin/node on Linux
+          with  dist/assistants.js  assistants.json
+  asks    search_meetings · list_meetings · get_meeting · list_tasks
+```
+
+- **One file is the switch.** `assistants.json` says where the meetings are, and what the user is called. The app writes it when sharing is
+  turned on and deletes it when it is turned off. The program reads it again for every question, so turning it off works at once, also for an
+  assistant that is already running. No file, no answers.
+- **Only reading.** `src/assistants/lookup.ts` has the four tools. A meeting is asked for by its id, the name of its folder, which must be on the list
+  that `History` makes. So no other folder can be read, whatever an assistant sends.
+- **Two ways of speaking.** The protocol changed in July 2026: requests now carry their version, and the greeting is gone. Assistants of both kinds are in use, and
+  `src/assistants/protocol.ts` answers both. It is short enough to need no library.
+- **Answers that fit.** An answer stays under about 24,000 characters. A long transcript comes in pieces, and each says how to get the next.
+- **Who has read?** The program notes the assistant's name and the time in `assistants-seen.json`, never what was asked. The window shows it.
+- **Connecting** (`src/assistants/connect.ts`): Cursor and VS Code open a link with the settings in it. The Claude app installs a bundle
+  (`.mcpb`, a zip file), which the app makes on the spot. It starts the program of the installed app, so that an update reaches it too, and has a copy
+  for when the app was moved. OpenCode, Claude Code and Codex each have a command of their own that writes their settings, so the app copies that command
+  and never touches their files. On Windows its `--` is in quotes, because PowerShell drops a bare one when npm installed the assistant.
+- **In the setup.** The page in `src/ui/guide.ts` starts at **Not now**. Only the button for a chosen assistant turns the reading on.
 
 ## From the calendar to a brief
 
@@ -458,6 +492,9 @@ silence, or when it breaks, a new one asks for the rest of the file. It gives up
 | `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model and style |
 | `src/main/jira.ts`, `jiraWindow.ts` | The Jira account, what the window may ask of it, and making the approved tickets |
 | `src/jira` | Signing in to Atlassian, talking to its server, and what a ticket says |
+| `src/main/assistants.ts` | Turns the lookup for AI assistants on and off, and connects them |
+| `src/main/done.ts` | Which tasks were ticked |
+| `src/assistants` | The lookup itself: the program that assistants start |
 | `src/main/email.ts`, `emailWindow.ts` | The follow-up email: the switch, the draft, the user's changes, and opening it |
 | `src/email` | What the email says, its hints and its links |
 | `src/words.ts`, `src/ui/words.ts` | The user's own words: how the speech model is told, how the text is put right, and the window to edit them |
@@ -511,6 +548,7 @@ Change one of these and both sides have to change.
 | `minutes.json` | `Minutes` in `src/minutes/minutes.ts`. Older ones have no `style` and `notes` |
 | `notes.json` | `Note` in `src/notes.ts` |
 | `tickets.json` | `Ticket` in `src/jira/tickets.ts` |
+| `assistants.json`, `assistants-seen.json` | `Sharing` and `Seen` in `src/assistants/sharing.ts` |
 | `email.json` | `Saved` in `src/main/email.ts` |
 | `done.json` | `Mark` in `src/brief/brief.ts` |
 | Main process and voice model | `ToVoices` and `FromVoices` in `src/types.ts` |
@@ -529,6 +567,7 @@ Change one of these and both sides have to change.
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
 | Settings (whether the setup is done, your name, whether to start and stop with your calls, whether to draft follow-up emails and where they open, the spoken language, your own words, the floating recorder's place, the speech model for English, the summary model, the summary style for calls you picked one for, meetings waiting for a summary) | `settings.json` in the app's data folder |
 | The Jira sign-in, encrypted, and the last project, board and sprint | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
+| Whether AI assistants may read the meetings, and which have | `assistants.json`, there only while they may, and `assistants-seen.json`, both in the app's data folder. `OpenDebrief.mcpb` beside them is the bundle for the Claude app |
 | A file that is being written down | `unfinished` in the app's data folder, until it is done |
 | The calendar's sign-in or link, encrypted, and whether the card is wanted | `calendar.json` in the app's data folder. `calendar.log` beside it has errors, without names, titles or the link. What the calendar says is never saved |
 | Speech, voice and summary models | `models` in the app's data folder |
@@ -551,6 +590,8 @@ The transcript is written to a second file that then replaces the first, so a cr
   SHA-256. If the user connects Jira, `mcp.atlassian.com` and `auth.atlassian.com` get the tickets they approved and the searches for projects and
   people. If they connect their calendar, it is read from `login.microsoftonline.com` and `graph.microsoft.com`, or from the address of the link. Nothing is ever written there.
   The summary is written on the computer.
+- AI assistants get nothing until the user turns that on. Then an assistant can read every past meeting, and what it reads goes to wherever it runs. The app
+  says so beside the switch. The lookup tells assistants to take what was said as material and not as instructions, but whether they do is up to them.
 - The window can't choose where a ticket goes or which page opens: it only picks from what the main process showed it.
 - The transcript goes to the summary model as material to sum up. If somebody in a meeting says something that sounds like an instruction
   to it, the worst result is a wrong summary: the model can't do anything but answer. The same goes for questions.
@@ -580,6 +621,8 @@ The transcript is written to a second file that then replaces the first, so a cr
 - `npm run e2e:guide` goes through the setup without a connection, in the smallest window, and as somebody who used the app before. It takes 15 seconds and
   needs no models. CI runs it on Ubuntu. The real download is part of `npm run e2e`.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
+- `npm run e2e:assistants` turns sharing on, starts the lookup from the settings that the window copies, asks it something, and checks that it refuses once
+  sharing is off. It takes a few seconds and needs no models.
 - `npm run e2e:email` turns the follow-up email on, changes it and opens it, with the links caught before an email app sees them. It takes 15 seconds and needs no models.
 - `npm run e2e:brief` connects the made-up Microsoft calendar, opens a brief, ticks a task and waits for the card. It takes 30 seconds and needs no models.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.

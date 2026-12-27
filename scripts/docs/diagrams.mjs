@@ -214,9 +214,11 @@ function services() {
   const calendar = node(left, 1614, 250, 'box', 'Your calendar', 'Microsoft 365 or Google', 'calm');
   const reader = service(mid, 1586, w, 'window', 'Calendar reader', 'Titles, times and guests', 'them', [['Built with', 'OAuth 2.0, or iCal', 'Company single sign-on']]);
   const brief = service(right, 1586, w, 'people', 'Brief', 'Who, last time, open tasks', 'app', [['Built with', 'Your past meetings', 'Rules, no AI model']]);
+  const lookup = service(left, 1792, w, 'ask', 'Meeting lookup', 'Only reads, and only while it is on', 'me', [['Built with', 'MCP', 'What assistants speak']]);
+  const assistant = node(mid, 1820, w, 'bolt', 'Your AI assistant', 'OpenCode, Claude, Codex and more', 'calm');
   const down = { from: 'bottom', to: 'top' };
-  return picture(1742, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks, the answers to questions, listening to a line again, Jira tickets, and the brief before the next meeting', {
-    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [892, 'What you get'], [1054, 'After the call'], [1380, 'Leaves your computer, if you connect Jira'], [1566, 'Before the next call, if you connect your calendar']].map(([y, t]) => label(left, y, t)).join(''),
+  return picture(1948, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks, the answers to questions, listening to a line again, Jira tickets, the brief before the next meeting, and AI assistants', {
+    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [892, 'What you get'], [1054, 'After the call'], [1380, 'Leaves your computer, if you connect Jira'], [1566, 'Before a call, from your calendar'], [1772, 'Read by an AI assistant, if you turn it on']].map(([y, t]) => label(left, y, t)).join(''),
     flows: [
       flow(mic, echo, 'me', { ...down, a: -25 }),
       flow(sound, echo, 'them', { ...down, a: -110, b: 75 }),
@@ -239,10 +241,12 @@ function services() {
       flow(minutes, review, 'app', { ...down, label: 'the tasks' }),
       flow(review, connect, 'app', { from: 'left', to: 'right' }),
       flow(connect, jira, 'them', { from: 'left', to: 'right' }),
+      flow(ask, lookup, 'me', { ...down, a: 125, b: 125 }),
+      flow(lookup, assistant, 'me'),
       flow(calendar, reader, 'them'),
       flow(reader, brief, 'app'),
     ],
-    cards: [mic, sound, win, calls, echo, speech, voices, names, builder, live, files, past, ask, summary, again, minutes, review, connect, jira, calendar, reader, brief],
+    cards: [mic, sound, win, calls, echo, speech, voices, names, builder, live, files, past, ask, summary, again, minutes, review, connect, jira, calendar, reader, brief, lookup, assistant],
   });
 }
 

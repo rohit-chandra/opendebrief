@@ -5,6 +5,8 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | Feature | In short |
 | --- | --- |
 | [Downloads you can watch](#downloads-you-can-watch) | A globe of light forms as a model arrives, with the percentage in it |
+| [Discard a task](#discard-a-task) | Take a task off the list, and put it back |
+| [Ask your AI assistant about your meetings](#ask-your-ai-assistant-about-your-meetings) | OpenCode, Claude, Codex and others look things up in your past meetings, if you turn it on |
 | [Export to Word and PDF](#export-to-word-and-pdf) | A clean copy of the summary, the tasks and the transcript, for anyone |
 | [Guided setup](#guided-setup) | One question at a time the first time, and then a home page with three buttons |
 | [Bring in a recording](#bring-in-a-recording) | Drop in a sound or video file, and get the transcript, the summary and the tasks |
@@ -56,6 +58,79 @@ You can close the choice of models meanwhile. The download goes on, and **Settin
 
 *The middle of this GIF is sped up.*
 
+## Discard a task
+
+**Shipped December 27, 2026**
+
+<img src="media/discard.gif" width="760" alt="The task Go to a match is discarded with its cross. It moves to the discarded tasks, is put back, and is discarded again" />
+
+Not everything that sounds like a task is one. Press the cross beside a task to take it off the list.
+
+- **Undo** is right there, at the bottom of the window. Later, open **discarded tasks** under the list and press **Put back**. That also works in weeks.
+- **Gone everywhere:** a discarded task is no longer offered for Jira, found in the search or used in answers, and it leaves `minutes.md`. If you have edited
+  that file yourself, OpenDebrief doesn't touch it, and says so.
+- **It stays away** if the summary or [the transcript](#write-a-transcript-again) is written again.
+- **A ticket stays in Jira:** discarding a task that already has one changes nothing there.
+- **No tasks to assign:** when nobody took anything on or was asked to, the summary says that.
+
+**Fewer made-up tasks.** The summary model now judges each task by what was said, and no longer by its own note. "I fixed it yesterday" and "we should do that some time" are
+mostly left out. In four test conversations without any task, the Medium model used to list one in each. Now it does so in one of the four. Long calls still need
+a look: in three of them it listed 9, 9 and 29 things that weren't tasks. The Low model lists even more.
+
+## Ask your AI assistant about your meetings
+
+**Shipped December 27, 2026**
+
+<img src="media/assistants.gif" width="760" alt="In Settings, the reading is turned on and the command for OpenCode is copied. A moment later the window says that OpenCode has read the meetings" />
+
+Ask OpenCode, Claude Code, Codex or another assistant on your computer *What did I promise Priya?* or *Write to Tom about the new price*. It
+looks the answer up in your past meetings and says which one it comes from.
+
+### Turn it on
+
+It is off until you choose an assistant. The [setup](#guided-setup) asks for one. To add another, or to do it later, open **Settings**, press **Choose an
+assistant**, and switch on **Let assistants read my meetings**. Then connect the assistants you use:
+
+| Assistant | What to press |
+| --- | --- |
+| **OpenCode**, **Claude Code**, **Codex** | **Copy command**, then paste it in a terminal. If the assistant is open, start it again |
+| **Claude**, the app for Windows and macOS | **Add**. Claude opens and asks if you want to install it |
+| **Cursor**, **VS Code** | **Add**. The program opens and asks if you want to install it |
+| Any other that speaks MCP | **Copy settings**, then paste them in its MCP settings |
+
+The Codex app and its editor extension use the same settings as Codex in the terminal, so one command is enough for all three.
+
+Once an assistant has read something, the window shows a green dot and when that was.
+
+### What an assistant can do
+
+| It can | It can't |
+| --- | --- |
+| Search everything that was said, and the summaries | Change or delete anything |
+| List your meetings by day or person | Hear the sound files |
+| Read a summary, in its [style](#summary-styles) and with [your own notes](#your-own-notes-during-the-call), or a transcript | Read any other file through OpenDebrief |
+| List tasks, yours or someone else's, with the ones you ticked | Tick a task |
+
+OpenDebrief doesn't have to be open for this.
+
+**What leaves your computer:** OpenDebrief itself sends nothing. But what an assistant reads goes where the assistant runs, such as Anthropic's
+servers for Claude, OpenAI's for Codex, or those of the model you chose in OpenCode. Check that your meetings may be shared that way, especially at work.
+
+**To stop it,** turn the same switch off. Assistants that are connected stay in their own lists, but get nothing any more, from the next
+question on.
+
+**Limits today:**
+
+- Tested in the real OpenCode and Codex programs, with a stand-in for their AI model, and with the official MCP libraries. Not yet inside the Claude app,
+  Cursor or VS Code themselves.
+- The commands for OpenCode, Claude Code and Codex need the version for the terminal, not only the desktop app.
+- It finds words, not meanings. Assistants usually try other words when the first ones find nothing.
+- Tasks are listed only for meetings that have a [summary](#summary-and-tasks).
+- If you move OpenDebrief to another folder, connect your assistants again. On a Mac, put it in Applications first.
+- On a Mac, the system may ask whether the assistant may read your Documents, because that is where the meetings are.
+
+*The GIF is the real app on Linux, where there is no Claude app to list. The meetings are made up, and a stand-in for OpenCode does the reading.*
+
 ## Export to Word and PDF
 
 **Shipped December 26, 2026**
@@ -94,7 +169,7 @@ the transcript too if people should see them. You can export one meeting at a ti
 
 **Shipped December 26, 2026 · Updated December 27, 2026**
 
-<img src="media/setup.gif" width="460" alt="Six questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
+<img src="media/setup.gif" width="460" alt="Seven questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
 
 The first time you open OpenDebrief, it asks one thing at a time. Each page has one question, and **Back** changes an earlier answer.
 
@@ -104,7 +179,9 @@ The first time you open OpenDebrief, it asks one thing at a time. Each page has 
 3. **What is your name in calls?** You can skip it.
 4. **Want a summary after each call?** One of three [summary models](#summary-and-tasks), or **Not now**.
 5. **Know who you meet, before you meet?** Connects your calendar for [a brief before each meeting](#a-brief-before-each-meeting). You can skip it.
-6. **Let it run by itself?** Whether it [starts and stops with your calls](#starts-and-stops-with-your-calls),
+6. **Ask your AI about your meetings?** [OpenCode, Claude Code, Codex or another assistant](#ask-your-ai-assistant-about-your-meetings), or **Not now**, which is
+   chosen beforehand.
+7. **Let it run by itself?** Whether it [starts and stops with your calls](#starts-and-stops-with-your-calls),
    [opens when your computer starts](#opens-when-your-computer-starts), and, if you chose summaries, drafts [a follow-up email](#follow-up-email).
 
 While the speech model downloads, the globe above the questions [forms with it](#downloads-you-can-watch) and shows how far it is. If it is still on its way after the
@@ -729,7 +806,7 @@ can change it later:
 
 The times are from a computer with four processor cores and no graphics card. A graphics card is used if there is one, but not on a Mac with an Intel processor.
 
-A small model makes mistakes: it can miss a task or list a remark as one. Check the tasks before you send them to anyone, also when you
+A small model makes mistakes: it can miss a task or list a remark as one. [Discard](#discard-a-task) what isn't one, and check the tasks before you send them to anyone, also when you
 [make Jira tickets of them](#jira-tickets-from-tasks).
 
 ## Windows, macOS and Linux

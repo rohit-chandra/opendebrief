@@ -14,6 +14,7 @@ import { speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { cleanWords } from '../words';
 import type { AppState } from '../ui/state';
+import { Assistants } from './assistants';
 import { Bar } from './bar';
 import { calendarAccount } from './calendarWindow';
 import { Calls } from './calls';
@@ -153,6 +154,8 @@ const calendar = calendarAccount({
   free: () => free() && !writing.size,
 });
 
+const assistants = new Assistants({ data, root, os, node: plainNode, sharing: () => ({ places: places(), name: settings.name }), changed: () => show() });
+
 exporter({
   root,
   window: () => win,
@@ -170,7 +173,7 @@ const writing = new Set<Session>();
 /** below this, the speech and summary models don't stay loaded side by side */
 const SMALL_MEMORY = 12 * 2 ** 30;
 /** the finished meeting in the window: the one that just ended, or an old one */
-let viewing: { dir: string; state: SessionState; old: boolean; last?: { change: Correction; speakers: Map<number, string | null>; kept: boolean } } | null = null;
+let viewing: { dir: string; state: SessionState; old: boolean; last?: { change: Correction; speakers: Map<number, string | null>; kept: boolean }; dropped?: NonNullable<AppState['discarded']> } | null = null;
 /** the finished meeting in the window, once it has its summary */
 function summedUp() {
   const m = viewing && !viewing.state.writing && minutes.show(viewing.dir).meeting;
@@ -222,7 +225,7 @@ const recordings = new Recordings({
   changed: () => show(),
 });
 let bar: Bar | undefined;
-const state: AppState = { os, guide: null, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, words: settings.words, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), calendar: calendar.account.state, email: email.show(null, ''), recordings: recordings.state, text: 0 };
+const state: AppState = { os, guide: null, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, discarded: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, words: settings.words, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), calendar: calendar.account.state, email: email.show(null, ''), recordings: recordings.state, text: 0, assistants: assistants.state };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -257,10 +260,12 @@ function show(): void {
     state.sound = finishedOne ? soundsIn(finishedOne.dir) : { me: false, them: false };
     const last = finishedOne?.last;
     state.corrected = last ? { from: last.change.from, to: last.change.to, lines: last.change.lines.length, kept: last.kept } : null;
+    state.discarded = finishedOne?.dropped ?? null;
     state.bar = bar?.shown ?? false;
     state.summary = minutes.show(viewing?.dir);
     state.speech = speech.show(state.language);
-    state.jira = jira.show(viewing?.dir, state.summary.meeting?.step === 'done' ? state.summary.meeting.minutes.tasks : undefined);
+    const min = state.summary.meeting?.step === 'done' ? state.summary.meeting.minutes : undefined;
+    state.jira = jira.show(viewing?.dir, min?.tasks, min?.discarded);
     state.email = email.show(state.phase === 'recording' || state.phase === 'stopping' ? null : summedUp(), settings.name);
     if (win && !win.isDestroyed()) win.webContents.send('state', state);
     const m = state.meeting;
@@ -524,6 +529,7 @@ function correct(which: unknown, name: unknown): void {
   if (from === to || lines.some((i) => speakerLabel(was[i]) !== from)) return;
   const change: Correction = { from, to, lines, all: was.every((l, i) => speakerLabel(l) !== from || lines.includes(i)) };
   rename(new Map(lines.map((i) => [i, speakerFor(was[i], to)])), (now) => {
+    viewing!.dropped = undefined;
     viewing!.last = { change, speakers: new Map(lines.map((i) => [i, was[i].speaker])), kept: false };
     viewing!.last.kept = !minutes.correct(dir, change, was, now);
   });
@@ -549,6 +555,26 @@ function rename(speakers: Map<number, string | null>, then: (now: Line[]) => voi
   }
   show();
 }
+/** A task is taken off the list of the meeting in the window (off), or put back. text: what it says, because its place can have changed since it was pressed */
+function moveTask(at: unknown, text: unknown, off: unknown): void {
+  const m = viewing && minutes.show(viewing.dir).meeting;
+  // tickets that are being made know their tasks by their places
+  if (!viewing || m?.step !== 'done' || typeof off !== 'boolean' || !free() || jira.state.sending.length) return;
+  const task = (off ? m.minutes.tasks : (m.minutes.discarded ?? []))[at as number];
+  if (!task || task.text !== text) return;
+  const ticket = (off && jira.state.tickets[at as number]?.key) || null;
+  state.error = null;
+  try {
+    const all = minutes.move(viewing.dir, at as number, off, viewing.state.lines);
+    jira.renumbered();
+    // the brief of the next meeting lists open tasks
+    void calendar.account.look();
+    viewing.dropped = off ? { text: task.text, line: task.line, ticket, kept: !all } : undefined;
+  } catch (e) {
+    state.error = `The task could not be ${off ? 'discarded' : 'put back'} in ${viewing.dir}: ${(e as Error).message}`;
+  }
+  show();
+}
 async function people(): Promise<string[]> {
   if (!viewing) return [];
   const { dir, state: m } = viewing;
@@ -571,6 +597,7 @@ ipcMain.handle('note', (_e, meeting: unknown, ms: unknown, text: unknown) => {
   minutes.noted(s.dir);
 });
 ipcMain.handle('undo', () => undo());
+ipcMain.handle('task', (_e, at: unknown, text: unknown, off: unknown) => moveTask(at, text, off));
 ipcMain.handle('people', () => people());
 ipcMain.handle('ready', () => show());
 ipcMain.handle('bring', (_e, file: unknown) => typeof file === 'string' && file && free() && recordings.bring(file));
@@ -613,6 +640,7 @@ ipcMain.handle('name', (_e, name: unknown) => {
   if (typeof name !== 'string') return;
   state.name = settings.name = name.trim().slice(0, 100);
   saveSettings();
+  assistants.refresh();
 });
 ipcMain.handle('words', (_e, list: unknown) => {
   if (!Array.isArray(list)) return;

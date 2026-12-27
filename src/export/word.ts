@@ -1,6 +1,7 @@
 // The meeting as a Word file, made of Word's own headings, lists and tick boxes, so that it can be edited like any other.
 
 import { AlignmentType, BorderStyle, CheckBox, Document, Footer, HeadingLevel, ImageRun, LevelFormat, Packer, PageNumber, Paragraph, TabStopType, TextRun, type IParagraphOptions } from 'docx';
+import { NO_TASKS } from '../minutes/minutes';
 import { percent } from '../talk';
 import { fine, INK, NOBODY_INK, type Hue, type Paper } from './paper';
 
@@ -42,7 +43,7 @@ export async function word(m: Paper, o: { size: PageSize; ribbon: Buffer | null 
     const dot = (text: string) => para(text, { numbering: { reference: 'dots', level: 0 }, spacing: { after: 60 } });
     for (const n of s.notes) out.push(heading(n.title), ...n.items.map(dot));
     out.push(heading(s.byPerson ? 'Person by person' : 'Tasks'));
-    if (!s.people.length) out.push(para(s.byPerson ? 'Nothing was reported in this meeting.' : 'No tasks came up in this meeting.', {}, { color: SOFT }));
+    if (!s.people.length) out.push(para(s.byPerson ? 'Nothing was reported in this meeting.' : NO_TASKS, {}, { color: SOFT }));
     for (const p of s.people) {
       out.push(person(p.name, p.hue));
       for (const step of p.steps) {

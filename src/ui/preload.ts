@@ -31,6 +31,7 @@ const bridge: Bridge = {
   find: (query) => ipcRenderer.invoke('find', query),
   ask: (question) => ipcRenderer.invoke('ask', question),
   correct: (lines, name) => ipcRenderer.invoke('correct', lines, name),
+  moveTask: (at, text, off) => ipcRenderer.invoke('task', at, text, off),
   note: (meeting, ms, text) => ipcRenderer.invoke('note', meeting, ms, text),
   people: () => ipcRenderer.invoke('people'),
   exportMeeting: (dir, format, parts) => ipcRenderer.invoke('export', dir, format, parts),
@@ -43,6 +44,7 @@ const bridge: Bridge = {
   setWords: (words) => ipcRenderer.invoke('words', words),
   names: () => ipcRenderer.invoke('names'),
   setAuto: (on) => ipcRenderer.invoke('auto', on),
+  assistants: (what) => ipcRenderer.invoke('assistants', what),
   setLogin: (on) => ipcRenderer.invoke('login', on),
   setLanguage: (language) => ipcRenderer.invoke('language', language),
 };

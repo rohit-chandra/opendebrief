@@ -1,3 +1,4 @@
+import type { Assistant, AssistantsState } from '../main/assistants';
 import type { Format, Parts } from '../export/paper';
 import type { Exported } from '../main/export';
 import type { Brief } from '../brief/brief';
@@ -40,6 +41,8 @@ export interface AppState {
   sound: Record<Track, boolean>;
   /** the last name corrected in it, which can be taken back. kept: minutes.md still has the old one, because its owner changed that file */
   corrected: { from: string; to: string; lines: number; kept: boolean } | null;
+  /** the task discarded last in it, until it is put back or a name is corrected. ticket: the one it has in Jira, which stays. kept: minutes.md still has it, because its owner changed that file */
+  discarded: { text: string; line: number; ticket: string | null; kept: boolean } | null;
   /** the list of past meetings, while it is open */
   past: PastMeeting[] | null;
   /** the search in the past meetings; it stays while one of them is read */
@@ -55,6 +58,7 @@ export interface AppState {
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
+  assistants: AssistantsState;
   /** recordings that are turned into text */
   recordings: RecordingsState;
   /** counts up when the meeting in the window gets another text */
@@ -105,6 +109,8 @@ export interface Bridge {
   names(): Promise<string[]>;
   /** start and stop with the user's calls */
   setAuto(on: boolean): Promise<void>;
+  /** on, off: whether AI assistants may read the past meetings. open: their page is on the screen. look: has one done so? Else tell this one how to */
+  assistants(what: 'on' | 'off' | 'open' | 'look' | Assistant): Promise<void>;
   /** open when the user logs in */
   setLogin(on: boolean): Promise<void>;
   setLanguage(language: string): Promise<void>;
@@ -142,6 +148,8 @@ export interface Bridge {
   ask(question: string): Promise<void>;
   /** these lines of the finished meeting in the window were said by this person. Their places in it, all with the same name so far */
   correct(lines: number[], name: string): Promise<void>;
+  /** take this task off the finished meeting's list (off), or put a discarded one back. at: its place among those. text: what it says */
+  moveTask(at: number, text: string, off: boolean): Promise<void>;
   /** Keep this note of the meeting that began at `meeting`. ms: when you began to write it, which is also its name. Without text it goes away. */
   note(meeting: number, ms: number, text: string): Promise<void>;
   /** the names to choose from: who was heard, and who else was in the call */

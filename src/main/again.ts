@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameS
 import * as path from 'node:path';
 import { sameLine, withNames } from '../again';
 import { markdown } from '../transcript';
+import type { Task } from '../minutes/minutes';
 import type { Line } from '../types';
 import { replaceFile } from './folder';
 import { isLine } from './history';
@@ -69,6 +70,24 @@ export function putTranscript(dir: string, lines: readonly Line[], heading: stri
   replaceFile(md, markdown(title, now));
   moveTickets(dir, was, now);
   return now;
+}
+
+/** The tasks that were discarded with the transcript before, at the lines of the one there is now: its summary leaves them out too */
+export function discardedEarlier(dir: string): Task[] {
+  const n = kept(dir).findLast((k) => existsSync(path.join(box(dir), String(k), 'minutes.json')));
+  if (n === undefined) return [];
+  const from = path.join(box(dir), String(n));
+  try {
+    const { discarded } = JSON.parse(readFileSync(path.join(from, 'minutes.json'), 'utf8')) as { discarded?: Task[] };
+    const was = linesIn(from);
+    const now = linesIn(dir);
+    return (discarded ?? []).flatMap((t) => {
+      const line = sameLine(was, t.line, now);
+      return line === null ? [] : [{ ...t, line }];
+    });
+  } catch {
+    return [];
+  }
 }
 
 /** The transcript before this one and its summary come back, and this one takes their place in "earlier". */
