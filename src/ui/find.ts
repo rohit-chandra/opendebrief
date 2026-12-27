@@ -16,7 +16,7 @@ interface Ways {
   /** open the choice of summary models */
   choose(): void;
 }
-const NOTED = { line: '', task: 'Task', decision: 'Decision', summary: 'Summary' };
+const NOTED = { line: '', note: 'Your note', task: 'Task', decision: 'Decision', summary: 'Summary' };
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
 export class Find {

@@ -5,6 +5,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | Feature | In short |
 | --- | --- |
 | [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
+| [Your own notes during the call](#your-own-notes-during-the-call) | Jot a few words, and the summary tells you what was said about them |
 | [Talk time](#talk-time) | How much each person spoke, and when |
 | [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
 | [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
@@ -54,6 +55,47 @@ begins, the [floating recorder](#floating-recorder) shows it, as always. Click O
 - On a Mac, move OpenDebrief to **Applications** first. macOS may ask you to allow it under **System Settings, General, Login Items & Extensions**.
 - A company can forbid it. Then the switch stays off and the window says so.
 - Tested by starting the app the way each system does. Not yet confirmed by restarting a real computer.
+
+## Your own notes during the call
+
+**Shipped December 26, 2026**
+
+<img src="media/notes.gif" width="760" alt="During a call, payment form and backup, urgent? are typed as notes. In the summary, each note stands above what was said about it" />
+
+While a meeting is recorded, there is a field below the live transcript. Jot down a few words when something matters to you, such as *payment form*, and go
+on listening. After the call, the summary follows each of them up.
+
+| To | Do this |
+| --- | --- |
+| **Write a note** | Just start to type in the window, then press Enter |
+| **Get to the field from another app** | Point at the [floating recorder](#floating-recorder) and press its window button |
+| **Change a note** | Press it, and it goes back into the field |
+| **Delete a note** | Press the × beside it |
+
+**What your notes do to the summary**
+
+- **Each note gets an answer of its own:** one or two sentences on what was said about it, with the quote it comes from. No note is left out, however small the
+  subject was in the meeting.
+- **The summary's text gives those subjects more room.** A small model can still pass one over there, but never in its own answer below.
+- **Decisions beside your notes stay.** In a long meeting with many decisions, only the most important ones are listed. Those close to what you noted are
+  always among them.
+- **Tasks** are found in the same way with or without notes.
+
+If nothing was said about a note, it stands there as you wrote it, with the line that was being said at the time.
+
+**Good to know**
+
+- Each note keeps the time at which you began to type it.
+- Notes are saved while you type. If the call ends in the middle of one, it is kept as far as you got.
+- Your words are never changed, also when you [correct a name](#hear-a-line-again-and-correct-a-name) later.
+- They are found by the [search in your past meetings](#search-and-ask-your-past-meetings), and questions use them too.
+- They stay on your computer, in `notes.json` in the meeting's folder, and in `minutes.md` with the summary. Nobody in the call sees them, unless you share your screen.
+- Without a summary model you see your notes all the same, each with the line that was being said.
+
+**Limits today:** notes can be written and changed until the transcript is complete, not afterwards. A note is not a task: "call Ana" stays a note, unless somebody
+said it in the call too. The model is small and can be wrong, so check the quote. Tested on made-up meetings, not yet on real calls.
+
+*The wait for the summary, less than a minute here, is left out of the GIF.*
 
 ## Talk time
 
@@ -343,6 +385,7 @@ stretch is written down.
 When the meeting ends, OpenDebrief writes what it was about, what was decided, and who has to do what. Tasks stand under the person who
 has to do them, with yours first.
 
+- **Your own notes first:** what you [jotted down during the call](#your-own-notes-during-the-call) gets more room, and an answer of its own.
 - **Every task shows its source:** press the quote under a task to see that line in the transcript.
 - **Never a guessed owner:** if the call doesn't make clear who does it, the task stands under "No owner yet".
 - **Dates** are kept as they were said, such as "by Friday".
@@ -479,7 +522,7 @@ If you share your whole screen, others see it too.
 
 ## Live view
 
-**Shipped December 24, 2026 · Updated December 25, 2026**
+**Shipped December 24, 2026 · Updated December 26, 2026**
 
 <img src="media/live.gif" width="760" alt="The globe of light moves beside the time when the call starts, and ripples as people talk, with the transcript below" />
 
@@ -487,7 +530,7 @@ The main window changes with the meeting:
 
 1. **Before:** a large **Start listening** button, and a field for your name. Above it turns a globe of light, made of two
    thousand points that ripple slowly. It isn't listening yet. It turns faster while the app gets ready.
-2. **During:** the time, the call app, how many people are in the call and who is talking. The globe
+2. **During:** the time, the call app, how many people are in the call and who is talking, and a field for [your own notes](#your-own-notes-during-the-call). The globe
    moves beside the time and follows the real sound: teal when you talk, violet when the call does, and wilder when it is louder.
    So you can see at once that both are heard.
 3. **After:** the summary, the whole transcript, where they are saved, **Open folder** and [**Past meetings**](#past-meetings).
@@ -626,6 +669,7 @@ Each meeting gets a folder in `OpenDebrief` in your Documents, named after the d
 | `transcript.md` | The transcript, to read or paste |
 | `transcript.json` | The same, with exact times, for other programs |
 | `minutes.md`, `minutes.json` | The summary, decisions and tasks, to read or for other programs |
+| `notes.json` | [Your own notes](#your-own-notes-during-the-call), if you wrote any |
 | `tickets.json` | The Jira tickets made from the tasks, if there are any |
 | `me.ogg`, `them.ogg` | Your microphone, and the computer's sound (`.m4a` on a Mac) |
 | `call-window.json` | Who was in the call and who was talking, moment by moment |

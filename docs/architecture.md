@@ -187,6 +187,9 @@ app. It never runs during a recording: starting one ends the writer, and that me
   read only once.
 - **Held to a form.** A grammar allows only lines such as `[12] Priya Shah | Write the notes | by friday`, and only people who were in the
   call as owners. `src/minutes/minutes.ts` has the prompts, the grammars and the checks, without any model code.
+- **Your own notes** are asked about one by one, in the chat that has just read their part: "what was said about that?". The answer needs a real line, and at least a
+  third of its words must have been said around it. Otherwise the note stands alone (`pointOf`). The question for the summary then names the notes. Without notes, the
+  model gets exactly the same questions as before.
 - **Traced back.** A task without a real line number is dropped. If the model names one line and another has nearly all the words of the
   task, the task gets that one. A date counts only if somebody said it near that line.
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
@@ -194,6 +197,19 @@ app. It never runs during a recording: starting one ends the writer, and that me
   writer runs once more on the processor alone.
 - **On Linux** the writer needs a plain Node.js (`OPENDEBRIEF_NODE`, or `node` beside the helpers, which the package has). Electron's memory allocator there
   ends a process that asks for about 2 GB at once, which the model does.
+
+## From a note to the summary
+
+A note is a time and a text (`src/notes.ts`). The time is that of its first letter, and it is also the note's name, so changing a note is writing it again.
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| Type | `src/ui/notes.ts` | Sent a quarter of a second after the last key, without waiting for Enter, with the start time of its meeting |
+| Save | `note` in `src/main/session.ts` | `notes.json` is replaced. A text that is empty takes the note away |
+| Too late? | `noted` in `src/main/minutes.ts` | If the writer has already read this meeting, it starts over |
+| Use | `src/minutes/writer.ts` | Each note goes to the part of the meeting with the line that was being said, and gets a `Point` in `minutes.json` |
+
+Notes go by time and not by line, so they stay right if the transcript is written again.
 
 ## From tasks to Jira tickets
 
@@ -325,6 +341,7 @@ that overlap count once, and two people talking at once count both.
 | `src/main/correct.ts` | Corrected names in a finished meeting's files |
 | `src/talk.ts` | How long each person spoke |
 | `src/main/sound.ts` | Gives the window the sound of the open meeting |
+| `src/notes.ts`, `src/main/notes.ts` | The user's own notes: what one is, and their file |
 | `src/main/folder.ts` | Finds a folder that can be written to, and replaces a file safely |
 | `src/main/bar.ts`, `barPlace.ts` | The floating recorder: where it sits, and when it takes clicks |
 | `src/engine` | Speech to text, with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) |
@@ -352,6 +369,7 @@ Change one of these and both sides have to change.
 | Main process and minutes writer | `ToWriter` and `FromWriter` in `src/minutes/writer.ts` |
 | Main process and answerer | `ToAnswerer` and `FromAnswerer` in `src/ask/answerer.ts` |
 | `minutes.json` | `Minutes` in `src/minutes/minutes.ts` |
+| `notes.json` | `Note` in `src/notes.ts` |
 | `tickets.json` | `Ticket` in `src/jira/tickets.ts` |
 | Main process and voice model | `ToVoices` and `FromVoices` in `src/types.ts` |
 | Main process and windows | `AppState`, `BarState` and `Bridge` in `src/ui/state.ts` |

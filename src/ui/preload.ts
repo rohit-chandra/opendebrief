@@ -20,6 +20,7 @@ const bridge: Bridge = {
   find: (query) => ipcRenderer.invoke('find', query),
   ask: (question) => ipcRenderer.invoke('ask', question),
   correct: (lines, name) => ipcRenderer.invoke('correct', lines, name),
+  note: (meeting, ms, text) => ipcRenderer.invoke('note', meeting, ms, text),
   people: () => ipcRenderer.invoke('people'),
   setName: (name) => ipcRenderer.invoke('name', name),
   setAuto: (on) => ipcRenderer.invoke('auto', on),
