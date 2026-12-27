@@ -145,6 +145,39 @@ const kept = JSON.parse(readFileSync(path.join(work, 'data/jira.json'), 'utf8'))
 check(!!kept.keys && !/refresh|access/i.test(JSON.stringify(kept) + Buffer.from(kept.keys, 'base64')), 'the key is saved, but not in plain text');
 ({ app, page, next, box } = await open());
 check((await page.locator('#summary .made').allInnerTexts()).join() === 'WEB-232,WEB-231,WEB-233', 'opened again, the tasks still have their tickets');
+// tasks that aren't relevant are discarded, and put back
+const inFile = () => JSON.parse(readFileSync(path.join(dir, 'minutes.json'), 'utf8'));
+const listed = () => page.locator('#summary .person .what').evaluateAll((all) => all.map((p) => p.firstChild.textContent).join(' | '));
+const tasksShown = (n) => page.waitForFunction((k) => document.querySelectorAll('#summary .person .drop').length === k, n);
+const drop = (name) => page.getByRole('button', { name: `Discard the task: ${name}` });
+await drop('Write the release notes').click();
+await page.locator('#change').filter({ hasText: 'Discarded “Write the release notes”. WEB-231 stays in Jira.' }).waitFor();
+check((await listed()) === 'Fix the payment form | Call the bank about the new account | Test the sign-in page' || (await listed()) === 'Fix the payment form | Test the sign-in page | Call the bank about the new account', `a discarded task leaves the list: ${await listed()}`);
+check(inFile().tasks.length === 3 && inFile().discarded[0].text === 'Write the release notes', 'and the saved tasks');
+check((await page.locator('#summary .made').allInnerTexts()).join() === 'WEB-232,WEB-233', 'the other tasks keep their own tickets');
+await shot(page, 'discarded');
+await page.locator('#undo').click();
+await tasksShown(4);
+check(JSON.stringify(inFile().tasks) === JSON.stringify(tasks) && (await page.locator('#changed').isHidden()), 'Undo puts it back where it was');
+check((await page.locator('#summary .made').allInnerTexts()).join() === 'WEB-232,WEB-231,WEB-233', 'with its ticket');
+// with the keyboard alone: the focus goes on to the next task
+await drop('Fix the payment form').focus();
+for (let n = 3; n >= 0; n--) {
+  await page.keyboard.press('Enter');
+  await tasksShown(n);
+}
+await page.getByRole('heading', { name: 'No tasks left' }).waitFor();
+check((await page.locator('#summary .jira').count()) === 0, 'without tasks there is nothing to make tickets of');
+await page.getByText('4 discarded tasks').click();
+await shot(page, 'none-left');
+await page.getByRole('button', { name: 'Put back the task: Test the sign-in page' }).click();
+await tasksShown(1);
+check((await listed()) === 'Test the sign-in page' && (await page.getByText('3 discarded tasks').count()) === 1, 'one is put back, the others stay away');
+for (let n = 2; n <= 4; n++) {
+  await page.locator('.back').first().click();
+  await tasksShown(n);
+}
+check(JSON.stringify(inFile().tasks) === JSON.stringify(tasks) && (await page.locator('.gone').count()) === 0, 'all are put back in their order');
 await page.getByRole('button', { name: 'Create Jira tickets' }).click();
 await box.getByText('Signed in as Sam Lee').waitFor();
 await page.waitForFunction(() => document.querySelector('#tickets [aria-label=Project]').value === 'Website');

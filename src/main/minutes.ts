@@ -6,7 +6,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
 import { fits, getModel, hasModel, modelFile, modelOf, MODELS, recommended, type Tier } from '../minutes/model';
-import { minutesMarkdown, namedAsBefore, peopleOf, renamed, tooShort, type Correction, type Meeting, type Minutes } from '../minutes/minutes';
+import { minutesMarkdown, moved, namedAsBefore, NO_TASKS, NO_TASKS_THEN, peopleOf, renamed, stillDiscarded, tooShort, type Correction, type Meeting, type Minutes } from '../minutes/minutes';
 import type { FromWriter, ToWriter } from '../minutes/writer';
 import type { Fetch } from '../model/install';
 import { othersIn, type CallSample } from '../names/attribute';
@@ -37,8 +37,8 @@ export class MinutesWriter {
   /** the folder of the meeting that the writer is at, and the names corrected since it read the transcript */
   private at?: string;
   private late: Correction[] = [];
-  /** the minutes as they were before a correction, for taking it back */
-  private readonly before = new WeakMap<Correction, Minutes>();
+  /** each meeting's minutes as they were before its last correction, for taking it back */
+  private readonly before = new Map<string, { c: Correction; minutes: Minutes }>();
   /** what the computer is needed for now, more than for this */
   private readonly held = new Set<'recording' | 'question'>();
   /** the writer was ended here, not by a fault */
@@ -73,6 +73,8 @@ export class MinutesWriter {
     this.o.waiting = [dir, ...this.o.waiting.filter((d) => d !== dir)].slice(0, MOST_WAITING);
     this.save();
     this.states.set(dir, { step: 'waiting' });
+    // other minutes are coming, and what was before a correction says nothing about them
+    this.before.delete(dir);
     this.next();
   }
 
@@ -82,7 +84,7 @@ export class MinutesWriter {
     // the writer has the old name, and gets the new one when it is done
     if (dir === this.at) this.late.push(c);
     if (s?.step !== 'done') return true;
-    this.before.set(c, s.minutes);
+    this.before.set(dir, { c, minutes: s.minutes });
     return this.put(dir, s.minutes, renamed(s.minutes, c), was, now);
   }
 
@@ -98,10 +100,21 @@ export class MinutesWriter {
       return true;
     }
     if (s?.step !== 'done') return true;
-    const before = this.before.get(c);
-    if (before) return this.put(dir, s.minutes, namedAsBefore(s.minutes, before), was, now);
+    const before = this.before.get(dir);
+    if (before?.c === c) return this.put(dir, s.minutes, namedAsBefore(s.minutes, before.minutes), was, now);
     this.add(dir);
     return true;
+  }
+
+  /** Takes a task off the list (off), or puts a discarded one back. False if minutes.md stays as it is, because its owner has changed that file. */
+  move(dir: string, at: number, off: boolean, lines: readonly Line[]): boolean {
+    const s = this.states.get(dir);
+    if (s?.step !== 'done') return true;
+    // so that the last correction can still be taken back
+    const before = this.before.get(dir);
+    const done = this.put(dir, s.minutes, moved(s.minutes, at, off), lines, lines);
+    if (before) before.minutes = moved(before.minutes, at, off);
+    return done;
   }
 
   private put(dir: string, old: Minutes, minutes: Minutes, was: readonly Line[], now: readonly Line[]): boolean {
@@ -115,7 +128,7 @@ export class MinutesWriter {
       return true;
     }
     // ticked boxes and notes are worth more than the names
-    if (text !== minutesMarkdown(old, was)) return false;
+    if (text.replace(NO_TASKS_THEN, NO_TASKS) !== minutesMarkdown(old, was)) return false;
     replaceFile(md, minutesMarkdown(minutes, now));
     return true;
   }
@@ -236,8 +249,10 @@ export class MinutesWriter {
       this.at = undefined;
       if (done && !this.stale) {
         try {
+          // before the names: the discarded tasks have those that were corrected already, and the line decides
+          done = stillDiscarded(done, savedMinutes(dir)?.discarded ?? []);
           for (const c of this.late) {
-            this.before.set(c, done);
+            this.before.set(dir, { c, minutes: done });
             done = renamed(done, c);
           }
           replaceFile(path.join(dir, 'minutes.json'), JSON.stringify(done, null, 2));

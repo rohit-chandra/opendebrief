@@ -21,6 +21,8 @@ export interface Minutes {
   summary: string;
   decisions: Decision[];
   tasks: Task[];
+  /** tasks the person took off the list, which can be put back. They are not in `tasks`, so nothing that reads those has to know */
+  discarded?: Task[];
 }
 export interface Meeting {
   lines: Line[];
@@ -298,16 +300,36 @@ export function renamed(m: Minutes, c: Correction): Minutes {
   // in a text, "you" and "the other side" are also ordinary words
   const whole = c.all && c.from !== 'You' && c.from !== 'Other side' ? new RegExp(`(?<![\\p{L}\\p{N}])${c.from.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'gu') : null;
   const text = (s: string) => (whole ? s.replace(whole, () => c.to) : s);
-  return { ...m, title: text(m.title), summary: text(m.summary), decisions: m.decisions.map((d) => ({ ...d, text: text(d.text) })), tasks: m.tasks.map((t) => ({ ...t, text: text(t.text), owner: owner(t) })) };
+  const task = (t: Task) => ({ ...t, text: text(t.text), owner: owner(t) });
+  return { ...m, title: text(m.title), summary: text(m.summary), decisions: m.decisions.map((d) => ({ ...d, text: text(d.text) })), tasks: m.tasks.map(task), ...(m.discarded ? { discarded: m.discarded.map(task) } : {}) };
 }
-/** The same minutes with the names and texts they had before */
-export const namedAsBefore = (m: Minutes, before: Minutes): Minutes => ({
-  ...m,
-  title: before.title,
-  summary: before.summary,
-  decisions: m.decisions.map((d, i) => ({ ...d, text: before.decisions[i].text })),
-  tasks: m.tasks.map((t, i) => ({ ...t, text: before.tasks[i].text, owner: before.tasks[i].owner })),
-});
+/** The same minutes with the names and texts they had before. Both have the same tasks in the same places */
+export function namedAsBefore(m: Minutes, before: Minutes): Minutes {
+  const as = (tasks: Task[], then: Task[]) => tasks.map((t, i) => ({ ...t, text: then[i].text, owner: then[i].owner }));
+  return {
+    ...m,
+    title: before.title,
+    summary: before.summary,
+    decisions: m.decisions.map((d, i) => ({ ...d, text: before.decisions[i].text })),
+    tasks: as(m.tasks, before.tasks),
+    ...(m.discarded ? { discarded: as(m.discarded, before.discarded!) } : {}),
+  };
+}
+
+/** Takes the task at this place off the list (off), or puts a discarded one back where it was said in the meeting. */
+export function moved(m: Minutes, at: number, off: boolean): Minutes {
+  const [from, to] = off ? [m.tasks, m.discarded ?? []] : [m.discarded ?? [], m.tasks];
+  const rest = from.filter((_, i) => i !== at);
+  const next = to.findIndex((t) => t.line > from[at].line);
+  const more = to.toSpliced(next < 0 ? to.length : next, 0, from[at]);
+  return { ...m, tasks: off ? rest : more, discarded: off ? more : rest };
+}
+/** A summary that is written again doesn't bring back what was discarded, also when the model now says it in other words. */
+export function stillDiscarded(m: Minutes, before: readonly Task[]): Minutes {
+  if (!before.length) return m;
+  const gone = (t: Task) => before.some((d) => alike(t, d));
+  return { ...m, tasks: m.tasks.filter((t) => !gone(t)), discarded: [...before] };
+}
 
 /** Tasks under the person who has them: you first, then the others as they came up, then those without an owner */
 export function byPerson(tasks: readonly Task[]): { owner: string | null; tasks: Task[] }[] {
@@ -318,12 +340,15 @@ export function byPerson(tasks: readonly Task[]): { owner: string | null; tasks:
 
 export const ownerLabel = (owner: string | null): string => owner ?? 'No owner yet';
 
+export const NO_TASKS = 'No tasks to assign were found in this meeting.';
+/** what versions before December 27, 2026 wrote instead */
+export const NO_TASKS_THEN = 'No tasks came up.';
 export function minutesMarkdown(m: Minutes, lines: readonly Line[]): string {
   const from = (i: number) => `${speakerLabel(lines[i])}, ${clock(lines[i].startMs)}`;
   const out = [`# ${m.title}`, m.summary];
   if (m.decisions.length) out.push('## Decisions', m.decisions.map((d) => `- ${d.text} (${from(d.line)})`).join('\n'));
   out.push('## Tasks');
-  if (!m.tasks.length) out.push('No tasks came up.');
+  if (!m.tasks.length) out.push(NO_TASKS);
   for (const p of byPerson(m.tasks)) out.push(`### ${ownerLabel(p.owner)}`, p.tasks.map((t) => `- [ ] ${t.text}${t.due ? ` (${t.due})` : ''}\n  > "${lines[t.line].text}" ${from(t.line)}`).join('\n'));
   return `${out.join('\n\n')}\n\nWritten by a language model on this computer. Check it against transcript.md.\n`;
 }

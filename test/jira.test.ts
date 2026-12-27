@@ -494,6 +494,8 @@ describe('finding a task its ticket', () => {
     expect(keys(ticketsOf(two, [t('Write to Ana', 3, 'A-1')]))).toEqual([null, 'A-1', null]);
     expect(keys(ticketsOf(two, [t('Write to Anna', 3, 'A-1'), t('Test', 9, 'A-2')]))).toEqual(['A-1', null, 'A-2']);
     expect(keys(ticketsOf(two, [t('Call Ana', 4, 'A-1')]))).toEqual([null, null, null]);
+    // a discarded task has its ticket still, so the other one from its line doesn't get it
+    expect(keys(ticketsOf(two.slice(1), [t(two[0].text, two[0].line, 'A-1')], [two[0]]))).toEqual([null, null]);
   });
 });
 

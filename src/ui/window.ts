@@ -171,11 +171,12 @@ function render(s: AppState): void {
   if (!done || $('lines').hidden) player.stop();
   if (!done) correct.close();
   if (!done) silent = '';
-  $('changed').hidden = !both || !(silent || s.corrected);
+  $('changed').hidden = !both || !(silent || s.discarded || s.corrected);
   $('undo').hidden = !!silent;
   const c = s.corrected;
-  text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
-  if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected, s.jira.tickets);
+  const d = s.discarded;
+  text('change', silent || (d ? `Discarded “${d.text}”.${d.ticket ? ` ${d.ticket} stays in Jira.` : ''}${d.kept ? ' You have changed minutes.md yourself, so it is still in that file.' : ''}` : c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
+  if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected, s.jira.tickets, s.jira.sending.length > 0);
   if (both) talk.show(meeting, m!.lines);
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
   models.show(s.summary);
@@ -224,6 +225,10 @@ const summary = new Summary($('summary'), {
   face,
   tickets: () => tickets.open(),
   ticket: (task) => void app.openTicket(task),
+  move: (at, task, off) => {
+    silent = '';
+    void app.moveTask(at, task.text, off);
+  },
   source,
 });
 
@@ -376,7 +381,13 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   query.select();
 });
-$('undo').onclick = () => void app.call('undo');
+$('undo').onclick = () => {
+  const d = state?.discarded;
+  if (!d) return void app.call('undo');
+  const m = state!.summary.meeting;
+  const at = m?.step === 'done' ? (m.minutes.discarded ?? []).findIndex((t) => t.line === d.line && t.text === d.text) : -1;
+  void app.moveTask(at, d.text, false);
+};
 $('float').onclick = () => void app.call('bar');
 language.append(...languages());
 language.onchange = () => void app.setLanguage(language.value);

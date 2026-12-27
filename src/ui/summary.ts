@@ -2,7 +2,7 @@
 
 import type { Ticket } from '../jira/tickets';
 import type { SummaryState } from '../main/minutes';
-import { byPerson, ownerLabel, type Minutes } from '../minutes/minutes';
+import { byPerson, ownerLabel, type Minutes, type Task } from '../minutes/minutes';
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { el } from './el';
@@ -19,23 +19,40 @@ interface Ways {
   tickets(): void;
   /** open the ticket of this task, counted from 0 */
   ticket(task: number): void;
+  /** take this task off the list (off), or put a discarded one back. at: its place among those */
+  move(at: number, task: Task, off: boolean): void;
 }
+
+const CROSS = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>';
+const LEAVE_MS = 200;
 
 export class Summary {
   private key = '';
+  /** the list of discarded tasks is unfolded */
+  private unfolded = false;
+  private busy = false;
+  /** what a keyboard goes on from, after the row it was on is gone */
+  private next: { button: string; at: number } | null = null;
 
   constructor(
     private readonly box: HTMLElement,
     private readonly ways: Ways,
   ) {}
 
-  /** titled: the window's own title is taken, so the meeting's goes on top of the summary */
-  show(s: SummaryState, lines: readonly Line[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[]): void {
+  /** busy: tickets are being made of the tasks, so they stay as they are. titled: the window's own title is taken, so the meeting's goes on top of the summary */
+  show(s: SummaryState, lines: readonly Line[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[], busy: boolean): void {
     const m = s.meeting;
-    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), titled, corrected, tickets.map((t) => t?.key)]);
+    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), titled, corrected, tickets.map((t) => t?.key), busy]);
     if (key === this.key) return;
     this.key = key;
+    this.busy = busy;
     this.box.replaceChildren(...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.note('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
+    if (this.next) {
+      const { button, at } = this.next;
+      this.next = null;
+      const left = this.box.querySelectorAll<HTMLElement>(button);
+      (left[Math.min(at, left.length - 1)] ?? this.box.querySelector<HTMLElement>('.gone summary') ?? this.box).focus({ preventScroll: true });
+    }
   }
 
   private content(s: SummaryState, m: SummaryState['meeting'], lines: readonly Line[], titled: boolean, tickets: readonly (Ticket | null)[]): Node[] {
@@ -61,19 +78,75 @@ export class Summary {
     const jira = el('button', 'jira', left ? 'Create Jira tickets' : 'Jira tickets');
     jira.onclick = this.ways.tickets;
     out.push(el('div', 'tasks', '', el('h2', '', 'Tasks'), ...(m.tasks.length ? [jira] : [])));
-    if (!m.tasks.length) out.push(el('p', 'none', 'No tasks came up in this meeting.'));
+    const gone = m.discarded ?? [];
+    if (!m.tasks.length)
+      out.push(gone.length ? this.nothing('No tasks left', 'You discarded every task from this meeting.') : this.nothing('No tasks to assign', 'OpenDebrief couldn’t find anything in this meeting that someone took on or was asked to do.'));
     for (const p of byPerson(m.tasks)) {
       const f = p.owner ? this.ways.face(p.owner) : { text: '–', me: false, hue: -1 };
       const face = el('span', 'face', f.text);
       face.ariaHidden = 'true';
-      const list = el('ul', '', '', ...p.tasks.map((t) => el('li', '', '', el('p', 'what', t.text, ...(t.due ? [el('span', 'due', t.due)] : []), ...this.chip(m.tasks.indexOf(t), tickets)), this.source(t.line, lines))));
+      const list = el('ul', '', '', ...p.tasks.map((t) => el('li', '', '', el('p', 'what', t.text, ...(t.due ? [el('span', 'due', t.due)] : []), ...this.chip(m.tasks.indexOf(t), tickets)), this.source(t.line, lines), this.discard(m.tasks.indexOf(t), t))));
       const person = el('section', `person${f.me ? ' me' : ''}`, '', face, el('h3', 'who', ownerLabel(p.owner)), list);
       person.dataset.hue = String(f.hue);
       out.push(person);
     }
+    if (gone.length) out.push(this.gone(gone));
     if (m.decisions.length) out.push(el('h2', '', 'Decisions'), el('ul', 'decisions', '', ...m.decisions.map((d) => el('li', '', '', el('p', 'what', d.text), this.source(d.line, lines)))));
     out.push(el('p', 'fine', 'Written by a language model, which can be wrong. Press a quote to see where it was said.'));
     return out;
+  }
+
+  private discard(at: number, t: Task): HTMLElement {
+    const b = el('button', 'drop', '') as HTMLButtonElement;
+    b.innerHTML = CROSS;
+    b.title = 'Discard this task';
+    b.ariaLabel = `Discard the task: ${t.text}`;
+    b.disabled = this.busy;
+    b.onclick = () => void this.leave(b, at, t, true);
+    return b;
+  }
+
+  /** discarded tasks, folded away under the others */
+  private gone(tasks: readonly Task[]): HTMLElement {
+    const rows = tasks.map((t, i) => {
+      const b = el('button', 'back', 'Put back') as HTMLButtonElement;
+      b.ariaLabel = `Put back the task: ${t.text}`;
+      b.disabled = this.busy;
+      b.onclick = () => void this.leave(b, i, t, false);
+      return el('li', '', '', el('p', 'what', t.text, el('span', 'whose', ownerLabel(t.owner))), b);
+    });
+    const box = el('details', 'gone', '', el('summary', '', `${tasks.length} discarded ${tasks.length === 1 ? 'task' : 'tasks'}`), el('ul', '', '', ...rows)) as HTMLDetailsElement;
+    box.open = this.unfolded;
+    box.ontoggle = () => (this.unfolded = box.open);
+    return box;
+  }
+
+  /** The row folds up first, so that one sees which one went. */
+  private async leave(b: HTMLButtonElement, at: number, t: Task, off: boolean): Promise<void> {
+    if (b.disabled) return;
+    b.disabled = true;
+    const li = b.closest('li')!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    li.style.overflow = 'hidden';
+    const fold = li.animate([{ height: `${li.offsetHeight}px`, opacity: 1 }, { height: '0px', paddingTop: '0px', opacity: 0 }], { duration: still ? 0 : LEAVE_MS, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' });
+    await fold.finished;
+    const button = off ? '.drop' : '.back';
+    this.next = { button, at: [...this.box.querySelectorAll(button)].indexOf(b) };
+    this.ways.move(at, t, off);
+    // it is drawn again without the row. If it could not be done, the row comes back
+    setTimeout(() => {
+      if (!li.isConnected) return;
+      this.next = null;
+      fold.cancel();
+      li.style.overflow = '';
+      b.disabled = this.busy;
+    }, 1000);
+  }
+
+  private nothing(title: string, more: string): HTMLElement {
+    const mark = el('span', 'mark', '');
+    mark.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.6l4.4 4.4L19 7.4"/></svg>';
+    return el('div', 'nothing', '', mark, el('div', '', '', el('h3', '', title), el('p', '', more)));
   }
 
   private chip(task: number, tickets: readonly (Ticket | null)[]): HTMLElement[] {

@@ -30,6 +30,8 @@ export interface AppState {
   sound: Record<Track, boolean>;
   /** the last name corrected in it, which can be taken back. kept: minutes.md still has the old one, because its owner changed that file */
   corrected: { from: string; to: string; lines: number; kept: boolean } | null;
+  /** the task discarded last in it, until it is put back or a name is corrected. ticket: the one it has in Jira, which stays. kept: minutes.md still has it, because its owner changed that file */
+  discarded: { text: string; line: number; ticket: string | null; kept: boolean } | null;
   /** the list of past meetings, while it is open */
   past: PastMeeting[] | null;
   /** the search in the past meetings; it stays while one of them is read */
@@ -88,6 +90,8 @@ export interface Bridge {
   ask(question: string): Promise<void>;
   /** these lines of the finished meeting in the window were said by this person. Their places in it, all with the same name so far */
   correct(lines: number[], name: string): Promise<void>;
+  /** take this task off the finished meeting's list (off), or put a discarded one back. at: its place among those. text: what it says */
+  moveTask(at: number, text: string, off: boolean): Promise<void>;
   /** the names to choose from: who was heard, and who else was in the call */
   people(): Promise<string[]>;
 }
