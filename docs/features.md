@@ -5,6 +5,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | Feature | In short |
 | --- | --- |
 | [A sidebar, and one bar to ask in](#a-sidebar-and-one-bar-to-ask-in) | Your meetings on the left, one thing at a time on the page, and a question from anywhere |
+| [Delete a meeting](#delete-a-meeting) | One question, and it is in the trash, where you can still get it back |
 | [Guided setup](#guided-setup) | One question at a time the first time, and then a home page with one button |
 | [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
 | [Follow-up email](#follow-up-email) | A draft with the summary and everyone's tasks after each call, for you to check and send |
@@ -51,7 +52,7 @@ Every page has the same three parts.
 
 - **Transcript** opens beside the summary, so you can read both.
 - **Share** has the [follow-up email](#follow-up-email), [Jira](#jira-tickets-from-tasks), and a copy of the summary to paste anywhere.
-- **The three dots** open the meeting's folder, or have the summary written again.
+- **The three dots** open the meeting's folder, have the summary written again, or [delete the meeting](#delete-a-meeting).
 
 **You can look around during a call.** Open an older meeting or the settings, and the recording goes on. The red button in the sidebar shows the time and
 brings you back.
@@ -66,6 +67,29 @@ brings you back.
 A window that opens over the app, such as the choice of model, closes with its cross, with **Esc**, or with a click beside it.
 
 *The GIF shows the real app with made-up meetings.*
+
+## Delete a meeting
+
+**Shipped December 26, 2026**
+
+<img src="media/delete.gif" width="760" alt="A meeting is opened, Delete this meeting is chosen behind the three dots, a question says that it goes to the trash, and then the list no longer has it" />
+
+Open the meeting, press the three dots at the top, then **Delete this meeting**. OpenDebrief asks once, and says which meeting it is.
+
+- **Everything goes together:** the sound, the transcript, the summary, the tasks, your notes and anything else in the meeting's folder. It leaves the list, the search, the answers and
+  the briefs too. Jira tickets that you made from it stay in Jira.
+- **You can get it back.** It goes to the Recycle Bin on Windows, or the trash on a Mac or Linux. Put it back from there, and it is in **All meetings** again. To be rid of it for good, empty the trash.
+- **Nothing is deleted by a slip.** The question isn't answered by Enter alone. The cross, **Esc** or a click beside it keep the meeting.
+
+| If | Then |
+| --- | --- |
+| The disk has no trash, as some network drives, or another app has one of the files open | Nothing is deleted, and OpenDebrief says so |
+| The last words are still being written down | You can delete it as soon as that is done |
+| Its summary is still being written | That stops, and the next meeting's summary begins |
+
+**Limits today:** you delete one meeting at a time.
+
+*The meetings in the GIF are made up. It was made on Linux, so it says "trash".*
 
 ## Guided setup
 
@@ -663,7 +687,7 @@ a browser shows OpenDebrief its page only a few seconds after you start listenin
 - **Open one** to read its [summary and tasks](#summary-and-tasks) and its transcript. The time beside each name counts from the start of the recording. [Click a line](#hear-a-line-again-and-correct-a-name)
   to hear it. **Open the folder**, behind the three dots, takes you to its files.
 - **Search them, or ask a question** about all of them: [how](#search-and-ask-your-meetings).
-- **Older recordings are there too.** The list is read from the meetings' folders, so it also has those from before this feature. Delete
+- **Older recordings are there too.** The list is read from the meetings' folders, so it also has those from before this feature. [Delete](#delete-a-meeting)
   or move a folder, and the meeting leaves the list. Rename it, and it stays.
 - **Recordings that broke off** are listed as well, so that you can find their sound.
 

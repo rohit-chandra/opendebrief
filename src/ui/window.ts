@@ -11,7 +11,7 @@ import { Guide } from './guide';
 import { Notes } from './notes';
 import { Near, Past } from './past';
 import { Player } from './player';
-import type { AppState, Bridge } from './state';
+import { TRASH, type AppState, type Bridge } from './state';
 import { dialogs } from './dialogs';
 import { el } from './el';
 import { initials } from './faces';
@@ -19,6 +19,7 @@ import type { About } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
 import { EmailSheet } from './email';
+import { Remove } from './remove';
 import { Summary } from './summary';
 import { TalkTime } from './talk';
 import { Tickets } from './tickets';
@@ -79,6 +80,24 @@ const notes = new Notes($('jot'), (meeting, ms, text) => void app.note(meeting, 
 const correct = new Correct($<HTMLDialogElement>('correct'), {
   people: () => app.people(),
   save: (lines, name) => void app.correct(lines, name),
+});
+
+/** what to call the finished meeting in the window: its title, or when it was */
+const named = (s: AppState): string => `“${s.meeting!.title || (s.summary.meeting?.step === 'done' && s.summary.meeting.minutes.title) || when(s.meeting!)}”`;
+/** what was just deleted, shown for a moment above the list that it is gone from */
+let removed = '';
+const REMOVED_MS = 8000;
+const remove = new Remove($<HTMLDialogElement>('remove'), {
+  remove: (dir) => app.removeMeeting(dir),
+  done: (what) => {
+    const said = (removed = `${what} is in the ${TRASH[state!.os]}.`);
+    setTimeout(() => {
+      if (removed !== said) return;
+      removed = '';
+      render(state!);
+    }, REMOVED_MS);
+    render(state!);
+  },
 });
 
 const LABEL: Record<AppState['phase'], string> = { setup: 'Download', idle: 'Start listening', starting: 'Starting', recording: 'Stop', stopping: 'Finishing' };
@@ -207,6 +226,7 @@ function render(s: AppState): void {
   // names can be corrected once no more lines come
   const done = view === 'done' && s.phase !== 'starting' && !m?.writing;
   const fresh = transcript(m, s.old, done && !s.call ? s : null) || view !== shown;
+  if (shown === 'past' && view !== 'past') removed = '';
   shown = view;
   if (view === 'live') jump = null;
   if (view === 'done' && jump !== null) {
@@ -238,11 +258,12 @@ function render(s: AppState): void {
   // what is played must be in sight, and never go into a recording
   if (!done || s.call || drawer !== 'lines') player.stop();
   if (!done || s.call) correct.close();
+  if (!done) remove.close();
   if (!done) told = '';
-  $('changed').hidden = !both || !(told || s.corrected);
-  $('undo').hidden = !!told || !!s.call;
+  $('changed').hidden = view === 'past' ? !removed : !both || !(told || s.corrected);
+  $('undo').hidden = view === 'past' || !!told || !!s.call;
   const c = s.corrected;
-  text('change', told || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
+  text('change', view === 'past' ? removed : told || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
   if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets, s.email);
   sheet.show(s.email);
   // it was asked for, and the summary has just become a draft
@@ -548,6 +569,8 @@ menu($<HTMLButtonElement>('menu'), () => {
   return [
     { label: 'Open the folder', icon: 'folder', id: 'open', act: () => void app.call('open') },
     ...(s.summary.using && !s.call && !s.meeting?.writing && (step === 'done' || step === 'none') ? [{ label: step === 'done' ? 'Write the summary again' : 'Write the summary', icon: 'again' as const, id: 'rewrite', act: () => void app.call('again') }] : []),
+    // its files are still being written until then
+    ...(s.meeting && !s.meeting.writing ? [{ label: 'Delete this meeting', icon: 'trash' as const, id: 'delete', danger: true, act: () => remove.open(s.folder!, named(s), TRASH[s.os], s.jira.tickets.some((t) => t?.key)) }] : []),
   ];
 });
 $('again').onclick = () => void app.call('guide');

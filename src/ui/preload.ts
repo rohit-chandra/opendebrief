@@ -34,6 +34,7 @@ const bridge: Bridge = {
   ask: (question, about) => ipcRenderer.invoke('ask', question, about),
   correct: (lines, name) => ipcRenderer.invoke('correct', lines, name),
   note: (meeting, ms, text) => ipcRenderer.invoke('note', meeting, ms, text),
+  removeMeeting: (dir) => ipcRenderer.invoke('remove', dir),
   people: () => ipcRenderer.invoke('people'),
   setName: (name) => ipcRenderer.invoke('name', name),
   setAuto: (on) => ipcRenderer.invoke('auto', on),

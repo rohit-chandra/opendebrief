@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. A sidebar, and one bar to ask in
+### 1. Delete a meeting
+
+**Shipped December 26, 2026**
+
+Choose **Delete this meeting** behind the three dots, and its sound, transcript, summary, tasks and notes go together. They go to your
+computer's trash, so you can still get them back. [More](docs/features.md#delete-a-meeting)
+
+</td><td>
+
+<img src="docs/media/delete.gif" width="460" alt="A meeting is opened and deleted behind the three dots, after a question, and the list no longer has it" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. A sidebar, and one bar to ask in
 
 **Shipped December 26, 2026**
 
@@ -55,7 +70,7 @@ questions about whatever you are looking at, also in the middle of a call. [More
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Set up one question at a time
+### 3. Set up one question at a time
 
 **Shipped December 26, 2026**
 
@@ -70,7 +85,7 @@ button, and everything else waits in **Settings**. [More](docs/features.md#guide
 
 <table><tr><td width="42%" valign="top">
 
-### 3. A brief before each meeting
+### 4. A brief before each meeting
 
 **Shipped December 26, 2026**
 
@@ -85,7 +100,7 @@ them off right there. A small card reminds you five minutes before. [More](docs/
 
 <table><tr><td width="42%" valign="top">
 
-### 4. A follow-up email after each call
+### 5. A follow-up email after each call
 
 **Shipped December 26, 2026**
 
@@ -95,21 +110,6 @@ own email. One switch drafts it after every call. OpenDebrief never sends anythi
 </td><td>
 
 <img src="docs/media/email.gif" width="460" alt="The follow-up email is opened from the Share menu, changed, and opened in Outlook" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Opens when your computer starts
-
-**Shipped December 26, 2026**
-
-One switch, and OpenDebrief is there after every restart, minimised and out of your way. With **Start and stop with my calls** on too, no
-meeting is missed because you forgot to open it. [More](docs/features.md#opens-when-your-computer-starts)
-
-</td><td>
-
-<img src="docs/media/login.gif" width="460" alt="The switch Open when my computer starts is turned on, and the frame around the switches lights up" />
 
 </td></tr></table>
 

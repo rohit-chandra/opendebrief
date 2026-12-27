@@ -121,6 +121,9 @@ jobs:
       - name: Follow-up email, without sending any
         env: { E2E_OUT: e2e-email }
         run: node scripts/e2e-email.mjs app/OpenDebrief.exe
+      - name: Deleting a meeting, into the real Recycle Bin
+        env: { E2E_OUT: e2e-delete }
+        run: node scripts/e2e-delete.mjs app/OpenDebrief.exe
       - name: The brief before a meeting, with a made-up Microsoft
         env: { E2E_OUT: e2e-brief }
         run: node scripts/e2e-brief.mjs app/OpenDebrief.exe

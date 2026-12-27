@@ -10,6 +10,7 @@ const PATHS = {
   copy: 'M6 6h7.5v7.5H6zM10 6V2.5H2.5V10H6',
   folder: 'M2 12.5v-9h4l1.5 2H14v7z',
   again: 'M13 8a5 5 0 1 1-1.6-3.6M13 2.5v2.7h-2.7',
+  trash: 'M2.5 4.2h11M6 4V2.3h4V4M4 4.2l.7 9.5h6.6l.7-9.5M6.8 6.8v4.2M9.2 6.8v4.2',
   float: 'M2.5 3h11v7h-11zM6 13h4M8 10v3',
 };
 const SVG = 'http://www.w3.org/2000/svg';

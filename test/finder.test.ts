@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Finder, type Going } from '../src/main/find';
 import { History } from '../src/main/history';
@@ -50,6 +50,22 @@ describe('questions', () => {
     finder.ask('What is the price?', 'meeting', june);
     await step('done');
     expect(from()).toEqual([june]);
+  });
+  it('are not answered from a meeting that was deleted', async () => {
+    const { finder, may, june, step, from } = await make();
+    finder.ask('What is the price?', 'meeting', may);
+    await step('done');
+    finder.gone(june);
+    expect(from()).toEqual([may]);
+    finder.gone(may);
+    expect(finder.state.answer).toBeNull();
+    // while all of them are being read
+    finder.ask('What is the price in June?');
+    const left = (await new History().list([dirname(june)])).filter((m) => m.dir !== june);
+    await finder.open(left);
+    finder.gone(june);
+    await step('done');
+    expect(from()).toEqual([may]);
   });
   it('about the call are answered from what was said so far', async () => {
     const { finder, now, step, from } = await make();

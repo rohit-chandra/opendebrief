@@ -79,6 +79,19 @@ export class MinutesWriter {
     this.next();
   }
 
+  /** This meeting is being deleted: nothing more is written about it. Says whether it was still waiting for its summary. */
+  forget(dir: string): boolean {
+    const waited = this.o.waiting.includes(dir);
+    this.o.waiting = this.o.waiting.filter((d) => d !== dir);
+    this.states.delete(dir);
+    if (waited) this.save();
+    if (dir === this.at) {
+      this.ended = this.stale = true;
+      this.child?.kill();
+    }
+    return waited;
+  }
+
   /** Takes a corrected name over into the minutes. was, now: the transcript before and after. False if minutes.md keeps the old name, because its owner has changed that file. */
   correct(dir: string, c: Correction, was: readonly Line[], now: readonly Line[]): boolean {
     const s = this.states.get(dir);
@@ -260,7 +273,7 @@ export class MinutesWriter {
       }
       if (this.ended) {
         this.ended = false;
-        this.states.set(dir, { step: 'waiting' });
+        if (this.o.waiting.includes(dir)) this.states.set(dir, { step: 'waiting' });
         return this.next();
       }
       why ||= `It stopped (code ${code}).`;

@@ -335,7 +335,8 @@ as the window shows anything else.
 
 | Step | Where | Rule |
 | --- | --- | --- |
-| 1. Check | `src/main/correct.ts` | The lines in `transcript.json` must still be those in the window |
+| 1. Check | `src/ui/remove.ts` | The question before a meeting is deleted. `remove` in `src/main/main.ts` deletes it |
+| `src/main/correct.ts` | The lines in `transcript.json` must still be those in the window |
 | 2. Save the lines | `transcript.json` | Only `speaker` changes. Fields that this version doesn't know stay |
 | 3. Save the text | `transcript.md` | Only the corrected lines are replaced, so its owner's notes stay |
 | 4. Take the name over | `src/main/minutes.ts` | Tasks and texts in `minutes.json` change, with the rules in `renamed` in `src/minutes/minutes.ts`. `minutes.md` is written again only if nobody has edited it |
@@ -488,6 +489,16 @@ you, and on the `them` track "You" means you too: use `speakerLabel` in `src/tra
 
 The transcript is written to a second file that then replaces the first, so a crash never leaves half a transcript.
 
+**Deleting a meeting** moves its whole folder to the system's trash, in one step. Everything about a meeting is in that folder, so a new file there needs nothing more.
+What the app keeps outside it has to be let go in `remove` in `src/main/main.ts`:
+
+1. The queue of summaries forgets the meeting, and a writer that is at it is ended.
+2. Sound files that are being played are closed. Windows doesn't move a folder with an open file in it.
+3. The folder goes to the trash. If that fails, for example on a network drive without one, nothing is deleted, the window says so, and the meeting goes back in the queue.
+4. The list, the search and the briefs are read again, and an answer that quotes the meeting is closed.
+
+The app never deletes a meeting for good. A folder that is put back from the trash is in the list again.
+
 ## Privacy and security
 
 - The app makes three kinds of network requests itself. Model downloads come from GitHub and Hugging Face and are checked against a fixed
@@ -501,6 +512,7 @@ The transcript is written to a second file that then replaces the first, so a cr
 - Questions and answers are not saved anywhere.
 - All windows are sandboxed, have a strict content security policy, and can't open other pages.
 - The window can only open meetings that the main process has just listed or shown in a brief, not any folder. It gets the sound of the open meeting only, and can change names only there.
+- The window can only have the meeting deleted that is open in it, and only into the trash.
 - The call window reader never reads what someone types in a field, and reads only the call app that is using the microphone.
   To notice calls it does so between recordings too. What it reads then is kept nowhere, and turning off **Start and stop with my calls** ends it.
 - In `log.txt`, names and titles from the call window are replaced by their length, so it can be shared to report a problem.
@@ -522,6 +534,7 @@ The transcript is written to a second file that then replaces the first, so a cr
   needs no models. CI runs it on Ubuntu. The real download is part of `npm run e2e`.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
 - `npm run e2e:email` turns the follow-up email on, changes it and opens it, with the links caught before an email app sees them. It takes 15 seconds and needs no models.
+- `npm run e2e:delete` deletes saved meetings into the system's real trash, one of them while a line of it plays, and tries it without a trash. It takes 15 seconds and needs no models.
 - `npm run e2e:brief` connects the made-up Microsoft calendar, opens a brief, ticks a task and waits for the card. It takes 30 seconds and needs no models.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also

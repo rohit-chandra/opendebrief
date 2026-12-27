@@ -16,7 +16,7 @@ import { goThrough, guided } from '../guide.mjs';
 import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'layout', 'setup', 'home', 'login', 'brief', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'email', 'talk', 'catchup', 'notes'];
+const NAMES = ['hero', 'layout', 'setup', 'home', 'login', 'brief', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'delete', 'search', 'ask', 'voices', 'correct', 'tickets', 'email', 'talk', 'catchup', 'notes'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -48,7 +48,7 @@ const earlier = (callTitle, days, hour, minute, minutes, ...said) => {
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, 'transcript.json'), JSON.stringify({ callTitle, startedAt: at.toISOString(), lines }));
 };
-if (wanted('history') || wanted('layout')) {
+if (wanted('history') || wanted('layout') || wanted('delete')) {
   // most of a year of them, because the list is made for that many
   const kinds = [
     ['Weekly planning', ['Priya Shah', 'Tom Berg'], 'The new icons can wait, search comes first.'],
@@ -89,7 +89,7 @@ if (wanted('talk')) {
 }
 // a meeting with tasks, for tickets in a made-up Atlassian and for the follow-up email
 const jira = wanted('tickets') && (await atlassian());
-if (jira || wanted('email') || wanted('layout')) {
+if (jira || wanted('email') || wanted('layout') || wanted('delete')) {
   earlier('Release planning', 1, 9, 30, 24, ['Priya Shah', 'I will write the release notes by Friday.'], [null, 'Okay, I will fix the payment form tomorrow.'], ['Tom Berg', 'Somebody should call the bank about the new account.']);
   const dir = path.join(home, 'Documents/OpenDebrief');
   const task = (text, owner, due, line) => ({ text, owner, due, line });
@@ -116,7 +116,7 @@ if (ms) {
 const inCall = path.join(work, 'in-a-call');
 const old = wanted('search') || wanted('ask');
 if (old) {
-  if (!wanted('history') && !wanted('layout')) earlier('Spring numbers', 1, 15, 30, 47, ['Maria Lopez', 'Let us go through the numbers for the spring release.'], [null, 'I have the first draft here.'], ['Tom Berg', 'Support tickets are down by a third.']);
+  if (!wanted('history') && !wanted('layout') && !wanted('delete')) earlier('Spring numbers', 1, 15, 30, 47, ['Maria Lopez', 'Let us go through the numbers for the spring release.'], [null, 'I have the first draft here.'], ['Tom Berg', 'Support tickets are down by a third.']);
   earlier('Pricing review', 8, 14, 0, 38,
     ['Maria Lopez', 'The survey is back. A hundred and twenty customers answered.'], ['Tom Berg', 'Most of them would pay up to fifty dollars.'], [null, 'So thirty nine is too cheap.'],
     ['Maria Lopez', 'Agreed. We go to forty five dollars per seat, and existing customers keep the old price for a year.'], ['Tom Berg', 'I will update the website before the holidays.'], [null, 'I can tell the sales team tomorrow.']);
@@ -537,6 +537,27 @@ if (wanted('history')) {
   await goHome();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
+// one of them is deleted, into the trash of the made-up user
+if (wanted('delete')) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#history').click();
+  await view('past');
+  await wait(600);
+  const f = film(page);
+  await wait(900);
+  await press(page.locator('#past .meeting', { hasText: 'Spring numbers' }).first());
+  await wait(1500);
+  await press(page.locator('#menu'));
+  await wait(700);
+  await press(page.locator('#delete'));
+  await wait(2400);
+  await press(page.locator('#remove .do'));
+  await wait(3200);
+  const { list, end } = await f.stop();
+  gif('delete', { list }, 0, end);
+  await goHome();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+}
 // search and questions, in the earlier meetings
 if (old) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
@@ -598,7 +619,7 @@ const finish = async () => {
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'login', 'brief', 'speech', 'layout', 'history', 'search', 'ask', 'tickets', 'email', 'talk'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'login', 'brief', 'speech', 'layout', 'history', 'delete', 'search', 'ask', 'tickets', 'email', 'talk'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

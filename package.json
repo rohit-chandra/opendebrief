@@ -20,6 +20,7 @@
     "e2e:guide": "npm run build && node scripts/e2e-guide.mjs",
     "e2e:login": "npm run build && node scripts/e2e-login.mjs",
     "e2e:email": "npm run build && node scripts/e2e-email.mjs",
+    "e2e:delete": "npm run build && node scripts/e2e-delete.mjs",
     "e2e:brief": "npm run build && node scripts/e2e-brief.mjs",
     "docs:media": "npm run build && node scripts/docs/media.mjs",
     "docs:diagrams": "node scripts/docs/diagrams.mjs",
