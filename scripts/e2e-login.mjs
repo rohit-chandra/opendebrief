@@ -91,6 +91,8 @@ else {
   browser = await chromium.launch({ executablePath: process.env.E2E_CHROME, headless: false, args: ['--use-fake-ui-for-media-stream'] });
   const call = await browser.newPage();
   await call.goto(pathToFileURL(path.join(root, 'scripts/call.html')).href);
+  // the page before joining opens the microphone
+  await call.evaluate(() => meet('before'));
   await call.evaluate(() => meet('call'));
 }
 const main = page.locator('#main');
