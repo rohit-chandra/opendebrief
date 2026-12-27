@@ -3,6 +3,8 @@ import type { CalendarState } from '../main/calendar';
 import type { FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
+import type { Email, Way } from '../email/email';
+import type { EmailState, Opened } from '../main/email';
 import type { JiraState, Order } from '../main/jira';
 import type { SummaryState } from '../main/minutes';
 import type { Board, Person, Project } from '../jira/jira';
@@ -47,6 +49,7 @@ export interface AppState {
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
+  email: EmailState;
   calendar: CalendarState;
 }
 /** what the floating recorder shows */
@@ -98,6 +101,15 @@ export interface Bridge {
   createTickets(dir: string, order: Order): Promise<void>;
   /** open this task's ticket in the browser */
   openTicket(task: number): Promise<void>;
+  /** draft a follow-up email for each meeting */
+  setEmail(on: boolean): Promise<void>;
+  /** where the email opens */
+  setEmailWay(way: Way): Promise<void>;
+  /** keep what was typed in the email of the meeting in this folder. null: back to the draft from the summary */
+  saveEmail(dir: string, typed: Email | null): Promise<void>;
+  /** open it in the user's own email. Nothing is sent */
+  openEmail(dir: string): Promise<Opened>;
+  copyEmail(dir: string): Promise<void>;
   /** signIn: with Microsoft. page: open its page once more. link: connect the calendar at this address. off: forget the calendar. tell: a card on the screen before each meeting. look: read the recorded meetings again. done: tick a task */
   calendar(what: 'signIn' | 'page' | 'cancel' | 'link' | 'off' | 'tell' | 'look' | 'done', value?: string | boolean | { dir: string; task: number; done: boolean }): Promise<void>;
   /** the card before a meeting: open the brief, close the card, or the pointer is on it or has left it */

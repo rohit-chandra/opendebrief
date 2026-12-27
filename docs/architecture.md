@@ -37,6 +37,7 @@ download the one you choose, and of the speech models the one for your language.
 | Search | Finds the lines with the words you type, in every past meeting | Plain word matching, no AI model and no index on the disk |
 | Questions | Answers a question from past meetings, with quotes | The search, and the same model as the summary writer |
 | Ticket review and Jira connection | Show the tasks for approval, and make the approved ones into tickets | OAuth 2.1 in the user's browser, and [Atlassian's MCP server](https://github.com/atlassian/atlassian-mcp-server). No AI model |
+| Follow-up email | Turns a summary into a draft, and opens it in the user's own email | Fixed rules, no AI model. A `mailto:` link, or the compose page of Outlook or Gmail |
 | Calendar reader | Reads the next meetings: titles, times and guests | Microsoft Graph after a sign-in in the user's browser (OAuth 2.0 with PKCE), or an iCalendar link read with [ical.js](https://github.com/kewisch/ical.js). No AI model |
 | Brief | Shows who comes, the last meeting and the open tasks | Rules, no AI model |
 | Model download | Fetches the models and checks them | GitHub releases and Hugging Face, SHA-256 |
@@ -178,7 +179,7 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 
 | Process | Services in it | Lives | Why it is separate |
 | --- | --- | --- | --- |
-| Main process | Echo removal, transcript builder, past meetings, search, model download, Jira connection | As long as the app | Owns the state, the files and the other processes |
+| Main process | Echo removal, transcript builder, past meetings, search, model download, Jira connection, follow-up email | As long as the app | Owns the state, the files and the other processes |
 | Main window, floating recorder | Live transcript | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
 | `opendebrief-audio` | Sound capture | One recording | Native sound, different on each system. Started again after a crash, up to 3 times |
 | `opendebrief-callwindow` | Name reader, and the eyes of the call detector | One recording, plus a short check every 3 seconds for the app on the microphone. With **Start and stop with my calls** on, one more runs as long as the app and looks at the microphone, and another reads the window of a call that isn't recorded | Reading a window can be slow when the call app is busy. On a Mac it waits up to a second for each answer, and reads again within a second and a half |
@@ -267,6 +268,21 @@ decides which day "by Friday" is, and who a name is in Jira. Both give no answer
 **For tests** there is a made-up Atlassian in `test/jira/atlassian.mjs`, with a company sign-in page. `node test/jira/atlassian.mjs` starts it, and
 `OPENDEBRIEF_JIRA` points the app to it.
 
+## From a summary to an email
+
+<img src="media/email-steps.svg" width="100%" alt="Four steps: turn it on once, a draft after each summary, the user checks and changes it, and sends it from their own email" />
+
+**No model writes it.** The summary is already checked, and a second pass could only add mistakes. `src/email/email.ts` puts it together with fixed rules: "You"
+becomes the user's name, and "by Friday" gets its date from the same `dayOf` that Jira tickets use.
+
+**A draft is not a file.** While the switch is on, `src/main/email.ts` makes the draft again whenever the summary or a name changes. Only what the user typed, and when
+they opened it, is saved in `email.json`. That file also keeps the draft they started from, so the app can tell when the summary has moved on.
+
+**Handing it over.** The app opens a link and never sends. Windows opens no link of more than 2,081 characters, and Outlook takes about as many, so a longer text goes on the
+clipboard and the link has only the subject. It is never cut. An address is not asked for: the user's email app knows them.
+
+**The window gives only words.** Which app or site opens is one of three fixed choices in the main process.
+
 ## From a question to an answer
 
 <img src="media/ask-steps.svg" width="100%" alt="A question is answered in four steps. Ask: the question, other words for it, and its time and kind. Find: every meeting is searched line by line, rare words count most, and the best passages are taken with the lines around them. Answer: the summary model writes a short answer with a line number for each sentence. Check: each sentence is compared with its line and shown with a quote that opens it" />
@@ -354,6 +370,11 @@ so the app keeps no copy: the switch is read from the list at the start and each
 saved nowhere. So a corrected name counts at once, old recordings have it too, and nothing can get out of step with the transcript. Lines of one person
 that overlap count once, and two people talking at once count both.
 
+## Downloads
+
+`download()` in `src/model/install.ts` fetches every model. A connection can stay open and still send nothing, for ever. So after a minute of
+silence, or when it breaks, a new one asks for the rest of the file. It gives up when a new connection brings nothing new, and keeps the `.part` file.
+
 ## Where things are
 
 | Path | What it does |
@@ -368,6 +389,8 @@ that overlap count once, and two people talking at once count both.
 | `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
 | `src/main/jira.ts`, `jiraWindow.ts` | The Jira account, what the window may ask of it, and making the approved tickets |
 | `src/jira` | Signing in to Atlassian, talking to its server, and what a ticket says |
+| `src/main/email.ts`, `emailWindow.ts` | The follow-up email: the switch, the draft, the user's changes, and opening it |
+| `src/email` | What the email says, its hints and its links |
 | `src/words.ts`, `src/ui/words.ts` | The user's own words: how the speech model is told, how the text is put right, and the window to edit them |
 | `src/main/calendar.ts`, `calendarWindow.ts` | The connected calendar, the briefs, and what the windows may ask of them |
 | `src/main/nudge.ts` | The card before a meeting |
@@ -414,6 +437,7 @@ Change one of these and both sides have to change.
 | `minutes.json` | `Minutes` in `src/minutes/minutes.ts` |
 | `notes.json` | `Note` in `src/notes.ts` |
 | `tickets.json` | `Ticket` in `src/jira/tickets.ts` |
+| `email.json` | `Saved` in `src/main/email.ts` |
 | `done.json` | `Mark` in `src/brief/brief.ts` |
 | Main process and voice model | `ToVoices` and `FromVoices` in `src/types.ts` |
 | Main process and windows | `AppState`, `BarState` and `Bridge` in `src/ui/state.ts` |
@@ -428,7 +452,7 @@ Change one of these and both sides have to change.
 | What | Where |
 | --- | --- |
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
-| Settings (your name, whether to start and stop with your calls, the spoken language, your own words, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
+| Settings (your name, whether to start and stop with your calls, whether to draft follow-up emails and where they open, the spoken language, your own words, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
 | The Jira sign-in, encrypted, and the last project, board and sprint | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
 | The calendar's sign-in or link, encrypted, and whether the card is wanted | `calendar.json` in the app's data folder. `calendar.log` beside it has errors, without names, titles or the link. What the calendar says is never saved |
 | Speech, voice and summary models | `models` in the app's data folder |
@@ -454,6 +478,7 @@ The transcript is written to a second file that then replaces the first, so a cr
 - The window can't choose where a ticket goes or which page opens: it only picks from what the main process showed it.
 - The transcript goes to the summary model as material to sum up. If somebody in a meeting says something that sounds like an instruction
   to it, the worst result is a wrong summary: the model can't do anything but answer. The same goes for questions.
+- The app never sends an email. The follow-up email leaves the computer when the user opens it in Outlook or Gmail on the web, or sends it from their email app.
 - Questions and answers are not saved anywhere.
 - All windows are sandboxed, have a strict content security policy, and can't open other pages.
 - The window can only open meetings that the main process has just listed or shown in a brief, not any folder. It gets the sound of the open meeting only, and can change names only there.
@@ -475,6 +500,7 @@ The transcript is written to a second file that then replaces the first, so a cr
 - `npm run e2e:login` turns the switch on, starts the app with the very command on the system's list, and lets a call come. It checks that no window
   shows, that the call is recorded, and that turning it off in the system's settings is respected. CI runs it on each system.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
+- `npm run e2e:email` turns the follow-up email on, changes it and opens it, with the links caught before an email app sees them. It takes 15 seconds and needs no models.
 - `npm run e2e:brief` connects the made-up Microsoft calendar, opens a brief, ticks a task and waits for the card. It takes 30 seconds and needs no models.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also

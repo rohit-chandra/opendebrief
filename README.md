@@ -27,7 +27,7 @@
 
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
 down what is said while people talk, and puts names on the lines. When the meeting ends, it writes a summary with the tasks for each
-person, and turns the ones you approve into Jira tickets. Later you can search all your meetings, or ask them a question, and
+person, turns the ones you approve into Jira tickets, and can draft the follow-up email. Later you can search all your meetings, or ask them a question, and
 before the next one you see what is still open. No bot joins the call.
 
 > [!NOTE]
@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Your own words
+### 1. A follow-up email after each call
+
+**Shipped December 26, 2026**
+
+When a call ends, an email with the summary and everyone's tasks is waiting for you. Check it, change what you like, and send it from your
+own email. It is off until you turn it on, and OpenDebrief never sends anything itself. [More](docs/features.md#follow-up-email)
+
+</td><td>
+
+<img src="docs/media/email.gif" width="460" alt="The follow-up email is turned on, read, changed, and opened in Outlook" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Your own words
 
 **Shipped December 26, 2026**
 
@@ -55,7 +70,7 @@ meetings. [More](docs/features.md#your-own-words)
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A brief before each meeting
+### 3. A brief before each meeting
 
 **Shipped December 26, 2026**
 
@@ -70,7 +85,7 @@ them off right there. A small card reminds you five minutes before. [More](docs/
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Opens when your computer starts
+### 4. Opens when your computer starts
 
 **Shipped December 26, 2026**
 
@@ -85,7 +100,7 @@ meeting is missed because you forgot to open it. [More](docs/features.md#opens-w
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Your own notes, followed up
+### 5. Your own notes, followed up
 
 **Shipped December 26, 2026**
 
@@ -95,21 +110,6 @@ more room. [More](docs/features.md#your-own-notes-during-the-call)
 </td><td>
 
 <img src="docs/media/notes.gif" width="460" alt="During a call, payment form and backup, urgent? are typed as notes. In the summary, each note stands above what was said about it" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Talk time
-
-**Shipped December 26, 2026**
-
-See at a glance how much each person spoke, and when. Press any moment to read what was said there. It works for your old recordings
-too. [More](docs/features.md#talk-time)
-
-</td><td>
-
-<img src="docs/media/talk.gif" width="460" alt="The Talk time tab shows how the talking was shared, and when each person spoke. Speaker 2 gets a name, and a press on a lane opens the transcript there" />
 
 </td></tr></table>
 
@@ -130,8 +130,10 @@ too. [More](docs/features.md#talk-time)
 7. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
 8. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
-9. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
-10. Press **Connect your calendar** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
+9. Want to share it? Press **Draft a follow-up email after each call** under a summary. From then on each meeting has [its email](docs/features.md#follow-up-email)
+   ready for you to check and send.
+10. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
+11. Press **Connect your calendar** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with
@@ -142,7 +144,7 @@ too. [More](docs/features.md#talk-time)
 <img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks, and answers to your questions" />
 
 Everything in this picture runs on your computer. Only if you connect Jira, the tickets you approve go to your company's Jira
-([what is sent](docs/features.md#if-something-goes-wrong)). A connected calendar is only read. [The architecture page](docs/architecture.md) explains each part.
+([what is sent](docs/features.md#if-something-goes-wrong)), and a [follow-up email](docs/features.md#follow-up-email) goes only where you send it. A connected calendar is only read. [The architecture page](docs/architecture.md) explains each part.
 
 ## Models
 

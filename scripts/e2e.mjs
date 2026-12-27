@@ -12,7 +12,7 @@
 // Set E2E_CALL=test/words for a call full of names and jargon: they are put into the user's own list first, and must be spelled right.
 // Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -108,6 +108,14 @@ const started = new Date().toDateString();
 if (!callPage) await main.click();
 await says('Stop', 90_000).catch(async (e) => {
   console.log('window says:', await page.locator('body').innerText());
+  // what the app's own reader sees, to tell a call that was not noticed from a browser that did not take the microphone
+  if (callPage && os === 'darwin') {
+    const reader = execFileSync('find', [path.resolve(path.dirname(packaged), '..'), '-name', 'opendebrief-callwindow'], { encoding: 'utf8' }).split('\n')[0];
+    const ask = (what) => execFileSync('sh', ['-c', `sleep 3 | "$0" ${what} 2>&1 || true`, reader], { encoding: 'utf8' }).slice(0, 3000);
+    console.log('on the microphone:', ask('mic-apps'));
+    console.log('call window:', ask('call-watch 1000 com.google.Chrome'));
+    console.log('the page has the microphone:', await callPage.evaluate(() => window.mic?.getAudioTracks().map((t) => t.readyState)));
+  }
   throw e;
 });
 console.log(`recording ${Date.now() - t1} ms after the click`);
@@ -236,6 +244,7 @@ if (slow) {
   console.log(`the text was complete ${Math.round((Date.now() - t2) / 1000)} s after Stop`);
 }
 const summed = packaged || process.env.E2E_SUMMARY;
+let emailed = false;
 if (summed) {
   const panel = page.locator('#summary');
   const start = panel.getByRole('button', { name: 'Choose a summary model' });
@@ -243,12 +252,32 @@ if (summed) {
     await start.click();
     await page.screenshot({ path: path.join(work, 'models.png') });
     await page.locator('button[data-tier="medium"]').click();
+    // it is off until somebody wants it, and then follows each summary
+    emailed = !(await page.locator('#drafts').isChecked());
+    await page.locator('#drafts').click();
     await page.keyboard.press('Escape');
   }
   const t3 = Date.now();
-  await panel.getByRole('heading', { name: /Tasks|could not be written/ }).waitFor({ timeout: 900_000 });
+  // a download that broke off says so in the window, and then there is nothing to wait for
+  const ready = panel.getByRole('heading', { name: /^Tasks$/ });
+  await ready.or(panel.getByText('could not be written')).or(panel.getByText('Too little was said')).or(panel.locator('.wrong')).first().waitFor({ timeout: 900_000 }).catch(() => {});
+  if (!(await ready.isVisible())) {
+    console.log(`no summary ${Math.round((Date.now() - t3) / 1000)} s after the model was chosen. The window says:`, await panel.innerText());
+    const models = process.env.OPENDEBRIEF_MODELS ?? path.join(work, 'data/models');
+    for (const f of readdirSync(models)) console.log(f, statSync(path.join(models, f)).size);
+    for (const f of readdirSync(meetings, { recursive: true })) if (path.basename(f) === 'log.txt') console.log(readFileSync(path.join(meetings, f), 'utf8'));
+    throw new Error('there is no summary');
+  }
   console.log(`summary ready ${Math.round((Date.now() - t3) / 1000)} s after the model was chosen`);
   await page.screenshot({ path: path.join(work, 'summary.png') });
+  if (emailed) {
+    await page.locator('.letter').click();
+    const email = await page.locator('#email .text').inputValue();
+    check(/^Hi \w+,\n/.test(email) && email.includes('Who does what'), `the follow-up email is drafted: ${email.replace(/\s+/g, ' ').slice(0, 600)}`);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(work, 'email.png') });
+    await page.keyboard.press('Escape');
+  }
 }
 
 // the meeting is in the list of past ones, and opens again

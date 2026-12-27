@@ -15,7 +15,7 @@ import { _electron } from 'playwright-core';
 import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'brief', 'login', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'talk', 'catchup', 'notes'];
+const NAMES = ['hero', 'setup', 'home', 'brief', 'login', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'email', 'talk', 'catchup', 'notes'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -75,9 +75,9 @@ if (wanted('talk')) {
   });
   writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), lines }));
 }
-// a meeting with tasks, and a made-up Atlassian to send them to
+// a meeting with tasks, for tickets in a made-up Atlassian and for the follow-up email
 const jira = wanted('tickets') && (await atlassian());
-if (jira) {
+if (jira || wanted('email')) {
   earlier('Release planning', 1, 9, 30, 24, ['Priya Shah', 'I will write the release notes by Friday.'], [null, 'Okay, I will fix the payment form tomorrow.'], ['Tom Berg', 'Somebody should call the bank about the new account.']);
   const dir = path.join(home, 'Documents/OpenDebrief');
   const task = (text, owner, due, line) => ({ text, owner, due, line });
@@ -371,6 +371,49 @@ if (jira) {
   await page.locator('#history').click();
   await page.locator('#history').click();
 }
+// the follow-up email is turned on, changed and opened. The email app is not shown
+if (wanted('email')) {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
+  await app.evaluate(({ shell }) => void (shell.openExternal = async () => {}));
+  await page.locator('#history').click();
+  await page.locator('#past .meeting', { hasText: 'Release planning' }).click();
+  await page.locator('#summary .gist').waitFor();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const press = async (it, rest = 600) => {
+    await it.hover();
+    await wait(rest);
+    await it.click();
+  };
+  const sheet = page.locator('#email');
+  await wait(600);
+  const f = film(page);
+  await wait(1200);
+  await page.locator('#summary').evaluate((e) => e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' }));
+  await wait(900);
+  await press(page.locator('#summary .offer button'));
+  await wait(1900);
+  await press(page.locator('.letter'), 1100);
+  await wait(2400);
+  await still('email');
+  const text = sheet.getByLabel('Text of the email');
+  await text.click({ position: { x: 120, y: 14 } });
+  await page.keyboard.press('End');
+  await wait(400);
+  await page.keyboard.type(' thanks for a good meeting!', { delay: 60 });
+  await wait(900);
+  await press(sheet.getByText('Outlook on the web'));
+  await wait(700);
+  await press(sheet.locator('button.do'));
+  await wait(2200);
+  await press(sheet.locator('.close'));
+  await wait(2000);
+  const { list, end } = await f.stop();
+  gif('email', { list }, 0, end);
+  await Promise.all(jobs);
+  await page.evaluate(() => window.opendebrief.setEmail(false));
+  await page.locator('#history').click();
+  await page.locator('#history').click();
+}
 // who spoke how much: a voice gets its name, and a lane leads to the transcript
 if (wanted('talk')) {
   await page.locator('#history').click();
@@ -512,7 +555,7 @@ const finish = async () => {
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'brief', 'speech', 'search', 'ask', 'tickets', 'talk', 'words'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'brief', 'speech', 'search', 'ask', 'tickets', 'email', 'talk', 'words'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);
