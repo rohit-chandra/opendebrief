@@ -182,7 +182,7 @@ async function draw(name, width, height, file, query = {}) {
 }
 
 // the speech model
-await page.waitForFunction(() => document.getElementById('main').textContent);
+await page.waitForFunction(() => document.getElementById('main')?.textContent);
 if ((await main.textContent()).startsWith('Download')) {
   const models = process.env.OPENDEBRIEF_MODELS;
   if (models) throw new Error(`There is no speech model in ${models}`);

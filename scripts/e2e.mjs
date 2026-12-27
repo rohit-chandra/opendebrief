@@ -53,7 +53,7 @@ const page = await app.firstWindow();
 page.on('console', (m) => console.log('window:', m.text()));
 const main = page.locator('#main');
 const says = (text, timeout) => main.filter({ hasText: text }).waitFor({ timeout });
-await page.waitForFunction(() => document.getElementById('main').textContent);
+await page.waitForFunction(() => document.getElementById('main')?.textContent);
 if (process.env.E2E_SPEECH) {
   await page.locator('#pick').click();
   const card = page.locator(`#speech button[data-tier="${process.env.E2E_SPEECH}"]`);
