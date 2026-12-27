@@ -4,6 +4,7 @@ import type { Line } from '../types';
 import { Briefs } from './brief';
 import { Correct } from './correct';
 import { Find } from './find';
+import { Notes } from './notes';
 import { Past } from './past';
 import { Player } from './player';
 import type { AppState, Bridge } from './state';
@@ -25,6 +26,7 @@ const tabs = { summary: $('tab-summary'), lines: $('tab-lines'), talk: $('tab-ta
 let tab: keyof typeof tabs = 'summary';
 const language = $<HTMLSelectElement>('language');
 const auto = $<HTMLInputElement>('auto');
+const login = $<HTMLInputElement>('login');
 const past = new Past($('past'), (dir) => openMeeting(dir, null));
 const find = new Find($('found'), { open: openMeeting, ask, choose: () => models.open() });
 const query = $<HTMLInputElement>('query');
@@ -45,6 +47,7 @@ const player = new Player({
     if (state) render(state);
   },
 });
+const notes = new Notes($('jot'), (meeting, ms, text) => void app.note(meeting, ms, text));
 const correct = new Correct($<HTMLDialogElement>('correct'), {
   people: () => app.people(),
   save: (lines, name) => void app.correct(lines, name),
@@ -105,6 +108,7 @@ function render(s: AppState): void {
   if (document.activeElement !== name) name.value = s.name;
   name.disabled = s.phase !== 'idle' && s.phase !== 'setup';
   auto.checked = s.auto;
+  login.checked = s.login;
   language.value = s.language;
   language.disabled = name.disabled || !!s.progress;
   $('open').hidden = view !== 'done';
@@ -134,7 +138,7 @@ function render(s: AppState): void {
   const title = { home: s.phase === 'setup' ? (other ? 'This language needs another model' : 'First, get the speech and voice models') : 'Ready for your next call', live: clock(Date.now() - (m?.startedAt ?? Date.now())), done: called ?? (m?.writing ? 'Finishing the transcript' : s.old ? when(m!) : heard ? 'Transcript saved' : 'Nothing was heard'), past: s.past?.length === 0 ? 'No meetings yet' : 'Past meetings' }[view];
   if (s.phase !== 'stopping') ticks($('title'), title);
   text('empty', {
-    home: s.phase === 'setup' ? other ? 'It runs on this computer, like the one for English, and is downloaded once.' : 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : s.auto ? 'Join a Teams, Zoom or Meet call and OpenDebrief starts by itself. It stops when the call ends.' : 'Join your call, then press Start listening. Headphones give the best result.',
+    home: s.phase === 'setup' ? other ? 'It runs on this computer, like the one for English, and is downloaded once.' : 'They run on this computer. They are downloaded once; after that nothing about your meetings leaves the computer.' : s.auto ? `Join a Teams, Zoom or Meet call and OpenDebrief starts by itself${s.login ? ', also after a restart' : ''}. It stops when the call ends.` : 'Join your call, then press Start listening. Headphones give the best result.',
     live: m && !m.ready ? 'Recording. The first words appear in a few seconds: the speech model is getting ready.' : 'Listening. Text appears here a second or two after someone speaks.',
     done: view === 'done' ? saved(s, m!, heard, called) : '',
     past: s.past?.length === 0 ? 'Each meeting you record appears here, with its date and time.' : 'Open one to read it, or ask a question about all of them.',
@@ -152,6 +156,8 @@ function render(s: AppState): void {
   // names can be corrected once no more lines come
   const done = view === 'done' && s.phase !== 'starting' && !m?.writing;
   transcript(m, s.old, done ? s : null);
+  // until the last line is written, the summary has not begun and can still get a note
+  notes.show(m && (on || m.writing) && (view === 'live' || view === 'done') ? m : null);
   if (view === 'live') jump = null;
   if (view === 'done' && jump !== null) {
     tab = jump === 'summary' ? 'summary' : 'lines';
@@ -160,7 +166,7 @@ function render(s: AppState): void {
     // once the tab is on the screen
     if (line !== 'summary') queueMicrotask(() => source(line));
   }
-  const both = view === 'done' && heard && !m.writing;
+  const both = view === 'done' && !!m && (heard || m.notes.length > 0) && !m.writing;
   $('tabs').hidden = !both;
   $('summary').hidden = !both || tab !== 'summary';
   $('lines').hidden = both && tab !== 'lines';
@@ -177,7 +183,7 @@ function render(s: AppState): void {
   $('undo').hidden = !!silent;
   const c = s.corrected;
   text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
-  if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected, s.jira.tickets);
+  if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets);
   if (both) talk.show(meeting, m!.lines);
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
   models.show(s.summary);
@@ -250,7 +256,7 @@ function transcript(m: AppState['meeting'], old: boolean, done: AppState | null)
     player.stop();
     silent = '';
     // an old meeting that has no summary opens with its text
-    tab = state?.summary.meeting?.step === 'none' ? 'lines' : 'summary';
+    tab = state?.summary.meeting?.step === 'none' && !m?.notes.length ? 'lines' : 'summary';
     list.replaceChildren();
   }
   if (!m) return;
@@ -381,6 +387,7 @@ $('float').onclick = () => void app.call('bar');
 language.append(...languages());
 language.onchange = () => void app.setLanguage(language.value);
 auto.onchange = () => void app.setAuto(auto.checked);
+login.onchange = () => void app.setLogin(login.checked);
 name.onchange = () => void app.setName(name.value);
 app.onState(update);
 app.onBrief((id) => state && viewOf(state) !== 'live' && briefs.open(id));

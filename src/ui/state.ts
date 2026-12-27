@@ -40,6 +40,8 @@ export interface AppState {
   bar: boolean;
   /** recording starts and stops with the user's calls */
   auto: boolean;
+  /** the app opens when the user logs in, says the system */
+  login: boolean;
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
@@ -73,6 +75,8 @@ export interface Bridge {
   setSpeech(quality: Quality): Promise<void>;
   /** start and stop with the user's calls */
   setAuto(on: boolean): Promise<void>;
+  /** open when the user logs in */
+  setLogin(on: boolean): Promise<void>;
   setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */
   openMeeting(dir: string): Promise<void>;
@@ -99,6 +103,8 @@ export interface Bridge {
   ask(question: string): Promise<void>;
   /** these lines of the finished meeting in the window were said by this person. Their places in it, all with the same name so far */
   correct(lines: number[], name: string): Promise<void>;
+  /** Keep this note of the meeting that began at `meeting`. ms: when you began to write it, which is also its name. Without text it goes away. */
+  note(meeting: number, ms: number, text: string): Promise<void>;
   /** the names to choose from: who was heard, and who else was in the call */
   people(): Promise<string[]>;
 }

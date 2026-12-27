@@ -3,7 +3,7 @@
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
 // Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (532 MB), which also films `setup`.
-// `search`, `ask` and `talk` are about made-up earlier meetings, and need no recording. `ask` and `summary` need the medium summary model too, and `summary` downloads it if it isn't there (3.3 GB).
+// `search`, `ask` and `talk` are about made-up earlier meetings, and need no recording. `ask`, `summary` and `notes` need the medium summary model too, and the last two download it if it isn't there (3.3 GB).
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -15,7 +15,7 @@ import { _electron } from 'playwright-core';
 import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'brief', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'talk', 'catchup'];
+const NAMES = ['hero', 'setup', 'home', 'brief', 'login', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'talk', 'catchup', 'notes'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -119,6 +119,8 @@ if (old) {
 
 const env = { ...process.env, ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), ...(ms ? { OPENDEBRIEF_MICROSOFT: ms.url, OPENDEBRIEF_MICROSOFT_CLIENT: CLIENT } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
 delete env.OPENDEBRIEF_MEETINGS;
+// the switch for opening at login writes a file here on Linux
+delete env.XDG_CONFIG_HOME;
 const app = await _electron.launch({ executablePath: electron, args: ['--no-sandbox', '--force-device-scale-factor=2', root], env });
 const page = await app.firstWindow();
 const main = page.locator('#main');
@@ -254,6 +256,18 @@ if (ms) {
   await card.screenshot({ path: path.join(media, 'brief-card.png'), omitBackground: true });
   await card.locator('#close').click();
   await page.evaluate(() => window.opendebrief.calendar('off'));
+}
+// the switch for opening at login, and what it changes on the page
+if (wanted('login')) {
+  const f = film(page);
+  await wait(1200);
+  await page.locator('label:has(#login)').hover();
+  await wait(500);
+  await page.locator('#login').click();
+  await wait(3300);
+  gif('login', await f.stop(), 0, 5);
+  await page.locator('#login').click();
+  await wait(700);
 }
 // nobody presses anything: the call begins and ends, and the app follows
 if (wanted('calls')) {
@@ -513,16 +527,22 @@ if (wanted('models')) {
   await page.keyboard.press('Escape');
 }
 
-// the summary: filmed when it is nearly there, then a quote is pressed
-if (wanted('summary')) {
+/** the summary of the meeting that just ended, once it is written; the first time, the medium model is chosen for it */
+async function written() {
   const panel = page.locator('#summary');
   const choose = panel.getByRole('button', { name: 'Choose a summary model' });
+  await panel.waitFor();
   if (await choose.isVisible()) {
     await choose.click();
     await page.locator('button[data-tier="medium"]').click();
     await page.keyboard.press('Escape');
   }
   await panel.getByRole('heading', { name: 'Tasks' }).waitFor({ timeout: 900_000 });
+  return panel;
+}
+// the summary: filmed when it is nearly there, then a quote is pressed
+if (wanted('summary')) {
+  const panel = await written();
   const f = film(page);
   await wait(3500);
   await panel.evaluate((e) => e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' }));
@@ -642,5 +662,38 @@ if (wanted('catchup')) {
   await wait(6000);
   const { list, end } = await f.stop();
   gif('catchup', { list }, 0, end, end / 12);
+}
+// two notes during the call, and what the summary makes of them. The wait for the summary is left out
+if (wanted('notes')) {
+  await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '' }), path.join(root, 'test/call'));
+  if (wanted('catchup')) writeFileSync(path.join(work, 'slow'), '0');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await main.click();
+  await says('Stop');
+  const start = Date.now();
+  const at = (sec) => wait(start + sec * 1000 - Date.now());
+  const jot = async (text) => {
+    await page.locator('#note').pressSequentially(text, { delay: 90 });
+    await wait(500);
+    await page.keyboard.press('Enter');
+  };
+  await at(9.5);
+  const during = film(page);
+  await at(11);
+  await jot('payment form');
+  await at(19.5);
+  await jot('backup, urgent?');
+  await at(27.5);
+  await main.click();
+  await says('Start listening', 150_000);
+  await wait(700);
+  const first = await during.stop();
+  await written();
+  const after = film(page);
+  await wait(5500);
+  const second = await after.stop();
+  const list = path.join(work, 'notes.txt');
+  writeFileSync(list, readFileSync(first.list, 'utf8') + readFileSync(second.list, 'utf8'));
+  gif('notes', { list }, 0, first.end + second.end);
 }
 await finish();
