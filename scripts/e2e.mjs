@@ -229,9 +229,7 @@ if (summed) {
     await start.click();
     await page.screenshot({ path: path.join(work, 'models.png') });
     await page.locator('button[data-tier="medium"]').click();
-    // it is off until somebody wants it, and then follows each summary
-    emailed = !(await page.locator('#drafts').isChecked());
-    await page.locator('#drafts').click();
+    emailed = true;
     await page.keyboard.press('Escape');
   }
   const t3 = Date.now();
@@ -239,6 +237,9 @@ if (summed) {
   console.log(`summary ready ${Math.round((Date.now() - t3) / 1000)} s after the model was chosen`);
   await page.screenshot({ path: path.join(work, 'summary.png') });
   if (emailed) {
+    // it is off until somebody wants it, and then follows each summary
+    check((await page.locator('.letter').count()) === 0, 'no email is drafted until somebody wants it');
+    await panel.getByRole('button', { name: 'Draft a follow-up email after each call' }).click();
     await page.locator('.letter').click();
     const email = await page.locator('#email .text').inputValue();
     check(/^Hi \w+,\n/.test(email) && email.includes('Who does what'), `the follow-up email is drafted: ${email.replace(/\s+/g, ' ').slice(0, 600)}`);
