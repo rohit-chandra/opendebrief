@@ -94,22 +94,22 @@ meeting is missed because you forgot to open it. [More](docs/features.md#opens-w
 
 </td><td>
 
-<img src="docs/media/login.gif" width="460" alt="The switch Open when my computer starts is turned on, and the frame around both switches lights up" />
+<img src="docs/media/login.gif" width="460" alt="The switch Open when my computer starts is turned on, and the frame around the switches lights up" />
 
 </td></tr></table>
 
 <table><tr><td width="42%" valign="top">
 
-### 5. Talk time
+### 5. Your own notes, followed up
 
 **Shipped December 26, 2026**
 
-See at a glance how much each person spoke, and when. Press any moment to read what was said there. It works for your old recordings
-too. [More](docs/features.md#talk-time)
+Jot a few words during the call, such as "payment form". The summary tells you what was said about each of them, with the quote, and gives those subjects
+more room. [More](docs/features.md#your-own-notes-during-the-call)
 
 </td><td>
 
-<img src="docs/media/talk.gif" width="460" alt="The Talk time tab shows how the talking was shared, and when each person spoke. Speaker 2 gets a name, and a press on a lane opens the transcript there" />
+<img src="docs/media/notes.gif" width="460" alt="During a call, payment form and backup, urgent? are typed as notes. In the summary, each note stands above what was said about it" />
 
 </td></tr></table>
 
@@ -126,13 +126,14 @@ too. [More](docs/features.md#talk-time)
    **Settings** has all your answers. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
-6. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **Past meetings** keeps the summary
+6. Something matters to you? Type a few words during the call, and the summary follows them up.
+7. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **Past meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
-7. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
-8. Want to share it? Turn on **Draft a follow-up email after each call** in **Settings**. From then on each meeting has [its email](docs/features.md#follow-up-email)
+8. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
+9. Want to share it? Turn on **Draft a follow-up email after each call** in **Settings**. From then on each meeting has [its email](docs/features.md#follow-up-email)
    ready for you to check and send.
-9. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
-10. Connect your calendar in **Settings** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
+10. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
+11. Connect your calendar in **Settings** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with

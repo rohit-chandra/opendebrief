@@ -6,6 +6,7 @@ import { Correct } from './correct';
 import { dialogs } from './dialogs';
 import { Find } from './find';
 import { Guide } from './guide';
+import { Notes } from './notes';
 import { Past } from './past';
 import { Player } from './player';
 import type { AppState, Bridge } from './state';
@@ -50,6 +51,7 @@ const player = new Player({
     if (state) render(state);
   },
 });
+const notes = new Notes($('jot'), (meeting, ms, text) => void app.note(meeting, ms, text));
 const correct = new Correct($<HTMLDialogElement>('correct'), {
   people: () => app.people(),
   save: (lines, name) => void app.correct(lines, name),
@@ -168,6 +170,8 @@ function render(s: AppState): void {
   // names can be corrected once no more lines come
   const done = view === 'done' && s.phase !== 'starting' && !m?.writing;
   transcript(m, s.old, done ? s : null);
+  // until the last line is written, the summary has not begun and can still get a note
+  notes.show(m && (on || m.writing) && (view === 'live' || view === 'done') ? m : null);
   if (view === 'live') jump = null;
   if (view === 'done' && jump !== null) {
     tab = jump === 'summary' ? 'summary' : 'lines';
@@ -176,7 +180,7 @@ function render(s: AppState): void {
     // once the tab is on the screen
     if (line !== 'summary') queueMicrotask(() => source(line));
   }
-  const both = view === 'done' && heard && !m.writing;
+  const both = view === 'done' && !!m && (heard || m.notes.length > 0) && !m.writing;
   $('tabs').hidden = !both;
   $('summary').hidden = !both || tab !== 'summary';
   $('lines').hidden = both && tab !== 'lines';
@@ -193,7 +197,7 @@ function render(s: AppState): void {
   $('undo').hidden = !!silent;
   const c = s.corrected;
   text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
-  if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected, s.jira.tickets, s.email);
+  if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets, s.email);
   sheet.show(s.email);
   drafts.checked = s.email.on;
   if (both) talk.show(meeting, m!.lines);
@@ -296,7 +300,7 @@ function transcript(m: AppState['meeting'], old: boolean, done: AppState | null)
     player.stop();
     silent = '';
     // an old meeting that has no summary opens with its text
-    tab = state?.summary.meeting?.step === 'none' ? 'lines' : 'summary';
+    tab = state?.summary.meeting?.step === 'none' && !m?.notes.length ? 'lines' : 'summary';
     list.replaceChildren();
   }
   if (!m) return;

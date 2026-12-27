@@ -175,6 +175,24 @@ await float.filter({ hasText: 'Hide' }).waitFor({ timeout: 5000 });
 check((await where()).shown, 'and shown again');
 if (callPage && os === 'darwin') await talk();
 await until(14_000);
+// your own notes: one is changed, one deleted, and one is still being typed when the recording ends
+const field = page.locator('#note');
+const chips = page.locator('#jot .chips .chip');
+const jot = async (text) => {
+  await field.fill(text);
+  await field.press('Enter');
+};
+await page.evaluate(() => document.activeElement?.blur());
+await page.keyboard.press('p');
+check((await field.inputValue()) === 'p', 'typing anywhere in the window begins a note');
+await jot('paymnt form');
+await jot('lunch?');
+await chips.nth(1).waitFor({ timeout: 5000 });
+await chips.first().locator('.edit').click();
+await jot('payment form');
+await chips.filter({ hasText: 'lunch' }).locator('.drop').click();
+await chips.filter({ hasText: 'lunch' }).waitFor({ state: 'detached', timeout: 5000 });
+check((await chips.count()) === 1 && (await chips.innerText()).endsWith('payment form'), `a note can be changed, and another deleted: ${(await chips.allInnerTexts()).join(' | ').replaceAll('\n', ' ')}`);
 await page.screenshot({ path: path.join(work, 'recording.png') });
 // what the moving pictures cost: speech recognition needs the processor too
 const windows = () => app.evaluate(({ app: a }) => a.getAppMetrics().filter((m) => m.type === 'Tab' || m.type === 'GPU').map((m) => [m.pid, m.type, m.cpu.cumulativeCPUUsage ?? 0]));
@@ -183,6 +201,7 @@ await until(truth.at(-1).end + (packaged ? 6000 : 2500));
 const share = (await windows()).map(([pid, type, sec]) => `${type} ${Math.round(((sec - (before.get(pid) ?? 0)) / (Date.now() - from)) * 100_000)}%`);
 console.log(`the windows while recording, as part of one core: ${share.join(', ')}`);
 const warnings = await page.locator('#warnings').innerText();
+await field.pressSequentially('meet again on Thurs');
 const t2 = Date.now();
 if (packaged) {
   // an overloaded test machine can open the recorder later than the click comes: a person presses again
@@ -286,6 +305,12 @@ await page.screenshot({ path: path.join(work, 'old.png') });
 
 // a line is heard again, on its own
 const files = path.join(meetings, readdirSync(meetings)[0]);
+const jotted = JSON.parse(readFileSync(path.join(files, 'notes.json'), 'utf8')).map((n) => n.text);
+check(JSON.stringify(jotted) === JSON.stringify(['payment form', 'meet again on Thurs']), `your notes are saved, also the one that was not finished: ${jotted.join(' | ')}`);
+if (summed && !byVoice) {
+  const { points } = JSON.parse(readFileSync(path.join(files, 'minutes.json'), 'utf8'));
+  check(points.length === 2 && points.some((p) => p.text), `and the summary follows them up: ${points.map((p) => `${p.note} -> ${p.text}`).join(' | ')}`);
+}
 const saved = () => JSON.parse(readFileSync(path.join(files, 'transcript.json'), 'utf8')).lines;
 const first = page.locator('#lines li').first();
 await first.locator('.play').click();
