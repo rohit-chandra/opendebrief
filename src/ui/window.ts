@@ -379,7 +379,7 @@ const guide = new Guide($<HTMLFormElement>('guide'), app, () => globe.counts);
 const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
 const assistants = new AssistantsPage($<HTMLDialogElement>('assistants'), (what) => void app.assistants(what));
 const words = new Words($<HTMLDialogElement>('words-box'), {
-  save: (list) => void app.setWords(list),
+  save: (list) => app.setWords(list),
   names: () => app.names(),
 });
 const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
