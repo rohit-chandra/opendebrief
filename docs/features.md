@@ -5,6 +5,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | Feature | In short |
 | --- | --- |
 | [A sidebar, and one bar to ask in](#a-sidebar-and-one-bar-to-ask-in) | Your meetings on the left, one thing at a time on the page, and a question from anywhere |
+| [Downloads you can watch](#downloads-you-can-watch) | A globe of light forms as a model arrives, with the percentage in it |
 | [Discard a task](#discard-a-task) | Take a task off the list, and put it back |
 | [Ask your AI assistant about your meetings](#ask-your-ai-assistant-about-your-meetings) | OpenCode, Claude, Codex and others look things up in your past meetings, if you turn it on |
 | [Export to Word and PDF](#export-to-word-and-pdf) | A clean copy of the summary, the tasks and the transcript, for anyone |
@@ -73,6 +74,24 @@ brings you back.
 A window that opens over the app, such as the choice of model, closes with its cross, with **Esc**, or with a click beside it.
 
 *The GIF shows the real app with made-up meetings.*
+
+## Downloads you can watch
+
+**Shipped December 27, 2026**
+
+<img src="media/download.gif" width="760" alt="The medium summary model is downloaded: points of light fly in and form a globe, others write the percentage in front of it, and at the end the number joins the globe" />
+
+While a model is downloaded, its card shows a small globe of light that forms as the model arrives. Some of its points write the
+percentage. When everything is here, the number joins the globe, the globe glows once, and the model is ready to use.
+
+- **For every model:** the summary models, the speech models, and the first download, where the large globe above the [setup](#guided-setup) does the same.
+- **How much is left:** the card of a model says how much has arrived, and after a few seconds about how long it still takes.
+- **Smooth on any connection:** the points fly at their own speed, so a slow or uneven download doesn't make them stutter.
+- **With less motion:** if your system is set to reduce motion, the globe shows how far the download is without moving.
+
+You can close the choice of models meanwhile. The download goes on, and **Settings** says how far it is.
+
+*The middle of this GIF is sped up.*
 
 ## Discard a task
 
@@ -200,7 +219,8 @@ The first time you open OpenDebrief, it asks one thing at a time. Each page has 
 7. **Let it run by itself?** Whether it [starts and stops with your calls](#starts-and-stops-with-your-calls),
    [opens when your computer starts](#opens-when-your-computer-starts), and, if you chose summaries, drafts [a follow-up email](#follow-up-email).
 
-If the speech model is still on its way after the last question, the window shows how far it is. Then the home page opens by itself.
+While the speech model downloads, the globe above the questions [forms with it](#downloads-you-can-watch) and shows how far it is. If it is still on its way after the
+last question, the window waits for it. Then the home page opens by itself.
 
 **The home page is short:** the globe, which you press to listen, and your next meeting once your calendar is connected. Everything the setup asked is in **Settings**, where
 **Go through the setup again** also opens the guide once more.
@@ -772,7 +792,7 @@ microphone or the others. A corrected voice is not recognised in the next meetin
 
 ## Two speech models for English
 
-**Shipped December 25, 2026 · Updated December 26, 2026**
+**Shipped December 25, 2026 · Updated December 27, 2026**
 
 <img src="media/speech.gif" width="760" alt="The speech model for English is changed from Most accurate to Light" />
 
@@ -1067,7 +1087,7 @@ The computer's sound means all of it: music or a video that you play during the 
 
 ## Speech model on your computer
 
-**Shipped December 24, 2026 · Updated December 26, 2026**
+**Shipped December 24, 2026 · Updated December 27, 2026**
 
 <img src="media/setup.gif" width="460" alt="The speech model downloads while the setup asks its questions, and then the app is ready" />
 

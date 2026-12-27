@@ -149,7 +149,10 @@ function render(s: AppState): void {
   const view = document.body.dataset.view as View;
   document.body.dataset.phase = s.phase;
   document.body.dataset.os = s.os;
-  text('label', s.progress ? (s.progress.step === 'unpack' ? 'Unpacking, about 2 minutes' : `Downloading ${Math.floor(s.progress.part * 100)}%`) : s.phase === 'setup' ? `${LABEL.setup} (${Math.round(s.download / 1e6)} MB)` : LABEL[s.phase]);
+  const unpacking = s.progress?.step === 'unpack';
+  const downloading = s.progress && !unpacking ? `Downloading ${Math.floor(s.progress.part * 100)}%` : null;
+  // the globe says how much, where there is one
+  text('label', s.progress ? (unpacking ? 'Unpacking, about 2 minutes' : globe.counts ? 'Downloading' : downloading!) : s.phase === 'setup' ? `${LABEL.setup} (${Math.round(s.download / 1e6)} MB)` : LABEL[s.phase]);
   $('fill').style.setProperty('--part', String(s.progress?.part ?? 0));
   button.classList.toggle('busy', !!s.progress);
   button.disabled = !!s.progress || s.phase === 'starting' || s.phase === 'stopping';
@@ -209,7 +212,8 @@ function render(s: AppState): void {
   $('caption').hidden = view !== 'live';
   if (view === 'live' && m) caption(m, on);
 
-  globe.set(on && m ? m.level : { me: 0, them: 0 }, !!s.progress || s.phase === 'starting');
+  globe.set(on && m ? m.level : { me: 0, them: 0 }, unpacking || s.phase === 'starting');
+  globe.load(s.progress && { part: s.progress.part, unpacking }, s.phase !== 'setup');
   globe.show(view === 'guide' ? 'home' : view === 'home' || (view === 'live' && !s.find.answer) ? view : 'none');
   if (on && m && view === 'live') {
     text('call', callText(s));
@@ -303,7 +307,7 @@ function recorder(s: AppState, view: View): void {
   const to = view === 'live' ? $('controls') : view === 'home' && s.phase !== 'setup' ? $('room') : $('under');
   if (button.parentElement !== to) to === $('under') ? to.prepend(button) : to.append(button);
   button.hidden = view !== 'live' && view !== 'home';
-  button.ariaLabel = view === 'home' && on ? 'Back to the call' : view === 'live' && s.phase === 'recording' ? 'Stop' : null;
+  button.ariaLabel = view === 'home' && on ? 'Back to the call' : view === 'live' && s.phase === 'recording' ? 'Stop' : s.progress?.step === 'download' ? `Downloading ${Math.floor(s.progress.part * 100)}%` : null;
   if (view === 'home' && on) button.disabled = false;
   if (view === 'done') $('acts').prepend($('show-note'), $('show-lines'));
   else $('controls').prepend($('show-note'), $('show-lines'));
@@ -371,7 +375,7 @@ function look(words: string, only: string[] | null = past.only): void {
   void app.find(words, document.body.dataset.view === 'past' ? only : null);
 }
 const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
-const guide = new Guide($<HTMLFormElement>('guide'), app);
+const guide = new Guide($<HTMLFormElement>('guide'), app, () => globe.counts);
 const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
 const assistants = new AssistantsPage($<HTMLDialogElement>('assistants'), (what) => void app.assistants(what));
 const words = new Words($<HTMLDialogElement>('words-box'), {

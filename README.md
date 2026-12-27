@@ -55,7 +55,22 @@ questions about whatever you are looking at, also in the middle of a call. [More
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Only the tasks that matter
+### 2. Downloads you can watch
+
+**Shipped December 27, 2026**
+
+A globe of light forms while a model is downloaded, and some of its points write the percentage. When the model is here, the number
+joins the globe. [More](docs/features.md#downloads-you-can-watch)
+
+</td><td>
+
+<img src="docs/media/download.gif" width="460" alt="Points of light form a globe with the percentage in front of it, until the model is ready" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. Only the tasks that matter
 
 **Shipped December 27, 2026**
 
@@ -70,7 +85,7 @@ says so. [More](docs/features.md#discard-a-task)
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Ask your AI assistant about your meetings
+### 4. Ask your AI assistant about your meetings
 
 **Shipped December 27, 2026**
 
@@ -85,7 +100,7 @@ Choose yours in the setup or in **Settings**. Off until you do. [More](docs/feat
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Export to Word and PDF
+### 5. Export to Word and PDF
 
 **Shipped December 26, 2026**
 
@@ -94,21 +109,6 @@ Share a meeting with anyone. Choose the summary, the transcript or both, look th
 </td><td>
 
 <img src="docs/media/export.gif" width="460" alt="The page of a meeting is shown, the transcript is added and scrolled through, and a PDF is saved" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Set up one question at a time
-
-**Shipped December 26, 2026**
-
-The first time, OpenDebrief asks one thing at a time, and gets its speech model while you answer. Then the home page opens with one
-button, and everything else waits in **Settings**. [More](docs/features.md#guided-setup)
-
-</td><td>
-
-<img src="docs/media/setup.gif" width="460" alt="Seven questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
 
 </td></tr></table>
 

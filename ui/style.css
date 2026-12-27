@@ -71,7 +71,7 @@ body[data-view="guide"], body.folded[data-view="guide"] { grid-template-columns:
 @media (prefers-reduced-motion: reduce) { body, #side, #side span, #near { transition: none; } #rec.on .dot { animation: none; } }
 
 /* a page: the globe and a few words on the home page and during a call, or a finished meeting, or the settings */
-#globe { position: fixed; z-index: -1; pointer-events: none; view-transition-name: globe; }
+#globe { position: fixed; width: 0; height: 0; z-index: -1; pointer-events: none; view-transition-name: globe; }
 /* what the bar covers at the bottom, and the note above it while there is one */
 body { --room: 130px; }
 body:has(#changed:not([hidden])) { --room: 172px; }
@@ -430,6 +430,13 @@ dialog p { margin: 0; color: var(--soft); font-size: 14px; text-wrap: pretty; }
 .tier button { grid-column: 2; grid-row: 1 / 4; min-width: 92px; background: var(--hover); }
 .tier button:not(:disabled):hover { background: var(--accent); color: var(--ink); }
 @media (max-width: 560px) { .tier { grid-template-columns: 1fr; } .tier button { grid-column: 1; grid-row: auto; margin-top: 12px; } }
+.tier.loading { position: relative; overflow: hidden; }
+.tier.loading > :not(.forming) { position: relative; z-index: 1; }
+.tier.loading .needs { color: var(--fg); }
+.tiers:has(.loading) button { opacity: 0.45; }
+.tier .forming { grid-column: 2; grid-row: 1 / 4; position: relative; width: 156px; height: 92px; margin-block: -4px; outline: none; }
+@media (max-width: 560px) { .tier .forming { grid-column: 1; grid-row: auto; } }
+.forming canvas { position: absolute; width: 0; height: 0; pointer-events: none; }
 .tag { display: inline-block; margin-left: 10px; padding: 0 9px; border-radius: 10px; background: color-mix(in oklab, var(--accent) 20%, transparent); color: var(--accent-hover); font-size: 13px; font-weight: 500; line-height: 20px; }
 
 /* Jira tickets */
