@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Summary styles](#summary-styles) | A layout of its own for a standup, a client call, an interview and a one-to-one |
 | [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
 | [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
 | [Jira tickets from tasks](#jira-tickets-from-tasks) | Review the tasks of a meeting, and create the ones you approve in Jira |
@@ -25,6 +26,38 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Summary styles
+
+**Shipped December 26, 2026**
+
+<img src="media/styles.gif" width="760" alt="The style of a meeting changes to Client call. Three cards appear while they are written, and then say what the client wants, what worries them and what is still open. Pressing a name opens the transcript at that line" />
+
+A standup isn't a client call. Press the small page beside the tabs, say what kind of meeting it was, and the summary gets the layout for it:
+
+| Style | What it adds |
+| --- | --- |
+| **Any meeting** | Nothing: the summary, the tasks and what was decided |
+| **Standup** | For each person: done, next, and what they are stuck on |
+| **Client call** | What they want, concerns, open questions |
+| **Interview** | Experience, how they work, what they look for, what they asked |
+| **One-to-one** | Going well, hard right now, feedback, goals |
+
+<img src="media/standup.png" width="500" alt="A standup, person by person: what each one has done, does next, and is stuck on" />
+
+- **Often you don't have to choose:** a call named "Daily standup", "1:1 Sam / Priya", "Interview: Lena" or "Client call" starts in that style.
+- **It remembers:** pick a style once, and the next call with the same name gets it too.
+- **Your tasks stay:** another style writes only what it adds, so tasks and their Jira tickets don't change. Going back to a style you had is
+  instant.
+- **Every note shows its source:** press the name and time under it to see that line in the transcript.
+- **Older meetings too:** open one from [Past meetings](#past-meetings) and pick a style.
+- `minutes.md` in the meeting's folder gets the same layout, unless you have changed that file yourself.
+
+The notes are written by the [summary model](#summary-and-tasks) on your computer. TIMES
+An interview gets notes on what was said, never a verdict about the person.
+
+**What it can't do yet:** you can't make a style of your own. In a client call or an interview the model works out from the talk who the client or
+the candidate is, and can be wrong. The low model puts more notes in the wrong place than the medium one.
 
 ## Starts and stops with your calls
 

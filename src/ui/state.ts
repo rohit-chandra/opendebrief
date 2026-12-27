@@ -1,6 +1,7 @@
 import type { FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
+import type { Style } from '../minutes/styles';
 import type { JiraState, Order } from '../main/jira';
 import type { SummaryState } from '../main/minutes';
 import type { Board, Person, Project } from '../jira/jira';
@@ -62,6 +63,8 @@ export interface Bridge {
   setName(name: string): Promise<void>;
   /** use this summary model, and download it first if it isn't here */
   setModel(tier: Tier): Promise<void>;
+  /** show the meeting in the window in this style, and write what is missing for it */
+  setStyle(style: Style): Promise<void>;
   /** use this speech model for English, and download it if it isn't here */
   setSpeech(quality: Quality): Promise<void>;
   /** start and stop with the user's calls */

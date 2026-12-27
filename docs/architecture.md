@@ -1,6 +1,6 @@
 # Architecture
 
-**Last updated December 25, 2026**
+**Last updated December 26, 2026**
 
 How OpenDebrief is built, for people who want to change it. For what it does, see [features.md](features.md).
 
@@ -180,7 +180,7 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 When a recording ends, `src/main/minutes.ts` puts its folder in a queue. The queue is kept in the settings, so it survives closing the
 app. It never runs during a recording: starting one ends the writer, and that meeting starts over afterwards.
 
-<img src="media/summary-steps.svg" width="100%" alt="The transcript is split into parts of about ten minutes. For each part the model is asked for tasks, missed tasks and decisions. Each answer is checked against its source line, and then the summary and the tasks are written" />
+<img src="media/summary-steps.svg" width="100%" alt="The transcript is split into parts of about ten minutes. For each part the model is asked for tasks, decisions and what the meeting's style adds. Each answer is checked against its source line, and then the summary and the tasks are written" />
 
 - **One question at a time.** Small models answer several questions at once badly. The questions share one chat, so the transcript is
   read only once.
@@ -189,6 +189,11 @@ app. It never runs during a recording: starting one ends the writer, and that me
 - **Traced back.** A task without a real line number is dropped. If the model names one line and another has nearly all the words of the
   task, the task gets that one. A date counts only if somebody said it near that line.
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
+- **Styles.** `src/minutes/styles.ts` has the headings of each [summary style](features.md#summary-styles) and what the model is asked for each. The
+  questions come last in the same chat, one for each heading. For a meeting that has its summary, `pick` in `src/main/minutes.ts` starts the writer for these alone, so
+  tasks and tickets stay as they are. `minutes.json` keeps the notes of every style it was shown in. A small model loops when it finds nothing more, so a
+  sentence it gives three times is dropped, and so is a list that only repeats an earlier one. Asking it to look for missed notes, or to sort
+  them again afterwards, made them worse.
 - **Graphics card.** [node-llama-cpp](https://github.com/withcatai/node-llama-cpp) uses one when it can: through Metal on a Mac with Apple silicon, and Vulkan elsewhere. If that fails, the
   writer runs once more on the processor alone.
 - **On Linux** the writer needs a plain Node.js (`OPENDEBRIEF_NODE`, or `node` beside the helpers, which the package has). Electron's memory allocator there
@@ -288,13 +293,13 @@ If the minutes are being written meanwhile, the correction waits until they are 
 | `src/main/engineProcess.ts` | Runs the speech engine or the voice model, and keeps the recordings apart that share it |
 | `src/main/models.ts` | Loads both for a recording, and lets them go afterwards |
 | `src/main/speech.ts` | The choice of speech model for English, and its download |
-| `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
+| `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model and style |
 | `src/main/jira.ts`, `jiraWindow.ts` | The Jira account, what the window may ask of it, and making the approved tickets |
 | `src/jira` | Signing in to Atlassian, talking to its server, and what a ticket says |
 | `src/main/find.ts` | Search and questions: reads the meetings, and runs the answerer |
 | `src/find` | Compares words, and finds lines and passages. No model |
 | `src/ask` | Questions: prompts, checks, and the process that answers |
-| `src/minutes` | The summary: models, prompts, checks, and the process that writes it |
+| `src/minutes` | The summary: models, styles, prompts, checks, and the process that writes it |
 | `src/main/system.ts` | What differs between the systems: permissions, X11 on Wayland, wording |
 | `src/main/history.ts` | Lists past meetings from their folders, and reads one again |
 | `src/main/correct.ts` | Corrected names in a finished meeting's files |
@@ -325,7 +330,7 @@ Change one of these and both sides have to change.
 | Main process and speech engine | `ToEngine` and `FromEngine` in `src/types.ts` |
 | Main process and minutes writer | `ToWriter` and `FromWriter` in `src/minutes/writer.ts` |
 | Main process and answerer | `ToAnswerer` and `FromAnswerer` in `src/ask/answerer.ts` |
-| `minutes.json` | `Minutes` in `src/minutes/minutes.ts` |
+| `minutes.json` | `Minutes` in `src/minutes/minutes.ts`. Older ones have no `style` and `notes` |
 | `tickets.json` | `Ticket` in `src/jira/tickets.ts` |
 | Main process and voice model | `ToVoices` and `FromVoices` in `src/types.ts` |
 | Main process and windows | `AppState`, `BarState` and `Bridge` in `src/ui/state.ts` |
@@ -340,7 +345,7 @@ Change one of these and both sides have to change.
 | What | Where |
 | --- | --- |
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
-| Settings (your name, whether to start and stop with your calls, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
+| Settings (your name, whether to start and stop with your calls, the spoken language, the floating recorder's place, the speech model for English, the summary model, the summary style for calls you picked one for, meetings waiting for a summary) | `settings.json` in the app's data folder |
 | The Jira sign-in, encrypted, and the last project, board and sprint | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
 | Speech, voice and summary models | `models` in the app's data folder |
 

@@ -8,6 +8,7 @@ import { Player } from './player';
 import type { AppState, Bridge } from './state';
 import { el } from './el';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
+import { Styles } from './styles';
 import { Summary } from './summary';
 import { Tickets } from './tickets';
 import { ticks } from './ticks';
@@ -173,6 +174,8 @@ function render(s: AppState): void {
   $('undo').hidden = !!silent;
   const c = s.corrected;
   text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
+  const step = s.summary.meeting?.step;
+  styles.show(both && tab === 'summary' && (step === 'done' || (s.summary.using && (step === 'none' || step === 'waiting' || step === 'writing'))) ? s.summary.style : null);
   if (both) summary.show(s.summary, m!.lines, called !== written, !!s.corrected, s.jira.tickets);
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
   models.show(s.summary);
@@ -213,9 +216,11 @@ const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
   create: (dir, order) => void app.createTickets(dir, order),
   open: (task) => void app.openTicket(task),
 });
+const styles = new Styles($<HTMLButtonElement>('style'), $('styles'), (style) => void app.setStyle(style));
 const summary = new Summary($('summary'), {
   again: () => void app.call('again'),
   choose: () => models.open(),
+  style: (style) => void app.setStyle(style),
   face: (who) => ({ text: who === 'Other side' ? '?' : initials(who), me: who === 'You', hue: hues.get(who) ?? 0 }),
   tickets: () => tickets.open(),
   ticket: (task) => void app.openTicket(task),

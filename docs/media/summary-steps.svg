@@ -43,25 +43,25 @@
 <rect x="285" y="101" width="40" height="40" rx="12" fill="url(#them)"/>
 <path transform="translate(293 109)" d="M9 11.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3 19.5a6 6 0 0 1 12 0M16 5.2a3.2 3.2 0 0 1 0 5.8M18 14.6a6 6 0 0 1 3 4.9" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="337" y="118" font-size="16" font-weight="650" fill="#eef0fa">Tasks</text>
-<text x="337" y="137" font-size="12.5" fill="#aab1cf">Who does what</text>
+<text x="337" y="137" font-size="12.5" fill="#aab1cf">Asked for twice</text>
 </g>
 <g>
 <rect x="271" y="176" width="217" height="74" rx="18" fill="#171c35"/>
 <rect x="271" y="176" width="217" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
 <rect x="271.75" y="176.75" width="215.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
 <rect x="285" y="193" width="40" height="40" rx="12" fill="url(#them)"/>
-<path transform="translate(293 201)" d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4h-4" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="337" y="210" font-size="16" font-weight="650" fill="#eef0fa">Missed any?</text>
-<text x="337" y="229" font-size="12.5" fill="#aab1cf">A second look</text>
+<path transform="translate(293 201)" d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12z" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="337" y="210" font-size="16" font-weight="650" fill="#eef0fa">Decisions</text>
+<text x="337" y="229" font-size="12.5" fill="#aab1cf">What was settled</text>
 </g>
 <g>
 <rect x="271" y="268" width="217" height="74" rx="18" fill="#171c35"/>
 <rect x="271" y="268" width="217" height="74" rx="18" fill="url(#them)" fill-opacity=".09"/>
 <rect x="271.75" y="268.75" width="215.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
 <rect x="285" y="285" width="40" height="40" rx="12" fill="url(#them)"/>
-<path transform="translate(293 293)" d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12z" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="337" y="302" font-size="16" font-weight="650" fill="#eef0fa">Decisions</text>
-<text x="337" y="321" font-size="12.5" fill="#aab1cf">What was settled</text>
+<path transform="translate(293 293)" d="M4.5 6.5h.01M8.5 6.5h11M4.5 12h.01M8.5 12h11M4.5 17.5h.01M8.5 17.5h7" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="337" y="302" font-size="16" font-weight="650" fill="#eef0fa">Style</text>
+<text x="337" y="321" font-size="12.5" fill="#aab1cf">What it adds</text>
 </g>
 <g>
 <rect x="512" y="84" width="217" height="74" rx="18" fill="#171c35"/>

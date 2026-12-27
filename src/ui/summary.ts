@@ -1,17 +1,21 @@
 // The Summary tab of a finished meeting: what was decided, who has to do what, and how far the writing is.
 
 import type { Ticket } from '../jira/tickets';
-import type { SummaryState } from '../main/minutes';
-import { byPerson, ownerLabel, type Minutes } from '../minutes/minutes';
+import type { More, SummaryState } from '../main/minutes';
+import { board, byPerson, notesOf, ownerLabel, styleOf, type Minutes, type Note, type Task } from '../minutes/minutes';
+import { LAYOUTS, type Heading, type Layout, type Style } from '../minutes/styles';
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { el } from './el';
+import { sign } from './look';
 import { progress } from './models';
 
 interface Ways {
   again(): void;
   /** open the choice of models */
   choose(): void;
+  /** write what this style still needs */
+  style(style: Style): void;
   face(who: string): { text: string; me: boolean; hue: number };
   /** show this line of the transcript */
   source(line: number): void;
@@ -23,6 +27,8 @@ interface Ways {
 
 export class Summary {
   private key = '';
+  /** the layout on the screen: a new one comes in with a movement, and the same one drawn again doesn't */
+  private drawn = '';
 
   constructor(
     private readonly box: HTMLElement,
@@ -35,45 +41,108 @@ export class Summary {
     const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), titled, corrected, tickets.map((t) => t?.key)]);
     if (key === this.key) return;
     this.key = key;
-    this.box.replaceChildren(...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.note('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
+    const drawn = m?.step === 'done' ? `${m.minutes.title} ${styleOf(m.minutes)} ${!!notesOf(m.minutes)}` : '';
+    this.box.classList.toggle('fresh', drawn !== this.drawn);
+    this.drawn = drawn;
+    this.box.replaceChildren(...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.say('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
   }
 
   private content(s: SummaryState, m: SummaryState['meeting'], lines: readonly Line[], titled: boolean, tickets: readonly (Ticket | null)[]): Node[] {
-    if (m?.step === 'done') return [...(titled ? [el('h2', '', m.minutes.title)] : []), ...this.minutes(m.minutes, lines, tickets)];
-    if (m?.step === 'short') return [this.note('Too little was said to sum up.')];
-    if (m?.step === 'failed') return [this.note('The summary could not be written.', m.why), this.button('Try again', this.ways.again)];
+    if (m?.step === 'done') return [...(titled ? [el('h2', '', m.minutes.title)] : []), ...this.minutes(m.minutes, m.more ?? null, s, lines, tickets)];
+    if (m?.step === 'short') return [this.say('Too little was said to sum up.')];
+    if (m?.step === 'failed') return [this.say('The summary could not be written.', m.why), this.button('Try again', this.ways.again)];
     if (!s.using) {
-      const about = this.note('Get a summary and the tasks for each person', 'A language model writes them on this computer, so nothing from the meeting leaves it. It is downloaded once.');
+      const about = this.say('Get a summary and the tasks for each person', 'A language model writes them on this computer, so nothing from the meeting leaves it. It is downloaded once.');
       if (s.download) return [about, this.progress(progress(s)!, s.download.part)];
       return [about, ...(s.error ? [el('p', 'wrong', s.error)] : []), this.button('Choose a summary model', this.ways.choose)];
     }
-    if (m?.step === 'none') return [this.note('No summary yet', 'It takes a few minutes, on this computer.'), this.button('Write the summary', this.ways.again)];
+    if (m?.step === 'none') return [this.say('No summary yet', 'It takes a few minutes, on this computer.'), this.button('Write the summary', this.ways.again)];
     const at = m?.step === 'writing' ? m : { part: 1, of: 1 };
     return [
-      this.note('Writing the summary', 'This can take a few minutes. You can start another call: this waits until it is over.'),
+      this.say('Writing the summary', 'This can take a few minutes. You can start another call: this waits until it is over.'),
       this.progress(at.of > 1 ? `Part ${at.part} of ${at.of}` : 'Reading the transcript', at.of > 1 ? (at.part - 1) / at.of : null),
     ];
   }
 
-  private minutes(m: Minutes, lines: readonly Line[], tickets: readonly (Ticket | null)[]): Node[] {
+  private minutes(m: Minutes, more: More | null, s: SummaryState, lines: readonly Line[], tickets: readonly (Ticket | null)[]): Node[] {
+    const layout = LAYOUTS[styleOf(m)];
+    const notes = notesOf(m);
     const out: Node[] = [el('p', 'gist', m.summary)];
+    if (!notes) out.push(...this.coming(styleOf(m), more, s));
+    else if (!layout.byPerson) out.push(...this.cards(layout, notes, lines));
     const left = m.tasks.some((_, i) => !tickets[i]?.key);
     const jira = el('button', 'jira', left ? 'Create Jira tickets' : 'Jira tickets');
     jira.onclick = this.ways.tickets;
-    out.push(el('div', 'tasks', '', el('h2', '', 'Tasks'), ...(m.tasks.length ? [jira] : [])));
-    if (!m.tasks.length) out.push(el('p', 'none', 'No tasks came up in this meeting.'));
-    for (const p of byPerson(m.tasks)) {
-      const f = p.owner ? this.ways.face(p.owner) : { text: '–', me: false, hue: -1 };
-      const face = el('span', 'face', f.text);
-      face.ariaHidden = 'true';
-      const list = el('ul', '', '', ...p.tasks.map((t) => el('li', '', '', el('p', 'what', t.text, ...(t.due ? [el('span', 'due', t.due)] : []), ...this.chip(m.tasks.indexOf(t), tickets)), this.source(t.line, lines))));
-      const person = el('section', `person${f.me ? ' me' : ''}`, '', face, el('h3', 'who', ownerLabel(p.owner)), list);
-      person.dataset.hue = String(f.hue);
-      out.push(person);
+    out.push(el('div', 'tasks', '', el('h2', '', layout.byPerson && notes ? 'Person by person' : 'Tasks'), ...(m.tasks.length ? [jira] : [])));
+    const task = (t: Task) => el('li', '', '', el('p', 'what', t.text, ...(t.due ? [el('span', 'due', t.due)] : []), ...this.chip(m.tasks.indexOf(t), tickets)), this.source(t.line, lines));
+    if (layout.byPerson && notes) {
+      const people = board(m, notes, lines);
+      if (!people.length) out.push(el('p', 'none', 'Nothing was reported in this meeting.'));
+      for (const p of people) {
+        const [done, ...others] = layout.headings.map((h, i) => this.step(h.title, h.icon, p.notes[i].map((n) => this.note(n, lines))));
+        out.push(this.person(p.who, el('div', 'steps', '', ...done, ...this.step('Next', 'next', p.tasks.map(task)), ...others.flat())));
+      }
+    } else {
+      if (!m.tasks.length) out.push(el('p', 'none', 'No tasks came up in this meeting.'));
+      for (const p of byPerson(m.tasks)) out.push(this.person(p.owner, el('ul', '', '', ...p.tasks.map(task))));
     }
     if (m.decisions.length) out.push(el('h2', '', 'Decisions'), el('ul', 'decisions', '', ...m.decisions.map((d) => el('li', '', '', el('p', 'what', d.text), this.source(d.line, lines)))));
     out.push(el('p', 'fine', 'Written by a language model, which can be wrong. Press a quote to see where it was said.'));
     return out;
+  }
+
+  private person(who: string | null, has: HTMLElement): HTMLElement {
+    const f = who ? this.ways.face(who) : { text: '–', me: false, hue: -1 };
+    const face = el('span', 'face', f.text);
+    face.ariaHidden = 'true';
+    const person = el('section', `person${f.me ? ' me' : ''}`, '', face, el('h3', 'who', ownerLabel(who)), has);
+    person.dataset.hue = String(f.hue);
+    return person;
+  }
+
+  /** what one person has done, does next, or is stuck on */
+  private step(title: string, icon: Heading['icon'] | 'next', items: HTMLElement[]): HTMLElement[] {
+    if (!items.length) return [];
+    const head = el('h4', '', '', sign(icon), document.createTextNode(title));
+    head.dataset.icon = icon;
+    return [head, el('ul', '', '', ...items)];
+  }
+
+  /** a card for each heading, and one line for those that nothing was said about */
+  private cards(layout: Layout, notes: readonly Note[][], lines: readonly Line[]): HTMLElement[] {
+    const missing = layout.headings.filter((_, i) => !notes[i].length).map((h) => h.title.toLowerCase());
+    const cards = layout.headings.flatMap((h, i) => (notes[i].length ? [this.card(h, el('ul', '', '', ...notes[i].map((n) => this.note(n, lines))))] : []));
+    return [...(cards.length ? [el('div', 'cards', '', ...cards)] : []), ...(missing.length ? [el('p', 'none', `Nothing was found for: ${missing.join(', ')}.`)] : [])];
+  }
+
+  private card(h: Heading, has: HTMLElement): HTMLElement {
+    const head = el('h2', '', '', sign(h.icon), document.createTextNode(h.title));
+    head.dataset.icon = h.icon;
+    return el('section', 'card', '', head, has);
+  }
+
+  /** a note says nearly what the line said, so only who and when stand under it */
+  private note(n: Note, lines: readonly Line[]): HTMLElement {
+    const l = lines[n.line];
+    const li = el('li', '', '', el('p', 'what', n.text));
+    if (!l) return li;
+    const b = el('button', 'source', `${speakerLabel(l)}, ${clock(l.startMs)}`);
+    b.title = `“${l.text}”`;
+    b.onclick = () => this.ways.source(n.line);
+    li.append(b);
+    return li;
+  }
+
+  /** the empty cards of a style whose notes are being written, or why they are not */
+  private coming(style: Style, more: More | null, s: SummaryState): HTMLElement[] {
+    const { name, headings } = LAYOUTS[style];
+    if (more?.step === 'failed') return [this.say(`The notes for “${name}” could not be written.`, more.why), this.button('Try again', () => this.ways.style(style))];
+    if (!s.using) return [this.say(`“${name}” needs a summary model`, 'It writes the notes on this computer. It is downloaded once.'), ...(s.download ? [this.progress(progress(s)!, s.download.part)] : [this.button('Choose a summary model', this.ways.choose)])];
+    const at = more?.step === 'writing' ? more : { part: 1, of: 1 };
+    const label = el('p', 'none', at.of > 1 ? `Reading the meeting again: part ${at.part} of ${at.of}` : 'Reading the meeting again. This can take a minute or more.');
+    label.role = 'status';
+    const cards = el('div', 'cards coming', '', ...headings.map((h) => this.card(h, el('div', 'lines', '', el('i', '', ''), el('i', '', ''), el('i', '', '')))));
+    return [label, cards];
   }
 
   private chip(task: number, tickets: readonly (Ticket | null)[]): HTMLElement[] {
@@ -93,7 +162,7 @@ export class Summary {
     return b;
   }
 
-  private note(title: string, more = ''): HTMLElement {
+  private say(title: string, more = ''): HTMLElement {
     return el('div', 'note', '', el('h2', '', title), ...(more ? [el('p', '', more)] : []));
   }
 
