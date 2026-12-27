@@ -382,7 +382,7 @@ async function openMeeting(dir: unknown): Promise<void> {
     return show();
   }
   const why = { some: [], none: ['Nothing was heard in this meeting.'], missing: ['The recording broke off before anything was written down. Any sound that was saved is in the folder.'] }[m.text];
-  viewing = { dir: m.dir, state: finished(m.startedAt, m.title, m.lines, why), old: true };
+  viewing = { dir: m.dir, state: finished(m.startedAt, m.title, m.lines, m.notes, why), old: true };
   state.past = null;
   state.error = null;
   show();
@@ -439,6 +439,14 @@ async function people(): Promise<string[]> {
 }
 
 ipcMain.handle('correct', (_e, lines: unknown, name: unknown) => correct(lines, name));
+/** meeting: when its recording began, because the last words of a note can come after the next one has */
+ipcMain.handle('note', (_e, meeting: unknown, ms: unknown, text: unknown) => {
+  if (typeof ms !== 'number' || !Number.isInteger(ms) || ms < 0 || typeof text !== 'string') return;
+  const s = [...writing, session].find((x) => x?.state.startedAt === meeting);
+  if (!s) return;
+  s.note(ms, text);
+  minutes.noted(s.dir);
+});
 ipcMain.handle('undo', () => undo());
 ipcMain.handle('people', () => people());
 ipcMain.handle('ready', () => show());

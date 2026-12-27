@@ -292,3 +292,30 @@ li.playing button.play { color: var(--who); }
 .ways button.do { margin: 0; background: var(--accent); color: var(--ink); }
 .ways button:not(.do):hover { background: #2d3459; }
 .ways button.do:hover { background: var(--accent-hover); }
+
+/* your own notes: a field during the call, and chips that come back above what was said about them */
+#jot { flex: none; margin: 0 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 118px; margin-bottom: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }
+.chip { --chip: color-mix(in oklab, var(--me) 15%, var(--ink)); display: inline-flex; align-items: center; max-width: 100%; border-radius: 17px; background: var(--chip); color: color-mix(in oklab, var(--me) 45%, var(--fg)); font-size: 14px; }
+.chip .at { flex: none; margin-right: 8px; color: var(--me); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chips .chip { animation: pop 0.34s cubic-bezier(0.22, 1.2, 0.36, 1) backwards; transition: background-color 0.15s ease-out; }
+.chips .chip:hover { --chip: color-mix(in oklab, var(--me) 24%, var(--ink)); }
+.chips button { min-height: 34px; background: none; color: inherit; font-weight: 500; }
+.chips button:focus-visible { outline-offset: -2px; }
+.chips .edit { display: flex; align-items: baseline; min-width: 0; padding: 6px 2px 6px 14px; }
+.chips .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips .drop { flex: none; display: grid; place-items: center; width: 32px; padding: 0; opacity: 0.65; }
+.chips .drop:hover { opacity: 1; }
+.chips svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+#jot form { position: relative; display: flex; align-items: center; border-radius: 24px; background: linear-gradient(var(--raised), var(--raised)) padding-box, linear-gradient(100deg, var(--me), var(--me-2)) border-box; border: 1.5px solid transparent; }
+#jot form:not(:focus-within) { background: var(--raised); }
+#jot form svg { position: absolute; left: 16px; fill: var(--me); pointer-events: none; }
+#note { flex: 1; min-width: 0; min-height: 44px; margin: 0; padding: 0 12px 0 44px; background: none; font-size: 15px; outline: none; }
+#jot form button { min-height: 34px; margin-right: 5px; padding: 0 16px; background: var(--me); color: var(--ink); font-size: 14px; }
+@keyframes pop { from { opacity: 0; translate: 0 26px; scale: 0.92; } }
+#summary .noted { display: grid; gap: 12px; margin-top: 12px; }
+#summary .noted li { padding: 0; }
+#summary .noted li.told { padding: 14px 16px 12px; border-radius: 16px; background: color-mix(in oklab, var(--raised) 60%, var(--ink)); }
+#summary .noted .chip { align-items: baseline; padding: 5px 14px; font-weight: 600; }
+#summary .noted .about { margin: 8px 0 0; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .chips .chip { animation: none; } }
