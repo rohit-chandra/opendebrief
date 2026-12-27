@@ -9,12 +9,12 @@ import { el } from './el';
 import { percent, progress, QUALITY, TIER } from './models';
 import type { AppState, Bridge } from './state';
 
-export type Step = 'language' | 'speech' | 'name' | 'summaries' | 'itself' | 'wait';
+export type Step = 'language' | 'speech' | 'name' | 'summaries' | 'calendar' | 'itself' | 'wait';
 type Facts = Pick<AppState, 'phase' | 'language'>;
 
 /** Only English has two speech models to choose from, and the last page is there only while something is missing. */
 export function stepsOf(s: Facts): Step[] {
-  return ['language', ...(s.language === 'en' ? ['speech' as const] : []), 'name', 'summaries', 'itself', ...(s.phase === 'setup' ? ['wait' as const] : [])];
+  return ['language', ...(s.language === 'en' ? ['speech' as const] : []), 'name', 'summaries', 'calendar', 'itself', ...(s.phase === 'setup' ? ['wait' as const] : [])];
 }
 /** the speech model is fetched once nothing asked later can change which one it is */
 export const settled = (step: Step, s: Facts): boolean => step === (s.language === 'en' ? 'speech' : 'language');
@@ -139,6 +139,9 @@ export class Guide {
     this.options('speech', 'quality', this.speeches(s.speech), s.speech.download?.quality ?? this.quality ?? s.speech.choice, this.busy(s));
     this.options('summaries', 'tier', this.summaries(s.summary), this.chosen(s.summary), !!s.summary.download);
 
+    // without a summary there is nothing to put in an email
+    this.pages.classList.toggle('no-summary', this.chosen(s.summary) === 'none');
+
     const dots = this.find('.dots');
     if (dots.children.length !== asked.length) dots.replaceChildren(...asked.map(() => el('i', '', '')));
     [...dots.children].forEach((d, k) => (d.className = k === i ? 'now' : k < i ? 'past' : ''));
@@ -153,7 +156,8 @@ export class Guide {
     else done.value = s.progress?.part ?? 0;
 
     this.back.hidden = i === 0 && s.guide === 'first';
-    this.back.textContent = i === 0 ? 'Close' : 'Back';
+    this.text('.back span', i === 0 ? 'Close' : 'Back');
+    this.back.querySelector('svg')!.toggleAttribute('hidden', i === 0);
     this.next.textContent = this.label(s, i === asked.length - 1 && !steps.includes('wait'));
     this.next.classList.toggle('do', !waits || failed);
     this.text('.running', (waits ? progress(s.summary) : downloading(s)) ?? s.summary.error ?? this.soon(s) ?? '');
@@ -163,6 +167,7 @@ export class Guide {
   private label(s: AppState, last: boolean): string {
     if (this.at === 'wait') return this.failed(s) ? 'Try again' : 'Go to the home page';
     if (this.at === 'name' && !this.name.value.trim()) return 'Skip';
+    if (this.at === 'calendar' && s.calendar.step === 'off') return 'Skip';
     return last ? 'Finish' : 'Continue';
   }
 

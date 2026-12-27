@@ -35,7 +35,7 @@ mistakes included.
 
 **Shipped December 26, 2026**
 
-<img src="media/setup.gif" width="500" alt="Five questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
+<img src="media/setup.gif" width="500" alt="Six questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
 
 The first time you open OpenDebrief, it asks one thing at a time. Each page has one question, and **Back** changes an earlier answer.
 
@@ -44,12 +44,13 @@ The first time you open OpenDebrief, it asks one thing at a time. Each page has 
    has this page. From here on the model downloads while you answer the rest.
 3. **What is your name in calls?** You can skip it.
 4. **Want a summary after each call?** One of three [summary models](#summary-and-tasks), or **Not now**.
-5. **Let it run by itself?** Whether it [starts and stops with your calls](#starts-and-stops-with-your-calls) and
-   [opens when your computer starts](#opens-when-your-computer-starts).
+5. **Know who you meet, before you meet?** Connects your calendar for [a brief before each meeting](#a-brief-before-each-meeting). You can skip it.
+6. **Let it run by itself?** Whether it [starts and stops with your calls](#starts-and-stops-with-your-calls),
+   [opens when your computer starts](#opens-when-your-computer-starts), and, if you chose summaries, drafts [a follow-up email](#follow-up-email).
 
 If the speech model is still on its way after the last question, the window shows how far it is. Then the home page opens by itself.
 
-**The home page is short:** **Start listening**, **Past meetings** and **Settings**. Everything the setup asked is in **Settings**, where
+**The home page is short:** **Start listening**, **Past meetings** and **Settings**, and your next meeting once your calendar is connected. Everything the setup asked is in **Settings**, where
 **Go through the setup again** also opens the guide once more.
 
 | What happens | What OpenDebrief does |
@@ -100,8 +101,8 @@ begins, the [floating recorder](#floating-recorder) shows it, as always. Click O
 When a call ends and its [summary](#summary-and-tasks) is written, an email to everyone is waiting on top of it: what the call was about, what was
 decided, and who does what. You check it and send it yourself.
 
-**It is off until you turn it on.** Press **Draft a follow-up email after each call** under any summary. The switch is also in the window where you
-choose the summary model, and turns it off again. While it is on, past meetings with a summary have their email too.
+**It is off until you turn it on.** Press **Draft a follow-up email after each call** under any summary. The switch is also in the [setup](#guided-setup)
+and in **Settings**, and turns it off again. While it is on, past meetings with a summary have their email too.
 
 <img src="media/email-steps.svg" width="100%" alt="Four steps: turn it on once, a draft after each summary, you check and change it, and you send it from your own email" />
 
@@ -113,7 +114,7 @@ Click the subject or the text and type. Your changes are saved with the meeting.
 
 | In the summary | In the email |
 | --- | --- |
-| "You agreed to fix the payment form" | "Sam Lee agreed to fix the payment form", with your name from the start page or the call |
+| "You agreed to fix the payment form" | "Sam Lee agreed to fix the payment form", with your name from **Settings** or the call |
 | Due "by Friday" | "by Friday, December 25", because it is read on another day. Only when the date is certain |
 | A task that nobody took | Under "No owner yet" |
 | A [corrected name](#hear-a-line-again-and-correct-a-name) | Corrected too, unless you have changed the email. Then the app tells you, and **Start over** makes a new draft |
@@ -163,7 +164,7 @@ and never takes the keyboard. During a recording it stays away. To turn it off, 
 
 ### Connect your calendar
 
-Press **Connect your calendar** in the main window, and choose one of two ways:
+Press **Connect your calendar** in the [setup](#guided-setup) or in **Settings**, and choose one of two ways:
 
 | | Sign in with Microsoft | Private calendar link |
 | --- | --- | --- |
@@ -241,7 +242,7 @@ Join a call in Teams, Zoom or Google Meet, and OpenDebrief starts to listen. Lea
 OpenDebrief doesn't join the call or connect to your account, so there is nothing to sign in to and nothing for IT to approve there. It only sees that
 the call is open on your screen.
 
-**To turn it off,** switch off **Start and stop with my calls** in the main window. Then only the buttons start and stop a recording.
+**To turn it off,** switch off **Start and stop with my calls** in **Settings**. Then only the buttons start and stop a recording.
 
 **Limits today:**
 

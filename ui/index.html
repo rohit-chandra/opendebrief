@@ -81,14 +81,24 @@
               <div class="options-list" role="radiogroup" aria-label="Summary model"></div>
             </div>
           </section>
+          <section data-step="calendar" role="group">
+            <div>
+              <h1 tabindex="-1">Know who you meet, before you meet?</h1>
+              <p>With your calendar, you see who comes, what you discussed last time, and which tasks are still open. OpenDebrief only reads it.</p>
+              <div class="slot" data-holds="planner">
+                <div id="planner"><span id="planner-what">Calendar</span><button type="button" id="calendar" class="quiet" aria-describedby="planner-what"></button></div>
+              </div>
+            </div>
+          </section>
           <section data-step="itself" role="group">
             <div>
               <h1 tabindex="-1">Let it run by itself?</h1>
-              <p>With both on, there is nothing to remember: join a call, and it is written down.</p>
+              <p>With the first two on, there is nothing to remember: join a call, and it is written down.</p>
               <div class="slot" data-holds="by-itself">
                 <div id="by-itself" role="group" aria-label="Without pressing anything">
                   <label class="switch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path class="wave" d="M4 9v4" /><path class="wave" d="M8.7 6v10" /><path class="wave" d="M13.3 4v14" /><path class="wave" d="M18 8v6" /></svg>Start and stop with my calls <input id="auto" type="checkbox" role="switch" /></label>
                   <label class="switch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><clipPath id="sky"><path d="M0 0h22v15H0z" /></clipPath><g clip-path="url(#sky)"><g class="sun"><circle cx="11" cy="12" r="3.6" /><path d="M11 3.6v2M5.1 6.1l1.4 1.4M16.9 6.1l-1.4 1.4M2.6 12h2M17.4 12h2" /></g></g><path d="M2.5 17h17" /></svg>Open when my computer starts <input id="login" type="checkbox" role="switch" /></label>
+                  <label class="switch mail" title="With the summary and everyone's tasks. You check it and send it yourself."><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M3 9v9h16V9M3 9l8 5.5L19 9" /><path class="flap" d="m3 9 8 5.5L19 9" /></svg>Draft a follow-up email after each call <input id="drafts" type="checkbox" role="switch" /></label>
                 </div>
               </div>
             </div>
@@ -103,7 +113,7 @@
         </div>
       </div>
       <div class="steer">
-        <button type="button" class="quiet back"></button>
+        <button type="button" class="quiet back"><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" /></svg><span></span></button>
         <div class="dots" aria-hidden="true"></div>
         <button class="next"></button>
       </div>
@@ -127,15 +137,15 @@
       <div class="slot" data-holds="spoken"></div>
       <div class="set" id="english"><span id="pick-what">Speech model for English</span><button id="pick" class="quiet" aria-describedby="pick-what"></button></div>
       <div class="set"><span id="get-what">Summaries and tasks</span><button id="get" class="quiet" aria-describedby="get-what"></button></div>
+      <div class="slot" data-holds="planner"></div>
       <p class="problem" role="alert" hidden></p>
-      <div class="ways"><button id="again" class="quiet">Go through the setup again</button><button class="do close">Done</button></div>
+      <div class="ways"><button id="again" class="quiet">Go through the setup again</button></div>
     </dialog>
     <dialog id="models" aria-labelledby="models-title">
       <h2 id="models-title">Summary model</h2>
       <p>It writes the summary and each person's tasks after the call, on this computer. A bigger model misses less, and needs more memory and time.</p>
       <div class="tiers"></div>
       <p class="problem" role="alert" hidden></p>
-      <label class="also"><span><b>Follow-up email</b> After each call, draft an email with the summary and everyone's tasks. You check it and send it yourself.</span><input id="drafts" type="checkbox" role="switch" aria-label="Draft a follow-up email after each call" /></label>
       <button class="quiet close">Close</button>
     </dialog>
     <dialog id="speech" aria-labelledby="speech-title">

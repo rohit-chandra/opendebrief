@@ -255,6 +255,7 @@ if (ms) {
     await wait(rest);
     await it.click();
   };
+  await page.locator('#prefs').click();
   await page.locator('#calendar').click();
   await wait(500);
   await box.getByRole('button', { name: /Sign in with Microsoft/ }).click();
@@ -263,6 +264,7 @@ if (ms) {
   await throughMicrosoft(await app.evaluate(() => globalThis.opened));
   await box.getByText('Connected as').waitFor();
   await box.locator('.close').click();
+  await page.locator('#settings .close').click();
   await page.locator('#next').waitFor();
   await page.mouse.move(5, 300);
   await wait(800);

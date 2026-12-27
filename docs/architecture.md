@@ -330,7 +330,7 @@ two speech models, and the last page is there only while the speech model is mis
   models are there, which means that the app was used before. `state.guide` says whether the guide is open, the first time or once more.
 - **Nothing is recorded before the user was asked.** Until `setUp` is true, the calls are not followed.
 - **The download starts early,** once no later answer can change which speech model it is. The guide only sends the same messages as the settings do.
-- **Each control exists once.** The name, the language and the switches move between the guide and the settings (`place` in
+- **Each control exists once.** The name, the language, the calendar and the switches move between the guide and the settings (`place` in
   `src/ui/window.ts`). For a new setting, put the control in a `.slot` of the settings. To have the setup ask for it too, add a page to
   `ui/index.html` and its name to `stepsOf`.
 

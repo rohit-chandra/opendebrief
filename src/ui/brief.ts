@@ -88,9 +88,7 @@ export class Briefs {
     this.state = s;
     const next = s.next[0];
     this.card.hidden = !home || !next;
-    // the way to the calendar when there is no card to press
-    this.connect.hidden = !home || !!next;
-    const label = s.step === 'reading' ? 'Reading your calendar' : s.step === 'on' ? (s.error ? 'Calendar problem' : 'No meetings in the next 7 days') : 'Connect your calendar';
+    const label = { off: 'Connect your calendar', waiting: 'Waiting for your browser', reading: 'Reading your calendar', on: s.error ? 'Calendar problem' : 'Connected' }[s.step];
     if (this.connect.textContent !== label) this.connect.textContent = label;
     if (next) this.onHome(next);
     this.draw(s);
@@ -219,7 +217,7 @@ export class Briefs {
     if (s.step === 'waiting')
       return [title, el('p', '', 'Sign in on the page that opened in your browser. This window goes on by itself.'), el('div', 'acts', '', this.button('quiet', 'Open the page again', () => void this.ways.calendar('page')), this.button('quiet', 'Cancel', () => void this.ways.calendar('cancel')))];
     if (s.step === 'on') {
-      const tell = el('input', 'switch', '') as HTMLInputElement;
+      const tell = el('input', '', '') as HTMLInputElement;
       Object.assign(tell, { type: 'checkbox', role: 'switch', checked: s.tell });
       tell.onchange = () => void this.ways.calendar('tell', tell.checked);
       return [

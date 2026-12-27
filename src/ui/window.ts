@@ -3,6 +3,7 @@ import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
 import { Briefs } from './brief';
 import { Correct } from './correct';
+import { dialogs } from './dialogs';
 import { Find } from './find';
 import { Guide } from './guide';
 import { Past } from './past';
@@ -205,8 +206,8 @@ function render(s: AppState): void {
   if (view === 'live' || s.phase === 'starting') briefs.close();
   const coming = progress(s.summary);
   text('get', coming ?? (s.summary.using ? `${TIER[s.summary.using]} model` : 'Choose a model'));
-  // the home page only speaks of the models while one is on its way, or didn't arrive
-  const fetching = coming ?? (s.speech.download ? speechLabel(s.speech, false) : s.summary.error && !s.summary.using ? 'The summary model is missing' : null);
+  // the home page only speaks of the models while one is on its way, or didn't arrive, and of a calendar that can't be read
+  const fetching = coming ?? (s.speech.download ? speechLabel(s.speech, false) : s.summary.error && !s.summary.using ? 'The summary model is missing' : s.calendar.step === 'on' && s.calendar.error ? 'Calendar problem' : null);
   $('fetching').hidden = view !== 'home' || s.phase === 'starting' || !fetching;
   text('fetching', fetching ?? '');
   const problem = settings.querySelector<HTMLElement>('.problem')!;
@@ -403,10 +404,16 @@ $('tabs').onkeydown = (e) => {
   tabs[tab].focus();
 };
 $('prefs').onclick = () => settings.showModal();
-settings.onclick = (e) => (e.target === settings || (e.target as HTMLElement).closest('.close')) && settings.close();
+dialogs([settings]);
 $('again').onclick = () => void app.call('guide');
 $('get').onclick = () => models.open();
-$('fetching').onclick = () => (state?.speech.download && !state.summary.download ? speech : models).open();
+$('fetching').onclick = () => {
+  const s = state!;
+  if (s.summary.download) models.open();
+  else if (s.speech.download) speech.open();
+  else if (s.summary.error && !s.summary.using) models.open();
+  else briefs.open(null, true);
+};
 $('pick').onclick = () => speech.open();
 $('open').onclick = () => void app.call('open');
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');

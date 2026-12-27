@@ -27,8 +27,8 @@
 
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
 down what is said while people talk, and puts names on the lines. When the meeting ends, it writes a summary with the tasks for each
-person, and turns the ones you approve into Jira tickets. Later you can search all your meetings, or ask them a question. No bot
-joins the call.
+person, and turns the ones you approve into Jira tickets. Later you can search all your meetings, or ask them a question, and
+before the next one you see what is still open. No bot joins the call.
 
 > [!NOTE]
 > This is an early test app for Windows, macOS and Linux. It checks two things on real calls: is the live transcript readable, and are the
@@ -49,13 +49,43 @@ buttons, and everything else waits in **Settings**. [More](docs/features.md#guid
 
 </td><td>
 
-<img src="docs/media/setup.gif" width="460" alt="Five questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
+<img src="docs/media/setup.gif" width="460" alt="Six questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
 
 </td></tr></table>
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Opens when your computer starts
+### 2. A brief before each meeting
+
+**Shipped December 26, 2026**
+
+Connect your calendar, and OpenDebrief shows who you are about to meet, what you discussed last time and which tasks are still open. Tick
+them off right there. A small card reminds you five minutes before. [More](docs/features.md#a-brief-before-each-meeting)
+
+</td><td>
+
+<img src="docs/media/brief.gif" width="460" alt="The next meeting on the home page opens into its brief: who comes, the last meeting, and open tasks, of which one is ticked" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. A follow-up email after each call
+
+**Shipped December 26, 2026**
+
+When a call ends, an email with the summary and everyone's tasks is waiting for you. Check it, change what you like, and send it from your
+own email. It is off until you turn it on, and OpenDebrief never sends anything itself. [More](docs/features.md#follow-up-email)
+
+</td><td>
+
+<img src="docs/media/email.gif" width="460" alt="The follow-up email is turned on, read, changed, and opened in Outlook" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 4. Opens when your computer starts
 
 **Shipped December 26, 2026**
 
@@ -70,7 +100,7 @@ meeting is missed because you forgot to open it. [More](docs/features.md#opens-w
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Talk time
+### 5. Talk time
 
 **Shipped December 26, 2026**
 
@@ -83,36 +113,6 @@ too. [More](docs/features.md#talk-time)
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 4. Starts and stops with your calls
-
-**Shipped December 25, 2026**
-
-Join a Teams, Zoom or Meet call and OpenDebrief starts by itself. Leave, and it stops and writes the summary. It works with company
-accounts too, because it never needs your sign-in. [More](docs/features.md#starts-and-stops-with-your-calls)
-
-</td><td>
-
-<img src="docs/media/calls.gif" width="460" alt="Nobody presses anything: a call begins, the app starts to write it down, and when the call ends it stops" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Nothing missed, from the first second
-
-**Shipped December 25, 2026**
-
-Recording begins the moment you press Start, while the models are still loading. A slow computer now finishes the text after the call,
-to the last word, and you can already start the next one. [More](docs/features.md#nothing-missed)
-
-</td><td>
-
-<img src="docs/media/catchup.gif" width="460" alt="After Stop, the window says how much is still to be written, and the missing lines appear one by one" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -120,8 +120,8 @@ to the last word, and you can already start the next one. [More](docs/features.m
    [releases page](https://github.com/rohit-chandra/opendebrief/releases/latest) shows its date.
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
-3. Answer five short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, whether you want summaries,
-   and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model).
+3. Answer six short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, whether you want summaries,
+   your calendar, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model).
 4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press **Start listening**.
    **Settings** has all your answers. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
@@ -129,7 +129,10 @@ to the last word, and you can already start the next one. [More](docs/features.m
 6. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **Past meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
 7. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
-8. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
+8. Want to share it? Turn on **Draft a follow-up email after each call** in **Settings**. From then on each meeting has [its email](docs/features.md#follow-up-email)
+   ready for you to check and send.
+9. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
+10. Connect your calendar in **Settings** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with
@@ -140,7 +143,7 @@ to the last word, and you can already start the next one. [More](docs/features.m
 <img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks, and answers to your questions" />
 
 Everything in this picture runs on your computer. Only if you connect Jira, the tickets you approve go to your company's Jira
-([what is sent](docs/features.md#if-something-goes-wrong)). [The architecture page](docs/architecture.md) explains each part.
+([what is sent](docs/features.md#if-something-goes-wrong)). A connected calendar is only read. [The architecture page](docs/architecture.md) explains each part.
 
 ## Models
 
