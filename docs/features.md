@@ -48,7 +48,7 @@ on listening. After the call, the summary follows each of them up.
 
 - **Each note gets an answer of its own:** one or two sentences on what was said about it, with the quote it comes from. No note is left out, however small the
   subject was in the meeting.
-- **The summary's text gives those subjects the most room.**
+- **The summary's text gives those subjects more room.** A small model can still pass one over there, but never in its own answer below.
 - **Decisions beside your notes stay.** In a long meeting with many decisions, only the most important ones are listed. Those close to what you noted are
   always among them.
 - **Tasks** are found in the same way with or without notes.
@@ -357,7 +357,7 @@ stretch is written down.
 When the meeting ends, OpenDebrief writes what it was about, what was decided, and who has to do what. Tasks stand under the person who
 has to do them, with yours first.
 
-- **Your own notes first:** what you [jotted down during the call](#your-own-notes-during-the-call) gets the most room.
+- **Your own notes first:** what you [jotted down during the call](#your-own-notes-during-the-call) gets more room, and an answer of its own.
 - **Every task shows its source:** press the quote under a task to see that line in the transcript.
 - **Never a guessed owner:** if the call doesn't make clear who does it, the task stands under "No owner yet".
 - **Dates** are kept as they were said, such as "by Friday".

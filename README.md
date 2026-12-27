@@ -44,8 +44,8 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 **Shipped December 26, 2026**
 
-Jot a few words during the call, such as "payment form". The summary tells you what was said about each of them, with the quote, and gives those subjects the
-most room. [More](docs/features.md#your-own-notes-during-the-call)
+Jot a few words during the call, such as "payment form". The summary tells you what was said about each of them, with the quote, and gives those subjects
+more room. [More](docs/features.md#your-own-notes-during-the-call)
 
 </td><td>
 
