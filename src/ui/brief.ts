@@ -225,7 +225,7 @@ export class Briefs {
         el('p', '', s.who ? `Connected as ${s.who}. OpenDebrief only reads it.` : 'Connected. OpenDebrief only reads it.'),
         ...error,
         ...(s.kept ? [] : [el('p', '', 'This computer has no safe place for the connection, so you connect again after closing the app.')]),
-        el('label', 'wish', '', el('span', '', 'Show the brief 5 minutes before', el('small', '', 'A small card at the bottom of the screen')), tell),
+        el('label', 'wish switch', '', el('span', '', 'Show the brief 5 minutes before', el('small', '', 'A small card at the bottom of the screen')), tell),
         el('div', 'acts', '', ...(back ? [this.button('do', 'Back to the brief', () => this.open(null))] : []), this.button('quiet', 'Disconnect', () => void this.ways.calendar('off'))),
       ];
     }

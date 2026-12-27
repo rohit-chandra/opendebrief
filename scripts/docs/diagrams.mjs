@@ -318,6 +318,7 @@ const emailSteps = () =>
     ['3', 'Check', 'me', [['text', 'Change it', 'Click and type'], ['bolt', 'Hints', 'If a name is missing'], ['folder', 'email.json', 'Keeps your changes']]],
     ['4', 'Send', 'app', [['window', 'Your own email', 'App or browser'], ['people', 'Add people', 'You choose who'], ['check', 'Press Send', 'Only you can']]],
   ]);
+
 const briefSteps = () =>
   journey('A calendar becomes a brief in four steps: connect once, match, look up, then show', [
     ['1', 'Connect once', 'app', [['window', 'Your browser', 'Microsoft’s page'], ['people', 'Your company', 'Single sign-on'], ['branch', 'Or a link', 'Google, Outlook']]],

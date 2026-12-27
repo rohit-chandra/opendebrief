@@ -9,9 +9,10 @@
 // E2E_SUMMARY=1 also writes the summary and answers a question in the first way (3.3 GB, unless the model is in OPENDEBRIEF_MODELS)
 // E2E_SPEECH=light uses the light speech model instead of the most accurate one, chosen in the window
 // E2E_SLOW=200 plays a computer that can't keep up (that many ms more for each tenth of a second): the text must still be complete
+// Set E2E_CALL=test/words for a call full of names and jargon: they are put into the user's own list first, and must be spelled right.
 // Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -31,6 +32,7 @@ const blocked = path.join(work, 'not-a-folder');
 const meetings = path.join(work, packaged ? 'data/meetings' : 'meetings');
 const call = path.resolve(root, process.env.E2E_CALL ?? 'test/call');
 const byVoice = path.basename(call) !== 'call';
+const jargon = path.basename(call) === 'words' ? ['Kubernetes', 'Siobhan', 'Grafana', 'Raffi', 'OpenDebrief', 'PagerDuty', 'Joaquin'] : [];
 const named = !byVoice && (!packaged || (os !== 'win32' && !!process.env.E2E_CHROME));
 const truth = JSON.parse(readFileSync(path.join(call, 'truth.json'), 'utf8'));
 let failed = 0;
@@ -52,7 +54,7 @@ const page = await app.firstWindow();
 page.on('console', (m) => console.log('window:', m.text()));
 const main = page.locator('#main');
 const says = (text, timeout) => main.filter({ hasText: text }).waitFor({ timeout });
-await page.waitForFunction(() => document.getElementById('main').textContent);
+await page.waitForFunction(() => document.getElementById('main')?.textContent);
 if (await guided(page)) {
   // the models are downloaded while the questions of the setup are answered, and then the home page opens by itself
   const t0 = Date.now();
@@ -74,6 +76,25 @@ if (process.env.E2E_SPEECH) {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
 }
+/** types these into the list of the user's own words */
+const addWords = async (list) => {
+  await page.locator('#prefs').click();
+  await page.locator('#spell').click();
+  const box = page.locator('#words-box');
+  await box.locator('input').fill(list.join(', '));
+  await box.locator('input').press('Enter');
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: path.join(work, 'words.png') });
+  await box.getByRole('button', { name: `Remove ${list[0]}` }).click();
+  await box.getByRole('button', { name: 'Undo' }).click();
+  const shown = (await box.locator('.cloud li').allInnerTexts()).join();
+  await box.locator('.close').click();
+  await page.locator('#spell', { hasText: `Your words: ${list.length}` }).waitFor({ timeout: 5000 });
+  const kept = JSON.parse(readFileSync(path.join(work, 'data/settings.json'), 'utf8')).words.join();
+  await page.locator('#settings .close').click();
+  check(shown === list.join() && kept === shown, `the user's own words are listed and saved: ${kept}`);
+};
+if (jargon.length) await addWords(jargon);
 const mouseTool = { win32: ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/mouse.ps1')], linux: [process.execPath, path.join(root, 'scripts/mouse-linux.mjs')], darwin: [path.join(work, 'mouse')] }[os];
 // built before the recording, because it takes all of a small Mac
 if (packaged && os === 'darwin') execFileSync('xcrun', ['swiftc', path.join(root, 'scripts/mouse.swift'), '-o', mouseTool[0]], { stdio: 'inherit' });
@@ -93,6 +114,14 @@ const started = new Date().toDateString();
 if (!callPage) await main.click();
 await says('Stop', 90_000).catch(async (e) => {
   console.log('window says:', await page.locator('body').innerText());
+  // what the app's own reader sees, to tell a call that was not noticed from a browser that did not take the microphone
+  if (callPage && os === 'darwin') {
+    const reader = execFileSync('find', [path.resolve(path.dirname(packaged), '..'), '-name', 'opendebrief-callwindow'], { encoding: 'utf8' }).split('\n')[0];
+    const ask = (what) => execFileSync('sh', ['-c', `sleep 3 | "$0" ${what} 2>&1 || true`, reader], { encoding: 'utf8' }).slice(0, 3000);
+    console.log('on the microphone:', ask('mic-apps'));
+    console.log('call window:', ask('call-watch 1000 com.google.Chrome'));
+    console.log('the page has the microphone:', await callPage.evaluate(() => window.mic?.getAudioTracks().map((t) => t.readyState)));
+  }
   throw e;
 });
 console.log(`recording ${Date.now() - t1} ms after the click`);
@@ -233,7 +262,16 @@ if (summed) {
     await page.keyboard.press('Escape');
   }
   const t3 = Date.now();
-  await panel.getByRole('heading', { name: /Tasks|could not be written/ }).waitFor({ timeout: 900_000 });
+  // a download that broke off says so in the window, and then there is nothing to wait for
+  const ready = panel.getByRole('heading', { name: /^Tasks$/ });
+  await ready.or(panel.getByText('could not be written')).or(panel.getByText('Too little was said')).or(panel.locator('.wrong')).first().waitFor({ timeout: 900_000 }).catch(() => {});
+  if (!(await ready.isVisible())) {
+    console.log(`no summary ${Math.round((Date.now() - t3) / 1000)} s after the model was chosen. The window says:`, await panel.innerText());
+    const models = process.env.OPENDEBRIEF_MODELS ?? path.join(work, 'data/models');
+    for (const f of readdirSync(models)) console.log(f, statSync(path.join(models, f)).size);
+    for (const f of readdirSync(meetings, { recursive: true })) if (path.basename(f) === 'log.txt') console.log(readFileSync(path.join(meetings, f), 'utf8'));
+    throw new Error('there is no summary');
+  }
   console.log(`summary ready ${Math.round((Date.now() - t3) / 1000)} s after the model was chosen`);
   await page.screenshot({ path: path.join(work, 'summary.png') });
   if (emailed) {
@@ -364,6 +402,8 @@ if (callPage) {
 }
 if (packaged && process.env.E2E_CHROME) {
   if (callPage) await page.waitForTimeout(8000);
+  // the next recording loads the speech model with the user's own words
+  await addWords(['OpenDebrief', 'Siobhán', 'Zimmer Biomet']);
   const meet = await chrome();
   await meet.evaluate(() => meet('before'));
   await page.waitForTimeout(8000);
@@ -378,7 +418,9 @@ if (packaged && process.env.E2E_CHROME) {
   const gone = Date.now();
   await says('Start listening', 60_000).catch(() => {});
   check(recorded() === 2 && (await main.textContent()) === 'Start listening', `and leaving ends it, after ${Date.now() - gone} ms`);
-  console.log(readFileSync(path.join(meetings, readdirSync(meetings).sort()[1] ?? '', 'log.txt'), 'utf8'));
+  const second = readFileSync(path.join(meetings, readdirSync(meetings).sort()[1] ?? '', 'log.txt'), 'utf8');
+  console.log(second);
+  check(/own words: 3\b/.test(second) && second.includes('speech model ready') && !second.includes('speech engine:'), "it listened for the user's own words");
   await meet.context().browser().close();
 }
 await app.close();
@@ -394,10 +436,16 @@ const part = (want, got) => want.filter((w) => got.includes(w)).length / want.le
 const them = words(lines.filter((l) => l.track === 'them').map((l) => l.text).join(' '));
 check(part(truth.filter((l) => l.track === 'them').flatMap((l) => words(l.text)), them) > 0.85, 'the other side was written down');
 if (slow) check(part(words(truth.at(-1).text).slice(-4), words(lines.at(-1).text)) >= 0.75, `to the last words of the call: ${lines.at(-1).text}`);
+if (jargon.length) {
+  const text = lines.map((l) => l.text).join(' ');
+  const missed = jargon.filter((w) => !text.includes(w));
+  // the light model still misses some of them
+  check(missed.length <= (process.env.E2E_SPEECH === 'light' ? 3 : 0), `the user's own words are spelled right${missed.length ? `, but not ${missed.join(', ')}` : ''}`);
+}
 if (byVoice) {
   const people = [...new Set(truth.map((l) => l.name))];
   const said = lines.map((l) => l.voice).filter((v, i, all) => v !== all[i - 1]);
-  check(JSON.stringify(said) === JSON.stringify(truth.map((l) => people.indexOf(l.name) + 1)), `each voice has a number of its own: ${said.join(', ')}`);
+  check(JSON.stringify(said) === JSON.stringify(truth.map((l) => people.indexOf(l.name) + 1).filter((v, i, all) => v !== all[i - 1])), `each voice has a number of its own: ${said.join(', ')}`);
 }
 if (named) {
   // a Mac records every app's sound, so the test can't play anything into its microphone alone

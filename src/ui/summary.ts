@@ -91,6 +91,7 @@ export class Summary {
     };
     return el('p', 'offer', 'Want to share this? ', b);
   }
+
   /** your notes: your own words as they were beside the call, and below them what was said about it */
   private noted(points: readonly Point[], lines: readonly Line[]): HTMLElement[] {
     if (!points.length) return [];

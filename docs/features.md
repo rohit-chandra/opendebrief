@@ -5,9 +5,10 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | Feature | In short |
 | --- | --- |
 | [Guided setup](#guided-setup) | One question at a time the first time, and then a home page with three buttons |
-| [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
 | [Follow-up email](#follow-up-email) | A draft with the summary and everyone's tasks after each call, for you to check and send |
+| [Your own words](#your-own-words) | Names, products and jargon spelled the way you write them |
 | [A brief before each meeting](#a-brief-before-each-meeting) | Who you meet, what you discussed last time, and which tasks are still open |
+| [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
 | [Your own notes during the call](#your-own-notes-during-the-call) | Jot a few words, and the summary tells you what was said about them |
 | [Talk time](#talk-time) | How much each person spoke, and when |
 | [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
@@ -66,33 +67,6 @@ If the speech model is still on its way after the last question, the window show
 
 *This GIF is the real app with a real download. The wait for the rest of the download is sped up.*
 
-## Opens when your computer starts
-
-**Shipped December 26, 2026**
-
-<img src="media/login.gif" width="760" alt="The switch Open when my computer starts is turned on: a small sun rises beside it, and the frame around the switches lights up" />
-
-OpenDebrief can notice a call only while it is open. Turn on **Open when my computer starts** in the [setup](#guided-setup) or in **Settings**, and it opens by itself
-each time you log in. It is off until you turn it on.
-
-**It stays out of the way.** No window comes up: on Windows and Linux it waits minimised in the taskbar, on a Mac in the Dock. When a call
-begins, the [floating recorder](#floating-recorder) shows it, as always. Click OpenDebrief in the taskbar or the Dock to see its window.
-
-| What happens | What OpenDebrief does |
-| --- | --- |
-| Both switches are on | Records every call from joining to leaving, with nothing to press or remember |
-| The speech and voice models aren't downloaded yet | Shows its window, because it can't record without them |
-| You turn it off in Task Manager, System Settings or your Linux desktop's settings | Stays off, and the switch shows it |
-| You put a new download in another folder and open it once | Opens that one from then on |
-| You open it while it is already running | Shows its window |
-
-**Limits today:**
-
-- Closing the window still ends OpenDebrief until you open it or log in again. Minimise it instead.
-- On a Mac, move OpenDebrief to **Applications** first. macOS may ask you to allow it under **System Settings, General, Login Items & Extensions**.
-- A company can forbid it. Then the switch stays off and the window says so.
-- Tested by starting the app the way each system does. Not yet confirmed by restarting a real computer.
-
 ## Follow-up email
 
 **Shipped December 26, 2026**
@@ -117,6 +91,7 @@ Click the subject or the text and type. Your changes are saved with the meeting.
 | --- | --- |
 | "You agreed to fix the payment form" | "Sam Lee agreed to fix the payment form", with your name from **Settings** or the call |
 | Due "by Friday" | "by Friday, December 25", because it is read on another day. Only when the date is certain |
+| [Your own notes](#your-own-notes-during-the-call) | Left out, because they are yours |
 | A task that nobody took | Under "No owner yet" |
 | A [corrected name](#hear-a-line-again-and-correct-a-name) | Corrected too, unless you have changed the email. Then the app tells you, and **Start over** makes a new draft |
 
@@ -140,6 +115,42 @@ Send. Your own email signs you in as always, also with your company's single sig
 - Tested without a real email account.
 
 *The GIF is the real app on a made-up meeting. Outlook itself is not shown.*
+## Your own words
+
+**Shipped December 26, 2026**
+
+<img src="media/words.gif" width="760" alt="Names and jargon are typed and pasted into Your words. In the next call the transcript spells Siobhan, Raffi, OpenDebrief and PagerDuty that way" />
+
+A speech model can't know how your colleagues, products and abbreviations are spelled. Press **Add names and jargon** in **Settings** and tell it.
+
+- **Type or paste.** Press Enter after each word, or paste a whole list, with commas or one on each line. A word can be several, such as
+  "Zimmer Biomet". Up to 500 fit.
+- **One press for people you met.** Names from your past meetings are offered below the field.
+- **Press the cross** on a word to take it out, and **Undo** if that was a mistake.
+- **It counts from your next recording on,** with each speech model. Only English has been tested so far. The summary, the tasks and the search use the corrected text too.
+
+<img src="media/words.png" width="560" alt="The window Your words with seven words in a cloud, the field to add more, and the button Done" />
+
+**What it brings.** Tested on the beginnings of eight recorded company calls, where people introduce themselves. The list had the names and
+abbreviations of the call, and 50 words nobody says in it.
+
+| Speech model | Listed words spelled right, without the list | With it | Mistakes in all words |
+| --- | --- | --- | --- |
+| Most accurate | 41 of 79 | **58 of 79** | 11.5%, now 11.0% |
+| Light | 42 of 79 | **49 of 79** | 12.8%, now 12.7% |
+| Other languages (tested in English) | 37 of 79 | **54 of 79** | 13.3%, now 12.9% |
+
+**Ordinary words are left alone.** With "Will" and "IT" in the list, "it will" stays as it is.
+
+**Limits today:**
+
+- It helps, but not always. A name that sounds very different from how it is written, such as Aoife, is often still missed.
+- Now and then a word of the list is written where something similar was said. It happened once to four times in those 13 minutes, depending on the model. So leave out
+  words you don't need.
+- Old transcripts don't change.
+- Letters that the speech model doesn't know, such as "&" in some models, are only put right where the rest was heard correctly.
+
+*The GIF is the real app on a made-up call with a computer voice. The middle of the call is played faster.*
 
 ## A brief before each meeting
 
@@ -191,6 +202,33 @@ to show, and a link can be hours behind, because Google and Microsoft renew it w
 company's account.
 
 *The GIF shows the real app with a made-up calendar and made-up earlier meetings.*
+
+## Opens when your computer starts
+
+**Shipped December 26, 2026**
+
+<img src="media/login.gif" width="760" alt="The switch Open when my computer starts is turned on: a small sun rises beside it, and the frame around the switches lights up" />
+
+OpenDebrief can notice a call only while it is open. Turn on **Open when my computer starts** in the [setup](#guided-setup) or in **Settings**, and it opens by itself
+each time you log in. It is off until you turn it on.
+
+**It stays out of the way.** No window comes up: on Windows and Linux it waits minimised in the taskbar, on a Mac in the Dock. When a call
+begins, the [floating recorder](#floating-recorder) shows it, as always. Click OpenDebrief in the taskbar or the Dock to see its window.
+
+| What happens | What OpenDebrief does |
+| --- | --- |
+| Both switches are on | Records every call from joining to leaving, with nothing to press or remember |
+| The speech and voice models aren't downloaded yet | Shows its window, because it can't record without them |
+| You turn it off in Task Manager, System Settings or your Linux desktop's settings | Stays off, and the switch shows it |
+| You put a new download in another folder and open it once | Opens that one from then on |
+| You open it while it is already running | Shows its window |
+
+**Limits today:**
+
+- Closing the window still ends OpenDebrief until you open it or log in again. Minimise it instead.
+- On a Mac, move OpenDebrief to **Applications** first. macOS may ask you to allow it under **System Settings, General, Login Items & Extensions**.
+- A company can forbid it. Then the switch stays off and the window says so.
+- Tested by starting the app the way each system does. Not yet confirmed by restarting a real computer.
 
 ## Your own notes during the call
 
@@ -781,7 +819,8 @@ unpack. With the [light speech model](#two-speech-models-for-english) it is 202 
 GitHub. OpenDebrief uses the network only to download models: these, and a [summary model](#summary-and-tasks) from Hugging Face if you
 choose one.
 
-- If the download breaks off, press **Try again** and it carries on from there.
+- If the connection breaks or goes silent for a minute, the app makes a new one and carries on from there. If that brings nothing either, it
+  says so, and you can press the button again later without losing what you have.
 - Each file is checked before it is used. One that isn't exactly the expected file is deleted.
 - Your company's proxy settings apply. If the download is blocked, the app names the addresses that IT needs to allow.
 

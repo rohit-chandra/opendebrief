@@ -27,7 +27,7 @@
 
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
 down what is said while people talk, and puts names on the lines. When the meeting ends, it writes a summary with the tasks for each
-person, and turns the ones you approve into Jira tickets. Later you can search all your meetings, or ask them a question, and
+person, turns the ones you approve into Jira tickets, and can draft the follow-up email. Later you can search all your meetings, or ask them a question, and
 before the next one you see what is still open. No bot joins the call.
 
 > [!NOTE]
@@ -55,22 +55,7 @@ buttons, and everything else waits in **Settings**. [More](docs/features.md#guid
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A brief before each meeting
-
-**Shipped December 26, 2026**
-
-Connect your calendar, and OpenDebrief shows who you are about to meet, what you discussed last time and which tasks are still open. Tick
-them off right there. A small card reminds you five minutes before. [More](docs/features.md#a-brief-before-each-meeting)
-
-</td><td>
-
-<img src="docs/media/brief.gif" width="460" alt="The next meeting on the home page opens into its brief: who comes, the last meeting, and open tasks, of which one is ticked" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 3. A follow-up email after each call
+### 2. A follow-up email after each call
 
 **Shipped December 26, 2026**
 
@@ -85,7 +70,37 @@ own email. It is off until you turn it on, and OpenDebrief never sends anything 
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Opens when your computer starts
+### 3. Your own words
+
+**Shipped December 26, 2026**
+
+Add the names, products and jargon of your team, and transcripts spell them your way. Type them, paste a list, or pick people from your past
+meetings. [More](docs/features.md#your-own-words)
+
+</td><td>
+
+<img src="docs/media/words.gif" width="460" alt="Names and jargon are added to a list, and the next call's transcript spells them right" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 4. A brief before each meeting
+
+**Shipped December 26, 2026**
+
+Connect your calendar, and OpenDebrief shows who you are about to meet, what you discussed last time and which tasks are still open. Tick
+them off right there. A small card reminds you five minutes before. [More](docs/features.md#a-brief-before-each-meeting)
+
+</td><td>
+
+<img src="docs/media/brief.gif" width="460" alt="The next meeting on the home page opens into its brief: who comes, the last meeting, and open tasks, of which one is ticked" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 5. Opens when your computer starts
 
 **Shipped December 26, 2026**
 
@@ -95,21 +110,6 @@ meeting is missed because you forgot to open it. [More](docs/features.md#opens-w
 </td><td>
 
 <img src="docs/media/login.gif" width="460" alt="The switch Open when my computer starts is turned on, and the frame around the switches lights up" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Your own notes, followed up
-
-**Shipped December 26, 2026**
-
-Jot a few words during the call, such as "payment form". The summary tells you what was said about each of them, with the quote, and gives those subjects
-more room. [More](docs/features.md#your-own-notes-during-the-call)
-
-</td><td>
-
-<img src="docs/media/notes.gif" width="460" alt="During a call, payment form and backup, urgent? are typed as notes. In the summary, each note stands above what was said about it" />
 
 </td></tr></table>
 
@@ -123,7 +123,7 @@ more room. [More](docs/features.md#your-own-notes-during-the-call)
 3. Answer six short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, whether you want summaries,
    your calendar, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model).
 4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press **Start listening**.
-   **Settings** has all your answers. Headphones give the best result.
+   **Settings** has all your answers, and **Add names and jargon** for words that are often misspelled. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
 6. Something matters to you? Type a few words during the call, and the summary follows them up.
@@ -144,7 +144,7 @@ more room. [More](docs/features.md#your-own-notes-during-the-call)
 <img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks, and answers to your questions" />
 
 Everything in this picture runs on your computer. Only if you connect Jira, the tickets you approve go to your company's Jira
-([what is sent](docs/features.md#if-something-goes-wrong)). A connected calendar is only read. [The architecture page](docs/architecture.md) explains each part.
+([what is sent](docs/features.md#if-something-goes-wrong)), and a [follow-up email](docs/features.md#follow-up-email) goes only where you send it. A connected calendar is only read. [The architecture page](docs/architecture.md) explains each part.
 
 ## Models
 

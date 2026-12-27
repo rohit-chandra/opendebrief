@@ -144,6 +144,7 @@
       <div class="slot" data-holds="who"></div>
       <div class="slot" data-holds="spoken"></div>
       <div class="set" id="english"><span id="pick-what">Speech model for English</span><button id="pick" class="quiet" aria-describedby="pick-what"></button></div>
+      <div class="set"><span id="spell-what">Names and jargon</span><button id="spell" class="quiet" aria-describedby="spell-what"></button></div>
       <div class="set"><span id="get-what">Summaries and tasks</span><button id="get" class="quiet" aria-describedby="get-what"></button></div>
       <div class="slot" data-holds="planner"></div>
       <p class="problem" role="alert" hidden></p>
@@ -163,6 +164,20 @@
       <p class="problem" role="alert" hidden></p>
       <button class="quiet close">Close</button>
     </dialog>
+    <dialog id="words-box" aria-labelledby="words-title">
+      <h2 id="words-title">Your words</h2>
+      <p>Names, products and jargon, spelled your way. OpenDebrief listens for them from your next recording on.</p>
+      <div class="cloud"></div>
+      <form>
+        <input aria-label="A name or word" placeholder="Type a name or word, or paste a list" spellcheck="false" autocomplete="off" />
+        <button class="do">Add</button>
+      </form>
+      <div class="met" role="group" aria-labelledby="met-title" hidden>
+        <h3 id="met-title">People from your meetings</h3>
+        <div></div>
+      </div>
+      <div class="foot"><p class="told"><span role="status"></span> <button class="link" hidden>Undo</button></p><button class="quiet close">Done</button></div>
+    </dialog>
     <dialog id="tickets" aria-labelledby="tickets-title">
       <h2 id="tickets-title">Create Jira tickets</h2>
       <p class="problem" role="alert" hidden></p>
@@ -179,7 +194,7 @@
       </div>
       <div class="foot">
         <p class="over">You changed this draft. <button class="link">Start over</button></p>
-        <div class="chips" role="radiogroup" aria-label="Where to open it"></div>
+        <div class="sendto" role="radiogroup" aria-label="Where to open it"></div>
         <p class="told" role="status"></p>
         <div class="acts"><button class="do"></button><button class="quiet copy">Copy text</button><button class="quiet close">Close</button></div>
       </div>

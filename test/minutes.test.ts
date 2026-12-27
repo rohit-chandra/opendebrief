@@ -22,6 +22,8 @@ describe('what the model answers', () => {
     expect(readTasks('none')).toEqual([]);
     expect(readDecisions('[4] Release on Monday')).toEqual([{ line: 4, text: 'Release on Monday' }]);
     expect(readSummary('Title: **Release plan**\nThe team met.\nIt ended well.')).toEqual({ title: 'Release plan', summary: 'The team met. It ended well.' });
+    // the form stopped a title that went on and on
+    expect(readSummary(`${'Release plan and '.repeat(9).slice(0, 80)}\nThe team met.`)).toEqual({ title: `${'Release plan and '.repeat(4)}Release…`, summary: 'The team met.' });
   });
 
   it('is kept only when it can be traced to the transcript', () => {
