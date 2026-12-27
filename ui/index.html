@@ -63,6 +63,7 @@
         <button id="calendar" class="quiet" hidden></button>
         <button id="get" class="quiet" hidden></button>
         <button id="pick" class="quiet" hidden></button>
+        <button id="spell" class="quiet" hidden></button>
       </div>
       <div id="settings">
         <div id="by-itself" role="group" aria-label="Without pressing anything">
@@ -87,6 +88,20 @@
       <div class="tiers"></div>
       <p class="problem" role="alert" hidden></p>
       <button class="quiet close">Close</button>
+    </dialog>
+    <dialog id="words-box" aria-labelledby="words-title">
+      <h2 id="words-title">Your words</h2>
+      <p>Names, products and jargon, spelled your way. OpenDebrief listens for them from your next recording on.</p>
+      <div class="cloud"></div>
+      <form>
+        <input aria-label="A name or word" placeholder="Type a name or word, or paste a list" spellcheck="false" autocomplete="off" />
+        <button class="do">Add</button>
+      </form>
+      <div class="met" role="group" aria-labelledby="met-title" hidden>
+        <h3 id="met-title">People from your meetings</h3>
+        <div></div>
+      </div>
+      <div class="foot"><p class="told"><span role="status"></span> <button class="link" hidden>Undo</button></p><button class="quiet close">Done</button></div>
     </dialog>
     <dialog id="tickets" aria-labelledby="tickets-title">
       <h2 id="tickets-title">Create Jira tickets</h2>
