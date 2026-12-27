@@ -193,6 +193,13 @@ export class Finder {
   leave(): void {
     if (this.state.answer && !this.busy && this.state.answer.step !== 'later') this.state.answer = null;
   }
+  /** This meeting was deleted, and is no longer in the list: no answer may quote it. A question about all meetings that is still being answered starts over. */
+  gone(dir: string): void {
+    const a = this.state.answer;
+    if (!a) return;
+    if (this.dir === dir || a.said.some((s) => s.from.some((f) => f.dir === dir))) this.forget();
+    else if (this.busy && !this.dir) this.again();
+  }
   /** the answer was read, or is not wanted */
   forget(): void {
     this.drop();

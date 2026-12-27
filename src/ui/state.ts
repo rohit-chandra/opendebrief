@@ -20,6 +20,9 @@ import type { Os } from '../main/system';
 import type { Language } from '../languages';
 import type { Track } from '../types';
 
+/** what each system calls the place that deleted things go to */
+export const TRASH: Record<Os, string> = { windows: 'Recycle Bin', mac: 'Trash', linux: 'trash' };
+
 export interface AppState {
   os: Os;
   /** the guided setup is open: the first time, or once more from the settings */
@@ -154,6 +157,8 @@ export interface Bridge {
   ask(question: string, about: About): Promise<void>;
   /** these lines of the finished meeting in the window were said by this person. Their places in it, all with the same name so far */
   correct(lines: number[], name: string): Promise<void>;
+  /** Move the finished meeting in this folder to the system's trash, if it is still the one in the window. Answers why it could not be done, or null. */
+  removeMeeting(dir: string): Promise<string | null>;
   /** take this task off the finished meeting's list (off), or put a discarded one back. at: its place among those. text: what it says */
   moveTask(at: number, text: string, off: boolean): Promise<void>;
   /** Keep this note of the meeting that began at `meeting`. ms: when you began to write it, which is also its name. Without text it goes away. */

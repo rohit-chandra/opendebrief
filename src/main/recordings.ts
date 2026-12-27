@@ -197,6 +197,20 @@ export class Recordings {
     this.o.changed();
   }
 
+  /** This meeting is being deleted: nothing more is written about it. Resolves once none of its files is open here. */
+  async letGo(dir: string): Promise<void> {
+    // its picture can still be coming after its question was answered
+    const reading = this.looking?.item.dir === dir ? this.looking.reading : null;
+    reading?.stop();
+    if (this.asks[0]?.dir === dir) this.forget();
+    for (const list of [this.asks, this.queue]) list.splice(0, list.length, ...list.filter((i) => i.dir !== dir));
+    this.state.waiting = this.queue.length;
+    if (this.state.ready?.dir === dir) this.state.ready = null;
+    this.o.changed();
+    if (this.now?.dir === dir) this.cancel();
+    await Promise.all([reading?.done.catch(() => {}), this.now?.dir === dir ? this.working : null]);
+  }
+
   /** Stops the one that is being written. What was there before is as it was. */
   cancel(): void {
     this.current?.stop();
@@ -215,6 +229,8 @@ export class Recordings {
   }
 
   private now?: Item;
+  /** resolves when `now` is over */
+  private working?: Promise<void>;
   private async next(): Promise<void> {
     this.state.waiting = this.queue.length;
     this.o.changed();
@@ -227,7 +243,9 @@ export class Recordings {
     this.o.busy(true);
     this.o.changed();
     try {
-      await this.work(item, this.state.job);
+      const work = this.work(item, this.state.job);
+      this.working = work.catch(() => {});
+      await work;
     } catch (e) {
       if ((e as Error).message !== 'stopped') this.state.error = e instanceof NoSound ? noSound(item) : `“${item.title}” could not be written down. ${this.o.words(e)}`;
     }

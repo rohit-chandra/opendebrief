@@ -259,6 +259,7 @@ body[data-view="live"] #dock > * { max-width: 800px; }
 .menu button:hover, .menu button:focus-visible { background: var(--panel-hover); outline: none; }
 .menu button span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu .line { color: var(--soft); }
+.menu .danger, .menu .danger .line { color: #ff9dad; }
 @media (prefers-reduced-motion: reduce) { #drawer, .answer, .menu:popover-open { animation: none; } }
 
 /* the lines of the transcript */
@@ -361,9 +362,13 @@ header circle { stroke: var(--accent); }
 #talk { grid-column: -2; order: 1; }
 /* highlights and tasks stand side by side, so both are seen at once, with who talked below the tasks and the rest below all of them */
 #result:has(.highlights) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#result .highlights { grid-column: 1; grid-row: span 2; align-self: stretch; }
+#result .highlights { grid-column: 1; grid-row: span 2; }
 #result:has(.highlights) :is(.todo, #talk) { grid-column: 2; align-self: stretch; }
 #summary > .highlights ~ :not(.todo, .fine) { order: 2; }
+/* a standup has much to say about each person, so it keeps the wide column, below the highlights */
+#result:has(.board) { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+#result:has(.board) .highlights { grid-column: 1 / -1; grid-row: auto; }
+#result:has(.board) .todo { grid-column: 1; }
 .panel, #talk { padding: 18px 22px 22px; border-radius: 22px; background: var(--panel); }
 .state { padding: 18px 22px 22px; border-radius: 22px; background: var(--panel); }
 #summary > .noted, #summary > h2 { margin: 0; }
@@ -526,6 +531,12 @@ li.playing button.play { color: var(--who); }
 .ways button.do { margin: 0; background: var(--accent); color: var(--ink); }
 .ways button:not(.do):hover { background: #2d3459; }
 .ways button.do:hover { background: var(--accent-hover); }
+.ways button.do.danger { background: var(--stop); color: #22070a; }
+.ways button.do.danger:hover { background: #ff7f93; }
+.ways button.do.danger:disabled { opacity: 0.6; }
+#remove { width: min(440px, calc(100vw - 32px)); }
+#remove h2 { outline: none; }
+#remove .problem { margin-top: 14px; }
 
 /* discard a task, and put it back */
 #summary .person li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: start; }

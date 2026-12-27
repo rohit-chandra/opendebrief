@@ -18,6 +18,7 @@ npm run e2e:export    # Word and PDF files from made-up meetings: no models need
 OPENDEBRIEF_MODELS=FOLDER npm run e2e:login   # opening with the computer: the switch, and a start without a window
 npm run e2e:summary   # highlights and tasks of a saved meeting, by themselves: needs OPENDEBRIEF_MODELS with the medium summary model
 npm run e2e:email     # the follow-up email: no models needed
+npm run e2e:delete    # deleting a meeting, into this computer's real trash: no models needed
 npm run e2e:brief     # the brief before a meeting, with a made-up Microsoft: no models needed
 npm run package:win   # the Windows app, made on Linux: needs Rust, CMake, unzip and mingw-w64
 npm run package:linux # the Linux app: needs Rust, CMake, unzip, libpulse-dev, and dpkg-deb for the .deb

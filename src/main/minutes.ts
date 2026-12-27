@@ -173,6 +173,16 @@ export class MinutesWriter {
     if (this.look(dir).step === 'none' && !existsSync(path.join(dir, 'minutes.json'))) this.add(dir);
   }
 
+  /** This meeting is being deleted: nothing more is written about it. Says whether it was still waiting for its summary. */
+  forget(dir: string): boolean {
+    const waited = this.o.waiting.includes(dir);
+    this.drop(dir);
+    this.o.waiting = this.o.waiting.filter((d) => d !== dir);
+    this.states.delete(dir);
+    this.before.delete(dir);
+    if (waited) this.save();
+    return waited;
+  }
   /** Its transcript is another one now, and what is being written comes from the old one. */
   restart(dir: string): void {
     this.drop(dir);

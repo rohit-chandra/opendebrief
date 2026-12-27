@@ -55,7 +55,22 @@ for older recordings: open one, and they are written. [More](docs/features.md#su
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A sidebar, and one bar to ask in
+### 2. Delete a meeting
+
+**Shipped December 27, 2026**
+
+Choose **Delete this meeting** behind the three dots, and its sound, transcript, summary, tasks and notes go together. They go to your
+computer's trash, so you can still get them back. [More](docs/features.md#delete-a-meeting)
+
+</td><td>
+
+<img src="docs/media/delete.gif" width="460" alt="A meeting is opened and deleted behind the three dots, after a question, and the list no longer has it" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. A sidebar, and one bar to ask in
 
 **Shipped December 27, 2026**
 
@@ -70,7 +85,7 @@ questions about whatever you are looking at, also in the middle of a call. [More
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Downloads you can watch
+### 4. Downloads you can watch
 
 **Shipped December 27, 2026**
 
@@ -85,7 +100,7 @@ joins the globe. [More](docs/features.md#downloads-you-can-watch)
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Only the tasks that matter
+### 5. Only the tasks that matter
 
 **Shipped December 27, 2026**
 
@@ -95,21 +110,6 @@ says so. [More](docs/features.md#discard-a-task)
 </td><td>
 
 <img src="docs/media/discard.gif" width="460" alt="The task Go to a match is discarded with its cross. It moves to the discarded tasks, is put back, and is discarded again" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Ask your AI assistant about your meetings
-
-**Shipped December 27, 2026**
-
-Let OpenCode, Claude Code, Codex, Cursor or another assistant on your computer look things up in your past meetings. It can read them, not change them.
-Choose yours in the setup or in **Settings**. Off until you do. [More](docs/features.md#ask-your-ai-assistant-about-your-meetings)
-
-</td><td>
-
-<img src="docs/media/assistants.gif" width="460" alt="In Settings, the reading is turned on and the command for OpenCode is copied. A moment later the window says that OpenCode has read the meetings" />
 
 </td></tr></table>
 

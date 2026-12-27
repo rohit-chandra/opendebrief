@@ -117,7 +117,7 @@ export class Summary {
       for (const p of byPerson(m.tasks)) todo.push(this.person(p.owner, el('ul', '', '', ...p.tasks.map(task))));
     }
     if (gone.length) todo.push(this.gone(gone));
-    out.push(el('section', 'panel todo', '', ...todo));
+    out.push(el('section', `panel todo${layout.byPerson && notes ? ' board' : ''}`, '', ...todo));
     if (m.decisions.length) out.push(el('section', 'panel', '', el('h2', '', 'Decisions'), el('ul', 'decisions', '', ...m.decisions.map((d) => el('li', '', '', el('p', 'what', d.text), this.source(d.line, lines))))));
     out.push(...this.noted(m.points ?? [], lines));
     out.push(el('p', 'fine', 'Written by a language model, which can be wrong. Press a quote to see where it was said.'));
