@@ -240,7 +240,7 @@ if (summed) {
   }
   const t3 = Date.now();
   // a download that broke off says so in the window, and then there is nothing to wait for
-  const ready = panel.getByRole('heading', { name: 'Tasks' });
+  const ready = panel.getByRole('heading', { name: /^Tasks$/ });
   await ready.or(panel.getByText('could not be written')).or(panel.getByText('Too little was said')).or(panel.locator('.wrong')).first().waitFor({ timeout: 900_000 }).catch(() => {});
   if (!(await ready.isVisible())) {
     console.log(`no summary ${Math.round((Date.now() - t3) / 1000)} s after the model was chosen. The window says:`, await panel.innerText());
