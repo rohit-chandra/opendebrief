@@ -1,3 +1,5 @@
+import type { Brief } from '../brief/brief';
+import type { CalendarState } from '../main/calendar';
 import type { FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
@@ -45,6 +47,7 @@ export interface AppState {
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
+  calendar: CalendarState;
 }
 /** what the floating recorder shows */
 export interface BarState {
@@ -59,6 +62,10 @@ export interface BarState {
 export interface Bridge {
   onState(fn: (s: AppState) => void): void;
   onBar(fn: (s: BarState) => void): void;
+  /** the card before a meeting has something to show */
+  onNudge(fn: (b: Brief) => void): void;
+  /** show the brief for this meeting */
+  onBrief(fn: (id: string) => void): void;
   /** undo: take the last corrected name back. again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. window: bring the main window up. bar: show or hide the floating recorder. drop: the pointer let go of it. over, out: the pointer is on it. */
   call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
   /** the floating recorder is held here, in its window, and follows the pointer until `drop` */
@@ -88,6 +95,10 @@ export interface Bridge {
   createTickets(dir: string, order: Order): Promise<void>;
   /** open this task's ticket in the browser */
   openTicket(task: number): Promise<void>;
+  /** signIn: with Microsoft. page: open its page once more. link: connect the calendar at this address. off: forget the calendar. tell: a card on the screen before each meeting. look: read the recorded meetings again. done: tick a task */
+  calendar(what: 'signIn' | 'page' | 'cancel' | 'link' | 'off' | 'tell' | 'look' | 'done', value?: string | boolean | { dir: string; task: number; done: boolean }): Promise<void>;
+  /** the card before a meeting: open the brief, close the card, or the pointer is on it or has left it */
+  nudge(what: 'open' | 'close' | 'stay' | 'go'): Promise<void>;
   /** look for these words in the past meetings */
   find(query: string): Promise<void>;
   /** answer this from the past meetings */
