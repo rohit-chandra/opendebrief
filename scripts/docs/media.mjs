@@ -108,6 +108,10 @@ const main = page.locator('#main');
 const says = (text, timeout = 90_000) => main.filter({ hasText: text }).waitFor({ timeout });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const jobs = [];
+/** from a meeting or the list of them, by the button at the top */
+async function goHome() {
+  for (; await page.locator('#back').isVisible(); await wait(800)) await page.locator('#back').click();
+}
 
 /** Takes pictures as fast as they come until `stop`, each with the moment it was taken. */
 function film(target, options = {}) {
@@ -282,8 +286,7 @@ if (jira) {
   const { list, end } = await f.stop();
   gif('tickets', { list }, 0, end);
   await Promise.all(jobs);
-  await page.locator('#back').click();
-  await page.locator('#back').click();
+  await goHome();
 }
 // who spoke how much: a voice gets its name, and a lane leads to the transcript
 if (wanted('talk')) {
@@ -317,8 +320,7 @@ if (wanted('talk')) {
   const { list, end } = await f.stop();
   gif('talk', { list }, 0, end);
   await Promise.all(jobs);
-  await page.locator('#back').click();
-  await page.locator('#back').click();
+  await goHome();
 }
 // search and questions, in the earlier meetings
 if (old) {
@@ -373,9 +375,7 @@ if (old) {
     console.log(`the model took ${(answered - asked).toFixed(1)} s to begin its answer; the film shows the wait at up to 4 times the speed`);
     gif('ask', { list }, 0, end, 1, [asked + 1, answered - 0.5]);
   }
-  await page.locator('#back').click();
-  await wait(800);
-  await page.locator('#back').click();
+  await goHome();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
 const finish = async () => {
