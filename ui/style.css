@@ -311,6 +311,9 @@ body[data-view="home"]:has(#strip:not([hidden])) footer { gap: 14px; padding-bot
 #strip .about { color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
 #strip .acts { margin: 0 0 0 auto; }
 #strip .acts button { min-height: 36px; padding: 0 16px; }
+#strip .cross { width: 36px; padding: 0; display: inline-grid; place-items: center; background: none; }
+#strip .cross:hover { background: var(--hover); }
+#strip .cross svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
 #strip[data-step="error"] .wave { display: none; }
 #strip[data-step="paused"] .wave { opacity: 0.5; }
 #bring .shape { margin: 18px 0; padding: 20px 20px 12px; border-radius: 14px; background: var(--ink); }

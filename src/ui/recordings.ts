@@ -184,7 +184,9 @@ export class Strip {
       b.onclick = () => this.ways.do(what);
       return b;
     };
-    const away = button('Close', 'quiet', 'away');
+    const away = button('', 'quiet cross', 'away');
+    away.ariaLabel = away.title = 'Close';
+    away.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
     this.buttons.replaceChildren(...(error ? [away] : job ? [button('Stop', 'quiet', 'cancel')] : [...(ready!.dir !== open ? [button('Open', 'do', 'open')] : []), ...(ready!.earlier ? [button('Undo', 'quiet', 'back')] : []), away]));
   }
 }
