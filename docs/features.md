@@ -664,7 +664,8 @@ unpack. With the [light speech model](#two-speech-models-for-english) it is 202 
 GitHub. OpenDebrief uses the network only to download models: these, and a [summary model](#summary-and-tasks) from Hugging Face if you
 choose one.
 
-- If the download breaks off, press the button again and it carries on from there.
+- If the connection breaks or goes silent for a minute, the app makes a new one and carries on from there. If that brings nothing either, it
+  says so, and you can press the button again later without losing what you have.
 - Each file is checked before it is used. One that isn't exactly the expected file is deleted.
 - Your company's proxy settings apply. If the download is blocked, the app names the addresses that IT needs to allow.
 

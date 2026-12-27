@@ -325,6 +325,9 @@ a download that comes in bursts still looks smooth. The digits stand in cells of
 
 `src/ui/arriving.ts` puts the same globe on a card, for any list of models. It knows nothing about the dialog around it.
 
+`download()` in `src/model/install.ts` fetches every model. A connection can stay open and still send nothing, for ever. So after a minute of
+silence, or when it breaks, a new one asks for the rest of the file. It gives up when a new connection brings nothing new, and keeps the `.part` file.
+
 ## Where things are
 
 | Path | What it does |
