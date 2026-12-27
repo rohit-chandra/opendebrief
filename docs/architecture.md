@@ -277,6 +277,19 @@ as the window shows anything else.
 
 If the minutes are being written meanwhile, the correction waits until they are done. **Undo** goes back the same way. It is kept in memory, for the last correction only.
 
+## The guided setup
+
+`src/ui/guide.ts` shows one page at a time from `ui/index.html`. Which pages there are follows from the app's state (`stepsOf`): only English has
+two speech models, and the last page is there only while the speech model is missing.
+
+- **When it opens.** `settings.json` has `setUp`. A version without it wrote no such value, so at the first start it is set: true if the
+  models are there, which means that the app was used before. `state.guide` says whether the guide is open, the first time or once more.
+- **Nothing is recorded before the user was asked.** Until `setUp` is true, the calls are not followed.
+- **The download starts early,** once no later answer can change which speech model it is. The guide only sends the same messages as the settings do.
+- **Each control exists once.** The name, the language and the switches move between the guide and the settings (`place` in
+  `src/ui/window.ts`). For a new setting, put the control in a `.slot` of the settings. To have the setup ask for it too, add a page to
+  `ui/index.html` and its name to `stepsOf`.
+
 ## Opening at login
 
 `src/main/login.ts` puts the app on the system's own list of what opens at login. People also change that list in the system's settings,
@@ -325,6 +338,7 @@ so the app keeps no copy: the switch is read from the list at the start and each
 | `src/names` | Reads names and speaking marks from the call window's contents |
 | `src/transcript.ts` | From words, marks and voices to lines, and to Markdown |
 | `src/model` | Downloads, checks and unpacks the speech and voice models |
+| `src/ui/guide.ts` | The guided setup |
 | `src/ui`, `ui` | What the two windows show. All the colours of the voices are in `ui/colors.css` |
 | `native/audio-win`, `audio-mac`, `audio-linux` | The recorder for each system |
 | `native/call-window` | The call window reader for Windows and Linux |
@@ -358,7 +372,7 @@ Change one of these and both sides have to change.
 | What | Where |
 | --- | --- |
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
-| Settings (your name, whether to start and stop with your calls, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
+| Settings (whether the setup is done, your name, whether to start and stop with your calls, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
 | The Jira sign-in, encrypted, and the last project, board and sprint | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
 | Speech, voice and summary models | `models` in the app's data folder |
 
@@ -402,6 +416,8 @@ The transcript is written to a second file that then replaces the first, so a cr
   `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
 - `npm run e2e:login` turns the switch on, starts the app with the very command on the system's list, and lets a call come. It checks that no window
   shows, that the call is recorded, and that turning it off in the system's settings is respected. CI runs it on each system.
+- `npm run e2e:guide` goes through the setup without a connection, in the smallest window, and as somebody who used the app before. It takes 15 seconds and
+  needs no models. CI runs it on Ubuntu. The real download is part of `npm run e2e`.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also

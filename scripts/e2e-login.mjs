@@ -42,6 +42,8 @@ async function open(args) {
   await page.waitForFunction(() => document.getElementById('main').textContent);
   return { app, page, auto: page.locator('#login') };
 }
+/** the switch is in the settings */
+const settings = () => page.locator('#prefs').click();
 const windowOf = (app) =>
   app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() !== 'OpenDebrief recorder');
@@ -67,6 +69,7 @@ const command = (line) => [...line.matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1]
 let { app, page, auto } = await open(byHand);
 check((await windowOf(app)).seen && !(await auto.isChecked()) && !(await listed(app)), 'opened by hand, it shows its window. It does not open with the computer until the user wants that');
 await page.waitForTimeout(800);
+await settings();
 await page.screenshot({ path: path.join(work, 'off.png') });
 await auto.click();
 const on = await until(async () => (await listed(app)) && (await auto.isChecked()), 10_000);
@@ -119,6 +122,7 @@ if (os === 'darwin') {
   check(await until(async () => (await windowOf(app)).seen), 'a click in the Dock shows its window');
 }
 await page.evaluate(() => window.opendebrief.call('home'));
+await settings();
 await auto.waitFor({ timeout: 10_000 });
 
 // turned off in the system's own settings, and moved to another folder: it follows the move, and stays off
@@ -134,6 +138,7 @@ if (os !== 'darwin') {
   ({ app, page, auto } = await open(byHand));
   // from the source code there is no place to follow
   if (packaged) check(await until(async () => (await listed(app)) === entry), 'opened from another folder, that one is on the list');
+  await settings();
   await wait(500);
   check(!(await auto.isChecked()), "turned off in the system's settings, the switch is off too");
   await auto.click();

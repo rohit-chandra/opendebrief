@@ -49,11 +49,11 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean; auto: boolean } = (() => {
+const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean; auto: boolean; /** the guided setup was gone through. Unknown until the first start of a version that has one */ setUp?: boolean } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; bar?: { x?: unknown; y?: unknown } | null };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; setUp?: unknown; bar?: { x?: unknown; y?: unknown } | null };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false, setUp: typeof s.setUp === 'boolean' ? s.setUp : undefined };
   } catch {
     return { name: '', bar: null, waiting: [], tier: null, speech: usualSpeech, asked: false, auto: true };
   }
@@ -135,7 +135,7 @@ const loaded = new Models({
   keepMs: totalmem() < SMALL_MEMORY ? 0 : KEEP_MS,
 });
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined) };
+const state: AppState = { os, guide: null, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined) };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -188,9 +188,11 @@ let ending: 'saved' | 'saving' | 'failed' | null = null;
 let began = false;
 const BEGAN_MS = 6000;
 const barPhase = () => ending ?? (state.phase === 'stopping' ? 'saving' : 'recording');
+/** follow the calls, if the user wants that. Nothing is recorded before they were asked */
+const listen = () => calls.turn(settings.auto && !!settings.setUp);
 const raise = () => {
   closing = false;
-  calls.turn(settings.auto);
+  listen();
   win?.show();
   if (win?.isMinimized()) win.restore();
   win?.focus();
@@ -263,7 +265,7 @@ async function start(by?: string): Promise<void> {
     if (by) session.log(`started by itself: a call in ${by}`);
     state.phase = 'recording';
     viewing = null;
-    state.past = null;
+    state.past = state.guide = null;
     ending = null;
     bar?.hide();
     bar?.show(win);
@@ -482,7 +484,7 @@ ipcMain.handle('auto', (_e, on: unknown) => {
   if (typeof on !== 'boolean') return;
   state.auto = settings.auto = on;
   saveSettings();
-  calls.turn(on);
+  listen();
   show();
 });
 ipcMain.handle('login', (_e, on: unknown) => {
@@ -501,6 +503,19 @@ ipcMain.handle('language', (_e, language: unknown) => {
   state.language = settings.language = languageOf(language, app.getLocale());
   saveSettings();
   need();
+  show();
+});
+ipcMain.handle('guide', () => {
+  if (!free()) return;
+  state.guide = 'again';
+  viewing = state.past = null;
+  show();
+});
+ipcMain.handle('guided', () => {
+  state.guide = null;
+  settings.setUp = true;
+  saveSettings();
+  listen();
   show();
 });
 ipcMain.handle('window', () => {
@@ -530,6 +545,12 @@ app.whenReady().then(() => {
   protocol.handle('sound', (r) => answer(viewing?.dir, r.url, r.headers.get('range')));
   state.language = languageOf(settings.language, app.getLocale());
   need();
+  // whoever has the models already used the app before it had a guided setup
+  if (settings.setUp === undefined) {
+    settings.setUp = state.phase === 'idle';
+    saveSettings();
+  }
+  if (!settings.setUp) state.guide = 'first';
   followMove();
   state.login = opensAtLogin();
   if (os === 'linux') allowNames(exe('opendebrief-callwindow'));
@@ -543,7 +564,7 @@ app.whenReady().then(() => {
     wayland,
   );
   // out of the way, unless there is something to do first: without its models the app can't record
-  const quiet = openedAtLogin() && state.phase !== 'setup';
+  const quiet = openedAtLogin() && state.phase !== 'setup' && !state.guide;
   win = new BrowserWindow({
     show: !quiet,
     width: 760,
@@ -584,7 +605,7 @@ app.whenReady().then(() => {
   void win.loadFile(path.join(root, 'ui', 'index.html'));
   // meetings that were still waiting when the app was closed
   minutes.next();
-  calls.turn(settings.auto);
+  listen();
 });
 app.on('window-all-closed', () => {
   calls.turn(false);

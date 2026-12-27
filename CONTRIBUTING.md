@@ -10,6 +10,7 @@ npm test              # unit tests
 npm run check         # types
 npm run e2e           # the real app on a made-up call, on any system
 E2E_CALL=test/voices npm run e2e   # the same on two real people, told apart by voice
+npm run e2e:guide     # the guided setup, without a connection: no models needed
 npm run e2e:jira      # Jira tickets, with a made-up Atlassian: no models needed
 OPENDEBRIEF_MODELS=FOLDER npm run e2e:login   # opening with the computer: the switch, and a start without a window
 npm run package:win   # the Windows app, made on Linux: needs Rust, CMake, unzip and mingw-w64

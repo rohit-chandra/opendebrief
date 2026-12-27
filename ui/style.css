@@ -124,13 +124,13 @@ body[data-phase="recording"] #main { background: var(--stop); color: #22070a; }
 body[data-phase="recording"] #main:hover { background: #ff7f93; }
 body[data-phase="recording"] #glyph { border-radius: 2.5px; }
 body[data-phase="starting"] #glyph, body[data-phase="stopping"] #glyph, #main.busy #glyph { background: none; border: 2px solid var(--accent); border-right-color: transparent; width: 14px; height: 14px; animation: turn 0.8s linear infinite; }
-#settings { margin-left: auto; display: grid; justify-items: end; gap: 10px; color: var(--soft); font-size: 13px; }
 input, select { font: inherit; font-size: 14px; width: 210px; min-height: 40px; padding: 0 14px; margin-left: 8px; color: var(--fg); background: var(--raised); border: 0; border-radius: 20px; }
 select { border-right: 12px solid var(--raised); }
 /* what happens without a click, in one place; its edge lights up once nothing is left to press */
-#by-itself { justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; padding: 4px 20px; border: 1.5px solid transparent; border-radius: 26px; background: linear-gradient(var(--raised), var(--raised)) padding-box, linear-gradient(var(--raised), var(--raised)) border-box; }
+#by-itself { display: grid; padding: 8px 20px; border: 1.5px solid transparent; border-radius: 26px; background: linear-gradient(var(--raised), var(--raised)) padding-box, linear-gradient(var(--raised), var(--raised)) border-box; }
 #by-itself:has(#auto:checked):has(#login:checked) { background: linear-gradient(var(--raised), var(--raised)) padding-box, linear-gradient(100deg, var(--me), var(--me-2), var(--them), var(--them-2)) border-box; }
-.switch { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
+.switch { display: flex; align-items: center; min-height: 52px; cursor: pointer; color: var(--soft); }
+.switch input { margin-left: auto; }
 .switch svg { flex: none; margin-right: 9px; fill: none; stroke: var(--soft); stroke-width: 1.8; stroke-linecap: round; transition: stroke 0.25s ease-out; }
 .switch:has(:checked) { color: var(--fg); }
 .switch:has(:checked) svg { stroke: var(--accent); }
@@ -150,9 +150,6 @@ body[data-view="home"] footer { flex-direction: column; gap: 26px; padding: 8px 
 body[data-view="home"] #main { min-height: 54px; padding: 0 30px; border-radius: 27px; font-size: 17px; }
 #more { display: contents; }
 body[data-view="home"] #more { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-body[data-view="home"] #settings { margin: 0; }
-@media (min-width: 700px) { body[data-view="home"] #settings { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 26px; } #by-itself { flex-basis: auto; margin: 0 40px; } }
-body:not([data-view="home"]) #settings { display: none; }
 
 @keyframes rise { from { opacity: 0; translate: 0 10px; } }
 @keyframes turn { to { rotate: 1turn; } }
@@ -306,3 +303,57 @@ li.playing button.play { color: var(--who); }
 .ways button.do { margin: 0; background: var(--accent); color: var(--ink); }
 .ways button:not(.do):hover { background: #2d3459; }
 .ways button.do:hover { background: var(--accent-hover); }
+
+/* the guided setup: the pages stand side by side, and the row moves by one page at a time */
+#guide { flex: none; min-height: 0; display: flex; flex-direction: column; padding: 0 0 18px; }
+body[data-view="guide"] #stage { flex: 1 1 0; min-height: 0; }
+body[data-view="guide"] #room { position: static; flex: 1 1 0; width: 100%; min-height: 0; }
+body[data-view="guide"] :is(#words, footer, #lines) { display: none; }
+body[data-view="guide"] #guide { flex: 0 1 auto; }
+/* clip: typing while a page slides in must not scroll the row */
+.frame { flex: 0 1 auto; min-height: 0; overflow: clip; transition: height 0.5s var(--move); }
+.pages { display: flex; align-items: flex-start; height: 100%; translate: calc(var(--at, 0) * -100%) 0; transition: translate 0.5s var(--move); }
+.pages > section { flex: none; width: 100%; max-height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hover) transparent; transition: opacity 0.35s ease-out, overflow-y 0s 0.5s allow-discrete; }
+/* no scroll bar while the height is still changing */
+.pages > section[inert] { overflow-y: hidden; opacity: 0; transition: opacity 0.35s ease-out; }
+.pages > section > div { max-width: 600px; margin: 0 auto; padding: 6px 28px 24px; text-align: center; }
+.pages h1 { font-size: 30px; outline: none; }
+.pages p { margin: 8px auto 0; max-width: 460px; color: var(--soft); text-wrap: balance; }
+.pages .slot { margin: 24px auto 0; max-width: 400px; text-align: left; }
+.pages :is(#spoken, #who) { font-size: 0; }
+.pages :is(#spoken, #who) > * { width: 100%; min-height: 54px; margin: 0; padding: 0 22px; border-radius: 27px; font-size: 17px; }
+.pages #spoken > select { border-right-width: 18px; }
+.pages progress { max-width: 400px; margin: 26px auto 10px; }
+.options-list { display: grid; gap: 8px; margin-top: 20px; text-align: left; }
+.option { position: relative; display: grid; grid-template-columns: 22px 1fr auto; column-gap: 14px; align-items: center; padding: 11px 18px 12px; border-radius: 16px; background: var(--raised); cursor: pointer; transition: background-color 0.15s ease-out, box-shadow 0.15s ease-out; }
+.option:hover:not(:has(:disabled)) { background: var(--hover); }
+.option:has(:checked) { box-shadow: inset 0 0 0 2px var(--accent); }
+.option:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.option:has(:disabled) { cursor: default; }
+.option:has(:disabled):not(:has(:checked)) { opacity: 0.55; }
+.option input { appearance: none; grid-row: 1 / 3; width: 22px; min-height: 22px; margin: 0; padding: 0; border-radius: 50%; background: none; box-shadow: inset 0 0 0 2px var(--soft); outline: none; cursor: inherit; }
+.option input:checked { box-shadow: inset 0 0 0 7px var(--accent); }
+.option .title { font-size: 16px; font-weight: 650; }
+.option .size { color: var(--soft); font-size: 14px; }
+.option .about { grid-column: 2 / -1; color: var(--soft); font-size: 13.5px; line-height: 1.4; text-wrap: pretty; }
+.steer { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; width: 100%; max-width: 600px; margin: 0 auto; padding: 4px 28px 0; }
+.steer .back { justify-self: start; }
+.steer .next { grid-column: 3; justify-self: end; min-width: 112px; margin: 0; white-space: nowrap; }
+.next.do { background: var(--accent); color: var(--ink); }
+.next.do:hover { background: var(--accent-hover); }
+.dots { grid-column: 2; grid-row: 1; display: flex; gap: 8px; }
+.dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--hover); transition: width 0.4s var(--out), background-color 0.3s ease-out; }
+.dots .past { background: color-mix(in oklab, var(--accent) 55%, var(--ink)); }
+.dots .now { width: 26px; background: linear-gradient(90deg, var(--me-2), var(--them)); }
+.running { flex: none; min-height: 20px; margin: 14px 28px 0; color: var(--soft); font-size: 13px; line-height: 20px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .frame, .pages, .pages > section, .dots i { transition: none; } }
+
+/* what the guided setup asked, all in one place */
+#settings .slot { margin-top: 12px; }
+#settings #by-itself { margin: 18px 0 4px; }
+#settings #by-itself, #settings #by-itself:has(#auto:checked):has(#login:checked) { --raised: var(--ink); }
+#settings :is(#spoken, #who, .set) { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+#settings .set { margin-top: 12px; }
+#settings :is(#language, #name) { flex: none; width: 240px; margin: 0; background: var(--ink); border-right-color: var(--ink); }
+#settings .set button { min-height: 40px; background: var(--hover); font-size: 14px; }
+#settings .ways { justify-content: space-between; }

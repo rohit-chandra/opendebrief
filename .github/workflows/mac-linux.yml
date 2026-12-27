@@ -107,6 +107,9 @@ jobs:
       - name: Opened by the system after logging in
         env: { E2E_OUT: e2e-login }
         run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" scripts/linux-desktop.sh node scripts/e2e-login.mjs /opt/OpenDebrief/opendebrief
+      - name: The guided setup, without a connection and for people who used the app before
+        env: { E2E_OUT: e2e-guide }
+        run: scripts/linux-desktop.sh npm run e2e:guide
       - name: The accessibility setting is still on in a new desktop session, so names keep working after a restart
         run: |
           dbus-run-session -- gdbus call --session -d org.a11y.Bus -o /org/a11y/bus -m org.freedesktop.DBus.Properties.Get org.a11y.Status IsEnabled | tee /dev/stderr | grep -q true

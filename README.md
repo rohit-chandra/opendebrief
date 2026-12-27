@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Opens when your computer starts
+### 1. Set up one question at a time
+
+**Shipped December 26, 2026**
+
+The first time, OpenDebrief asks one thing at a time, and gets its speech model while you answer. Then a home page opens with three
+buttons, and everything else waits in **Settings**. [More](docs/features.md#guided-setup)
+
+</td><td>
+
+<img src="docs/media/setup.gif" width="460" alt="Five questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Opens when your computer starts
 
 **Shipped December 26, 2026**
 
@@ -55,7 +70,7 @@ meeting is missed because you forgot to open it. [More](docs/features.md#opens-w
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Starts and stops with your calls
+### 3. Starts and stops with your calls
 
 **Shipped December 25, 2026**
 
@@ -70,7 +85,7 @@ accounts too, because it never needs your sign-in. [More](docs/features.md#start
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Nothing missed, from the first second
+### 4. Nothing missed, from the first second
 
 **Shipped December 25, 2026**
 
@@ -85,7 +100,7 @@ to the last word, and you can already start the next one. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Jira tickets from the tasks
+### 5. Jira tickets from the tasks
 
 **Shipped December 25, 2026**
 
@@ -98,21 +113,6 @@ single sign-on such as a Microsoft work account. [More](docs/features.md#jira-ti
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Search and ask your past meetings
-
-**Shipped December 25, 2026**
-
-Type a word and see every line that has it. Or ask, such as "What did we decide about pricing?", and get a short answer with
-the quotes it comes from. All on your own computer. [More](docs/features.md#search-and-ask-your-past-meetings)
-
-</td><td>
-
-<img src="docs/media/ask.gif" width="460" alt="A question about past meetings gets a short answer with a quote. Pressing the quote opens the transcript at that line" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -120,13 +120,13 @@ the quotes it comes from. All on your own computer. [More](docs/features.md#sear
    [releases page](https://github.com/rohit-chandra/opendebrief/releases/latest) shows its date.
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
-3. Press **Download** to get the speech and voice models (532 MB, once, or 202 MB with the light speech model).
-4. Type your name as Teams or Zoom shows it, and check the spoken language. Keep OpenDebrief open, minimised if you like, and join your
-   call: it starts by itself. You can also press **Start listening**.
-   Turn on **Open when my computer starts** and it is there after every restart. Headphones give the best result.
+3. Answer five short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, whether you want summaries,
+   and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model).
+4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press **Start listening**.
+   **Settings** has all your answers. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
-6. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
+6. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **Past meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
 7. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
 8. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.

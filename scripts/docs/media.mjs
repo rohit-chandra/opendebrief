@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
+import { goThrough, guided } from '../guide.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
 const NAMES = ['hero', 'setup', 'home', 'login', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'catchup'];
@@ -77,7 +78,7 @@ if (old) {
   earlier('Designer interviews', 5, 11, 0, 31, ['Ana Ruiz', 'We have two finalists for the designer role, Lena and Marcus.'], [null, 'I liked the work that Lena showed us.'], ['Ana Ruiz', 'Then it is Lena. I will call her this afternoon.']);
 }
 
-const env = { ...process.env, ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
+const env = { ...process.env, XDG_CONFIG_HOME: path.join(home, '.config'), ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
 delete env.OPENDEBRIEF_MEETINGS;
 // the switch for opening at login writes a file here on Linux
 delete env.XDG_CONFIG_HOME;
@@ -120,10 +121,10 @@ function film(target, options = {}) {
 
 const ffmpeg = (args) => promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
 const PALETTE = 'split[a][b];[a]palettegen=max_colors=200:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle';
-/** a film of the main window, [from, to] in seconds. wait: a stretch in it when nothing happens, shown 4 times as fast */
-function gif(name, { list }, from, to, speed = 1, wait = null) {
+/** a film of the main window, [from, to] in seconds. wait: a stretch in it when nothing happens, shown 4 times as fast, or as many times as `fast` says */
+function gif(name, { list }, from, to, speed = 1, wait = null, { fast = 4, fps = speed > 2 ? 8 : 12, width = 760 } = {}) {
   if (!wanted(name)) return;
-  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${wait && wait[1] > wait[0] ? `,setpts='(T-0.75*clip(T-${wait[0] - from},0,${wait[1] - wait[0]}))/TB'` : ''},fps=${speed > 2 ? 8 : 12},scale=760:-1:flags=lanczos,${PALETTE}`;
+  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${wait && wait[1] > wait[0] ? `,setpts='(T-${1 - 1 / fast}*clip(T-${wait[0] - from},0,${wait[1] - wait[0]}))/TB'` : ''},fps=${fps},scale=${width}:-1:flags=lanczos,${PALETTE}`;
   jobs.push(ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-filter_complex', filter, path.join(media, `${name}.gif`)]));
 }
 const still = (name, height = 720) => wanted(name) && page.screenshot({ path: path.join(media, `${name}.png`), clip: { x: 0, y: 0, width: 760, height } });
@@ -141,20 +142,39 @@ async function draw(name, width, height, file, query = {}) {
   return file;
 }
 
-// the speech model
+// the guided setup, with the download of the speech model
 await page.waitForFunction(() => document.getElementById('main').textContent);
-if ((await main.textContent()).startsWith('Download')) {
+if (await guided(page)) {
   const models = process.env.OPENDEBRIEF_MODELS;
   if (models) throw new Error(`There is no speech model in ${models}`);
   await wait(500);
   const f = film(page);
-  await wait(1500);
-  await main.click();
-  await Promise.race([says('Start listening', 540_000), page.locator('#error:visible').waitFor({ timeout: 540_000 })]);
+  await goThrough(page, {
+    on: async (step) => {
+      await wait(1300);
+      if (step === 'name') {
+        await page.locator('#name').fill('');
+        await page.locator('#name').pressSequentially('Sam Lee', { delay: 90 });
+        await wait(300);
+      }
+      if (step === 'itself') {
+        await page.locator('#login').click();
+        await wait(1100);
+      }
+      await page.locator('#guide .next').hover();
+      await wait(200);
+    },
+  });
+  await wait(1000);
+  const waited = f.since();
+  await Promise.race([page.locator('body[data-view="home"]').waitFor({ timeout: 540_000 }), page.locator('#error:visible').waitFor({ timeout: 540_000 })]);
   if (await page.locator('#error').isVisible()) throw new Error(await page.locator('#error').innerText());
-  await wait(1500);
+  const came = f.since();
+  await wait(1800);
   const { list, end } = await f.stop();
-  gif('setup', { list }, 0, end, Math.max(1, end / 9));
+  // the wait for the download is cut to a second and a half
+  gif('setup', { list }, 0.4, end, 1, [waited, Math.max(waited, came - 0.8)], { fast: Math.max(1, (came - waited) / 1.5), fps: 8, width: 500 });
+  await page.evaluate(() => window.opendebrief.setLogin(false));
 }
 await wait(600);
 if (wanted('home')) {
@@ -162,16 +182,21 @@ if (wanted('home')) {
   await wait(6000);
   gif('home', await f.stop(), 0, 6);
 }
-// the switch for opening at login, and what it changes on the page
+// the switch for opening at login, in the settings
 if (wanted('login')) {
   const f = film(page);
   await wait(1200);
+  await page.locator('#prefs').hover();
+  await wait(400);
+  await page.locator('#prefs').click();
+  await wait(1300);
   await page.locator('label:has(#login)').hover();
   await wait(500);
   await page.locator('#login').click();
-  await wait(3300);
-  gif('login', await f.stop(), 0, 5);
+  await wait(3000);
+  gif('login', await f.stop(), 0, 6.5);
   await page.locator('#login').click();
+  await page.keyboard.press('Escape');
   await wait(700);
 }
 // nobody presses anything: the call begins and ends, and the app follows
@@ -198,6 +223,8 @@ if (wanted('speech')) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
   const f = film(page);
   await wait(1200);
+  await page.locator('#prefs').click();
+  await wait(1000);
   await page.locator('#pick').hover();
   await wait(500);
   await page.locator('#pick').click();
@@ -208,12 +235,13 @@ if (wanted('speech')) {
   await page.locator('#speech .using button[data-tier="light"]').waitFor({ timeout: 540_000 });
   await wait(2200);
   await page.locator('#speech .close').click();
-  await wait(1800);
+  await wait(1500);
   const { list, end } = await f.stop();
   gif('speech', { list }, 0, end);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.locator('#pick').click();
   await card('best').click();
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
 }
 // from the tasks of a meeting to tickets. The pages in the browser are a stand-in too, so they are not shown
