@@ -1,0 +1,84 @@
+/* the next meeting, on the home page */
+#next { display: flex; align-items: center; gap: 14px; width: min(440px, 100%); min-height: 80px; padding: 12px 18px 12px 12px; border-radius: 40px; text-align: left; font-weight: 400; animation: rise 0.5s var(--out) backwards; }
+#next:hover, #next:hover .faces .face { --on: var(--hover); }
+#next:hover { background: var(--hover); }
+#next .about { flex: 1; min-width: 0; display: grid; }
+#next .faces .face { transition: box-shadow 0.15s ease-out; }
+#next .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 650; }
+#next .facts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-size: 14px; }
+body[data-view="home"] footer:has(#next:not([hidden])) { gap: 18px; }
+
+/* the brief */
+#brief { width: min(620px, calc(100vw - 32px)); padding-bottom: 0; }
+#brief[open] { animation: rise 0.36s var(--out); }
+#brief ul { list-style: none; margin: 0; padding: 0; }
+#brief li { display: block; padding: 0; animation: none; }
+#brief h3 { margin: 26px 0 0; font-size: 16px; font-weight: 650; }
+#brief .top { display: flex; align-items: center; gap: 16px; }
+#brief .top .ring { width: 68px; height: 68px; }
+#brief .top b { font-size: 22px; }
+#brief .top .word b { font-size: 17px; }
+#brief .top h2 { font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+#brief .top p { margin-top: 2px; font-size: 15px; }
+#brief .guests { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 8px; margin-top: 18px !important; }
+#brief .guests .one { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 12px; align-items: center; width: 100%; min-height: 54px; padding: 6px 10px 6px 6px; border-radius: 27px; background: none; text-align: left; line-height: 1.3; }
+#brief .guests button.one:hover { background: var(--hover); }
+#brief .guests .face { grid-row: 1 / 3; width: 38px; height: 38px; font-size: 14px; }
+#brief .guests .name { align-self: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+#brief .guests .facts { align-self: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-size: 13px; font-weight: 400; }
+#brief .guests .off { opacity: 0.6; }
+#brief .guests button.quiet, #brief .more { min-height: 36px; margin-top: 8px; background: var(--hover); font-size: 14px; }
+#brief .last { margin-top: 18px; padding: 16px 18px 18px; border-radius: 16px; background: var(--ink); }
+#brief .last h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin: 0; }
+#brief .last h3 span { color: var(--soft); font-size: 13px; font-weight: 400; line-height: 24px; }
+#brief .last .gist { margin-top: 6px; color: var(--fg); font-size: 15px; }
+#brief .last li { position: relative; margin-top: 8px; padding-left: 18px; color: var(--soft); font-size: 14px; }
+#brief .last li::before { content: ""; position: absolute; left: 2px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, var(--me), var(--me-2)); }
+#brief .last button { min-height: 36px; margin-top: 14px; padding: 0 16px; font-size: 14px; }
+#brief .open { margin-top: 4px !important; }
+#brief .open label { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; margin: 0 -10px; padding: 8px 10px; border-radius: 12px; cursor: pointer; }
+#brief .open label:hover { background: color-mix(in oklab, var(--hover) 60%, var(--raised)); }
+#brief .open input { appearance: none; grid-row: 1 / 3; display: grid; place-items: center; width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; background: none; box-shadow: inset 0 0 0 2px var(--soft); cursor: pointer; transition: background-color 0.18s ease-out, box-shadow 0.18s ease-out; }
+#brief .open input::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border: solid var(--ink); border-width: 0 2.5px 2.5px 0; rotate: 45deg; scale: 0; transition: scale 0.24s cubic-bezier(0.22, 1.6, 0.36, 1); }
+#brief .open input:checked { background: var(--me); box-shadow: inset 0 0 0 2px var(--me); }
+#brief .open input:checked::after { scale: 1; }
+#brief .open .what { font-size: 15px; background: linear-gradient(currentColor, currentColor) 0 55% / 0 1.5px no-repeat; transition: background-size 0.3s var(--out), opacity 0.3s ease-out; justify-self: start; }
+#brief .open .done .what { background-size: 100% 1.5px; opacity: 0.6; }
+#brief .open .facts { color: var(--soft); font-size: 13px; }
+#brief .open .by { --who: var(--soft); margin-right: 8px; color: var(--who); font-weight: 650; }
+#brief .open .by.me { --who: var(--me); }
+#brief .open .by[data-hue="0"] { --who: var(--p1); }
+#brief .open .by[data-hue="1"] { --who: var(--p2); }
+#brief .open .by[data-hue="2"] { --who: var(--p3); }
+#brief .open .by[data-hue="3"] { --who: var(--p4); }
+#brief .later { display: flex; gap: 8px; margin: 10px -24px 0; padding: 3px 24px; overflow-x: auto; scrollbar-width: none; }
+#brief .later button { flex: none; display: grid; justify-items: start; min-height: 0; max-width: 190px; padding: 8px 16px; border-radius: 16px; background: var(--ink); text-align: left; }
+#brief .later button:hover { background: var(--hover); }
+#brief .later button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+#brief .later .at { color: var(--soft); font-variant-numeric: normal; font-size: 13px; font-weight: 400; }
+#brief .later .title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+#brief .end { margin-top: 24px; font-size: 14px; }
+#brief .foot { position: sticky; bottom: 0; margin: 0 -24px; padding: 12px 24px 20px; background: linear-gradient(transparent, var(--raised) 14px); }
+
+/* connecting the calendar */
+#brief form { display: flex; align-items: end; gap: 10px; margin-top: 18px; }
+#brief form label { flex: 1; min-width: 0; color: var(--soft); font-size: 13px; }
+#brief form input { display: block; width: 100%; min-height: 44px; margin: 4px 0 0; border-radius: 22px; background: var(--ink); }
+#brief form button { margin: 0; }
+#brief .acts { margin-top: 22px; }
+#brief button.quiet:not(.close) { background: var(--hover); }
+#brief button.microsoft { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 8px 24px; border-radius: 32px; text-align: left; }
+.microsoft svg { flex: none; fill: currentColor; }
+#brief small { display: block; font-size: 13px; font-weight: 400; }
+#brief .or { margin-top: 14px; text-align: center; }
+#brief .or + form { margin-top: 0; }
+#brief details { margin-top: 12px; font-size: 14px; }
+#brief summary { width: fit-content; border-radius: 6px; color: var(--accent-hover); cursor: pointer; }
+#brief .fine { margin-top: 18px; font-size: 13px; }
+.wish { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 20px; padding: 14px 16px; border-radius: 16px; background: var(--ink); font-weight: 600; cursor: pointer; }
+.wish small { color: var(--soft); }
+.switch { appearance: none; flex: none; position: relative; width: 44px; min-height: 26px; margin: 0; padding: 0; border-radius: 13px; background: var(--hover); cursor: pointer; transition: background-color 0.18s ease-out; }
+.switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); transition: translate 0.22s var(--out); }
+.switch:checked { background: var(--accent); }
+.switch:checked::before { translate: 18px 0; background: var(--ink); }
+@media (prefers-reduced-motion: reduce) { #next, #brief[open] { animation: none; } #brief .open *, #brief .open input::after, .switch::before { transition: none !important; } }

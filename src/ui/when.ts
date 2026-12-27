@@ -3,12 +3,13 @@
 const DAY = 86_400_000;
 const midnight = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
 
-/** "Today", "Yesterday", "Monday, December 21", or with the year when it was another one */
+/** "Today", "Yesterday", "Tomorrow", "Monday, December 21", or with the year when it was another one */
 export function day(ms: number, now = Date.now()): string {
   // days with a clock change are an hour shorter or longer
   const ago = Math.round((midnight(now) - midnight(ms)) / DAY);
   if (ago === 0) return 'Today';
   if (ago === 1) return 'Yesterday';
+  if (ago === -1) return 'Tomorrow';
   const year = new Date(ms).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' as const };
   return new Date(ms).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', ...year });
 }

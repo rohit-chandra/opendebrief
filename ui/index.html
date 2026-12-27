@@ -6,7 +6,9 @@
     <title>OpenDebrief</title>
     <link rel="stylesheet" href="colors.css" />
     <link rel="stylesheet" href="font.css" />
+    <link rel="stylesheet" href="ring.css" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="brief.css" />
   </head>
   <body data-view="home">
     <canvas id="globe" aria-hidden="true"></canvas>
@@ -108,6 +110,7 @@
       <p class="running"></p>
     </form>
     <footer>
+      <button id="next" hidden></button>
       <button id="main"><span id="fill"></span><span id="glyph"></span><span id="label"></span></button>
       <div id="more">
         <button id="open" class="quiet" hidden>Open folder</button>
@@ -162,6 +165,10 @@
         <p class="told" role="status"></p>
         <div class="acts"><button class="do"></button><button class="quiet copy">Copy text</button><button class="quiet close">Close</button></div>
       </div>
+    </dialog>
+    <dialog id="brief" aria-labelledby="brief-title">
+      <div class="body"></div>
+      <div class="foot"><button class="quiet close">Close</button></div>
     </dialog>
     <dialog id="correct" aria-labelledby="correct-title">
       <h2 id="correct-title">Who said this?</h2>

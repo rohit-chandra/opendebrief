@@ -1,6 +1,7 @@
 import { clock, speakerLabel } from '../transcript';
 import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
+import { Briefs } from './brief';
 import { Correct } from './correct';
 import { Find } from './find';
 import { Guide } from './guide';
@@ -8,6 +9,7 @@ import { Past } from './past';
 import { Player } from './player';
 import type { AppState, Bridge } from './state';
 import { el } from './el';
+import { initials } from './faces';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
 import { EmailSheet } from './email';
 import { Summary } from './summary';
@@ -199,6 +201,8 @@ function render(s: AppState): void {
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
   $('english').hidden = s.language !== 'en';
   text('pick', speechLabel(s.speech, s.phase === 'setup'));
+  briefs.show(s.calendar, view === 'home' && s.phase !== 'starting');
+  if (view === 'live' || s.phase === 'starting') briefs.close();
   const coming = progress(s.summary);
   text('get', coming ?? (s.summary.using ? `${TIER[s.summary.using]} model` : 'Choose a model'));
   // the home page only speaks of the models while one is on its way, or didn't arrive
@@ -259,6 +263,7 @@ const sheet = new EmailSheet($<HTMLDialogElement>('email'), () => state?.os === 
   send: (dir) => app.openEmail(dir),
   copy: (dir) => app.copyEmail(dir),
 });
+const briefs = new Briefs($<HTMLDialogElement>('brief'), $<HTMLButtonElement>('next'), $<HTMLButtonElement>('calendar'), { calendar: (what, value) => app.calendar(what, value), open: (dir) => openMeeting(dir, 'summary') });
 const face = (who: string) => ({ text: who === 'Other side' ? '?' : (/^Speaker (\d+)$/.exec(who)?.[1] ?? initials(who)), me: who === 'You', hue: hues.get(who) ?? 0 });
 const talk = new TalkTime($('talk'), { face, source, name: (lines) => void correct.open(state!.meeting!.lines, lines) });
 const summary = new Summary($('summary'), {
@@ -362,11 +367,6 @@ $('lines').onclick = (e) => {
   render(state!);
 };
 
-const initials = (who: string) => {
-  const w = who.split(/\s+/).filter((x) => /^\p{L}/u.test(x));
-  return who === 'You' ? 'You' : ([...(w[0] ?? '?')][0] + (w.length > 1 ? [...w.at(-1)!][0] : '')).toUpperCase();
-};
-
 function languages(): HTMLOptionElement[] {
   const called = new Intl.DisplayNames(['en'], { type: 'language' });
   const all = LANGUAGES.map((l) => new Option(called.of(l.split('-')[0]), l)).sort((a, b) => a.text.localeCompare(b.text));
@@ -433,4 +433,5 @@ auto.onchange = () => void app.setAuto(auto.checked);
 login.onchange = () => void app.setLogin(login.checked);
 name.onchange = () => void app.setName(name.value);
 app.onState(update);
+app.onBrief((id) => state && viewOf(state) !== 'live' && briefs.open(id));
 void app.call('ready');
