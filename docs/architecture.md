@@ -315,6 +315,23 @@ as the window shows anything else.
 
 If the minutes are being written meanwhile, the correction waits until they are done. **Undo** goes back the same way. It is kept in memory, for the last correction only.
 
+## Opening at login
+
+`src/main/login.ts` puts the app on the system's own list of what opens at login. People also change that list in the system's settings,
+so the app keeps no copy: the switch is read from the list at the start and each time the window gets the focus.
+
+| System | The list | How the app knows that the system started it |
+| --- | --- | --- |
+| Windows | The value `OpenDebrief` in the user's `Run` key, and `StartupApproved`, where Task Manager turns entries off | `--at-login` in the command |
+| macOS | The app's own login item (`SMAppService`) | macOS says so (`wasOpenedAtLogin`) |
+| Linux | `~/.config/autostart/opendebrief.desktop` | `--at-login` in the command |
+
+- **Quiet.** Started by the system, the window is made minimised, or hidden on a Mac. Everything else runs as usual, so calls are noticed. If the
+  models are missing, the window shows.
+- **Moved.** The Windows app is a folder that people put anywhere. So at each start an entry that exists gets the path of the app that is
+  running. Only the path is written: an entry turned off in the system's settings stays off.
+- **Twice.** A desktop can also bring back what was open before. The second start ends at once, and with `--at-login` it doesn't raise the window.
+
 ## Talk time
 
 `src/talk.ts` adds up the lines of each person, and `src/ui/talk.ts` draws them. It is worked out in the window from the lines that are already there, and
@@ -343,6 +360,7 @@ that overlap count once, and two people talking at once count both.
 | `src/find` | Compares words, and finds lines and passages. No model |
 | `src/ask` | Questions: prompts, checks, and the process that answers |
 | `src/minutes` | The summary: models, prompts, checks, and the process that writes it |
+| `src/main/login.ts`, `autostart.ts` | Opening when the user logs in, on each system |
 | `src/main/system.ts` | What differs between the systems: permissions, X11 on Wayland, wording |
 | `src/main/history.ts` | Lists past meetings from their folders, and reads one again |
 | `src/main/correct.ts` | Corrected names in a finished meeting's files |
@@ -397,6 +415,8 @@ Change one of these and both sides have to change.
 | A file that is being written down | `unfinished` in the app's data folder, until it is done |
 | Speech, voice and summary models | `models` in the app's data folder |
 
+Whether the app opens at login is not in the settings: the system's own list has it ([below](#opening-at-login)).
+
 The app's data folder is `%APPDATA%\OpenDebrief` on Windows, `~/Library/Application Support/OpenDebrief` on a Mac and
 `~/.config/OpenDebrief` on Linux.
 
@@ -434,6 +454,8 @@ The transcript is written to a second file that then replaces the first, so a cr
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. It also writes the recording down again and brings in a file. With `E2E_CALL=test/voices` it checks voices instead of names.
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
   `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
+- `npm run e2e:login` turns the switch on, starts the app with the very command on the system's list, and lets a call come. It checks that no window
+  shows, that the call is recorded, and that turning it off in the system's settings is respected. CI runs it on each system.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also

@@ -14,7 +14,7 @@ import electron from 'electron';
 import { _electron } from 'playwright-core';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'talk', 'catchup', 'notes', 'bring', 'again'];
+const NAMES = ['hero', 'setup', 'home', 'login', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'talk', 'catchup', 'notes', 'bring', 'again'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -102,6 +102,8 @@ if (old) {
 
 const env = { ...process.env, ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
 delete env.OPENDEBRIEF_MEETINGS;
+// the switch for opening at login writes a file here on Linux
+delete env.XDG_CONFIG_HOME;
 const app = await _electron.launch({ executablePath: electron, args: ['--no-sandbox', '--force-device-scale-factor=2', root], env });
 const page = await app.firstWindow();
 const main = page.locator('#main');
@@ -182,6 +184,18 @@ if (wanted('home')) {
   const f = film(page);
   await wait(6000);
   gif('home', await f.stop(), 0, 6);
+}
+// the switch for opening at login, and what it changes on the page
+if (wanted('login')) {
+  const f = film(page);
+  await wait(1200);
+  await page.locator('label:has(#login)').hover();
+  await wait(500);
+  await page.locator('#login').click();
+  await wait(3300);
+  gif('login', await f.stop(), 0, 5);
+  await page.locator('#login').click();
+  await wait(700);
 }
 // nobody presses anything: the call begins and ends, and the app follows
 if (wanted('calls')) {
