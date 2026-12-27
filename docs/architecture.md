@@ -422,6 +422,7 @@ that overlap count once, and two people talking at once count both.
 | `src/main/sound.ts` | Gives the window the sound of the open meeting |
 | `src/notes.ts`, `src/main/notes.ts` | The user's own notes: what one is, and their file |
 | `src/main/folder.ts` | Finds a folder that can be written to, and replaces a file safely |
+| `src/main/missing.ts` | Says which of the app's own programs is not there, and what to do |
 | `src/main/bar.ts`, `barPlace.ts` | The floating recorder: where it sits, and when it takes clicks |
 | `src/engine` | Speech to text, with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) |
 | `src/voices` | Tells voices apart |

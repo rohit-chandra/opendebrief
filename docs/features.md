@@ -609,7 +609,8 @@ Everything on this page works on all three systems, except where it says otherwi
 ### Install on Windows
 
 1. Download [OpenDebrief-win-x64.zip](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip).
-2. Unzip it and run `OpenDebrief.exe`. It isn't signed yet, so Windows may warn you.
+2. Right-click it, choose **Extract All**, and wait until it finishes. Then run `OpenDebrief.exe` from the new folder. It isn't signed yet, so Windows may
+   warn you.
 
 ### Install on macOS
 
@@ -880,3 +881,4 @@ Windows' Controlled folder access, a Mac's privacy settings and some security so
 - When a call app on a Mac is too busy to answer at once, OpenDebrief waits a little and asks again, so that names keep coming.
 - The recorder starts again by itself, up to three times, and the parts become one file.
 - If something is missing, such as a microphone or the computer's sound, the window says so and the rest goes on.
+- If the app was only partly unpacked and its recorder isn't there, it says which file is missing, where it should be, and what to do.

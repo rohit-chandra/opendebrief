@@ -1,6 +1,6 @@
 import { app, BrowserWindow, clipboard, ipcMain, nativeTheme, net, protocol, shell } from 'electron';
 import { isTier, type Tier } from '../minutes/model';
-import { existsSync, mkdirSync, promises as fs, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, promises as fs, readFileSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
 import { isWay, type Way } from '../email/email';
@@ -26,6 +26,7 @@ import { byLogin, followMove, openAtLogin, openedAtLogin, opensAtLogin } from '.
 import { followUp } from './emailWindow';
 import { MinutesWriter, readForMinutes } from './minutes';
 import { CALL_APPS } from '../names/tracker';
+import { missing } from './missing';
 import { KEEP_MS, Models } from './models';
 import { finished, Session, type SessionState } from './session';
 import { answer, soundsIn } from './sound';
@@ -311,7 +312,8 @@ async function start(by?: string): Promise<void> {
   calendar.hush();
   show();
   try {
-    for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Install the app again.`);
+    const gone = missing([exe('opendebrief-audio'), exe('opendebrief-callwindow')], process.platform === 'win32');
+    if (gone) throw new Error(gone);
     const using = speech.now(state.language)!;
     const { engine, voices } = loaded.take(using);
     await askPermissions(!settings.asked);

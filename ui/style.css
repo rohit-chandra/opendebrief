@@ -120,7 +120,7 @@ body:is([data-view="done"], [data-view="settings"]) #words { display: flex; flex
 body[data-view="done"] #empty { order: -1; margin: 0 0 8px; }
 body[data-view="settings"] :is(#words, #settings) { width: min(620px, 100% - 56px); }
 
-#error, #warnings p { margin: 0 0 8px; padding: 10px 16px; border-radius: 12px; background: var(--panel); color: var(--soft); font-size: 14px; }
+#error, #warnings p { margin: 0 0 8px; padding: 10px 16px; border-radius: 12px; background: var(--panel); color: var(--soft); font-size: 14px; overflow-wrap: anywhere; }
 #warnings { flex: none; }
 #error { flex: none; background: rgb(255 96 120 / 0.16); color: #ffc6d0; }
 body:is([data-view="done"], [data-view="settings"]) #error, #warnings:not(:empty) { margin-top: 16px; }
