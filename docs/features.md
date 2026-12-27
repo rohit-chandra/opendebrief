@@ -6,6 +6,8 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | --- | --- |
 | [Bring in a recording](#bring-in-a-recording) | Drop in a sound or video file, and get the transcript, the summary and the tasks |
 | [Write a transcript again](#write-a-transcript-again) | Turn a saved recording into text once more, with the names you corrected |
+| [Summary styles](#summary-styles) | A layout of its own for a standup, a client call, an interview and a one-to-one |
+| [Follow-up email](#follow-up-email) | A draft with the summary and everyone's tasks after each call, for you to check and send |
 | [Your own words](#your-own-words) | Names, products and jargon spelled the way you write them |
 | [A brief before each meeting](#a-brief-before-each-meeting) | Who you meet, what you discussed last time, and which tasks are still open |
 | [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
@@ -77,6 +79,7 @@ chose [another speech model](#two-speech-models-for-english), added [your own wo
 
 - **Names stay,** also the ones you corrected. A line gets the name that was there at the same moment before.
 - **The summary and tasks are written again** from the new text.
+- **Your [follow-up email](#follow-up-email)** follows the new summary, unless you have changed it. Then the app tells you.
 - **Jira tickets** stay beside their tasks, and [your own notes](#your-own-notes-during-the-call) are followed up again.
 - **The text before is kept,** in the folder `earlier` inside the meeting's folder. To have it back, press **Undo** in the strip, or later
   **Redo transcript** and **Bring back the earlier text**.
@@ -87,6 +90,90 @@ chose [another speech model](#two-speech-models-for-english), added [your own wo
 
 *The GIF is the real app with the same recording. The wait is played faster.*
 
+## Summary styles
+
+**Shipped December 26, 2026**
+
+<img src="media/styles.gif" width="760" alt="The style of a meeting changes to Client call. Three cards appear while they are written, and then say what the client wants, what worries them and what is still open. Pressing a name opens the transcript at that line" />
+
+A standup isn't a client call. Press the small page beside the tabs, say what kind of meeting it was, and the summary gets the layout for it:
+
+| Style | What it adds |
+| --- | --- |
+| **Any meeting** | Nothing: the summary, the tasks and what was decided |
+| **Standup** | For each person: done, next, and what they are stuck on |
+| **Client call** | What they want, concerns, open questions |
+| **Interview** | Experience, how they work, what they look for, what they asked |
+| **One-to-one** | Going well, hard right now, feedback, goals |
+
+<img src="media/standup.png" width="500" alt="A standup, person by person: what each one has done, does next, and is stuck on" />
+
+- **Often you don't have to choose:** a call named "Daily standup", "1:1 Sam / Priya", "Interview: Lena" or "Client call" starts in that style.
+- **It remembers:** pick a style once, and the next call with the same name gets it too.
+- **Your tasks stay:** another style writes only what it adds, so tasks and their Jira tickets don't change. Going back to a style you had is
+  instant.
+- **Every note shows its source:** press the name and time under it to see that line in the transcript.
+- **Older meetings too:** open one from [Past meetings](#past-meetings) and pick a style.
+- `minutes.md` in the meeting's folder gets the same layout, unless you have changed that file yourself.
+
+The notes are written by the [summary model](#summary-and-tasks) on your computer, together with the summary: in our test, a call of 36 minutes took
+15% longer. Changing the style later means reading the meeting again. That took half a minute for a short call and 8 minutes for the one of 36
+minutes, on a computer with four processor cores and no graphics card.
+An interview gets notes on what was said, never a verdict about the person.
+
+**What it can't do yet:** you can't make a style of your own. In a client call or an interview the model works out from the talk who the client or
+the candidate is, and can be wrong. The low model puts more notes in the wrong place than the medium one.
+
+
+## Follow-up email
+
+**Shipped December 26, 2026**
+
+<img src="media/email.gif" width="760" alt="The follow-up email is turned on under a summary. An envelope appears on top, opens into the email, a few words are added, and it opens in Outlook" />
+
+When a call ends and its [summary](#summary-and-tasks) is written, an email to everyone is waiting on top of it: what the call was about, what was
+decided, and who does what. You check it and send it yourself.
+
+**It is off until you turn it on.** Press **Draft a follow-up email after each call** under any summary. The switch is also in the window where you
+choose the summary model, and turns it off again. While it is on, past meetings with a summary have their email too.
+
+<img src="media/email-steps.svg" width="100%" alt="Four steps: turn it on once, a draft after each summary, you check and change it, and you send it from your own email" />
+
+### Check it
+
+<img src="media/email.png" width="560" alt="The email on a white sheet, with the subject on top, the summary and the tasks under each name. Below are the choice of email app, Outlook or Gmail, and the buttons" />
+
+Click the subject or the text and type. Your changes are saved with the meeting.
+
+| In the summary | In the email |
+| --- | --- |
+| "You agreed to fix the payment form" | "Sam Lee agreed to fix the payment form", with your name from the start page or the call |
+| Due "by Friday" | "by Friday, December 25", because it is read on another day. Only when the date is certain |
+| [Your own notes](#your-own-notes-during-the-call) | Left out, because they are yours |
+| The notes of a [summary style](#summary-styles) | Left out, because concerns or feedback aren't for everyone. Copy what you want to share |
+| A task that nobody took | Under "No owner yet" |
+| A [corrected name](#hear-a-line-again-and-correct-a-name) | Corrected too, unless you have changed the email. Then the app tells you, and **Start over** makes a new draft |
+
+If somebody is still called "Speaker 2", or the text says "you", a hint on top tells you.
+
+### Send it
+
+Choose your **Email app**, **Outlook on the web** or **Gmail**, and press **Open**. The email opens there as a new message. Add the people, and press
+Send. Your own email signs you in as always, also with your company's single sign-on.
+
+**OpenDebrief never sends an email** and doesn't connect to your account. It also doesn't know anyone's address, which your email app does.
+
+**Limits today:**
+
+- An email of more than about 1,300 characters is too long to hand over to Outlook, or to any app on Windows. Then its text is copied, and you paste it into the message
+  that opened.
+- The words around the summary, such as "Who does what", are in English. The summary keeps the language of the meeting.
+- The text is plain, without bold or colors.
+- If you aren't signed in to Outlook on the web yet, sign in first. Otherwise Outlook can put plus signs between the words.
+- **Email app** is the one your computer opens for email links. If nothing opens, choose one in the computer's settings, or press **Copy text**.
+- Tested without a real email account.
+
+*The GIF is the real app on a made-up meeting. Outlook itself is not shown.*
 ## Your own words
 
 **Shipped December 26, 2026**
@@ -792,7 +879,8 @@ unpack. With the [light speech model](#two-speech-models-for-english) it is 202 
 GitHub. OpenDebrief uses the network only to download models: these, and a [summary model](#summary-and-tasks) from Hugging Face if you
 choose one.
 
-- If the download breaks off, press the button again and it carries on from there.
+- If the connection breaks or goes silent for a minute, the app makes a new one and carries on from there. If that brings nothing either, it
+  says so, and you can press the button again later without losing what you have.
 - Each file is checked before it is used. One that isn't exactly the expected file is deleted.
 - Your company's proxy settings apply. If the download is blocked, the app names the addresses that IT needs to allow.
 
@@ -816,6 +904,7 @@ Each meeting gets a folder in `OpenDebrief` in your Documents, named after the d
 | `transcript.md` | The transcript, to read or paste |
 | `transcript.json` | The same, with exact times, for other programs |
 | `minutes.md`, `minutes.json` | The summary, decisions and tasks, to read or for other programs |
+| `email.json` | The [follow-up email](#follow-up-email), once you have changed or opened it |
 | `notes.json` | [Your own notes](#your-own-notes-during-the-call), if you wrote any |
 | `tickets.json` | The Jira tickets made from the tasks, if there are any |
 | `done.json` | The tasks you have ticked in [a brief](#a-brief-before-each-meeting), if there are any |

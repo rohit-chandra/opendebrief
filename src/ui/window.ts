@@ -11,6 +11,8 @@ import { el } from './el';
 import { initials } from './faces';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
 import { AskRecording, canBring, drops, languages, Strip } from './recordings';
+import { EmailSheet } from './email';
+import { Styles } from './styles';
 import { Summary } from './summary';
 import { TalkTime } from './talk';
 import { Tickets } from './tickets';
@@ -192,7 +194,11 @@ function render(s: AppState): void {
   $('undo').hidden = !!silent;
   const c = s.corrected;
   text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
-  if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets);
+  const step = s.summary.meeting?.step;
+  styles.show(both && tab === 'summary' && (step === 'done' || (s.summary.using && (step === 'none' || step === 'waiting' || step === 'writing'))) ? s.summary.style : null);
+  if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets, s.email);
+  sheet.show(s.email);
+  drafts.checked = s.email.on;
   if (both) talk.show(meeting, m!.lines);
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
   models.show(s.summary);
@@ -242,14 +248,26 @@ const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
   create: (dir, order) => void app.createTickets(dir, order),
   open: (task) => void app.openTicket(task),
 });
+const drafts = $<HTMLInputElement>('drafts');
+drafts.onchange = () => void app.setEmail(drafts.checked);
+const sheet = new EmailSheet($<HTMLDialogElement>('email'), () => state?.os === 'mac', {
+  use: (way) => void app.setEmailWay(way),
+  save: (dir, typed) => app.saveEmail(dir, typed),
+  send: (dir) => app.openEmail(dir),
+  copy: (dir) => app.copyEmail(dir),
+});
 const briefs = new Briefs($<HTMLDialogElement>('brief'), $<HTMLButtonElement>('next'), $<HTMLButtonElement>('calendar'), { calendar: (what, value) => app.calendar(what, value), open: (dir) => openMeeting(dir, 'summary') });
 const face = (who: string) => ({ text: who === 'Other side' ? '?' : (/^Speaker (\d+)$/.exec(who)?.[1] ?? initials(who)), me: who === 'You', hue: hues.get(who) ?? 0 });
 const talk = new TalkTime($('talk'), { face, source, name: (lines) => void correct.open(state!.meeting!.lines, lines) });
+const styles = new Styles($<HTMLButtonElement>('style'), $('styles'), (style) => void app.setStyle(style));
 const summary = new Summary($('summary'), {
   again: () => void app.call('again'),
   choose: () => models.open(),
+  style: (style) => void app.setStyle(style),
   face,
   tickets: () => tickets.open(),
+  email: () => sheet.open(),
+  wantEmail: () => void app.setEmail(true),
   ticket: (task) => void app.openTicket(task),
   source,
 });

@@ -3,10 +3,12 @@ import { isTier, type Tier } from '../minutes/model';
 import { existsSync, mkdirSync, promises as fs, readFileSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
+import { isWay, type Way } from '../email/email';
 import { languageOf, type Language } from '../languages';
 import { hasVoices, install, missingBytes, vadFile, voicesFile, type Fetch } from '../model/install';
 import { filesOf, isQuality, type Quality, type SpeechModel } from '../model/speech';
 import type { Correction } from '../minutes/minutes';
+import { isStyle, type Style } from '../minutes/styles';
 import { othersIn, type CallSample } from '../names/attribute';
 import { speakerLabel } from '../transcript';
 import type { Line } from '../types';
@@ -22,8 +24,9 @@ import { allowNames } from './helpers';
 import { Finder } from './find';
 import { History, readMeeting } from './history';
 import { jiraAccount } from './jiraWindow';
+import { followUp } from './emailWindow';
 import { byLogin, followMove, openAtLogin, openedAtLogin, opensAtLogin } from './login';
-import { MinutesWriter, savedMinutes } from './minutes';
+import { MinutesWriter, readForMinutes, savedMinutes } from './minutes';
 import { CALL_APPS } from '../names/tracker';
 import { KEEP_MS, Models } from './models';
 import { Recordings, tracksOf } from './recordings';
@@ -52,13 +55,13 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean; auto: boolean; words: string[] } = (() => {
+const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; styles: [call: string, style: Style][]; speech: Quality; language?: Language; asked: boolean; auto: boolean; words: string[]; email: boolean; emailWay: Way } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; words?: unknown; bar?: { x?: unknown; y?: unknown } | null };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; styles?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; words?: unknown; email?: unknown; emailWay?: unknown; bar?: { x?: unknown; y?: unknown } | null };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false, words: cleanWords(s.words) };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, styles: Array.isArray(s.styles) ? s.styles.filter((x): x is [string, Style] => Array.isArray(x) && typeof x[0] === 'string' && isStyle(x[1])) : [], speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false, words: cleanWords(s.words), email: s.email === true, emailWay: isWay(s.emailWay) ? s.emailWay : 'app' };
   } catch {
-    return { name: '', bar: null, waiting: [], tier: null, speech: usualSpeech, asked: false, auto: true, words: [] };
+    return { name: '', bar: null, waiting: [], tier: null, styles: [], speech: usualSpeech, asked: false, auto: true, words: [], email: false, emailWay: 'app' };
   }
 })();
 function saveSettings(): void {
@@ -75,8 +78,10 @@ const minutes = new MinutesWriter({
   script: path.join(__dirname, 'writer.mjs'),
   node: plainNode,
   waiting: settings.waiting,
+  styles: settings.styles,
   myName: () => settings.name,
-  save: (waiting, tier) => {
+  save: (waiting, tier, styles) => {
+    settings.styles = styles;
     settings.waiting = waiting;
     settings.tier = tier;
     saveSettings();
@@ -114,10 +119,26 @@ const jira = jiraAccount({
   data,
   raise: () => raise(),
   changed: () => show(),
-  meeting: () => {
-    const m = viewing && minutes.show(viewing.dir).meeting;
-    return viewing && m?.step === 'done' ? { dir: viewing.dir, title: viewing.state.title ?? m.minutes.title, startedAt: viewing.state.startedAt, lines: viewing.state.lines, minutes: m.minutes } : null;
+  meeting: () => summedUp(),
+});
+
+const email = followUp({
+  on: settings.email,
+  way: settings.emailWay,
+  people: (dir) => {
+    try {
+      const { me, people } = readForMinutes(dir, settings.name);
+      return { me, others: people.filter((p) => p !== 'You') };
+    } catch {
+      return { me: settings.name || null, others: [] };
+    }
   },
+  keep: (on, way) => {
+    settings.email = on;
+    settings.emailWay = way;
+    saveSettings();
+  },
+  changed: () => show(),
 });
 
 const calendar = calendarAccount({
@@ -139,6 +160,11 @@ const writing = new Set<Session>();
 const SMALL_MEMORY = 12 * 2 ** 30;
 /** the finished meeting in the window: the one that just ended, or an old one */
 let viewing: { dir: string; state: SessionState; old: boolean; last?: { change: Correction; speakers: Map<number, string | null>; kept: boolean } } | null = null;
+/** the finished meeting in the window, once it has its summary */
+function summedUp() {
+  const m = viewing && !viewing.state.writing && minutes.show(viewing.dir).meeting;
+  return viewing && m && m.step === 'done' ? { dir: viewing.dir, title: viewing.state.title ?? m.minutes.title, startedAt: viewing.state.startedAt, lines: viewing.state.lines, minutes: m.minutes } : null;
+}
 const history = new History();
 const cores = cpus().length;
 const newEngine = (m: SpeechModel, threads: number, words: string[]): Engine => new ModelProcess(process.env.OPENDEBRIEF_ENGINE ?? path.join(__dirname, 'engine.js'), { t: 'load', speech: filesOf(models, m), vad: vadFile(models), threads, words });
@@ -185,7 +211,7 @@ const recordings = new Recordings({
   changed: () => show(),
 });
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, words: settings.words, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), calendar: calendar.account.state, recordings: recordings.state, text: 0 };
+const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, words: settings.words, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), calendar: calendar.account.state, email: email.show(null, ''), recordings: recordings.state, text: 0 };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -224,6 +250,7 @@ function show(): void {
     state.summary = minutes.show(viewing?.dir);
     state.speech = speech.show(state.language);
     state.jira = jira.show(viewing?.dir, state.summary.meeting?.step === 'done' ? state.summary.meeting.minutes.tasks : undefined);
+    state.email = email.show(state.phase === 'recording' || state.phase === 'stopping' ? null : summedUp(), settings.name);
     if (win && !win.isDestroyed()) win.webContents.send('state', state);
     const m = state.meeting;
     bar?.update({ phase: barPhase(), began, startedAt: m?.startedAt ?? 0, level: m?.level ?? { me: 0, them: 0 } });
@@ -556,6 +583,7 @@ ipcMain.handle('speech', (_e, quality: unknown) => {
   return done;
 });
 ipcMain.handle('open', () => viewing && shell.openPath(viewing.dir));
+ipcMain.handle('style', (_e, style: unknown) => isStyle(style) && viewing && !viewing.state.writing && free() && minutes.pick(viewing.dir, style));
 ipcMain.handle('again', () => viewing && !viewing.state.writing && state.phase === 'idle' && minutes.add(viewing.dir));
 /** nothing is being recorded, or about to be */
 const free = () => state.phase === 'idle' || state.phase === 'setup';

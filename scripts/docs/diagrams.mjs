@@ -290,7 +290,7 @@ const lineJourney = () =>
 const summarySteps = () =>
   journey('A transcript becomes tasks in four steps: split, ask, check, then write', [
     ['1', 'Split', 'app', [['lines', 'Transcript', 'Every line'], ['box', 'Parts', 'About 10 minutes'], ['restart', 'Overlap', 'Three shared lines']]],
-    ['2', 'Ask', 'them', [['people', 'Tasks', 'Who does what'], ['restart', 'Missed any?', 'A second look'], ['bolt', 'Decisions, notes', 'Each of your notes']]],
+    ['2', 'Ask', 'them', [['people', 'Tasks', 'Asked for twice'], ['bolt', 'Decisions, notes', 'Each of your notes'], ['lines', 'Style', 'What it adds']]],
     ['3', 'Check', 'app', [['text', 'Source line', 'Must be real'], ['name', 'Owner, date', 'As they were said'], ['check', 'Really a task?', 'One at a time']]],
     ['4', 'Write', 'me', [['text', 'Summary', 'Of the whole call'], ['name', 'Tasks', 'For each person'], ['folder', 'Files', 'minutes.md, .json']]],
   ]);
@@ -317,6 +317,14 @@ const jiraSteps = () =>
     ['2', 'Review', 'me', [['lines', 'Tick or untick', 'Each task'], ['name', 'Person', 'Exact names only'], ['text', 'Title and day', 'Change anything']]],
     ['3', 'Create', 'them', [['branch', 'One by one', 'Never twice'], ['text', 'With the words', 'Or without them'], ['restart', 'Refused?', 'You see why']]],
     ['4', 'Keep', 'me', [['check', 'Ticket number', 'Beside the task'], ['folder', 'tickets.json', 'In the folder'], ['window', 'One click', 'Opens it in Jira']]],
+  ]);
+
+const emailSteps = () =>
+  journey('A follow-up email in four steps: turn it on, a draft after each call, you check it, and you send it from your own email', [
+    ['1', 'Turn on', 'app', [['check', 'One switch', 'Off until you do'], ['lines', 'Every summary', 'Old ones too'], ['window', 'No sign-in', 'Nothing to connect']]],
+    ['2', 'Draft', 'them', [['text', 'Summary', 'And decisions'], ['people', 'Tasks', 'Under each name'], ['name', 'Your name', 'Instead of “You”']]],
+    ['3', 'Check', 'me', [['text', 'Change it', 'Click and type'], ['bolt', 'Hints', 'If a name is missing'], ['folder', 'email.json', 'Keeps your changes']]],
+    ['4', 'Send', 'app', [['window', 'Your own email', 'App or browser'], ['people', 'Add people', 'You choose who'], ['check', 'Press Send', 'Only you can']]],
   ]);
 
 const briefSteps = () =>
@@ -392,6 +400,7 @@ const make = {
   'nothing-missed': nothingMissed,
   'file-steps': fileSteps,
   'jira-steps': jiraSteps,
+  'email-steps': emailSteps,
   'ask-steps': askSteps,
   'brief-steps': briefSteps,
   echo,

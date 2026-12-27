@@ -6,7 +6,8 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
 import { fits, getModel, hasModel, modelFile, modelOf, MODELS, recommended, type Tier } from '../minutes/model';
-import { minutesMarkdown, namedAsBefore, peopleOf, renamed, tooShort, type Correction, type Meeting, type Minutes } from '../minutes/minutes';
+import { minutesMarkdown, namedAsBefore, styleNotes, peopleOf, renamed, styleOf, tooShort, type Correction, type Meeting, type Minutes, type StyleNote } from '../minutes/minutes';
+import { guess, isStyle, type Style } from '../minutes/styles';
 import type { FromWriter, ToWriter } from '../minutes/writer';
 import type { Fetch } from '../model/install';
 import { othersIn, type CallSample } from '../names/attribute';
@@ -14,8 +15,10 @@ import type { Line } from '../types';
 import { replaceFile } from './folder';
 import { readNotes } from './notes';
 
+/** How far the notes for the style just picked are, while the rest of the summary is already here */
+export type More = { step: 'waiting' } | { step: 'writing'; part: number; of: number } | { step: 'failed'; why: string };
 /** none: nobody has asked for this meeting's summary yet */
-export type MinutesState = { step: 'none' } | { step: 'waiting' } | { step: 'writing'; part: number; of: number } | { step: 'short' } | { step: 'failed'; why: string } | { step: 'done'; minutes: Minutes };
+export type MinutesState = { step: 'none' } | { step: 'waiting' } | { step: 'writing'; part: number; of: number } | { step: 'short' } | { step: 'failed'; why: string } | { step: 'done'; minutes: Minutes; more?: More };
 export interface SummaryState {
   models: { tier: Tier; name: string; about: string; bytes: number; memory: number; ready: boolean; fits: boolean; recommended: boolean }[];
   /** the model that writes, once it is here */
@@ -25,11 +28,17 @@ export interface SummaryState {
   error: string | null;
   /** the meeting in the window */
   meeting: MinutesState | null;
+  /** the style it has, or will be written in; null while its text is still being written */
+  style: Style | null;
 }
 
 /** a writer that says nothing for this long is stuck; reading one part takes a slow computer a few minutes */
 const SILENT_MS = 15 * 60_000;
 const MOST_WAITING = 20;
+/** the names of calls whose style is remembered, the latest ones */
+const MOST_CALLS = 200;
+const named = (title: string) => title.trim().toLowerCase();
+const missesNotes = (s: MinutesState) => s.step === 'done' && !styleNotes(s.minutes);
 
 /** file: a recording is being written down, on a computer without the memory for both */
 type Hold = 'recording' | 'question' | 'file';
@@ -37,6 +46,10 @@ type Hold = 'recording' | 'question' | 'file';
 export class MinutesWriter {
   readonly state: SummaryState;
   private readonly states = new Map<string, MinutesState>();
+  /** the style of meetings that have no summary yet */
+  private readonly styles = new Map<string, Style>();
+  /** the style that was picked last for a call with this name */
+  private calls: [string, Style][];
   private child?: ChildProcess;
   /** the folder of the meeting that the writer is at, and the names corrected since it read the transcript */
   private at?: string;
@@ -53,18 +66,81 @@ export class MinutesWriter {
   private gpu = true;
 
   constructor(
-    private readonly o: { root: string; tier: Tier | null; script: string; node?: string; waiting: string[]; myName: () => string; save(waiting: string[], tier: Tier | null): void; fetch: Fetch; words(e: unknown): string; changed(): void },
+    private readonly o: { root: string; tier: Tier | null; script: string; node?: string; waiting: string[]; styles?: [call: string, style: Style][]; myName: () => string; save(waiting: string[], tier: Tier | null, styles: [string, Style][]): void; fetch: Fetch; words(e: unknown): string; changed(): void },
   ) {
+    this.calls = o.styles ?? [];
     const best = recommended(totalmem());
     const models = MODELS.map((m) => ({ tier: m.tier, name: m.name, about: m.about, bytes: m.bytes, memory: m.memory, ready: hasModel(o.root, m), fits: fits(m, totalmem()), recommended: m.tier === best }));
-    this.state = { models, using: models.find((m) => m.ready && m.tier === o.tier)?.tier ?? models.find((m) => m.ready)?.tier ?? null, download: null, error: null, meeting: null };
+    this.state = { models, using: models.find((m) => m.ready && m.tier === o.tier)?.tier ?? models.find((m) => m.ready)?.tier ?? null, download: null, error: null, meeting: null, style: null };
   }
 
   /** the state for the window, with the meeting it shows */
   show(dir: string | undefined): SummaryState {
-    if (dir && !this.states.has(dir)) this.states.set(dir, this.o.waiting.includes(dir) ? { step: 'waiting' } : saved(dir));
-    this.state.meeting = (dir && this.states.get(dir)) || null;
+    const s = dir ? this.look(dir) : null;
+    this.state.meeting = s;
+    this.state.style = s?.step === 'done' ? styleOf(s.minutes) : dir ? (this.styles.get(dir) ?? null) : null;
     return this.state;
+  }
+
+  private look(dir: string): MinutesState {
+    let s = this.states.get(dir);
+    if (!s) {
+      s = saved(dir);
+      if (this.o.waiting.includes(dir)) s = s.step === 'done' && missesNotes(s) ? { ...s, more: { step: 'waiting' } } : { step: 'waiting' };
+      this.states.set(dir, s);
+      if (s.step !== 'done') this.usual(dir);
+    }
+    return s;
+  }
+
+  /** The style this meeting starts with: the one picked for a call with the same name before, or what the name says. */
+  private usual(dir: string): void {
+    if (this.styles.has(dir)) return;
+    let title = '';
+    try {
+      title = titleOf(dir);
+    } catch {
+      /* it has no transcript, or not one that can be read */
+    }
+    this.styles.set(dir, new Map(this.calls).get(named(title)) ?? guess(title));
+  }
+
+  /** Shows this meeting in another style from now on, and calls with its name too. Only what that style adds is written; the tasks and their tickets stay. */
+  pick(dir: string, style: Style): void {
+    const s = this.look(dir);
+    // its text is still being written
+    if (s.step !== 'done' && !this.styles.has(dir)) return;
+    if (s.step === 'done' && styleOf(s.minutes) === style && s.more && s.more.step !== 'failed') return;
+    let lines: Line[];
+    try {
+      const title = named(titleOf(dir));
+      if (title) this.calls = [...this.calls.filter(([t]) => t !== title), [title, style] as [string, Style]].slice(-MOST_CALLS);
+      lines = readForMinutes(dir, '').lines;
+    } catch (e) {
+      if (s.step === 'done') this.states.set(dir, { ...s, more: { step: 'failed', why: `The transcript could not be read: ${(e as Error).message}` } });
+      return this.o.changed();
+    }
+    this.styles.set(dir, style);
+    this.save();
+    if (s.step !== 'done') return this.o.changed();
+    if (styleOf(s.minutes) !== style) this.put(dir, s.minutes, { ...s.minutes, style }, lines, lines);
+    if (dir === this.at) {
+      // it is writing the notes of the style before
+      this.ended = true;
+      this.child?.kill();
+    }
+    this.complete(dir);
+  }
+
+  /** Has the notes written that the style of a finished summary still needs */
+  private complete(dir: string): void {
+    const s = this.states.get(dir);
+    if (s?.step !== 'done') return;
+    const waiting = this.o.waiting.filter((d) => d !== dir);
+    this.o.waiting = missesNotes(s) ? [dir, ...waiting].slice(0, MOST_WAITING) : waiting;
+    this.states.set(dir, { step: 'done', minutes: s.minutes, ...(missesNotes(s) ? { more: { step: 'waiting' } } : {}) });
+    this.save();
+    this.next();
   }
 
   /** This meeting's text is still being written. Its summary comes by itself once `add` is called. */
@@ -76,6 +152,9 @@ export class MinutesWriter {
   add(dir: string): void {
     this.o.waiting = [dir, ...this.o.waiting.filter((d) => d !== dir)].slice(0, MOST_WAITING);
     this.save();
+    const s = this.states.get(dir);
+    if (s?.step === 'done') this.styles.set(dir, styleOf(s.minutes));
+    this.usual(dir);
     this.states.set(dir, { step: 'waiting' });
     this.next();
   }
@@ -91,6 +170,8 @@ export class MinutesWriter {
     this.o.waiting = this.o.waiting.filter((d) => d !== dir);
     this.save();
     this.states.set(dir, saved(dir));
+    // it may have been put aside before the notes of its style were there
+    this.complete(dir);
     this.o.changed();
   }
   private drop(dir: string): void {
@@ -118,25 +199,27 @@ export class MinutesWriter {
         this.ended = this.stale = true;
         this.child?.kill();
       }
-      return true;
     }
     if (s?.step !== 'done') return true;
     const before = this.before.get(c);
-    if (before) return this.put(dir, s.minutes, namedAsBefore(s.minutes, before), was, now);
+    if (before) {
+      const same = this.put(dir, s.minutes, namedAsBefore(s.minutes, before), was, now);
+      if (dir !== this.at) this.complete(dir);
+      return same;
+    }
     this.add(dir);
     return true;
   }
 
   /** A note was written or changed. If the writer has already read this meeting, it reads it again. */
   noted(dir: string): void {
-    if (dir !== this.at) return;
-    this.ended = this.stale = true;
-    this.child?.kill();
+    this.drop(dir);
   }
 
   private put(dir: string, old: Minutes, minutes: Minutes, was: readonly Line[], now: readonly Line[]): boolean {
     replaceFile(path.join(dir, 'minutes.json'), JSON.stringify(minutes, null, 2));
-    this.states.set(dir, { step: 'done', minutes });
+    const s = this.states.get(dir);
+    this.states.set(dir, { step: 'done', minutes, ...(s?.step === 'done' && s.more ? { more: s.more } : {}) });
     const md = path.join(dir, 'minutes.md');
     let text: string;
     try {
@@ -200,7 +283,7 @@ export class MinutesWriter {
   }
 
   private save(): void {
-    this.o.save(this.o.waiting, this.state.using);
+    this.o.save(this.o.waiting, this.state.using, this.calls);
   }
 
   next(): void {
@@ -208,18 +291,23 @@ export class MinutesWriter {
     if (this.held.size || this.child || !this.state.using) return;
     const dir = this.o.waiting[0];
     if (!dir) return;
+    const s = this.look(dir);
+    // the rest of its summary is there
+    const base = s.step === 'done' && missesNotes(s) ? s.minutes : null;
     let meeting: Meeting;
     try {
-      meeting = read(dir, this.o.myName());
+      meeting = readForMinutes(dir, this.o.myName());
     } catch (e) {
       // deleted or moved by its owner, or unreadable
-      return this.finish(dir, { step: 'failed', why: `The transcript could not be read: ${(e as Error).message}` });
+      return this.failed(dir, `The transcript could not be read: ${(e as Error).message}`);
     }
-    if (tooShort(meeting.lines)) return this.finish(dir, { step: 'short' });
-    this.write(dir, meeting);
+    if (!base && tooShort(meeting.lines)) return this.finish(dir, { step: 'short' });
+    this.usual(dir);
+    this.write(dir, meeting, base ? styleOf(base) : this.styles.get(dir)!, !!base);
   }
 
-  private write(dir: string, meeting: Meeting): void {
+  /** only: a finished summary gets the notes of its style, and keeps the rest */
+  private write(dir: string, meeting: Meeting, style: Style, only: boolean): void {
     const log = (s: string) => {
       try {
         appendFileSync(path.join(dir, 'log.txt'), `${new Date().toISOString()} minutes: ${s}\n`);
@@ -233,8 +321,13 @@ export class MinutesWriter {
     this.at = dir;
     this.late = [];
     this.ended = this.stale = false;
-    this.states.set(dir, { step: 'writing', part: 1, of: 1 });
+    const at = (part: number, of: number) => {
+      const s = this.states.get(dir);
+      this.states.set(dir, only && s?.step === 'done' ? { ...s, more: { step: 'writing', part, of } } : { step: 'writing', part, of });
+    };
+    at(1, 1);
     let done: Minutes | undefined;
+    let notes: StyleNote[][] | undefined;
     let why = '';
     let said = '';
     let silent: NodeJS.Timeout | undefined;
@@ -252,18 +345,34 @@ export class MinutesWriter {
       listen();
       if (m.t === 'loaded') log(`${this.state.using} model loaded in ${m.ms} ms, graphics: ${m.gpu}, layers on it: ${m.layers}`);
       else if (m.t === 'part') {
-        this.states.set(dir, { step: 'writing', part: m.part, of: m.of });
+        at(m.part, m.of);
         this.o.changed();
       } else if (m.t === 'error') why = m.message;
       else if (m.t === 'done') {
         done = m.minutes;
-        log(`written in ${m.ms} ms`);
+        log(`written in ${m.ms} ms, style: ${style}`);
+      } else if (m.t === 'notes') {
+        notes = m.notes;
+        log(`notes for the style ${style} written in ${m.ms} ms`);
       }
     });
     child.on('close', (code) => {
       clearTimeout(silent);
       this.child = undefined;
       this.at = undefined;
+      const now = this.states.get(dir);
+      // another style was picked at the last moment: that one is written next
+      if (notes && !this.stale && now?.step === 'done' && styleOf(now.minutes) === style) {
+        // names corrected meanwhile are in the summary already, but not in these
+        const fresh = this.late.reduce<Minutes>((m, c) => renamed(m, c), { title: '', summary: '', tasks: [], decisions: [], notes: { [style]: notes } });
+        try {
+          const { lines } = readForMinutes(dir, '');
+          this.put(dir, now.minutes, { ...now.minutes, notes: { ...now.minutes.notes, ...fresh.notes } }, lines, lines);
+        } catch (e) {
+          return this.failed(dir, `They could not be saved: ${(e as Error).message}`);
+        }
+        return this.complete(dir);
+      }
       if (done && !this.stale) {
         try {
           for (const c of this.late) {
@@ -271,14 +380,18 @@ export class MinutesWriter {
             done = renamed(done, c);
           }
           replaceFile(path.join(dir, 'minutes.json'), JSON.stringify(done, null, 2));
-          replaceFile(path.join(dir, 'minutes.md'), minutesMarkdown(done, this.late.length ? read(dir, '').lines : meeting.lines));
+          replaceFile(path.join(dir, 'minutes.md'), minutesMarkdown(done, this.late.length ? readForMinutes(dir, '').lines : meeting.lines));
         } catch (e) {
           return this.finish(dir, { step: 'failed', why: `The summary could not be saved: ${(e as Error).message}` });
         }
-        return this.finish(dir, { step: 'done', minutes: done });
+        const picked = this.styles.get(dir);
+        this.finish(dir, { step: 'done', minutes: done });
+        if (picked && picked !== styleOf(done)) this.pick(dir, picked);
+        return;
       }
-      if (this.ended) {
+      if (this.ended || notes) {
         this.ended = false;
+        if (now?.step === 'done') return this.complete(dir);
         this.states.set(dir, this.o.waiting.includes(dir) ? { step: 'waiting' } : saved(dir));
         return this.next();
       }
@@ -289,10 +402,15 @@ export class MinutesWriter {
         this.gpu = false;
         return this.next();
       }
-      this.finish(dir, { step: 'failed', why });
+      this.failed(dir, why);
     });
-    child.send({ model: modelFile(this.o.root, modelOf(this.state.using!)), gpu, threads: Math.max(2, Math.floor(cpus().length / 2)), meeting } satisfies ToWriter);
+    child.send({ model: modelFile(this.o.root, modelOf(this.state.using!)), gpu, threads: Math.max(2, Math.floor(cpus().length / 2)), meeting, style, only } satisfies ToWriter);
     this.o.changed();
+  }
+
+  private failed(dir: string, why: string): void {
+    const s = this.states.get(dir);
+    this.finish(dir, s?.step === 'done' ? { ...s, more: { step: 'failed', why } } : { step: 'failed', why });
   }
 
   private finish(dir: string, state: MinutesState): void {
@@ -311,14 +429,19 @@ function saved(dir: string): MinutesState {
 export function savedMinutes(dir: string): Minutes | null {
   try {
     const m = JSON.parse(readFileSync(path.join(dir, 'minutes.json'), 'utf8')) as Partial<Minutes>;
-    if (typeof m.title === 'string' && typeof m.summary === 'string' && Array.isArray(m.tasks) && Array.isArray(m.decisions)) return m as Minutes;
+    if (typeof m.title === 'string' && (m.style === undefined || isStyle(m.style)) && typeof m.summary === 'string' && Array.isArray(m.tasks) && Array.isArray(m.decisions)) return m as Minutes;
   } catch {
     /* there is none, or it can't be read */
   }
   return null;
 }
 
-function read(dir: string, myName: string): Meeting {
+function titleOf(dir: string): string {
+  const { callTitle } = JSON.parse(readFileSync(path.join(dir, 'transcript.json'), 'utf8')) as { callTitle?: unknown };
+  return typeof callTitle === 'string' ? callTitle : '';
+}
+/** the transcript, and who was in the call */
+export function readForMinutes(dir: string, myName: string): Meeting {
   const { lines } = JSON.parse(readFileSync(path.join(dir, 'transcript.json'), 'utf8')) as { lines: Line[] };
   let samples: CallSample[] = [];
   try {
