@@ -1,15 +1,14 @@
 /* the next meeting, on the home page */
-#next { display: flex; align-items: center; gap: 14px; width: min(440px, 100%); min-height: 80px; padding: 12px 18px 12px 12px; border-radius: 40px; text-align: left; font-weight: 400; animation: rise 0.5s var(--out) backwards; }
-#next:hover, #next:hover .faces .face { --on: var(--hover); }
-#next:hover { background: var(--hover); }
+#next { display: flex; align-items: center; gap: 14px; width: min(440px, 100%); min-height: 80px; padding: 12px 18px 12px 12px; border-radius: 40px; background: var(--panel); text-align: left; font-weight: 400; animation: rise 0.5s var(--out) backwards; }
+#next { --on: #1b1f38; }
+#next:hover { background: var(--panel-hover); }
 #next .about { flex: 1; min-width: 0; display: grid; }
 #next .faces .face { transition: box-shadow 0.15s ease-out; }
 #next .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 650; }
 #next .facts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-size: 14px; }
-body[data-view="home"] footer:has(#next:not([hidden])) { gap: 18px; }
 
 /* the brief */
-#brief { width: min(620px, calc(100vw - 32px)); padding-bottom: 0; }
+#brief { width: min(620px, calc(100vw - 32px)); }
 #brief[open] { animation: rise 0.36s var(--out); }
 #brief ul { list-style: none; margin: 0; padding: 0; }
 #brief li { display: block; padding: 0; animation: none; }
@@ -58,7 +57,6 @@ body[data-view="home"] footer:has(#next:not([hidden])) { gap: 18px; }
 #brief .later .at { color: var(--soft); font-variant-numeric: normal; font-size: 13px; font-weight: 400; }
 #brief .later .title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 #brief .end { margin-top: 24px; font-size: 14px; }
-#brief .foot { position: sticky; bottom: 0; margin: 0 -24px; padding: 12px 24px 20px; background: linear-gradient(transparent, var(--raised) 14px); }
 
 /* connecting the calendar */
 #brief form { display: flex; align-items: end; gap: 10px; margin-top: 18px; }
@@ -66,7 +64,7 @@ body[data-view="home"] footer:has(#next:not([hidden])) { gap: 18px; }
 #brief form input { display: block; width: 100%; min-height: 44px; margin: 4px 0 0; border-radius: 22px; background: var(--ink); }
 #brief form button { margin: 0; }
 #brief .acts { margin-top: 22px; }
-#brief button.quiet:not(.close) { background: var(--hover); }
+#brief button.quiet { background: var(--hover); }
 #brief button.microsoft { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 8px 24px; border-radius: 32px; text-align: left; }
 .microsoft svg { flex: none; fill: currentColor; }
 #brief small { display: block; font-size: 13px; font-weight: 400; }

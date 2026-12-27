@@ -12,147 +12,188 @@
   </head>
   <body data-view="home">
     <canvas id="globe" aria-hidden="true"></canvas>
-    <header>
-      <span id="brand">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke-width="3.4" stroke-dasharray="50 13" stroke-linecap="round" /><path d="M9 11h8M9 15.5h5" stroke="#eef0fa" stroke-width="2" stroke-linecap="round" /></svg>
-        OpenDebrief
-      </span>
-      <button id="back" hidden><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" /></svg><span id="where"></span></button>
-    </header>
-    <section id="stage">
-      <div id="room"></div>
-      <div id="words">
-        <h1 id="title"></h1>
-        <p id="empty"></p>
-        <p id="call" role="status" hidden></p>
+    <nav id="side" aria-label="OpenDebrief">
+      <div class="top"><button id="fold" class="icon"><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M2.5 3h11v10h-11zM6.5 3v10" /></svg></button></div>
+      <label class="find"><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10ZM10.8 10.8 14 14" /></svg><input id="query" type="search" aria-label="Search your meetings" placeholder="Search" maxlength="300" autocomplete="off" /></label>
+      <button id="go-home" title="Home"><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M2.5 7 8 2.3 13.5 7v6.5H9.8V9.7H6.2v3.8H2.5z" /></svg><span>Home</span></button>
+      <button id="history" title="All meetings"><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h11M2.5 12h7" /></svg><span>All meetings</span></button>
+      <div id="near"></div>
+      <button id="rec"><i class="dot"></i><span></span><span class="clock"></span></button>
+      <button id="prefs" title="Settings"><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M2.5 4.5h5M11.5 4.5h2M2.5 11.5h2M8.5 11.5h5M9.5 6.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM6.5 13.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" /></svg><span>Settings</span></button>
+    </nav>
+    <main>
+      <header>
+        <span id="brand" hidden>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke-width="3.4" stroke-dasharray="50 13" stroke-linecap="round" /><path d="M9 11h8M9 15.5h5" stroke="#eef0fa" stroke-width="2" stroke-linecap="round" /></svg>
+          OpenDebrief
+        </span>
+        <button id="back" hidden><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" /></svg><span id="where"></span></button>
+      </header>
+      <div id="page">
+        <div id="acts">
+          <button id="float" class="plain" hidden></button>
+          <button id="sharing" class="plain" hidden><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M8 9.5V2.5M5.2 5 8 2.3 10.8 5M3 8.5v5h10v-5" /></svg><span>Share</span></button>
+          <button id="menu" class="icon" aria-label="More" title="More" hidden><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" /></svg></button>
+        </div>
+        <section id="stage">
+          <p id="call" role="status" hidden></p>
+          <div id="room"></div>
+          <div id="caption" hidden>
+            <p class="before"></p>
+            <p class="speaker"></p>
+            <p class="now"></p>
+          </div>
+          <div id="words">
+            <h1 id="title"></h1>
+            <p id="empty"></p>
+          </div>
+          <div id="under">
+            <button id="main"><span id="fill"></span><span id="glyph"></span><span id="label"></span><span class="clock"></span></button>
+            <button id="next" hidden></button>
+            <button id="fetching" class="quiet" hidden></button>
+          </div>
+        </section>
+        <p id="error" role="alert" hidden></p>
+        <section id="warnings"></section>
+        <div id="result" hidden>
+          <section id="summary" aria-label="Summary"></section>
+          <section id="talk" aria-label="Who talked"></section>
+        </div>
+        <section id="settings" aria-label="Settings" hidden>
+          <div class="slot" data-holds="by-itself"></div>
+          <div class="group">
+            <div class="slot" data-holds="who"></div>
+            <div class="slot" data-holds="spoken"></div>
+            <div class="slot" data-holds="planner"></div>
+          </div>
+          <div class="group">
+            <div class="set" id="english"><span id="pick-what">Speech model for English</span><button id="pick" class="quiet" aria-describedby="pick-what"></button></div>
+            <div class="set"><span id="get-what">Summary model</span><button id="get" class="quiet" aria-describedby="get-what"></button></div>
+          </div>
+          <button id="again" class="link">Go through the setup again</button>
+        </section>
       </div>
-      <div id="tracks" hidden>
-        <span class="track me">You<span id="mic"></span></span>
-        <span class="track them">Call sound</span>
-      </div>
-    </section>
-    <p id="error" role="alert" hidden></p>
-    <section id="warnings"></section>
-    <div id="tabs" role="tablist" hidden>
-      <button role="tab" id="tab-summary" aria-controls="summary">Summary</button>
-      <button role="tab" id="tab-lines" aria-controls="lines">Transcript</button>
-      <button role="tab" id="tab-talk" aria-controls="talk">Talk time</button>
-    </div>
-    <section id="summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="0" hidden></section>
-    <section id="talk" role="tabpanel" aria-labelledby="tab-talk" tabindex="0" hidden></section>
-    <form id="find" role="search" hidden>
-      <svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10ZM10.8 10.8 14 14" /></svg>
-      <input id="query" type="search" aria-label="Search past meetings, or ask a question" placeholder="Search, or ask: what did we decide about pricing?" maxlength="300" autocomplete="off" />
-      <button id="ask">Ask</button>
-    </form>
-    <div id="found" hidden></div>
-    <div id="past"></div>
-    <ol id="lines" aria-label="Transcript"></ol>
-    <section id="jot" aria-label="Your notes" hidden>
-      <div class="chips" role="list"></div>
-      <form>
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16"><path d="M10.6 2.6 13.4 5.4 5.6 13.2 2.4 13.6 2.8 10.4z" /></svg>
-        <input id="note" aria-label="Write a note" placeholder="Jot a few words, and the summary follows them up" maxlength="300" autocomplete="off" />
-        <button hidden>Keep</button>
-      </form>
-    </section>
-    <p id="changed" hidden><span id="change" role="status"></span><button id="undo" class="quiet">Undo</button></p>
-    <form id="guide" aria-label="Set up OpenDebrief" hidden>
-      <div class="frame">
-        <div class="pages">
-          <section data-step="language" role="group">
-            <div>
-              <h1 tabindex="-1">What do you speak in your calls?</h1>
-              <p>OpenDebrief writes down what is said, on this computer. Nothing about your meetings leaves it.</p>
-              <!-- these controls are in the guide while it is open, and in the settings otherwise: see src/ui/window.ts -->
-              <div class="slot" data-holds="spoken">
-                <label id="spoken">Spoken language <select id="language"></select></label>
-              </div>
-            </div>
-          </section>
-          <section data-step="speech" role="group">
-            <div>
-              <h1 tabindex="-1">How should it listen?</h1>
-              <p>This model turns English speech into text. You can change it later.</p>
-              <div class="options-list" role="radiogroup" aria-label="Speech model"></div>
-            </div>
-          </section>
-          <section data-step="name" role="group">
-            <div>
-              <h1 tabindex="-1">What is your name in calls?</h1>
-              <p>Write it as Teams, Zoom or Meet shows it, so your own lines and tasks are marked as yours.</p>
-              <div class="slot" data-holds="who">
-                <label id="who">Your name in calls <input id="name" placeholder="As Teams or Zoom shows it" spellcheck="false" /></label>
-              </div>
-            </div>
-          </section>
-          <section data-step="summaries" role="group">
-            <div>
-              <h1 tabindex="-1">Want a summary after each call?</h1>
-              <p>With what was decided and the tasks for each person, written on this computer.</p>
-              <div class="options-list" role="radiogroup" aria-label="Summary model"></div>
-            </div>
-          </section>
-          <section data-step="calendar" role="group">
-            <div>
-              <h1 tabindex="-1">Know who you meet, before you meet?</h1>
-              <p>With your calendar, you see who comes, what you discussed last time, and which tasks are still open. OpenDebrief only reads it.</p>
-              <div class="slot" data-holds="planner">
-                <div id="planner"><span id="planner-what">Calendar</span><button type="button" id="calendar" class="quiet" aria-describedby="planner-what"></button></div>
-              </div>
-            </div>
-          </section>
-          <section data-step="itself" role="group">
-            <div>
-              <h1 tabindex="-1">Let it run by itself?</h1>
-              <p>With the first two on, there is nothing to remember: join a call, and it is written down.</p>
-              <div class="slot" data-holds="by-itself">
-                <div id="by-itself" role="group" aria-label="Without pressing anything">
-                  <label class="switch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path class="wave" d="M4 9v4" /><path class="wave" d="M8.7 6v10" /><path class="wave" d="M13.3 4v14" /><path class="wave" d="M18 8v6" /></svg>Start and stop with my calls <input id="auto" type="checkbox" role="switch" /></label>
-                  <label class="switch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><clipPath id="sky"><path d="M0 0h22v15H0z" /></clipPath><g clip-path="url(#sky)"><g class="sun"><circle cx="11" cy="12" r="3.6" /><path d="M11 3.6v2M5.1 6.1l1.4 1.4M16.9 6.1l-1.4 1.4M2.6 12h2M17.4 12h2" /></g></g><path d="M2.5 17h17" /></svg>Open when my computer starts <input id="login" type="checkbox" role="switch" /></label>
-                  <label class="switch mail" title="With the summary and everyone's tasks. You check it and send it yourself."><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M3 9v9h16V9M3 9l8 5.5L19 9" /><path class="flap" d="m3 9 8 5.5L19 9" /></svg>Draft a follow-up email after each call <input id="drafts" type="checkbox" role="switch" /></label>
-                </div>
-              </div>
-            </div>
-          </section>
-          <section data-step="wait" role="group">
-            <div>
-              <h1 class="how-far" tabindex="-1"></h1>
-              <p class="what-then"></p>
-              <progress aria-label="Download of the speech model" max="1"></progress>
-            </div>
-          </section>
+      <section id="all" aria-label="All meetings" hidden>
+        <div class="tools">
+          <h1>All meetings</h1>
+          <div class="narrow">
+            <label class="find"><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10ZM10.8 10.8 14 14" /></svg><input id="look" type="search" aria-label="Find a meeting" placeholder="Find by title, word or person" maxlength="300" autocomplete="off" /></label>
+            <span class="picks">
+              <button id="person" class="pick" aria-label="Person"><span></span><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="m4.5 6.5 3.5 3.5 3.5-3.5" /></svg></button>
+              <button id="period" class="pick" aria-label="Time"><span></span><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="m4.5 6.5 3.5 3.5 3.5-3.5" /></svg></button>
+            </span>
+          </div>
+          <p class="count" role="status" hidden><span></span><button class="link">Show all</button></p>
+        </div>
+        <div class="scroll">
+          <div id="past"></div>
+          <div id="found" hidden></div>
+        </div>
+      </section>
+      <aside id="drawer" hidden>
+        <div class="bar"><h2 id="drawer-title"></h2></div>
+        <ol id="lines" aria-label="Transcript"></ol>
+        <section id="jot" aria-label="Your notes" hidden>
+          <div class="chips" role="list"></div>
+          <form>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16"><path d="M10.6 2.6 13.4 5.4 5.6 13.2 2.4 13.6 2.8 10.4z" /></svg>
+            <input id="note" aria-label="Write a note" placeholder="Jot a few words" maxlength="300" autocomplete="off" />
+            <button hidden>Keep</button>
+          </form>
+          <p class="soft">The summary follows your notes up.</p>
+        </section>
+      </aside>
+      <p id="changed" hidden><span id="change" role="status"></span><button id="undo" class="quiet">Undo</button></p>
+      <div id="dock">
+        <div class="ideas"></div>
+        <section class="answer" aria-label="Answer" hidden></section>
+        <div class="askbar">
+          <form role="search" aria-label="Ask about your meetings">
+            <svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M8 2 9.5 6.5 14 8 9.5 9.5 8 14 6.5 9.5 2 8l4.5-1.5z" /></svg>
+            <input id="question" maxlength="300" autocomplete="off" title="Ctrl+K" />
+            <button id="ask" class="icon" aria-label="Ask" title="Ask"><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4" /></svg></button>
+          </form>
+          <div id="controls">
+            <button id="show-note" class="plain" aria-pressed="false"><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M10.6 2.6 13.4 5.4 5.6 13.2 2.4 13.6 2.8 10.4z" /></svg><span>Note</span></button>
+            <button id="show-lines" class="plain" aria-pressed="false"><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M2.5 3.5h11M2.5 6.5h7M2.5 9.5h11M2.5 12.5h5" /></svg><span>Transcript</span></button>
+          </div>
         </div>
       </div>
-      <div class="steer">
-        <button type="button" class="quiet back"><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" /></svg><span></span></button>
-        <div class="dots" aria-hidden="true"></div>
-        <button class="next"></button>
-      </div>
-      <p class="running"></p>
-    </form>
-    <footer>
-      <button id="next" hidden></button>
-      <button id="main"><span id="fill"></span><span id="glyph"></span><span id="label"></span></button>
-      <div id="more">
-        <button id="open" class="quiet" hidden><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M2 12.5v-9h4l1.5 2H14v7z" /></svg>Open folder</button>
-        <button id="history" class="quiet" hidden><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12ZM8 4.8V8l2.2 1.6" /></svg>Past meetings</button>
-        <button id="float" class="quiet" hidden></button>
-        <button id="prefs" class="quiet" hidden>Settings</button>
-        <button id="fetching" class="quiet" hidden></button>
-      </div>
-    </footer>
-    <dialog id="settings" aria-labelledby="settings-title">
-      <h2 id="settings-title">Settings</h2>
-      <div class="slot" data-holds="by-itself"></div>
-      <div class="slot" data-holds="who"></div>
-      <div class="slot" data-holds="spoken"></div>
-      <div class="set" id="english"><span id="pick-what">Speech model for English</span><button id="pick" class="quiet" aria-describedby="pick-what"></button></div>
-      <div class="set"><span id="get-what">Summaries and tasks</span><button id="get" class="quiet" aria-describedby="get-what"></button></div>
-      <div class="slot" data-holds="planner"></div>
-      <p class="problem" role="alert" hidden></p>
-      <div class="ways"><button id="again" class="quiet">Go through the setup again</button></div>
-    </dialog>
+      <form id="guide" aria-label="Set up OpenDebrief" hidden>
+        <div class="frame">
+          <div class="pages">
+            <section data-step="language" role="group">
+              <div>
+                <h1 tabindex="-1">What do you speak in your calls?</h1>
+                <p>OpenDebrief writes down what is said, on this computer. Nothing about your meetings leaves it.</p>
+                <!-- these controls are in the guide while it is open, and in the settings otherwise: see src/ui/window.ts -->
+                <div class="slot" data-holds="spoken">
+                  <label id="spoken">Spoken language <select id="language"></select></label>
+                </div>
+              </div>
+            </section>
+            <section data-step="speech" role="group">
+              <div>
+                <h1 tabindex="-1">How should it listen?</h1>
+                <p>This model turns English speech into text. You can change it later.</p>
+                <div class="options-list" role="radiogroup" aria-label="Speech model"></div>
+              </div>
+            </section>
+            <section data-step="name" role="group">
+              <div>
+                <h1 tabindex="-1">What is your name in calls?</h1>
+                <p>Write it as Teams, Zoom or Meet shows it, so your own lines and tasks are marked as yours.</p>
+                <div class="slot" data-holds="who">
+                  <label id="who">Your name in calls <input id="name" placeholder="As Teams or Zoom shows it" spellcheck="false" /></label>
+                </div>
+              </div>
+            </section>
+            <section data-step="summaries" role="group">
+              <div>
+                <h1 tabindex="-1">Want a summary after each call?</h1>
+                <p>With what was decided and the tasks for each person, written on this computer.</p>
+                <div class="options-list" role="radiogroup" aria-label="Summary model"></div>
+              </div>
+            </section>
+            <section data-step="calendar" role="group">
+              <div>
+                <h1 tabindex="-1">Know who you meet, before you meet?</h1>
+                <p>With your calendar, you see who comes, what you discussed last time, and which tasks are still open. OpenDebrief only reads it.</p>
+                <div class="slot" data-holds="planner">
+                  <div id="planner"><span id="planner-what">Calendar</span><button type="button" id="calendar" class="quiet" aria-describedby="planner-what"></button></div>
+                </div>
+              </div>
+            </section>
+            <section data-step="itself" role="group">
+              <div>
+                <h1 tabindex="-1">Let it run by itself?</h1>
+                <p>With the first two on, there is nothing to remember: join a call, and it is written down.</p>
+                <div class="slot" data-holds="by-itself">
+                  <div id="by-itself" role="group" aria-label="Without pressing anything">
+                    <label class="switch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path class="wave" d="M4 9v4" /><path class="wave" d="M8.7 6v10" /><path class="wave" d="M13.3 4v14" /><path class="wave" d="M18 8v6" /></svg>Start and stop with my calls <input id="auto" type="checkbox" role="switch" /></label>
+                    <label class="switch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><clipPath id="sky"><path d="M0 0h22v15H0z" /></clipPath><g clip-path="url(#sky)"><g class="sun"><circle cx="11" cy="12" r="3.6" /><path d="M11 3.6v2M5.1 6.1l1.4 1.4M16.9 6.1l-1.4 1.4M2.6 12h2M17.4 12h2" /></g></g><path d="M2.5 17h17" /></svg>Open when my computer starts <input id="login" type="checkbox" role="switch" /></label>
+                    <label class="switch mail" title="With the summary and everyone's tasks. You check it and send it yourself."><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M3 9v9h16V9M3 9l8 5.5L19 9" /><path class="flap" d="m3 9 8 5.5L19 9" /></svg>Draft a follow-up email after each call <input id="drafts" type="checkbox" role="switch" /></label>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section data-step="wait" role="group">
+              <div>
+                <h1 class="how-far" tabindex="-1"></h1>
+                <p class="what-then"></p>
+                <progress aria-label="Download of the speech model" max="1"></progress>
+              </div>
+            </section>
+          </div>
+        </div>
+        <div class="steer">
+          <button type="button" class="quiet back"><svg class="line" aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" /></svg><span></span></button>
+          <div class="dots" aria-hidden="true"></div>
+          <button class="next"></button>
+        </div>
+        <p class="running"></p>
+      </form>
+    </main>
     <dialog id="models" aria-labelledby="models-title">
       <h2 id="models-title">Summary model</h2>
       <p>It writes the summary and each person's tasks after the call, on this computer. A bigger model misses less, and needs more memory and time.</p>
@@ -183,12 +224,11 @@
         <p class="over">You changed this draft. <button class="link">Start over</button></p>
         <div class="chips" role="radiogroup" aria-label="Where to open it"></div>
         <p class="told" role="status"></p>
-        <div class="acts"><button class="do"></button><button class="quiet copy">Copy text</button><button class="quiet close">Close</button></div>
+        <div class="acts"><button class="do"></button><button class="quiet copy">Copy text</button></div>
       </div>
     </dialog>
     <dialog id="brief" aria-labelledby="brief-title">
       <div class="body"></div>
-      <div class="foot"><button class="quiet close">Close</button></div>
     </dialog>
     <dialog id="correct" aria-labelledby="correct-title">
       <h2 id="correct-title">Who said this?</h2>

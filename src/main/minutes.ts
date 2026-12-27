@@ -33,6 +33,8 @@ const MOST_WAITING = 20;
 
 export class MinutesWriter {
   readonly state: SummaryState;
+  /** how many summaries were written since the app was opened */
+  written = 0;
   private readonly states = new Map<string, MinutesState>();
   private child?: ChildProcess;
   /** the folder of the meeting that the writer is at, and the names corrected since it read the transcript */
@@ -253,6 +255,7 @@ export class MinutesWriter {
         } catch (e) {
           return this.finish(dir, { step: 'failed', why: `The summary could not be saved: ${(e as Error).message}` });
         }
+        this.written++;
         return this.finish(dir, { step: 'done', minutes: done });
       }
       if (this.ended) {

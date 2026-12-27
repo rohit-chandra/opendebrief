@@ -3,6 +3,14 @@
 const PATHS = {
   cross: 'm4 4 8 8M12 4l-8 8',
   wave: 'M2 7v2M5 4.5v7M8 2v12M11 5v6M14 7v2',
+  tick: 'm3.5 8.5 3 3 6-7',
+  down: 'm4.5 6.5 3.5 3.5 3.5-3.5',
+  mail: 'M2 4h12v8.5H2zM2.4 4.4 8 8.8l5.6-4.4',
+  ticket: 'M8 2 14 8l-6 6-6-6zM8 6l2 2-2 2-2-2z',
+  copy: 'M6 6h7.5v7.5H6zM10 6V2.5H2.5V10H6',
+  folder: 'M2 12.5v-9h4l1.5 2H14v7z',
+  again: 'M13 8a5 5 0 1 1-1.6-3.6M13 2.5v2.7h-2.7',
+  float: 'M2.5 3h11v7h-11zM6 13h4M8 10v3',
 };
 const SVG = 'http://www.w3.org/2000/svg';
 

@@ -2,17 +2,23 @@
 // model that answers runs in its own process, which ends a few minutes after the last question.
 
 import { fork, type ChildProcess } from 'node:child_process';
-import { cpus } from 'node:os';
+import { constants, cpus, setPriority } from 'node:os';
 import type { FromAnswerer, ToAnswerer } from '../ask/answerer';
 import { answerPrompt, kept, readAim, readAnswer, type Prompt, type Said, type Source } from '../ask/ask';
 import { passages, prepare, search, type Doc, type Passage, type Results } from '../find/find';
+import type { Line } from '../types';
+import type { Note } from '../notes';
+import { speakerLabel } from '../transcript';
 import { changed, readMeeting, type PastMeeting } from './history';
 import { savedMinutes } from './minutes';
 
-/** model: there is no summary model on this computer yet, which also answers questions. none: the meetings don't say. */
-export type AnswerStep = 'model' | 'looking' | 'writing' | 'done' | 'none' | 'failed';
+/** what a question is about: the call that is being recorded, the meeting in the window, or every meeting */
+export type About = 'call' | 'meeting' | 'all';
+/** model: there is no summary model on this computer yet, which also answers questions. later: it waits for the end of the call. none: the meetings don't say. */
+export type AnswerStep = 'model' | 'later' | 'looking' | 'writing' | 'done' | 'none' | 'failed';
 export interface Answer {
   question: string;
+  about: About;
   step: AnswerStep;
   why: string;
   said: { text: string; from: Source[] }[];
@@ -22,6 +28,14 @@ export interface FindState {
   /** null while there is nothing to look for */
   results: Results | null;
   answer: Answer | null;
+}
+/** the call that is being recorded, as far as it is written down */
+export interface Going {
+  dir: string;
+  startedAt: number;
+  title: string | null;
+  lines: Line[];
+  notes: Note[];
 }
 
 /** characters of the meetings that the model reads for one answer: about 20 seconds of reading for a laptop without a graphics card */
@@ -39,6 +53,12 @@ export class Finder {
   private list: PastMeeting[] = [];
   private readonly docs = new Map<string, { key: string; doc: Doc }>();
   private latest = 0;
+  /** the search is only in these meetings */
+  private only: Set<string> | null = null;
+  /** the folder of the meeting that the question is about; null: all of them */
+  private dir: string | null = null;
+  /** the model was started beside a recording, so it takes less of the computer */
+  private modest = false;
   private child?: ChildProcess;
   /** the model that the child has loaded */
   private loaded = '';
@@ -51,15 +71,27 @@ export class Finder {
   private gpu = true;
 
   constructor(
-    private readonly o: { script: string; node?: string; model(): string | null; hold(): void; release(): void; waiting(): boolean; changed(): void },
+    private readonly o: {
+      script: string;
+      node?: string;
+      model(): string | null;
+      hold(): void;
+      release(): void;
+      waiting(): boolean;
+      changed(): void;
+      /** the call that is being recorded */
+      going(): Going | null;
+      /** the computer can answer now. While recording, only if the live text can spare it */
+      able(): boolean;
+    },
   ) {}
 
-  /** The list of past meetings is on the screen: what it has is what gets searched. */
+  /** The meetings there are now: what gets searched. */
   async open(list: PastMeeting[]): Promise<void> {
     this.list = list.filter((m) => m.text === 'some');
     const here = new Set(this.list.map((m) => m.dir));
     for (const dir of this.docs.keys()) if (!here.has(dir)) this.docs.delete(dir);
-    await this.search(this.state.query);
+    if (this.state.query.trim()) await this.search(this.state.query);
     // a name can have been corrected in the meeting that was just read
     for (const { from } of this.state.answer?.said ?? []) {
       for (const f of from) if (f.kind === 'line' && f.line !== null) f.who = this.docs.get(f.dir)?.doc.entries[f.line]?.who ?? f.who;
@@ -67,26 +99,60 @@ export class Finder {
     this.o.changed();
   }
 
-  /** Forgets the search and the meetings, and gives their memory back. */
-  close(): void {
+  /** Forgets the search and the answer. */
+  clear(): void {
     this.latest++;
+    this.only = null;
+    this.drop();
+    Object.assign(this.state, { query: '', results: null });
+  }
+
+  /** A recording begins and needs the computer: the memory is given back, and a question waits for the end of the call. */
+  yield(): void {
+    this.docs.clear();
+    const a = this.state.answer;
+    if (this.busy) {
+      this.drop();
+      this.state.answer = { ...a!, step: 'later', said: [] };
+    }
+    this.end();
+    this.o.changed();
+  }
+  /** The live text falls behind: what is being answered beside it waits for the end of the call. */
+  spare(): void {
+    if (this.busy) this.yield();
+  }
+  /** The recording is over: a question may have been waiting for that. */
+  resume(): void {
+    // it had less of the computer than it can get now
+    if (this.modest && !this.busy) this.end();
+    if (this.state.answer?.step === 'later') this.again();
+  }
+  /** the question once more, about the same meeting */
+  private again(): void {
+    const { question, about } = this.state.answer!;
+    this.ask(question, about, this.dir);
+  }
+
+  close(): void {
+    this.clear();
     this.docs.clear();
     this.list = [];
-    Object.assign(this.state, { query: '', results: null, answer: null });
     this.end();
   }
 
-  async search(query: string): Promise<void> {
+  /** only: the folders of the meetings to look in, when that isn't all of them */
+  async search(query: string, only: Set<string> | null = this.only): Promise<void> {
     const mine = ++this.latest;
     query = query.slice(0, LONGEST);
     this.state.query = query;
-    if (this.state.answer && this.state.answer.question !== query.trim()) this.drop();
+    this.only = only;
     if (!query.trim()) this.state.results = null;
     this.o.changed();
     const docs = await this.read();
     // something else was typed meanwhile
     if (mine !== this.latest) return;
-    this.state.results = query.trim() ? search(docs, query) : null;
+    this.state.results = query.trim() ? search(only ? docs.filter((d) => only.has(d.dir)) : docs, query) : null;
     this.o.changed();
   }
 
@@ -107,19 +173,30 @@ export class Finder {
     return out;
   }
 
-  ask(question: string): void {
+  /** dir: the folder of the meeting it is about, unless that is all of them */
+  ask(question: string, about: About = 'all', dir: string | null = null): void {
     question = question.trim().slice(0, LONGEST);
     if (!question) return;
     this.drop();
     const model = this.o.model();
-    this.state.answer = { question, step: model ? 'looking' : 'model', why: '', said: [] };
-    if (this.state.query.trim() !== question) void this.search(question);
-    if (model) this.begin(model);
+    this.dir = about === 'all' ? null : dir;
+    const able = this.o.able();
+    this.state.answer = { question, about, step: !model ? 'model' : able ? 'looking' : 'later', why: '', said: [] };
+    if (model && able) this.begin(model);
     this.o.changed();
   }
   /** a model was chosen or downloaded: a question may have been waiting for it */
   ready(): void {
-    if (this.state.answer?.step === 'model' && this.o.model()) this.ask(this.state.answer.question);
+    if (this.state.answer?.step === 'model' && this.o.model()) this.again();
+  }
+  /** Another page: an answer that is complete was read. One that is still to come goes along. */
+  leave(): void {
+    if (this.state.answer && !this.busy && this.state.answer.step !== 'later') this.state.answer = null;
+  }
+  /** the answer was read, or is not wanted */
+  forget(): void {
+    this.drop();
+    this.o.changed();
   }
 
   /** What is being answered is not wanted any more. The model stays loaded for the next question. */
@@ -138,7 +215,9 @@ export class Finder {
   private begin(model: string): void {
     // two models at once are too much for most computers, and somebody is waiting for this one
     this.o.hold();
-    if (this.child && this.loaded !== model) this.stop();
+    const modest = !!this.o.going();
+    if (this.child && (this.loaded !== model || this.modest !== modest)) this.stop();
+    this.modest = modest;
     this.child ??= this.start(model);
     this.prompt = null;
     this.listen();
@@ -173,7 +252,14 @@ export class Finder {
       this.o.release();
     });
     const cores = cpus().length;
-    this.sendTo(child, { t: 'load', model, gpu, threads: Math.max(Math.min(4, cores), Math.floor(cores / 2)) });
+    // beside a recording the speech model comes first, and so does the call itself
+    if (this.modest && child.pid)
+      try {
+        setPriority(child.pid, constants.priority.PRIORITY_LOW);
+      } catch {
+        /* it then only takes fewer cores */
+      }
+    this.sendTo(child, { t: 'load', model, gpu, threads: this.modest ? Math.max(1, Math.floor(cores / 4)) : Math.max(Math.min(4, cores), Math.floor(cores / 2)) });
     return child;
   }
 
@@ -199,10 +285,20 @@ export class Finder {
     this.settle(a.said.length ? 'done' : 'none');
   }
 
+  /** the one meeting that a question is about: from the call that is going on, or from its folder */
+  private async one(dir: string): Promise<Doc[]> {
+    const now = this.o.going();
+    if (now?.dir === dir) return now.lines.length ? [prepare({ ...now, people: [...new Set(now.lines.map(speakerLabel))].filter((p) => p !== 'Other side'), minutes: null })] : [];
+    const m = await readMeeting(dir);
+    return m?.lines.length ? [prepare({ ...m, minutes: savedMinutes(dir) })] : [];
+  }
+
   private async look(id: number, question: string, aim: string): Promise<void> {
-    const docs = await this.read();
+    const { dir } = this;
+    const docs = dir ? await this.one(dir) : await this.read();
     if (id !== this.id) return;
-    const found = passages(docs, question, readAim(aim, question), MOST);
+    // in one meeting, "yesterday" is something that was said there
+    const found = passages(docs, question, { ...readAim(aim, question), ...(dir ? { time: null, latest: false } : {}) }, MOST);
     if (!found.length) return this.settle('none');
     this.closer = found.length > CLOSER ? found.slice(0, CLOSER) : [];
     this.put(question, found);

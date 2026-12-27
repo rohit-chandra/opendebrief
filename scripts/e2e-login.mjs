@@ -115,7 +115,7 @@ if (os !== 'darwin') {
 }
 if (faked) rmSync(inCall);
 await browser?.close();
-check(await until(async () => (await main.textContent()) === 'Start listening', 90_000), 'and the recording ends with the call');
+check(await until(async () => (await page.evaluate(() => document.body.dataset.phase)) === 'idle', 90_000), 'and the recording ends with the call');
 check(readdirSync(path.join(work, 'meetings')).length === 1, 'it is saved');
 
 // the finished meeting is in the window now, and the switches are on the first page. On a Mac a click in the Dock brings the window

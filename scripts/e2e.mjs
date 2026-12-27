@@ -51,7 +51,8 @@ const app = await _electron.launch({ executablePath: packaged ?? (await import('
 const page = await app.firstWindow();
 page.on('console', (m) => console.log('window:', m.text()));
 const main = page.locator('#main');
-const says = (text, timeout) => main.filter({ hasText: text }).waitFor({ timeout });
+const phase = () => page.evaluate(() => document.body.dataset.phase);
+const reaches = (what, timeout) => page.locator(`body[data-phase="${what}"]`).waitFor({ timeout });
 await page.waitForFunction(() => document.getElementById('main').textContent);
 if (await guided(page)) {
   // the models are downloaded while the questions of the setup are answered, and then the home page opens by itself
@@ -72,7 +73,7 @@ if (process.env.E2E_SPEECH) {
   await used.waitFor({ timeout: 540_000 });
   await page.screenshot({ path: path.join(work, 'speech.png') });
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
+  await page.locator('#go-home').click();
 }
 const mouseTool = { win32: ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/mouse.ps1')], linux: [process.execPath, path.join(root, 'scripts/mouse-linux.mjs')], darwin: [path.join(work, 'mouse')] }[os];
 // built before the recording, because it takes all of a small Mac
@@ -91,7 +92,7 @@ if (packaged && named) {
 const t1 = Date.now();
 const started = new Date().toDateString();
 if (!callPage) await main.click();
-await says('Stop', 90_000).catch(async (e) => {
+await reaches('recording', 90_000).catch(async (e) => {
   console.log('window says:', await page.locator('body').innerText());
   throw e;
 });
@@ -163,12 +164,12 @@ if (packaged) {
   const close = await mouse(`rest:${middle},${floor - 12} tap:${middle + 124},${floor - 34}`, 'desktop-open.png');
   check(close === '[0,0]' && !(await where()).shown, `its close button hides it: ${close}`);
   // the test's window covered this one
-  check((await main.textContent()) === 'Stop', 'and the recording goes on');
+  check((await phase()) === 'recording', 'and the recording goes on');
   await float.click();
 } else {
   await float.click();
   await float.filter({ hasText: 'Show' }).waitFor({ timeout: 5000 });
-  check(!(await where()).shown && (await main.textContent()) === 'Stop', 'it can be hidden while the recording goes on');
+  check(!(await where()).shown && (await phase()) === 'recording', 'it can be hidden while the recording goes on');
   await float.click();
 }
 await float.filter({ hasText: 'Hide' }).waitFor({ timeout: 5000 });
@@ -201,23 +202,34 @@ await until(truth.at(-1).end + (packaged ? 6000 : 2500));
 const share = (await windows()).map(([pid, type, sec]) => `${type} ${Math.round(((sec - (before.get(pid) ?? 0)) / (Date.now() - from)) * 100_000)}%`);
 console.log(`the windows while recording, as part of one core: ${share.join(', ')}`);
 const warnings = await page.locator('#warnings').innerText();
+if (process.env.E2E_SUMMARY && !packaged) {
+  // the call can be asked about while it goes on
+  await page.locator('#question').fill('Who writes the release notes?');
+  await page.locator('#question').press('Enter');
+  const t = Date.now();
+  await page.locator('.answer .fine, .answer:has-text("right after the call"), .answer:has-text("seem to say")').first().waitFor({ timeout: 180_000 });
+  console.log(`during the call, after ${Math.round((Date.now() - t) / 1000)} s: ${(await page.locator('.answer').innerText()).replaceAll('\n', ' | ')}`);
+  await page.screenshot({ path: path.join(work, 'asked-live.png') });
+  await page.locator('.answer .icon').click();
+}
 await field.pressSequentially('meet again on Thurs');
 const t2 = Date.now();
 if (packaged) {
   // an overloaded test machine can open the recorder later than the click comes: a person presses again
-  for (let i = 0; i < 3 && (await main.textContent()) === 'Stop'; i++) {
+  for (let i = 0; i < 3 && (await phase()) === 'recording'; i++) {
     if (i) console.log('Stop had to be pressed again');
     await mouse(`rest:${middle},${floor - 12} tap:${middle - 104},${floor - 34}`);
-    await main.filter({ hasNotText: 'Stop' }).waitFor({ timeout: 5000 }).catch(() => {});
+    await page.locator('body:not([data-phase="recording"])').waitFor({ timeout: 5000 }).catch(() => {});
   }
 } else await main.click();
-await says('Start listening', 150_000);
+await reaches('idle', 150_000);
+await page.locator('body[data-view="done"]').waitFor({ timeout: 10_000 });
 if (packaged) check(true, 'its Stop button ends the recording');
 console.log(`finished ${Date.now() - t2} ms after Stop`);
 await page.screenshot({ path: path.join(work, 'done.png') });
 if (slow) {
   check((await page.locator('#warnings').innerText()).includes('Still writing down'), 'behind after Stop, the window says so and is free for the next call');
-  await page.locator('#tabs').waitFor({ timeout: 600_000 });
+  await page.locator('#result').waitFor({ timeout: 600_000 });
   console.log(`the text was complete ${Math.round((Date.now() - t2) / 1000)} s after Stop`);
 }
 const summed = packaged || process.env.E2E_SUMMARY;
@@ -239,8 +251,9 @@ if (summed) {
   if (emailed) {
     // it is off until somebody wants it, and then follows each summary
     check((await page.locator('.letter').count()) === 0, 'no email is drafted until somebody wants it');
-    await panel.getByRole('button', { name: 'Draft a follow-up email after each call' }).click();
-    await page.locator('.letter').click();
+    await page.locator('#sharing').click();
+    await page.locator('#share-email').click();
+    await page.locator('#email[open]').waitFor({ timeout: 10_000 });
     const email = await page.locator('#email .text').inputValue();
     check(/^Hi \w+,\n/.test(email) && email.includes('Who does what'), `the follow-up email is drafted: ${email.replace(/\s+/g, ' ').slice(0, 600)}`);
     await page.waitForTimeout(400);
@@ -250,7 +263,11 @@ if (summed) {
 }
 
 // the meeting is in the list of past ones, and opens again
-await page.locator('#tab-lines').click();
+const transcript = async () => {
+  if (await page.locator('#lines').isHidden()) await page.locator('#show-lines').click();
+  await page.locator('#lines li').first().waitFor({ timeout: 10_000 });
+};
+await transcript();
 const written = await page.locator('#lines li').allInnerTexts();
 // without the names: Speaker 1 is not a word that was said
 const spoken = (await page.locator('#lines li p').allTextContents()).join(' ');
@@ -261,12 +278,12 @@ const row = page.locator('#past .meeting');
 await row.first().waitFor({ timeout: 10_000 });
 const listed = await row.allInnerTexts();
 if (named) check((await page.locator('#past .title').innerText()) === 'Release', "it goes by the title in the call window");
-check(listed.length === 1 && /\d:\d\d/.test(listed[0]) && (await page.locator('#past h2').innerText()) === day(), `it is in the list of past meetings: ${listed.join(' | ').replaceAll('\n', ', ')}`);
+check(listed.length === 1 && /\d:\d\d/.test(listed[0]) && (await page.locator('#past h2').innerText()) === 'This week' && listed[0].startsWith(day()), `it is in the list of meetings: ${listed.join(' | ').replaceAll('\n', ', ')}`);
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(work, 'past.png') });
 
 // search: a word that was said leads to its line
-const query = page.locator('#query');
+const query = page.locator('#look');
 const [word] = /[a-z]{7,}/i.exec(spoken) ?? /[a-z]{4,}/i.exec(spoken);
 const start = word.toLowerCase().slice(0, -1);
 await query.fill(start.toUpperCase());
@@ -277,13 +294,13 @@ await page.locator('.hit').first().click();
 const foundLine = page.locator('#lines li.found');
 await foundLine.waitFor({ timeout: 10_000 });
 check((await foundLine.innerText()).toLowerCase().includes(start), 'and opens the transcript at its line');
-await page.locator('#back').filter({ hasText: 'Results' }).click();
+await page.locator('#back').filter({ hasText: 'All meetings' }).click();
 await page.locator('.hit').first().waitFor({ timeout: 10_000 });
 if (summed && !byVoice) {
   const t4 = Date.now();
-  await query.fill('Who will write the release notes?');
-  await query.press('Enter');
-  await page.locator('.answer .fine, .answer button.do, .answer:has-text("don’t seem to say")').first().waitFor({ timeout: 400_000 });
+  await page.locator('#question').fill('Who will write the release notes?');
+  await page.locator('#question').press('Enter');
+  await page.locator('.answer .fine, .answer button.do, .answer:has-text("seem to say")').first().waitFor({ timeout: 400_000 });
   console.log(`answered in ${Math.round((Date.now() - t4) / 1000)} s: ${(await page.locator('.answer').innerText()).replaceAll('\n', ' | ')}`);
   await page.screenshot({ path: path.join(work, 'answer.png') });
   check(/notes/i.test(await page.locator('.answer .source').first().innerText({ timeout: 5000 }).catch(() => '')), 'a question gets an answer with the right quote');
@@ -298,8 +315,7 @@ if (summed) {
   await page.locator('#summary .gist').waitFor({ timeout: 10_000 });
   check(true, 'opened again, it has its summary');
 }
-await page.locator('#tab-lines').click();
-await page.locator('#lines li').first().waitFor({ timeout: 10_000 });
+await transcript();
 check((await page.locator(named || summed ? '#empty' : '#title').innerText()).startsWith(`${day()}, `) && JSON.stringify(await page.locator('#lines li').allInnerTexts()) === JSON.stringify(written), 'opened again, it has the same lines with the same times');
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(work, 'old.png') });
@@ -340,14 +356,13 @@ await page.locator('#undo').waitFor({ timeout: 10_000 });
 check(JSON.stringify(await names()) === JSON.stringify(namesBefore.map((n) => (n === who ? 'Ana Ruiz' : n))), `a name can be corrected: ${await page.locator('#change').innerText()}`);
 check(saved()[0].speaker === 'Ana Ruiz' && readFileSync(path.join(files, 'transcript.md'), 'utf8') === mdBefore.replaceAll(`**${who}** (`, '**Ana Ruiz** ('), 'the files have it too');
 // who spoke how much, with the corrected name, and from there back into the transcript
-await page.locator('#tab-talk').click();
 const talkers = (await page.locator('.talker').allInnerTexts()).map((t) => t.replaceAll('\n', ' '));
 const shares = talkers.map((t) => Number(/(\d+)%$/.exec(t)?.[1]));
 const heardOf = new Set((await names()).map((n) => n.trim()));
 check(talkers.length === heardOf.size && talkers.some((t) => t.includes('Ana Ruiz')) && Math.abs(shares.reduce((a, b) => a + b, 0) - 100) <= talkers.length, `talk time: ${talkers.join(', ')}`);
 await page.waitForTimeout(1200);
 await page.screenshot({ path: path.join(work, 'talk.png') });
-await page.locator('.talker', { hasText: 'Ana Ruiz' }).locator('.lane').click({ position: { x: 2, y: 9 } });
+await page.locator('.talker', { hasText: 'Ana Ruiz' }).locator('.lane').click({ position: { x: 2, y: 5 } });
 await page.locator('#lines li.found').waitFor({ timeout: 10_000 });
 check((await page.locator('#lines li.found').innerText()) === (await page.locator('#lines li', { has: page.locator('.who', { hasText: 'Ana Ruiz' }) }).first().innerText()), 'a press on a lane opens the transcript there');
 await page.locator('#undo').click();
@@ -355,11 +370,11 @@ await page.locator('#undo').waitFor({ state: 'hidden', timeout: 10_000 });
 check(JSON.stringify(await names()) === JSON.stringify(namesBefore) && JSON.stringify(saved()) === jsonBefore && readFileSync(path.join(files, 'transcript.md'), 'utf8') === mdBefore, 'and it can be taken back');
 await page.locator('#back').click();
 await row.first().waitFor({ timeout: 10_000 });
-await page.locator('#back').click();
+await page.locator('#go-home').click();
 await page.locator('body[data-view="home"]').waitFor({ timeout: 10_000 });
 const recorded = () => readdirSync(meetings).length;
 if (callPage) {
-  check(recorded() === 1 && (await main.textContent()) === 'Start listening', 'stopped by hand, it leaves that call alone though it goes on');
+  check(recorded() === 1 && (await phase()) === 'idle', 'stopped by hand, it leaves that call alone though it goes on');
   await callPage.context().browser().close();
 }
 if (packaged && process.env.E2E_CHROME) {
@@ -370,14 +385,14 @@ if (packaged && process.env.E2E_CHROME) {
   check(recorded() === 1, 'the page before joining is not recorded');
   await meet.evaluate(() => meet('call'));
   const joined = Date.now();
-  await says('Stop', 40_000).catch(() => {});
-  check((await main.textContent()) === 'Stop', `a Meet call starts it by itself, ${Date.now() - joined} ms after joining`);
+  await reaches('recording', 40_000).catch(() => {});
+  check((await phase()) === 'recording', `a Meet call starts it by itself, ${Date.now() - joined} ms after joining`);
   await page.screenshot({ path: path.join(work, 'by-itself.png') });
   await page.waitForTimeout(8000);
   await meet.evaluate(() => meet('after'));
   const gone = Date.now();
-  await says('Start listening', 60_000).catch(() => {});
-  check(recorded() === 2 && (await main.textContent()) === 'Start listening', `and leaving ends it, after ${Date.now() - gone} ms`);
+  await reaches('idle', 60_000).catch(() => {});
+  check(recorded() === 2 && (await phase()) === 'idle', `and leaving ends it, after ${Date.now() - gone} ms`);
   console.log(readFileSync(path.join(meetings, readdirSync(meetings).sort()[1] ?? '', 'log.txt'), 'utf8'));
   await meet.context().browser().close();
 }

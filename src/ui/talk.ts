@@ -1,4 +1,4 @@
-// The Talk time tab of a finished meeting: one ribbon for how the talking was shared, and below it a lane for each
+// Who talked in a finished meeting, beside its summary: one ribbon for how the talking was shared, and below it a lane for each
 // person that shows when they spoke. A press on a lane goes to that place in the transcript.
 
 import { clock } from '../transcript';
@@ -44,8 +44,8 @@ export class TalkTime {
     ribbon.ariaHidden = 'true';
     const ends = el('div', 'ends', '', el('span', '', clock(0)), el('span', '', clock(end)));
     ends.ariaHidden = 'true';
-    const more = people.some((t) => t.who === 'Other side') ? ' “Other side” is everyone who could be told apart neither by name nor by voice.' : '';
-    this.box.replaceChildren(ribbon, ...people.map((t) => this.row(t, lines, end)), ends, el('p', 'fine', `Press a lane to read what was said there, or a name to correct it. When two people talk at once, it counts for both.${more}`), this.tip);
+    const more = people.some((t) => t.who === 'Other side') ? [el('p', 'fine', '“Other side” is everyone who could be told apart neither by name nor by voice.')] : [];
+    this.box.replaceChildren(el('h2', '', 'Who talked'), ribbon, ...people.map((t) => this.row(t, lines, end)), ends, ...more, this.tip);
   }
 
   private part(t: Talk): HTMLElement {

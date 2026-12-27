@@ -11,7 +11,8 @@
 .faces { display: flex; flex: none; }
 .faces .face { --on: var(--raised); width: 32px; height: 32px; margin-left: -5px; box-shadow: 0 0 0 2.5px var(--on); font-size: 11.5px; }
 .faces .face:first-child { margin-left: 0; }
-.face { --who: var(--p1); border-radius: 50%; display: grid; place-items: center; font-weight: 650; color: var(--who); background: color-mix(in oklab, var(--who) 24%, #0d1020); }
+.face[data-hue] { --who: var(--p1); }
+.face { border-radius: 50%; display: grid; place-items: center; font-weight: 650; color: var(--who); background: color-mix(in oklab, var(--who) 24%, #0d1020); }
 .face[data-hue="1"] { --who: var(--p2); }
 .face[data-hue="2"] { --who: var(--p3); }
 .face[data-hue="3"] { --who: var(--p4); }

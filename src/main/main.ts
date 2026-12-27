@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, nativeTheme, net, protocol, shell } from 'electron';
+import { app, BrowserWindow, clipboard, ipcMain, nativeTheme, net, protocol, shell } from 'electron';
 import { isTier, type Tier } from '../minutes/model';
 import { existsSync, mkdirSync, promises as fs, readFileSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
@@ -20,7 +20,7 @@ import { cleanName, setSpeakers, speakerFor, suggestions } from './correct';
 import { ModelProcess } from './engineProcess';
 import { allowNames } from './helpers';
 import { Finder } from './find';
-import { History, readMeeting } from './history';
+import { History, readMeeting, type PastMeeting } from './history';
 import { jiraAccount } from './jiraWindow';
 import { byLogin, followMove, openAtLogin, openedAtLogin, opensAtLogin } from './login';
 import { followUp } from './emailWindow';
@@ -93,6 +93,9 @@ const finder = new Finder({
   hold: () => minutes.hold('question'),
   release: () => minutes.release('question'),
   waiting: () => minutes.waiting,
+  going: () => (session && state.call ? { dir: session.dir, ...session.state } : null),
+  // the live text comes first: with little memory, or when it falls behind, a question waits for the end of the call
+  able: () => free() || (state.phase === 'recording' && totalmem() >= SMALL_MEMORY && !!session?.state.ready && session.state.behindMs < BUSY_MS),
   changed: () => show(),
 });
 
@@ -153,6 +156,8 @@ let session: Session | undefined;
 const writing = new Set<Session>();
 /** below this, the speech and summary models don't stay loaded side by side */
 const SMALL_MEMORY = 12 * 2 ** 30;
+/** this far behind, the live text needs all of the computer */
+const BUSY_MS = 5000;
 /** the finished meeting in the window: the one that just ended, or an old one */
 let viewing: { dir: string; state: SessionState; old: boolean; last?: { change: Correction; speakers: Map<number, string | null>; kept: boolean } } | null = null;
 /** the finished meeting in the window, once it has its summary */
@@ -161,6 +166,16 @@ function summedUp() {
   return viewing && m && m.step === 'done' ? { dir: viewing.dir, title: viewing.state.title ?? m.minutes.title, startedAt: viewing.state.startedAt, lines: viewing.state.lines, minutes: m.minutes } : null;
 }
 const history = new History();
+/** all finished meetings, newest first */
+let meetings: PastMeeting[] = [];
+/** Reads the folders again, of which only the changed ones take time. */
+async function refresh(): Promise<void> {
+  meetings = await history.list(places());
+  // the one that is being recorded has its own place in the window
+  if (state.call) meetings = meetings.filter((m) => m.dir !== session?.dir);
+  void finder.open(meetings);
+  if (win && !win.isDestroyed()) win.webContents.send('meetings', meetings);
+}
 const cores = cpus().length;
 const loaded = new Models({
   // half the cores at most, so the call itself stays smooth
@@ -170,7 +185,7 @@ const loaded = new Models({
   keepMs: totalmem() < SMALL_MEMORY ? 0 : KEEP_MS,
 });
 let bar: Bar | undefined;
-const state: AppState = { os, guide: null, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), email: email.show(null, ''), calendar: calendar.account.state };
+const state: AppState = { os, guide: null, page: 'home', call: null, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, find: finder.state, bar: false, auto: settings.auto, login: false, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), email: email.show(null, ''), calendar: calendar.account.state };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -191,25 +206,36 @@ const calls = new Calls(exe('opendebrief-callwindow'), {
 });
 
 let queued = false;
+/** how many summaries the list of meetings knows of */
+let summaries = 0;
 /** at most ten updates a second reach the window */
 function show(): void {
   if (queued) return;
   queued = true;
   setTimeout(() => {
     queued = false;
-    const shown = state.phase === 'recording' || state.phase === 'stopping' ? session : viewing;
+    const going = state.phase === 'recording' || state.phase === 'stopping' ? session : undefined;
+    state.call = going ? { startedAt: going.state.startedAt } : null;
+    const shown = going && state.page !== 'done' ? going : viewing;
     state.meeting = shown?.state ?? null;
     state.folder = shown?.dir ?? null;
     state.old = shown === viewing && !!viewing?.old;
     const finishedOne = shown === viewing ? viewing : null;
-    state.sound = finishedOne ? soundsIn(finishedOne.dir) : { me: false, them: false };
+    // what is played now would be in the recording
+    state.sound = finishedOne && !going ? soundsIn(finishedOne.dir) : { me: false, them: false };
     const last = finishedOne?.last;
     state.corrected = last ? { from: last.change.from, to: last.change.to, lines: last.change.lines.length, kept: last.kept } : null;
     state.bar = bar?.shown ?? false;
     state.summary = minutes.show(viewing?.dir);
     state.speech = speech.show(state.language);
     state.jira = jira.show(viewing?.dir, state.summary.meeting?.step === 'done' ? state.summary.meeting.minutes.tasks : undefined);
-    state.email = email.show(state.phase === 'recording' || state.phase === 'stopping' ? null : summedUp(), settings.name);
+    state.email = email.show(summedUp(), settings.name);
+    // an answer must not cost any of the live text
+    if (going && going.state.behindMs > BUSY_MS) finder.spare();
+    if (summaries !== minutes.written) {
+      summaries = minutes.written;
+      void refresh();
+    }
     if (win && !win.isDestroyed()) win.webContents.send('state', state);
     const m = state.meeting;
     bar?.update({ phase: barPhase(), began, startedAt: m?.startedAt ?? 0, level: m?.level ?? { me: 0, them: 0 } });
@@ -281,7 +307,7 @@ async function start(by?: string): Promise<void> {
   state.phase = 'starting';
   state.error = null;
   minutes.hold('recording');
-  finder.close();
+  finder.yield();
   calendar.hush();
   show();
   try {
@@ -301,8 +327,10 @@ async function start(by?: string): Promise<void> {
     await session.start();
     if (by) session.log(`started by itself: a call in ${by}`);
     state.phase = 'recording';
+    state.page = 'live';
+    state.call = { startedAt: session.state.startedAt };
     viewing = null;
-    state.past = state.guide = null;
+    state.guide = null;
     ending = null;
     bar?.hide();
     bar?.show(win);
@@ -349,13 +377,20 @@ async function end(s: Session): Promise<void> {
     writing.delete(s);
     minutes.add(s.dir);
     settle();
+    void refresh();
     show();
   });
   const late = setTimeout(enough, LAST_WORDS_MS);
   await Promise.race([all, waited]);
   clearTimeout(late);
   state.phase = 'idle';
-  viewing = { dir: s.dir, state: s.state, old: false };
+  state.call = null;
+  void refresh();
+  // somebody who reads another meeting meanwhile goes on reading
+  if (state.page === 'live' || state.page === 'home') {
+    viewing = { dir: s.dir, state: s.state, old: false };
+    state.page = 'done';
+  }
   settle();
   if (state.error) {
     // the main window may be minimised, so this one says that nothing is being recorded any more
@@ -377,6 +412,7 @@ async function end(s: Session): Promise<void> {
 function settle(): void {
   if (!free() || writing.size) return;
   loaded.rest();
+  finder.resume();
   minutes.release('recording');
 }
 
@@ -394,37 +430,41 @@ async function finish(): Promise<void> {
   if (closing) win?.close();
 }
 
-async function past(): Promise<void> {
-  const list = await history.list(places());
-  // a recording can have been started meanwhile
-  if (!free()) return;
-  state.past = list;
-  void finder.open(list);
+/** Another page of the window. A recording goes on meanwhile. */
+function turn(page: Exclude<AppState['page'], 'done'>): void {
+  if (state.phase === 'starting' || (page === 'live' && !state.call)) return;
+  state.page = page;
+  finder.leave();
   viewing = null;
-  if (!state.progress) state.error = null;
+  if (!state.progress && free()) state.error = null;
   show();
 }
 
 async function openMeeting(dir: unknown): Promise<void> {
   // only what the list or a brief showed, so the window can't have any other folder read or opened
-  if (typeof dir !== 'string' || !free() || !(state.past?.some((m) => m.dir === dir) || calendar.account.has(dir))) return;
+  if (typeof dir !== 'string' || state.phase === 'starting') return;
+  if (state.call && dir === session?.dir) return turn('live');
+  if (!meetings.some((m) => m.dir === dir) && !calendar.account.has(dir)) return;
   const unfinished = [...writing].find((s) => s.dir === dir);
   if (unfinished) {
     viewing = { dir: unfinished.dir, state: unfinished.state, old: false };
-    state.past = null;
+    state.page = 'done';
     state.error = null;
     return show();
   }
   const m = await readMeeting(dir);
-  if (!free()) return;
+  // a recording can have been started meanwhile
+  if ((state.phase as AppState['phase']) === 'starting') return;
   if (!m) {
-    await past();
+    await refresh();
+    turn('past');
     state.error = `This meeting can't be read any more: ${dir}`;
     return show();
   }
   const why = { some: [], none: ['Nothing was heard in this meeting.'], missing: ['The recording broke off before anything was written down. Any sound that was saved is in the folder.'] }[m.text];
   viewing = { dir: m.dir, state: finished(m.startedAt, m.title, m.lines, m.notes, why), old: true };
-  state.past = null;
+  state.page = 'done';
+  finder.leave();
   state.error = null;
   show();
 }
@@ -462,6 +502,7 @@ function rename(speakers: Map<number, string | null>, then: (now: Line[]) => voi
   try {
     m.lines = setSpeakers(dir, m.lines, speakers);
     then(m.lines);
+    void refresh();
   } catch (e) {
     state.error = `The name could not be saved everywhere in ${dir}: ${(e as Error).message}`;
   }
@@ -490,7 +531,10 @@ ipcMain.handle('note', (_e, meeting: unknown, ms: unknown, text: unknown) => {
 });
 ipcMain.handle('undo', () => undo());
 ipcMain.handle('people', () => people());
-ipcMain.handle('ready', () => show());
+ipcMain.handle('ready', () => {
+  void refresh();
+  show();
+});
 ipcMain.handle('setup', () => setup());
 ipcMain.handle('start', () => start());
 ipcMain.handle('stop', () => stop());
@@ -499,8 +543,15 @@ ipcMain.handle('model', async (_e, tier: unknown) => {
   await minutes.choose(tier);
   finder.ready();
 });
-ipcMain.handle('find', (_e, query: unknown) => typeof query === 'string' && state.past && free() && finder.search(query));
-ipcMain.handle('ask', (_e, question: unknown) => typeof question === 'string' && state.past && free() && finder.ask(question));
+ipcMain.handle('find', (_e, query: unknown, only: unknown) => typeof query === 'string' && finder.search(query, Array.isArray(only) ? new Set(only) : null));
+ipcMain.handle('ask', (_e, question: unknown, about: unknown) => {
+  if (typeof question !== 'string') return;
+  if (about === 'call' && state.call) finder.ask(question, 'call', session!.dir);
+  else if (about === 'meeting' && viewing) finder.ask(question, 'meeting', viewing.dir);
+  else finder.ask(question);
+});
+ipcMain.handle('hush', () => finder.forget());
+ipcMain.handle('copy', async () => viewing && clipboard.writeText(await fs.readFile(path.join(viewing.dir, 'minutes.md'), 'utf8')));
 ipcMain.handle('speech', (_e, quality: unknown) => {
   if (!isQuality(quality) || state.progress) return;
   const done = speech.choose(quality, state.phase === 'setup');
@@ -511,14 +562,18 @@ ipcMain.handle('open', () => viewing && shell.openPath(viewing.dir));
 ipcMain.handle('again', () => viewing && !viewing.state.writing && state.phase === 'idle' && minutes.add(viewing.dir));
 /** nothing is being recorded, or about to be */
 const free = () => state.phase === 'idle' || state.phase === 'setup';
-ipcMain.handle('past', () => past());
+ipcMain.handle('past', () => {
+  // a folder can have been renamed or deleted since
+  void refresh();
+  turn('past');
+});
+ipcMain.handle('live', () => turn('live'));
+ipcMain.handle('settings', () => turn('settings'));
 ipcMain.handle('meeting', (_e, dir: unknown) => openMeeting(dir));
 ipcMain.handle('home', () => {
-  if (!free()) return;
-  viewing = state.past = null;
-  finder.close();
+  void finder.search('');
   void calendar.account.look();
-  show();
+  turn('home');
 });
 ipcMain.handle('name', (_e, name: unknown) => {
   if (typeof name !== 'string') return;
@@ -553,7 +608,8 @@ ipcMain.handle('language', (_e, language: unknown) => {
 ipcMain.handle('guide', () => {
   if (!free()) return;
   state.guide = 'again';
-  viewing = state.past = null;
+  state.page = 'home';
+  viewing = null;
   show();
 });
 ipcMain.handle('guided', () => {
@@ -565,6 +621,7 @@ ipcMain.handle('guided', () => {
 });
 ipcMain.handle('window', () => {
   raise();
+  if (state.call) turn('live');
   if (ending === 'failed') bar?.hide();
   show();
 });
@@ -612,8 +669,8 @@ app.whenReady().then(() => {
   const quiet = openedAtLogin() && state.phase !== 'setup' && !state.guide;
   win = new BrowserWindow({
     show: !quiet,
-    width: 760,
-    height: 720,
+    width: 1080,
+    height: 740,
     minWidth: 480,
     minHeight: 420,
     title: 'OpenDebrief',
