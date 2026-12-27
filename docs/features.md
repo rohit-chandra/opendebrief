@@ -1,0 +1,786 @@
+# Features
+
+Everything OpenDebrief does today. For how it is built, see [architecture.md](architecture.md).
+
+| Feature | In short |
+| --- | --- |
+| [Ask your AI assistant about your meetings](#ask-your-ai-assistant-about-your-meetings) | OpenCode, Claude, Codex and others look things up in your past meetings, if you turn it on |
+| [Guided setup](#guided-setup) | One question at a time the first time, and then a home page with three buttons |
+| [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
+| [Your own notes during the call](#your-own-notes-during-the-call) | Jot a few words, and the summary tells you what was said about them |
+| [Talk time](#talk-time) | How much each person spoke, and when |
+| [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
+| [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
+| [Jira tickets from tasks](#jira-tickets-from-tasks) | Review the tasks of a meeting, and create the ones you approve in Jira |
+| [Search and ask your past meetings](#search-and-ask-your-past-meetings) | Find any line, or ask a question and get an answer with quotes |
+| [Hear a line again, and correct a name](#hear-a-line-again-and-correct-a-name) | Click a line to play it, press a name to put it right |
+| [Two speech models for English](#two-speech-models-for-english) | The most accurate one, or a light one for older computers |
+| [Summary and tasks](#summary-and-tasks) | What was decided, and who has to do what, when the meeting ends |
+| [Windows, macOS and Linux](#windows-macos-and-linux) | The same app on all three |
+| [Past meetings](#past-meetings) | Every recording with its title, date and time, and its transcript |
+| [Floating recorder](#floating-recorder) | Dots at the bottom of the screen while you record |
+| [Live view](#live-view) | A window that moves with the voices, with the text below |
+| [Voices told apart](#voices-told-apart) | Speaker 1, Speaker 2 and so on, live, when there is no name |
+| [Speaker names](#speaker-names) | Names read from the call window, never guessed |
+| [Live transcript](#live-transcript) | Text a second or two after someone speaks |
+| [Two sound tracks and echo removal](#two-sound-tracks-and-echo-removal) | You and the call are kept apart, with or without headphones |
+| [Speech model on your computer](#speech-model-on-your-computer) | One download, then no network |
+| [A folder for each meeting](#a-folder-for-each-meeting) | Transcript, sound and log, saved as you go |
+| [Keeps going when something breaks](#keeps-going-when-something-breaks) | Crashes, unplugged microphones and slow computers |
+
+The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
+mistakes included.
+
+## Ask your AI assistant about your meetings
+
+**Shipped December 26, 2026**
+
+<img src="media/assistants.gif" width="760" alt="In Settings, the reading is turned on and the command for OpenCode is copied. A moment later the window says that OpenCode has read the meetings" />
+
+Ask OpenCode, Claude Code, Codex or another assistant on your computer *What did I promise Priya?* or *Write to Tom about the new price*. It
+looks the answer up in your past meetings and says which one it comes from.
+
+### Turn it on
+
+It is off until you choose an assistant. The [setup](#guided-setup) asks for one. To add another, or to do it later, open **Settings**, press **Choose an
+assistant**, and switch on **Let assistants read my meetings**. Then connect the assistants you use:
+
+| Assistant | What to press |
+| --- | --- |
+| **OpenCode**, **Claude Code**, **Codex** | **Copy command**, then paste it in a terminal. If the assistant is open, start it again |
+| **Claude**, the app for Windows and macOS | **Add**. Claude opens and asks if you want to install it |
+| **Cursor**, **VS Code** | **Add**. The program opens and asks if you want to install it |
+| Any other that speaks MCP | **Copy settings**, then paste them in its MCP settings |
+
+The Codex app and its editor extension use the same settings as Codex in the terminal, so one command is enough for all three.
+
+Once an assistant has read something, the window shows a green dot and when that was.
+
+### What an assistant can do
+
+| It can | It can't |
+| --- | --- |
+| Search everything that was said, and the summaries | Change or delete anything |
+| List your meetings by day or person | Hear the sound files |
+| Read a summary, with [your own notes](#your-own-notes-during-the-call), or a transcript | Read any other file through OpenDebrief |
+| List tasks, yours or someone else's | Know whether a task is done |
+
+OpenDebrief doesn't have to be open for this.
+
+**What leaves your computer:** OpenDebrief itself sends nothing. But what an assistant reads goes where the assistant runs, such as Anthropic's
+servers for Claude, OpenAI's for Codex, or those of the model you chose in OpenCode. Check that your meetings may be shared that way, especially at work.
+
+**To stop it,** turn the same switch off. Assistants that are connected stay in their own lists, but get nothing any more, from the next
+question on.
+
+**Limits today:**
+
+- Tested in the real OpenCode and Codex programs, with a stand-in for their AI model, and with the official MCP libraries. Not yet inside the Claude app,
+  Cursor or VS Code themselves.
+- The commands for OpenCode, Claude Code and Codex need the version for the terminal, not only the desktop app.
+- It finds words, not meanings. Assistants usually try other words when the first ones find nothing.
+- Tasks are listed only for meetings that have a [summary](#summary-and-tasks).
+- If you move OpenDebrief to another folder, connect your assistants again. On a Mac, put it in Applications first.
+- On a Mac, the system may ask whether the assistant may read your Documents, because that is where the meetings are.
+
+*The GIF is the real app on Linux, where there is no Claude app to list. The meetings are made up, and a stand-in for OpenCode does the reading.*
+
+## Guided setup
+
+**Shipped December 26, 2026**
+
+<img src="media/setup.gif" width="500" alt="Six questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
+
+The first time you open OpenDebrief, it asks one thing at a time. Each page has one question, and **Back** changes an earlier answer.
+
+1. **What do you speak in your calls?** It starts with your computer's language.
+2. **How should it listen?** One of the [two speech models](#two-speech-models-for-english), with the one that fits your computer already chosen. Only English
+   has this page. From here on the model downloads while you answer the rest.
+3. **What is your name in calls?** You can skip it.
+4. **Want a summary after each call?** One of three [summary models](#summary-and-tasks), or **Not now**.
+5. **Ask your AI about your meetings?** [OpenCode, Claude Code, Codex or another assistant](#ask-your-ai-assistant-about-your-meetings), or **Not now**, which is
+   chosen beforehand.
+6. **Let it run by itself?** Whether it [starts and stops with your calls](#starts-and-stops-with-your-calls) and
+   [opens when your computer starts](#opens-when-your-computer-starts).
+
+If the speech model is still on its way after the last question, the window shows how far it is. Then the home page opens by itself.
+
+**The home page is short:** **Start listening**, **Past meetings** and **Settings**. Everything the setup asked is in **Settings**, where
+**Go through the setup again** also opens the guide once more.
+
+| What happens | What OpenDebrief does |
+| --- | --- |
+| You used OpenDebrief before this | Opens with the home page. Your answers are in **Settings** |
+| The download breaks off | Says why, keeps your answers, and offers **Try again** |
+| You close the window halfway | Starts the setup again next time. Your name, language and switches are kept |
+| A call begins during your first setup | Doesn't record it: nothing is recorded before you were asked |
+| A call begins while you go through the setup again | Records it, as always |
+
+**Limits today:** the summary model goes on downloading on the home page. If you close the app before it is there, choose it again in **Settings**.
+
+*This GIF is the real app with a real download. The wait for the rest of the download is sped up.*
+
+## Opens when your computer starts
+
+**Shipped December 26, 2026**
+
+<img src="media/login.gif" width="760" alt="The switch Open when my computer starts is turned on: a small sun rises beside it, and the frame around both switches lights up" />
+
+OpenDebrief can notice a call only while it is open. Turn on **Open when my computer starts** in the [setup](#guided-setup) or in **Settings**, and it opens by itself
+each time you log in. It is off until you turn it on.
+
+**It stays out of the way.** No window comes up: on Windows and Linux it waits minimised in the taskbar, on a Mac in the Dock. When a call
+begins, the [floating recorder](#floating-recorder) shows it, as always. Click OpenDebrief in the taskbar or the Dock to see its window.
+
+| What happens | What OpenDebrief does |
+| --- | --- |
+| Both switches are on | Records every call from joining to leaving, with nothing to press or remember |
+| The speech and voice models aren't downloaded yet | Shows its window, because it can't record without them |
+| You turn it off in Task Manager, System Settings or your Linux desktop's settings | Stays off, and the switch shows it |
+| You put a new download in another folder and open it once | Opens that one from then on |
+| You open it while it is already running | Shows its window |
+
+**Limits today:**
+
+- Closing the window still ends OpenDebrief until you open it or log in again. Minimise it instead.
+- On a Mac, move OpenDebrief to **Applications** first. macOS may ask you to allow it under **System Settings, General, Login Items & Extensions**.
+- A company can forbid it. Then the switch stays off and the window says so.
+- Tested by starting the app the way each system does. Not yet confirmed by restarting a real computer.
+
+## Your own notes during the call
+
+**Shipped December 26, 2026**
+
+<img src="media/notes.gif" width="760" alt="During a call, payment form and backup, urgent? are typed as notes. In the summary, each note stands above what was said about it" />
+
+While a meeting is recorded, there is a field below the live transcript. Jot down a few words when something matters to you, such as *payment form*, and go
+on listening. After the call, the summary follows each of them up.
+
+| To | Do this |
+| --- | --- |
+| **Write a note** | Just start to type in the window, then press Enter |
+| **Get to the field from another app** | Point at the [floating recorder](#floating-recorder) and press its window button |
+| **Change a note** | Press it, and it goes back into the field |
+| **Delete a note** | Press the × beside it |
+
+**What your notes do to the summary**
+
+- **Each note gets an answer of its own:** one or two sentences on what was said about it, with the quote it comes from. No note is left out, however small the
+  subject was in the meeting.
+- **The summary's text gives those subjects more room.** A small model can still pass one over there, but never in its own answer below.
+- **Decisions beside your notes stay.** In a long meeting with many decisions, only the most important ones are listed. Those close to what you noted are
+  always among them.
+- **Tasks** are found in the same way with or without notes.
+
+If nothing was said about a note, it stands there as you wrote it, with the line that was being said at the time.
+
+**Good to know**
+
+- Each note keeps the time at which you began to type it.
+- Notes are saved while you type. If the call ends in the middle of one, it is kept as far as you got.
+- Your words are never changed, also when you [correct a name](#hear-a-line-again-and-correct-a-name) later.
+- They are found by the [search in your past meetings](#search-and-ask-your-past-meetings), and questions use them too.
+- They stay on your computer, in `notes.json` in the meeting's folder, and in `minutes.md` with the summary. Nobody in the call sees them, unless you share your screen.
+- Without a summary model you see your notes all the same, each with the line that was being said.
+
+**Limits today:** notes can be written and changed until the transcript is complete, not afterwards. A note is not a task: "call Ana" stays a note, unless somebody
+said it in the call too. The model is small and can be wrong, so check the quote. Tested on made-up meetings, not yet on real calls.
+
+*The wait for the summary, less than a minute here, is left out of the GIF.*
+
+## Talk time
+
+**Shipped December 26, 2026**
+
+<img src="media/talk.gif" width="760" alt="The Talk time tab shows how the talking was shared, and when each person spoke. Speaker 2 gets a name, and a press on a lane opens the transcript there" />
+
+Did one person do all the talking? Open a finished meeting and press **Talk time**, beside **Transcript**.
+
+| You see | It means |
+| --- | --- |
+| **The ribbon on top** | How the talking was shared. The longer a colour, the more that person spoke |
+| **The time and percentage** | How long each person spoke, and their part of all the talking. Who spoke the most comes first |
+| **The lane under a name** | When they spoke, from the start of the meeting to the end |
+
+- **Point at a lane** to see the time and the words. **Press it** to read on from there in the transcript.
+- **Press a name to correct it,** for example when it says "Speaker 2". The times follow at once, and if you give two voices the same name, they become one person.
+- **It works for older recordings too,** from [Past meetings](#past-meetings), and needs no summary model.
+
+**Limits today:** the times come from the lines of the transcript, so short pauses inside a line count as talking. When two people talk at once, it
+counts for both. It is shown after the call, not during it, and it isn't in the saved files. If a line went to the wrong person, so did its time.
+
+*The meeting in this GIF is made up.*
+
+## Starts and stops with your calls
+
+**Shipped December 25, 2026 · Updated December 26, 2026**
+
+<img src="media/calls.gif" width="760" alt="Nobody presses anything: a call begins, the app starts to write it down, and when the call ends it stops and saves" />
+
+Join a call in Teams, Zoom or Google Meet, and OpenDebrief starts to listen. Leave it, and it stops, saves the transcript and writes the
+[summary](#summary-and-tasks). OpenDebrief has to be open; minimised is fine.
+
+<img src="media/call-signs.svg" width="100%" alt="A recording starts when the call app has the microphone and its window shows a call that can be left. It stops when the microphone is let go and the call is gone or quiet" />
+
+**You always see it.** When it starts by itself, the [floating recorder](#floating-recorder) opens for a few seconds with the word
+"Recording" and a **Stop** button.
+
+| What happens | What OpenDebrief does |
+| --- | --- |
+| You are on the page before joining | Waits until you have joined |
+| You mute yourself, minimise the call or look at another tab | Goes on recording |
+| The connection drops for a moment | Goes on recording |
+| You press **Stop** during the call | Leaves that call alone, and starts again with the next one |
+| Your next call follows right after | Makes a new recording for it |
+| You pressed **Start listening** yourself | Stops when the call ends. Without a call, it goes on until you press **Stop** |
+| A browser uses the microphone for something else | Nothing |
+
+**Company accounts** work like any other, also when you sign in through your company (single sign-on, such as a Microsoft work account).
+OpenDebrief doesn't join the call or connect to your account, so there is nothing to sign in to and nothing for IT to approve there. It only sees that
+the call is open on your screen.
+
+**To turn it off,** switch off **Start and stop with my calls** in the main window. Then only the buttons start and stop a recording.
+
+**Limits today:**
+
+- Tested on made-up calls, not yet confirmed on real ones or with a real company account.
+- It works while OpenDebrief is open. Closing its window ends it. It can [open with your computer](#opens-when-your-computer-starts).
+- If you join with the microphone blocked, it may start only once you unmute.
+- Two calls that follow each other within about five seconds can end up in one recording.
+- After you leave a call by switching to another tab, it can take 20 seconds until it stops, and up to a minute with Teams if Teams
+  keeps the microphone.
+- On a Mac, calls in a browser are noticed only after you have allowed **Accessibility**. The first **Start listening** asks for it.
+
+*The GIF is the real app on a made-up Teams call.*
+
+## Nothing missed
+
+**Shipped December 25, 2026**
+
+<img src="media/catchup.gif" width="760" alt="After Stop, the window says how much is still to be written, and the missing lines appear one by one" />
+
+The sound is recorded from the moment you press **Start listening**, and every bit of it is written down, also on a slow computer.
+
+<img src="media/nothing-missed.svg" width="100%" alt="Four steps. Start: sound is recorded at once while the models load. Call: the text follows as fast as it can. Stop: the sound is saved and the text goes on to the last word, while the next call can start. Rest: the summary is written, and after five minutes the memory is given back" />
+
+| | Before | Now |
+| --- | --- | --- |
+| **You press Start** | Recording began once the models were loaded, a few seconds later | It begins at once. The first words appear when the models are ready |
+| **The computer is slow** | Text that wasn't written two minutes after **Stop** was left out | The app goes on until all of it is there |
+| **The next call begins** | You had to wait for the text of the last one | After ten seconds at most, you can start. Its text comes after the last call's |
+| **You close the window** | The app waited two minutes at most | The window goes away, and the app ends when the text is complete |
+| **No call for 5 minutes** | The models kept about 1.1 GB of memory until you closed the app | They give it back, and load again when you press **Start listening** |
+
+- **While text is still being written,** the window says how much is left. The summary begins when it is complete.
+- **Words are timed right in every call.** From the second stretch of talk on, they could be timed up to half a second late, which gave a
+  word to the wrong person now and then.
+- **If a model can't be loaded or stops,** the sound is still recorded, and the window tells you.
+- **With less than 12 GB of memory,** the models are let go right after each call, to leave room for the summary.
+
+**Limits today:** if the computer shuts down while text is still being written, the rest stays unwritten. The sound is saved, but the app can't
+turn a saved recording into text yet.
+
+*This GIF is the real app, slowed down on purpose so that it can't keep up, and played faster.*
+
+## Jira tickets from tasks
+
+**Shipped December 25, 2026**
+
+<img src="media/tickets.gif" width="760" alt="From the tasks of a meeting, Jira is connected, a project is chosen, and three reviewed tasks become tickets with their numbers beside the tasks" />
+
+Press **Create Jira tickets** beside the tasks of a meeting, also of an old one. You check every ticket before it goes anywhere.
+
+<img src="media/jira-steps.svg" width="100%" alt="Four steps: sign in once in your browser through your company, review each task, create the tickets one by one, and keep the ticket numbers beside the tasks" />
+
+### Connect Jira, with single sign-on
+
+1. Press **Sign in to Jira**. Your own browser opens Atlassian's sign-in page.
+2. Type your work address. If your company uses single sign-on, such as **a Microsoft work account**, Okta or Google, Atlassian sends you there, and
+   your company's own checks apply, such as a code on your phone.
+3. Choose your company's site and press **Accept**. OpenDebrief comes back to the front, signed in.
+
+You do this once. OpenDebrief never sees your password, and can do in Jira only what you are allowed to do yourself.
+
+### Review and create
+
+<img src="media/tickets.png" width="560" alt="The review: the project, kind of ticket, board and sprint on top, then for each task a tick, its title, the person, the day and the words it came from" />
+
+| You can | How |
+| --- | --- |
+| **Leave a task out** | Take away its tick |
+| **Change the title** | Click it and type |
+| **Choose the person** | Filled in when Jira has exactly one person with that full name. Otherwise it stays empty: search, or leave it for later |
+| **Set the day** | Filled in when the words are clear, such as "by Friday". With "next Friday" or "soon" you choose |
+| **Keep the quote out of Jira** | Take away the tick at **Put the words that were said into each ticket** |
+
+Each ticket gets its number beside the task. Click the number to open it in Jira. Your choices of project, kind of ticket, board and sprint are remembered for the next meeting.
+
+### Choose the board and the sprint
+
+In Jira a ticket belongs to a project, and a board shows the tickets of one or more projects. So you choose the project first, then one of its boards.
+Both the board and the sprint are up to you: without them, tickets go to the project as usual.
+
+| You choose | Where the tickets go |
+| --- | --- |
+| **No board**, or **Backlog, no sprint** | Into the project. On a board with sprints they wait in the backlog |
+| **The running sprint** | Into the sprint at once, so your team sees them on the board today. Next time, the sprint that runs then is chosen |
+| **A later sprint** | Into that sprint, until it starts |
+| **A board without sprints** | Into the project. The board shows every ticket that matches its filter |
+
+A project with a single board has it chosen already. If Jira doesn't let a ticket into the sprint, the ticket is still made, and you see which one to move.
+
+### If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| **"Your company's Atlassian settings don't let…"** | Your Atlassian admin has to allow it, under **Atlassian MCP server**: apps on this computer (`127.0.0.1`), and the permission `write_jira` |
+| **"… is required"** | This kind of ticket needs a field that OpenDebrief can't fill in. Choose another kind, or make that one in Jira |
+| **"The ticket may be there all the same"** | The connection broke at a bad moment. Look in Jira first. OpenDebrief never sends it again by itself |
+| **You have to sign in every time** | Linux without a keyring has no safe place for the sign-in, so it is not saved |
+
+**What leaves your computer:** the tickets you approve, each with its title, person, day, the quote unless you turn it off, and the meeting's title and date.
+To fill in the people, their names are looked up in your company's Jira. The recording and the rest of the transcript never leave.
+
+**Limits today:** Jira Cloud only, not Jira on a company's own servers. It doesn't look for tickets that others made for the same work. It was tested with a
+stand-in for Atlassian, and the sign-in was compared with the real one up to its login page. No ticket has been made in a real company's Jira yet.
+
+*The GIF shows the real app with a stand-in for Atlassian. The part in the browser is left out.*
+
+## Search and ask your past meetings
+
+**Shipped December 25, 2026**
+
+<img src="media/ask.gif" width="760" alt="A question about past meetings gets a short answer with a quote. Pressing the quote opens the transcript at that line" />
+
+Open **Past meetings**. The field at the top does two things:
+
+| | Search | Ask |
+| --- | --- | --- |
+| **How** | Type a word or a few | Type a question, then press **Ask** or Enter |
+| **You get** | Every meeting with those words, and the lines they are in | One to three sentences, each with the quotes it comes from |
+| **Takes** | No time: it follows your typing | 10 to 15 seconds in our tests, on 4 processor cores without a graphics card |
+| **Needs** | Nothing | A [summary model](#summary-and-tasks), the same one that writes your summaries |
+
+**Press any line or quote** to open that meeting at that place. **Back to results** brings you back to where you were.
+
+### Search
+
+<img src="media/search.gif" width="760" alt="While a word is typed, the lines with it appear under each meeting, with the word marked" />
+
+- It looks in what was said, and in titles, names, summaries, tasks and decisions.
+- Capitals and accents don't matter, and the start of a word is enough: `pric` finds *price* and *pricing*.
+- With several words, a meeting needs all of them. If none has them all, you see the closest ones, and the app says so.
+- Ctrl+F, or Command+F on a Mac, goes to the field.
+
+### Questions you can ask
+
+| To find out | For example |
+| --- | --- |
+| A fact | *How long must we keep the logs?* |
+| A decision | *What did we decide about pricing?* |
+| Your tasks | *What do I have to do this week?* |
+| Someone else's | *What did Ken promise?* |
+| A whole meeting | *What was the last meeting about?* |
+
+You don't need the exact words: a question about *pricing* also finds *forty five dollars per seat*. If a later meeting changed
+something, the later one should count, and with **Medium** it did in our tests.
+
+**Good to know**
+
+- Nothing leaves your computer when you ask here. The model reads only the passages that fit your question, not every meeting.
+- It is a small model and can be wrong, so check the quote. With **Medium**, 20 of 21 test questions about 44 meetings were answered right.
+  **Low** sometimes gives an old price or date when a later meeting changed it. A sentence that matches nothing in your meetings is left out.
+- If your meetings don't have the answer, it says so. It can also miss one that is there: try other words, or search.
+- Each question stands alone. It doesn't remember the one before.
+- *Yesterday*, *last week* and *last meeting* are understood in English only.
+- You can't search or ask while recording. A summary that is being written waits, and starts again after your question.
+- Meetings without a transcript can't be found.
+
+*These meetings are made up; the answer is what the model wrote. While it reads, the film runs four times as fast: the wait was 5.5 seconds.*
+
+## Hear a line again, and correct a name
+
+**Shipped December 25, 2026**
+
+<img src="media/correct.gif" width="760" alt="A line is clicked and played. Then the name Speaker 1 is pressed, Priya Shah is typed, and both lines of Speaker 1 change" />
+
+Not sure what was said, or who said it? In a finished meeting, open the **Transcript** tab.
+
+| To | Do this |
+| --- | --- |
+| **Hear a line** | Click its text, or ▶ beside it. It stops at the end of the line. Click again to stop earlier |
+| **Correct a name** | Press the name above the text, then pick someone from the call or type a name |
+| **Correct one line** among several from the same person | Point at the line and press the pencil |
+| **Take it back** | Press **Undo** at the bottom, until you leave the meeting or correct another name |
+
+**Here, or everywhere.** You choose each time. **Change all 12 of Speaker 2** gives a voice its real name throughout the meeting. **Change this
+line** is for a line that went to the wrong person.
+
+**What changes with the name:**
+
+- **The transcript**, in the app and in `transcript.md` and `transcript.json`. Notes that you added to `transcript.md` stay.
+- **The tasks:** those from the corrected lines move to the right person. If you changed the name everywhere, all of that person's tasks move, and
+  the summary's text gets the new name too.
+- **A summary that is still being written** gets the new name when it is ready.
+- **`minutes.md`**, unless you have changed that file yourself, for example by ticking off tasks. Then it keeps the old name, and the app says so.
+
+To have the whole summary made again from the corrected transcript, press **Write it again** at the end of the Summary tab.
+
+It works for older recordings too, from [Past meetings](#past-meetings). The sound is played from the meeting's folder on your computer, and what you
+play never ends up in a recording: it stops when you press **Start listening**.
+
+**Limits today:** a line can't be split, so if two people share one, it gets one name. Each line plays only its own side of the call: your
+microphone or the others. A corrected voice is not recognised in the next meeting. If you delete or move the sound files, lines can no longer be played.
+
+*The two people in this GIF are real, reading for [LibriSpeech](https://www.openslr.org/12) (CC BY 4.0). The name is made up.*
+
+## Two speech models for English
+
+**Shipped December 25, 2026 · Updated December 26, 2026**
+
+<img src="media/speech.gif" width="760" alt="The speech model for English is changed from Most accurate to Light" />
+
+The [setup](#guided-setup) asks once, and **Settings** has it later under **Speech model for English**. There you choose which model writes down English calls. Both run on your own computer, without a
+graphics card.
+
+| | Model | Download | Processor, for one side of the call | Memory | Mistakes: US call, Indian call |
+| --- | --- | --- | --- | --- | --- |
+| **Most accurate**, for most people | NVIDIA Nemotron Speech Streaming | 464 MB | Half a core | 1.0 GB | 12.6%, 12.8% |
+| **Light** | X-ASR | 134 MB | A fourteenth of a core | 0.4 GB | 11.5%, 15.4% |
+| *Until now* | NVIDIA Nemotron 3.5 | 475 MB | Half a core | 1.0 GB | 15.8%, 16.0% |
+
+Mistakes are words that were wrong, missed or added, in two recorded company calls of just over an hour: one from the US with 18 speakers,
+one from India. The light one did best on the US call, and the most accurate one was clearly better with Indian accents.
+
+- **It starts with the most accurate one,** except on a Mac with an Intel processor, where that one can't keep up. Take the light one if your computer is slow or gets hot, or if the window says that the text is
+  behind.
+- **Another one is fetched in the background.** You can keep recording with the one you have until the new one is ready.
+- **If you used OpenDebrief before,** your model keeps working. **Get the better one** in **Settings** downloads the new one when you want it.
+- **For other languages,** and with **Detect it**, the app uses Nemotron 3.5, which knows them all. It is downloaded when you first choose
+  another language.
+
+**Clear speech is no longer skipped.** The part of the app that listens for pauses could take clear talk for silence, whichever model was
+in use. In one of these calls it lost about 45 seconds in a row that way. Now the app also goes by how loud the talk is, so such a
+stretch is written down.
+
+**Limits today:** compared on two recorded calls, played faster than real time. Not yet confirmed on real calls or on an ordinary laptop.
+
+*This GIF is the real app, with both models already downloaded.*
+
+## Summary and tasks
+
+**Shipped December 24, 2026**
+
+<img src="media/summary.gif" width="760" alt="The Summary tab shows the tasks of each person and what was decided. Pressing a quote shows it in the transcript" />
+
+When the meeting ends, OpenDebrief writes what it was about, what was decided, and who has to do what. Tasks stand under the person who
+has to do them, with yours first.
+
+- **Your own notes first:** what you [jotted down during the call](#your-own-notes-during-the-call) gets more room, and an answer of its own.
+- **Every task shows its source:** press the quote under a task to see that line in the transcript.
+- **Never a guessed owner:** if the call doesn't make clear who does it, the task stands under "No owner yet".
+- **Dates** are kept as they were said, such as "by Friday".
+- **Long meetings** are read in parts of about ten minutes, so a call of an hour or more works too.
+- **Older recordings too:** open one from [Past meetings](#past-meetings) and press **Write the summary**.
+- **It never slows a call down:** the summary waits while you record, and carries on after you closed the app and opened it again.
+
+It is written by a language model on your own computer, so nothing from the meeting leaves it. You choose the model the first time, and
+can change it later:
+
+<img src="media/models.png" width="500" alt="The three summary models, low, medium and high, with the one that fits this computer best marked" />
+
+| | Model | Download | Computer's memory | In our test calls |
+| --- | --- | --- | --- | --- |
+| **Low** | Qwen3.5 2B | 1.3 GB | 8 GB | Found 6 of 10 tasks in a short call and 3 of 7 in the long one, which took 9 minutes |
+| **Medium**, for most people | Gemma 4 E2B | 3.3 GB | 8 GB | Found 9 of 10 tasks in a short call, and 4 of 7 in a call of 42 minutes, which took 4 minutes |
+| **High** | Gemma 4 E4B | 5.2 GB | 16 GB | Found 8 of 10 and 6 of 7, but listed more that weren't tasks. The long call took 11 minutes |
+
+The times are from a computer with four processor cores and no graphics card. A graphics card is used if there is one, but not on a Mac with an Intel processor.
+
+A small model makes mistakes: it can miss a task or list a remark as one. Check the tasks before you send them to anyone, also when you
+[make Jira tickets of them](#jira-tickets-from-tasks).
+
+## Windows, macOS and Linux
+
+**Shipped December 24, 2026 · Updated December 25, 2026**
+
+<img src="media/linux.gif" width="760" alt="OpenDebrief on a Linux desktop writes down a call, with the floating recorder at the bottom of the screen" />
+
+Everything on this page works on all three systems, except where it says otherwise.
+
+| | Needs |
+| --- | --- |
+| Windows | 64-bit Intel or AMD |
+| macOS | Apple silicon (M1 or newer) or an Intel processor, macOS 14.4 or newer |
+| Linux | 64-bit Intel or AMD, PulseAudio or PipeWire, and Ubuntu 22.04, Debian 12 or newer |
+
+### Install on Windows
+
+1. Download [OpenDebrief-win-x64.zip](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip).
+2. Unzip it and run `OpenDebrief.exe`. It isn't signed yet, so Windows may warn you.
+
+### Install on macOS
+
+1. In the Apple menu, open **About This Mac**. If it says **Chip**, download
+   [OpenDebrief-mac-arm64.dmg](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg).
+   If it says **Processor** with Intel, download
+   [OpenDebrief-mac-x64.dmg](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-x64.dmg).
+2. Open it and drag OpenDebrief to Applications.
+3. Open OpenDebrief. It isn't signed with an Apple developer certificate yet, so macOS stops it the first time. Go to System Settings,
+   Privacy & Security, and press **Open Anyway**.
+4. The first time you press **Start listening**, macOS asks for three things: the **microphone** (you), **system audio recording**
+   (everyone else) and **Accessibility** (the names in the call window).
+
+After you replace the app with a newer build, macOS no longer trusts the old Accessibility entry. Remove OpenDebrief from that list and
+add it again.
+
+### Install on Linux
+
+- **Ubuntu and Debian:** [OpenDebrief-linux-x64.deb](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.deb). Install it with `sudo apt install ./OpenDebrief-linux-x64.deb`, then open
+  OpenDebrief from your apps.
+- **Others:** [OpenDebrief-linux-x64.tar.gz](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-linux-x64.tar.gz). Unpack it and run `opendebrief`.
+
+Browsers and call apps show their names only if the desktop's accessibility setting was on when they started. OpenDebrief turns it on
+when it opens. So after you open OpenDebrief for the first time, close and reopen your browser or call app once. Ubuntu and other desktops
+that keep their settings with dconf remember it after a restart. On any other desktop, open OpenDebrief before your browser.
+
+**On a Mac with an Intel processor** OpenDebrief starts with the [light speech model](#two-speech-models-for-english) for English, because
+the most accurate one falls behind there. Languages other than English only have the bigger model, so their text can come late too.
+Nothing is lost: the rest is written after you press Stop. The summary takes longer as well.
+
+**Limits today:** tested automatically on made-up calls on each system, not yet confirmed on real calls. On Linux desktops that use
+Wayland, a quick click right on the floating recorder's dots does not reach the app below; clicks around them do. On a Mac,
+a browser shows OpenDebrief its page only a few seconds after you start listening, so the first line can get a wrong name.
+
+*The GIF is the packaged Linux app on a virtual desktop. Names are missing because no call window was open.*
+
+## Past meetings
+
+**Shipped December 24, 2026 · Updated December 25, 2026**
+
+<img src="media/history.gif" width="760" alt="A list of past meetings, grouped by day. One is opened and shows its transcript with a time on each line" />
+
+**Past meetings**, in the main window, lists everything you have recorded, newest first and grouped by day.
+
+- **Each row** shows the meeting's title, when the recording started, how long it is up to the last word, and who was heard. Without a
+  title it shows how the talk began.
+- **Open one** to read its [summary and tasks](#summary-and-tasks) and its transcript. The time beside each name counts from the start of the recording. [Click a line](#hear-a-line-again-and-correct-a-name)
+  to hear it. **Open folder** takes you to its files.
+- **Search them, or ask a question** about all of them: [how](#search-and-ask-your-past-meetings).
+- **Older recordings are there too.** The list is read from the meetings' folders, so it also has those from before this feature. Delete
+  or move a folder, and the meeting leaves the list. Rename it, and it stays.
+- **Recordings that broke off** are listed as well, so that you can find their sound.
+
+**The title is the scheduled one**, read from the call window while you record, so no calendar sign-in is needed. It also heads the
+transcript and is saved in it.
+
+| Call app | When there is a title |
+| --- | --- |
+| Microsoft Teams | Scheduled meetings. A call with one person is titled with their name, so it goes by its date and time |
+| Google Meet | Calls from a calendar event, or that were given a name. Otherwise the tab shows only a code like `abc-defg-hij` |
+| Zoom | Only when Zoom shows the title in its window. Often it shows just "Zoom Meeting" |
+
+Recordings made before titles were added don't get one. The folder on your computer keeps its date and time as its name.
+
+The list isn't available while a meeting is being recorded.
+
+**Limits today:** titles have been tested on made-up call windows, not yet on real calls. Meetings that you move out of OpenDebrief's folders
+aren't found.
+
+*The first meeting in this GIF was recorded in the app. The earlier ones are made up.*
+
+## Floating recorder
+
+**Shipped December 24, 2026**
+
+<img src="media/floating.gif" width="760" alt="Dots at the bottom of the screen move with the voices, and open into a small bar with a Stop button" />
+
+While a meeting is recorded, seven dots sit at the bottom middle of the screen, above every app. They grow into bars with the voice and
+take its colours: teal to blue for you, blue to violet for the call.
+
+- **Open it:** rest the pointer on the dots for a third of a second. You get **Stop**, the time, a button that brings up the main
+  window, and a close button.
+- **It stays out of the way:** it never takes the keyboard, and quick clicks go through it to the app below.
+- **Close it:** closing only hides it, and the recording goes on. **Show floating recorder** in the main window brings it back.
+- **Move it:** open it and drag it anywhere. Its place is remembered. Dropped near the bottom middle, it goes back there.
+- **It says when it [started by itself](#starts-and-stops-with-your-calls):** it opens for six seconds, with **Stop** at hand.
+- **It says how it ended:** "Finishing the transcript", then "Transcript saved". If the recording stops by itself, it says so and stays
+  until you close it.
+
+If you share your whole screen, others see it too.
+
+*The recorder in this GIF is real. The screen behind it is drawn.*
+
+## Live view
+
+**Shipped December 24, 2026 · Updated December 26, 2026**
+
+<img src="media/live.gif" width="760" alt="The globe of light moves beside the time when the call starts, and ripples as people talk, with the transcript below" />
+
+The main window changes with the meeting:
+
+1. **Before:** a large **Start listening** button, **Past meetings** and **Settings**. Above it turns a globe of light, made of two
+   thousand points that ripple slowly. It isn't listening yet. It turns faster while the app gets ready.
+2. **During:** the time, the call app, how many people are in the call and who is talking, and a field for [your own notes](#your-own-notes-during-the-call). The globe
+   moves beside the time and follows the real sound: teal when you talk, violet when the call does, and wilder when it is louder.
+   So you can see at once that both are heard.
+3. **After:** the summary, the whole transcript, where they are saved, **Open folder** and [**Past meetings**](#past-meetings).
+
+<img src="media/home.gif" width="500" alt="The window before a meeting: a turning globe of light above a Start listening button" />
+
+If your system is set to reduce motion, the globe doesn't turn or ripple. It only grows, shrinks and changes colour with the voices.
+
+## Voices told apart
+
+**Shipped December 24, 2026**
+
+<img src="media/voices.gif" width="760" alt="Two people take turns, and their lines are labelled Speaker 1 and Speaker 2" />
+
+When the call window gives no name, OpenDebrief goes by the sound of each voice. People on the other side become **Speaker 1**,
+**Speaker 2** and so on, in the order they first speak, and keep their number for the whole call.
+
+- **Live:** the label can come a second or two after the words. Until then the line says "Other side".
+- **Mid-sentence:** a line is cut at the word where the voice changes, even without a pause.
+- **With names:** a name from the call window always wins. Once someone has been named for about four seconds, their voice keeps that
+  name, also while the window is minimised, and their earlier lines get it too.
+- **Long calls:** the voice model's memory has a fixed size, so it needs no more after an hour than at the start.
+- **Private:** it runs on your computer, and voices are forgotten when the recording ends. The same person can have another number
+  in the next call.
+
+It uses about 300 MB of memory and, on a 2.3 GHz server processor, about a fifth of one core.
+
+**Limits today:**
+
+- Up to eight people on the other side.
+- Two people talking at once, or two very similar voices, can get the wrong label.
+- When someone speaks for the first time, their first second can go to the person before them.
+- People who share your microphone are all "You".
+
+In a 62-minute test call put together from recordings of seven real people, 984 of 988 turns got the right voice. Nobody talked over
+anyone there, so expect more mistakes in real calls. After the call you can [give a voice its name](#hear-a-line-again-and-correct-a-name).
+
+*The two people in this GIF are real, reading for [LibriSpeech](https://www.openslr.org/12) (CC BY 4.0).*
+
+## Speaker names
+
+**Shipped December 24, 2026 · Updated December 24, 2026**
+
+<img src="media/names.gif" width="760" alt="Finished lines get the names Priya Shah and Tom Berg" />
+
+Your lines say "You", because your microphone is a track of its own. For everyone else, OpenDebrief reads the call window through
+the system's accessibility features, the same ones a screen reader uses, and sees whom the call app marks as talking.
+
+- **Never a guess:** a line gets a name only when one person was marked for most of it, or when the call has just one other person.
+  Otherwise it goes by the [voice](#voices-told-apart).
+- **Two people without a pause:** the line is cut where the speaker changes.
+- **While a line is being spoken** the name can still be missing. It comes when the line ends at the latest.
+- **Only your call is read:** the app looks only at the call app that is using the microphone.
+
+For names to work:
+
+- Type your name as Teams or Zoom shows it.
+- Keep the call window open, not minimised. For Google Meet, keep its tab in front.
+
+| Call app | Where |
+| --- | --- |
+| Microsoft Teams | The desktop app (Windows, macOS), or Chrome, Edge, Brave or Firefox |
+| Zoom | The desktop app |
+| Google Meet | Chrome, Edge, Brave or Firefox |
+
+**Limits today:** this has been tested automatically only on made-up Teams windows, not yet confirmed on real calls. If
+names are missing, `log.txt` in the meeting's folder shows why. After the call you can [correct any name](#hear-a-line-again-and-correct-a-name).
+
+## Live transcript
+
+**Shipped December 24, 2026 · Updated December 25, 2026**
+
+<img src="media/names.png" width="760" alt="A transcript with a name and a time on each line" />
+
+Text appears a second or two after someone speaks. Grey text is still being heard and can change; white text is final. Each line shows
+who spoke and when.
+
+**Spoken language:** choose what your calls are in, before you start. Your choice is remembered. On an English computer it starts as
+English, on any other as **Detect it**. Choosing is safer: left to detect it, the model can take accented English for another language
+and lose most of the words. For a call in several languages, use **Detect it**.
+
+Quiet voices are written down too, clear speech is no longer taken for a pause, and a short break in the sound no longer costs the words around it. Very quiet or unclear words can
+still be missed or misheard.
+
+A line ends after a pause of about a second. Someone who never pauses still gets a new line at the end of a sentence after 12 seconds,
+or after 25 seconds at the latest, always between two words.
+
+If the computer can't keep up, the window says how many seconds behind it is. [Nothing is lost](#nothing-missed): the rest is written
+after you press **Stop**, however long it takes.
+
+## Two sound tracks and echo removal
+
+**Shipped December 24, 2026**
+
+<img src="media/echo.svg" width="100%" alt="The call sound is taken out of the microphone. What is left is you, and the call sound itself is everyone else" />
+
+The microphone and the computer's sound are recorded apart, so your words never mix with the call's.
+
+Without headphones, your microphone also hears the call from your speakers. OpenDebrief takes that sound out before it writes your words.
+If some still gets through, a line of yours that repeats what the call just said is dropped. Headphones still give the best result.
+
+The computer's sound means all of it: music or a video that you play during the call ends up in the transcript too.
+
+## Speech model on your computer
+
+**Shipped December 24, 2026 · Updated December 26, 2026**
+
+<img src="media/setup.gif" width="500" alt="The speech model downloads while the setup asks its questions, and then the app is ready" />
+
+The first time, the [setup](#guided-setup) downloads them while you answer its questions. You get two models, one for speech and one for voices: 532 MB together, and about two minutes to
+unpack. With the [light speech model](#two-speech-models-for-english) it is 202 MB. They come from
+GitHub. OpenDebrief uses the network only to download models: these, and a [summary model](#summary-and-tasks) from Hugging Face if you
+choose one.
+
+- If the download breaks off, press **Try again** and it carries on from there.
+- Each file is checked before it is used. One that isn't exactly the expected file is deleted.
+- Your company's proxy settings apply. If the download is blocked, the app names the addresses that IT needs to allow.
+
+- If only the voice model can't be downloaded, you can still record. The app offers it again at the next start.
+
+The speech model is NVIDIA's Nemotron Speech Streaming for English, or [X-ASR](#two-speech-models-for-english) if you choose the light one,
+and NVIDIA's Nemotron 3.5 for other languages. The voice model is NVIDIA's Nemotron 3 Diarization. All are compact versions that run on the processor. No graphics card is needed.
+
+*In this GIF the end of the download is sped up.*
+
+## A folder for each meeting
+
+**Shipped December 24, 2026 · Updated December 24, 2026**
+
+<img src="media/saved.gif" width="760" alt="After Stop, the window says Transcript saved and shows the folder" />
+
+Each meeting gets a folder in `OpenDebrief` in your Documents, named after the date and time. **Open folder** takes you there.
+
+| File | What is in it |
+| --- | --- |
+| `transcript.md` | The transcript, to read or paste |
+| `transcript.json` | The same, with exact times, for other programs |
+| `minutes.md`, `minutes.json` | The summary, decisions and tasks, to read or for other programs |
+| `notes.json` | [Your own notes](#your-own-notes-during-the-call), if you wrote any |
+| `tickets.json` | The Jira tickets made from the tasks, if there are any |
+| `me.ogg`, `them.ogg` | Your microphone, and the computer's sound (`.m4a` on a Mac) |
+| `call-window.json` | Who was in the call and who was talking, moment by moment |
+| `log.txt` | What happened, and the shape of the call window with names blanked out |
+
+<img src="media/fallback.png" width="760" alt="A message says that the meeting is saved in another folder" />
+
+Windows' Controlled folder access, a Mac's privacy settings and some security software can stop new apps from saving in Documents. Then the meeting goes to
+`OpenDebrief` in your user folder, or to the app's own data folder if that is blocked too, and the window says where.
+
+*These GIFs were made on Linux, so their paths look different from yours.*
+
+## Keeps going when something breaks
+
+**Shipped December 24, 2026 · Updated December 25, 2026**
+
+<img src="media/resilience.svg" width="100%" alt="If the recorder crashes it starts again, if the speech engine crashes the sound is still recorded, if the voice model crashes the text goes on, if the microphone is unplugged another one is used, a slow computer finishes the text later, and if the app is closed the meeting is saved first" />
+
+- The transcript is written again after every line and the sound about every second, so a crash costs very little.
+- When a busy computer breaks up the call's sound for a moment, the voices are still told apart: the tiny gaps are filled before OpenDebrief compares voices.
+- When a call app on a Mac is too busy to answer at once, OpenDebrief waits a little and asks again, so that names keep coming.
+- The recorder starts again by itself, up to three times, and the parts become one file.
+- If something is missing, such as a microphone or the computer's sound, the window says so and the rest goes on.
