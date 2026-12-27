@@ -457,6 +457,11 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## ical.js
+
+Reads calendar links. Copyright (c) Philipp Kewisch and contributors, Mozilla Public License 2.0, https://mozilla.org/MPL/2.0/. Used
+unchanged, version 2.2.1. Its source is at https://github.com/kewisch/ical.js.
+
 ## Downloaded by the app
 
 Nemotron 3.5 ASR Streaming 0.6B and Nemotron 3 Diarization by NVIDIA, OpenMDW License Agreement 1.1,
@@ -472,7 +477,7 @@ the Apache License 2.0.
 
 ## Test speech
 
-`test/call` was made with the Piper voice `en_US-libritts_r-medium`, trained on LibriTTS-R (CC BY 4.0). Nobody real is
+`test/call` and `test/words` were made with the Piper voice `en_US-libritts_r-medium`, trained on LibriTTS-R (CC BY 4.0). Nobody real is
 heard in it. `test/voices` was put together from two recordings (1089-134686-0001 and 1221-135766-0001) of
 LibriSpeech, http://www.openslr.org/12, CC BY 4.0, V. Panayotov, G. Chen, D. Povey and S. Khudanpur: cut, repeated and
 changed in level.

@@ -39,16 +39,25 @@ export async function word(m: Paper, o: { size: PageSize; ribbon: Buffer | null 
   if (s) {
     out.push(heading('Summary'), para(s.text, {}, { size: 26 }));
     if (s.you) out.push(para(`“You” is ${s.you}.`, {}, { color: SOFT }));
-    out.push(heading('Tasks'));
-    if (!s.tasks.length) out.push(para('No tasks came up in this meeting.', {}, { color: SOFT }));
-    for (const p of s.tasks) {
-      out.push(person(p.owner, p.hue));
-      for (const t of p.tasks) {
-        const box = new CheckBox({ checked: false, checkedState: { value: '2612', font: 'MS Gothic' }, uncheckedState: { value: '2610', font: 'MS Gothic' } });
-        out.push(new Paragraph({ bidirectional: rightToLeft(t.text) || undefined, indent: { left: 400, hanging: 400 }, tabStops: [{ type: TabStopType.LEFT, position: 400 }], spacing: { after: 60 }, children: [box, new TextRun('\t'), run(t.text), ...(t.due ? [run(`  ${t.due}`, { color: SOFT })] : [])] }));
+    const dot = (text: string) => para(text, { numbering: { reference: 'dots', level: 0 }, spacing: { after: 60 } });
+    for (const n of s.notes) out.push(heading(n.title), ...n.items.map(dot));
+    out.push(heading(s.byPerson ? 'Person by person' : 'Tasks'));
+    if (!s.people.length) out.push(para(s.byPerson ? 'Nothing was reported in this meeting.' : 'No tasks came up in this meeting.', {}, { color: SOFT }));
+    for (const p of s.people) {
+      out.push(person(p.name, p.hue));
+      for (const step of p.steps) {
+        if (step.title) out.push(para(step.title, { keepNext: true, spacing: { before: 80, after: 40 } }, { bold: true, color: SOFT }));
+        for (const t of step.items) {
+          if (!step.tasks) {
+            out.push(dot(t.text));
+            continue;
+          }
+          const box = new CheckBox({ checked: false, checkedState: { value: '2612', font: 'MS Gothic' }, uncheckedState: { value: '2610', font: 'MS Gothic' } });
+          out.push(new Paragraph({ bidirectional: rightToLeft(t.text) || undefined, indent: { left: 400, hanging: 400 }, tabStops: [{ type: TabStopType.LEFT, position: 400 }], spacing: { after: 60 }, children: [box, new TextRun('\t'), run(t.text), ...(t.due ? [run(`  ${t.due}`, { color: SOFT })] : [])] }));
+        }
       }
     }
-    if (s.decisions.length) out.push(heading('Decisions'), ...s.decisions.map((d) => para(d, { numbering: { reference: 'dots', level: 0 }, spacing: { after: 60 } })));
+    if (s.decisions.length) out.push(heading('Decisions'), ...s.decisions.map(dot));
   }
   if (m.turns) {
     out.push(heading('Transcript'));

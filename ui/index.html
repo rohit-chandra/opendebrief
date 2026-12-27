@@ -6,7 +6,10 @@
     <title>OpenDebrief</title>
     <link rel="stylesheet" href="colors.css" />
     <link rel="stylesheet" href="font.css" />
+    <link rel="stylesheet" href="ring.css" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="export.css" />
+    <link rel="stylesheet" href="brief.css" />
   </head>
   <body data-view="home">
     <canvas id="globe" aria-hidden="true"></canvas>
@@ -28,10 +31,18 @@
     </section>
     <p id="error" role="alert" hidden></p>
     <section id="warnings"></section>
-    <div id="tabs" role="tablist" hidden>
-      <button role="tab" id="tab-summary" aria-controls="summary">Summary</button>
-      <button role="tab" id="tab-lines" aria-controls="lines">Transcript</button>
-      <button role="tab" id="tab-talk" aria-controls="talk">Talk time</button>
+    <div id="views">
+      <div id="tabs" role="tablist" hidden>
+        <button role="tab" id="tab-summary" aria-controls="summary">Summary</button>
+        <button role="tab" id="tab-lines" aria-controls="lines">Transcript</button>
+        <button role="tab" id="tab-talk" aria-controls="talk">Talk time</button>
+      </div>
+      <button id="style" popovertarget="styles" aria-expanded="false" hidden></button>
+    </div>
+    <div id="styles" popover role="group" aria-labelledby="styles-title">
+      <h2 id="styles-title">What kind of meeting was it?</h2>
+      <p>The tasks stay as they are. Your next call with the same name gets this style too.</p>
+      <div class="looks"></div>
     </div>
     <section id="summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="0" hidden></section>
     <section id="talk" role="tabpanel" aria-labelledby="tab-talk" tabindex="0" hidden></section>
@@ -52,14 +63,17 @@
     </section>
     <p id="changed" hidden><span id="change" role="status"></span><button id="undo" class="quiet">Undo</button></p>
     <footer>
+      <button id="next" hidden></button>
       <button id="main"><span id="fill"></span><span id="glyph"></span><span id="label"></span></button>
       <div id="more">
         <button id="share" class="quiet" hidden>Export</button>
         <button id="open" class="quiet" hidden>Open folder</button>
         <button id="history" class="quiet" hidden></button>
         <button id="float" class="quiet" hidden></button>
+        <button id="calendar" class="quiet" hidden></button>
         <button id="get" class="quiet" hidden></button>
         <button id="pick" class="quiet" hidden></button>
+        <button id="spell" class="quiet" hidden></button>
       </div>
       <div id="settings">
         <div id="by-itself" role="group" aria-label="Without pressing anything">
@@ -75,6 +89,7 @@
       <p>It writes the summary and each person's tasks after the call, on this computer. A bigger model misses less, and needs more memory and time.</p>
       <div class="tiers"></div>
       <p class="problem" role="alert" hidden></p>
+      <label class="also"><span><b>Follow-up email</b> After each call, draft an email with the summary and everyone's tasks. You check it and send it yourself.</span><input id="drafts" type="checkbox" role="switch" aria-label="Draft a follow-up email after each call" /></label>
       <button class="quiet close">Close</button>
     </dialog>
     <dialog id="speech" aria-labelledby="speech-title">
@@ -83,6 +98,20 @@
       <div class="tiers"></div>
       <p class="problem" role="alert" hidden></p>
       <button class="quiet close">Close</button>
+    </dialog>
+    <dialog id="words-box" aria-labelledby="words-title">
+      <h2 id="words-title">Your words</h2>
+      <p>Names, products and jargon, spelled your way. OpenDebrief listens for them from your next recording on.</p>
+      <div class="cloud"></div>
+      <form>
+        <input aria-label="A name or word" placeholder="Type a name or word, or paste a list" spellcheck="false" autocomplete="off" />
+        <button class="do">Add</button>
+      </form>
+      <div class="met" role="group" aria-labelledby="met-title" hidden>
+        <h3 id="met-title">People from your meetings</h3>
+        <div></div>
+      </div>
+      <div class="foot"><p class="told"><span role="status"></span> <button class="link" hidden>Undo</button></p><button class="quiet close">Done</button></div>
     </dialog>
     <dialog id="tickets" aria-labelledby="tickets-title">
       <h2 id="tickets-title">Create Jira tickets</h2>
@@ -93,7 +122,7 @@
     <dialog id="export" aria-labelledby="export-title">
       <h2 id="export-title">Export meeting</h2>
       <button class="close" aria-label="Close" title="Close"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" /></svg></button>
-      <div class="desk" role="region" aria-label="Preview" tabindex="0"><div class="sheet"><div class="page"></div></div><p class="rest" hidden>The rest of the transcript is in the file.</p></div>
+      <div class="desk" role="region" aria-label="Preview" tabindex="0"><div class="leaf"><div class="print"></div></div><p class="beyond" hidden>The rest of the transcript is in the file.</p></div>
       <div class="dock">
         <label class="mine" hidden>Your name <input name="me" placeholder="Shown instead of “You”" maxlength="100" spellcheck="false" autocomplete="off" /></label>
         <p class="problem" role="alert" hidden></p>
@@ -110,6 +139,25 @@
           </div>
         </div>
       </div>
+    </dialog>
+    <dialog id="email" aria-labelledby="email-title">
+      <h2 id="email-title">Follow-up email</h2>
+      <p>Click anywhere to change it. OpenDebrief sends nothing: it opens this in your own email, where you add the people.</p>
+      <div class="hints"></div>
+      <div class="sheet">
+        <input class="subject" aria-label="Subject" maxlength="200" autocomplete="off" />
+        <textarea class="text" aria-label="Text of the email"></textarea>
+      </div>
+      <div class="foot">
+        <p class="over">You changed this draft. <button class="link">Start over</button></p>
+        <div class="sendto" role="radiogroup" aria-label="Where to open it"></div>
+        <p class="told" role="status"></p>
+        <div class="acts"><button class="do"></button><button class="quiet copy">Copy text</button><button class="quiet close">Close</button></div>
+      </div>
+    </dialog>
+    <dialog id="brief" aria-labelledby="brief-title">
+      <div class="body"></div>
+      <div class="foot"><button class="quiet close">Close</button></div>
     </dialog>
     <dialog id="correct" aria-labelledby="correct-title">
       <h2 id="correct-title">Who said this?</h2>

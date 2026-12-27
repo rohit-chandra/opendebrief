@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from '../src/export/page';
 import { fileName, initials, paper, type Source } from '../src/export/paper';
 import { rightToLeft, word } from '../src/export/word';
+import type { Style } from '../src/minutes/styles';
 import type { Line } from '../src/types';
 
 const line = (speaker: string | null, text: string, i: number, more: Partial<Line> = {}): Line => ({ track: speaker === 'You' ? 'me' : 'them', speaker: speaker === 'You' ? null : speaker, startMs: i * 5000, endMs: i * 5000 + 5000, text, ...more });
@@ -21,7 +22,7 @@ describe('what an exported meeting says', () => {
     expect(p.facts).toMatch(/^Tuesday, December 22, 2026 · 9:30.* · under 1 min$/);
     expect(p.people.map((x) => [x.name, x.hue])).toEqual([['Priya Shah', 1], ['Sam Lee', 0], ['Speaker 2', 2]]);
     expect(p.turns!.map((t) => [t.who, t.said.map((s) => s.at)])).toEqual([['Priya Shah', ['00:00']], ['Sam Lee', ['00:05', '00:10']], ['Other side', ['00:15']], ['Speaker 2', ['00:20']]]);
-    expect(p.summary!.tasks.map((t) => t.owner)).toEqual(['Sam Lee', 'Priya Shah', 'No owner yet']);
+    expect(p.summary!.people.map((x) => x.name)).toEqual(['Sam Lee', 'Priya Shah', 'No owner yet']);
     expect(p.summary!.text).toBe('You and Priya Shah talked.');
     expect(p.summary!.you).toBe('Sam Lee');
   });
@@ -47,6 +48,34 @@ describe('what an exported meeting says', () => {
     const { ribbon } = paper(meeting, all);
     expect(ribbon[0].from).toBe(0);
     expect(ribbon.at(-1)!.to).toBe(1);
+  });
+});
+
+describe('the styles of a summary', () => {
+  const said = (text: string, line: number) => ({ text, line });
+  const styled = (style: Style, notes: { text: string; line: number }[][] | null): Source => ({ ...meeting, minutes: { ...meeting.minutes!, style, notes: notes ? { [style]: notes } : {} } });
+
+  it('puts what the style found before the tasks, without empty headings', async () => {
+    const p = paper(styled('client', [[said('Priya wants a date', 0)], [], [said('Who pays?', 3)]]), all);
+    expect(p.summary!.notes).toEqual([{ title: 'What they want', items: ['Priya wants a date'] }, { title: 'Open questions', items: ['Who pays?'] }]);
+    const html = page(p);
+    expect(html.indexOf('Who pays?')).toBeLessThan(html.indexOf('<h2>Tasks'));
+    expect(html).not.toContain('Concerns');
+    const doc = unzip(await word(p, { size: 'A4', ribbon: null })).get('word/document.xml')!;
+    expect(doc).toContain('What they want');
+    expect(doc).toContain('Who pays?');
+  });
+
+  it('goes through a standup person by person: done, next, stuck', async () => {
+    const p = paper(styled('standup', [[said('Finished the login', 1)], [said('Waits for the key', 1)]]), all);
+    expect(p.summary!.byPerson).toBe(true);
+    expect(p.summary!.people.find((x) => x.name === 'Sam Lee')!.steps.map((s) => [s.title, s.items[0].text])).toEqual([['Done', 'Finished the login'], ['Next', 'Fix the form'], ['Stuck', 'Waits for the key']]);
+    expect(page(p)).toContain('Person by person');
+    expect(unzip(await word(p, { size: 'A4', ribbon: null })).get('word/document.xml')).toContain('Waits for the key');
+  });
+
+  it('has the tasks like any meeting while the notes are not written', () => {
+    expect(paper(styled('standup', null), all).summary).toMatchObject({ byPerson: false, notes: [] });
   });
 });
 

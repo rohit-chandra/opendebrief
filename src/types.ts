@@ -44,7 +44,8 @@ export interface SpeechFiles {
 }
 
 export type ToEngine =
-  | { t: 'load'; speech: SpeechFiles; vad: string; threads: number }
+  /** words: the user's own, see src/words.ts */
+  | { t: 'load'; speech: SpeechFiles; vad: string; threads: number; words: string[] }
   | { t: 'begin'; language: Language }
   | { t: 'audio'; track: Track; ms: number; samples: Float32Array }
   | { t: 'end' };

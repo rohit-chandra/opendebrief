@@ -18,9 +18,9 @@ export class Export {
   private drawn = '';
   private busy = false;
   private readonly desk: HTMLElement;
-  private readonly sheet: HTMLElement;
+  private readonly leaf: HTMLElement;
   private readonly paper: HTMLElement;
-  private readonly rest: HTMLElement;
+  private readonly beyond: HTMLElement;
   private readonly choices: HTMLInputElement[];
   private readonly me: HTMLInputElement;
   private readonly formats: HTMLButtonElement[];
@@ -33,15 +33,15 @@ export class Export {
   ) {
     const find = <T extends HTMLElement>(q: string) => box.querySelector<T>(q)!;
     this.desk = find('.desk');
-    this.sheet = find('.sheet');
+    this.leaf = find('.leaf');
     // on its own, so that the window's styles leave the page as it is printed
-    const root = find('.page').attachShadow({ mode: 'open' });
+    const root = find('.print').attachShadow({ mode: 'open' });
     const css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = 'paper.css';
     this.paper = el('div', 'paper', '');
     root.append(css, this.paper);
-    this.rest = find('.rest');
+    this.beyond = find('.beyond');
     this.choices = [...box.querySelectorAll<HTMLInputElement>('[name="parts"]')];
     this.me = find('[name="me"]');
     this.problem = find('.problem');
@@ -53,7 +53,7 @@ export class Export {
         this.said(null);
         this.draw();
         this.desk.scrollTop = 0;
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) this.sheet.animate([{ translate: '0 26px', opacity: 0.35 }, {}], { duration: 380, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) this.leaf.animate([{ translate: '0 26px', opacity: 0.35 }, {}], { duration: 380, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
       };
     this.me.oninput = () => this.draw();
     this.me.onchange = () => o.name(this.me.value);
@@ -110,8 +110,8 @@ export class Export {
     const parts = this.parts;
     for (const b of this.formats) b.disabled = this.busy;
     const it = paper({ ...m, me: this.me.value }, parts);
-    this.sheet.classList.toggle('many', parts.transcript);
-    this.rest.hidden = (it.turns?.length ?? 0) <= PREVIEW_TURNS;
+    this.leaf.classList.toggle('many', parts.transcript);
+    this.beyond.hidden = (it.turns?.length ?? 0) <= PREVIEW_TURNS;
     const html = page(it, PREVIEW_TURNS);
     if (html === this.drawn) return;
     this.drawn = html;

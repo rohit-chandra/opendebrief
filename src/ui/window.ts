@@ -1,6 +1,7 @@
 import { clock, speakerLabel } from '../transcript';
 import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
+import { Briefs } from './brief';
 import { Correct } from './correct';
 import { Export } from './export';
 import { Find } from './find';
@@ -9,12 +10,16 @@ import { Past } from './past';
 import { Player } from './player';
 import type { AppState, Bridge } from './state';
 import { el } from './el';
+import { initials } from './faces';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
+import { EmailSheet } from './email';
+import { Styles } from './styles';
 import { Summary } from './summary';
 import { TalkTime } from './talk';
 import { Tickets } from './tickets';
 import { ticks } from './ticks';
 import { Globe } from './globe';
+import { Words } from './words';
 import { day, length, time } from './when';
 
 const app = (window as unknown as { opendebrief: Bridge }).opendebrief;
@@ -188,7 +193,11 @@ function render(s: AppState): void {
   $('undo').hidden = !!silent;
   const c = s.corrected;
   text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
-  if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets);
+  const step = s.summary.meeting?.step;
+  styles.show(both && tab === 'summary' && (step === 'done' || (s.summary.using && (step === 'none' || step === 'waiting' || step === 'writing'))) ? s.summary.style : null);
+  if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets, s.email);
+  sheet.show(s.email);
+  drafts.checked = s.email.on;
   if (both) talk.show(meeting, m!.lines);
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
   $('share').hidden = !both;
@@ -197,6 +206,11 @@ function render(s: AppState): void {
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
   $('pick').hidden = view !== 'home' || s.language !== 'en' || (s.phase !== 'idle' && s.phase !== 'setup');
   text('pick', speechLabel(s.speech, s.phase === 'setup'));
+  words.show(s.words);
+  $('spell').hidden = view !== 'home' || (s.phase !== 'idle' && s.phase !== 'setup');
+  text('spell', s.words.length ? `Your words: ${s.words.length}` : 'Add names and jargon');
+  briefs.show(s.calendar, view === 'home' && s.phase !== 'starting');
+  if (view === 'live' || s.phase === 'starting') briefs.close();
   $('get').hidden = view !== 'home' || s.phase !== 'idle';
   text('get', progress(s.summary) ?? (s.summary.using ? `Summary model: ${TIER[s.summary.using]}` : 'Get summaries and tasks too'));
 }
@@ -221,6 +235,10 @@ function choose(t: keyof typeof tabs): void {
 }
 const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
 const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
+const words = new Words($<HTMLDialogElement>('words-box'), {
+  save: (list) => void app.setWords(list),
+  names: () => app.names(),
+});
 const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
   jira: (what) => void app.jira(what),
   set: (what, value) => void app.setJira(what, value),
@@ -231,13 +249,26 @@ const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
   create: (dir, order) => void app.createTickets(dir, order),
   open: (task) => void app.openTicket(task),
 });
+const drafts = $<HTMLInputElement>('drafts');
+drafts.onchange = () => void app.setEmail(drafts.checked);
+const sheet = new EmailSheet($<HTMLDialogElement>('email'), () => state?.os === 'mac', {
+  use: (way) => void app.setEmailWay(way),
+  save: (dir, typed) => app.saveEmail(dir, typed),
+  send: (dir) => app.openEmail(dir),
+  copy: (dir) => app.copyEmail(dir),
+});
+const briefs = new Briefs($<HTMLDialogElement>('brief'), $<HTMLButtonElement>('next'), $<HTMLButtonElement>('calendar'), { calendar: (what, value) => app.calendar(what, value), open: (dir) => openMeeting(dir, 'summary') });
 const face = (who: string) => ({ text: who === 'Other side' ? '?' : (/^Speaker (\d+)$/.exec(who)?.[1] ?? initials(who)), me: who === 'You', hue: hues.get(who) ?? 0 });
 const talk = new TalkTime($('talk'), { face, source, name: (lines) => void correct.open(state!.meeting!.lines, lines) });
+const styles = new Styles($<HTMLButtonElement>('style'), $('styles'), (style) => void app.setStyle(style));
 const summary = new Summary($('summary'), {
   again: () => void app.call('again'),
   choose: () => models.open(),
+  style: (style) => void app.setStyle(style),
   face,
   tickets: () => tickets.open(),
+  email: () => sheet.open(),
+  wantEmail: () => void app.setEmail(true),
   ticket: (task) => void app.openTicket(task),
   source,
 });
@@ -332,11 +363,6 @@ $('lines').onclick = (e) => {
   render(state!);
 };
 
-const initials = (who: string) => {
-  const w = who.split(/\s+/).filter((x) => /^\p{L}/u.test(x));
-  return who === 'You' ? 'You' : ([...(w[0] ?? '?')][0] + (w.length > 1 ? [...w.at(-1)!][0] : '')).toUpperCase();
-};
-
 function languages(): HTMLOptionElement[] {
   const called = new Intl.DisplayNames(['en'], { type: 'language' });
   const all = LANGUAGES.map((l) => new Option(called.of(l.split('-')[0]), l)).sort((a, b) => a.text.localeCompare(b.text));
@@ -375,6 +401,7 @@ $('tabs').onkeydown = (e) => {
 $('get').onclick = () => models.open();
 $('pick').onclick = () => speech.open();
 $('share').onclick = () => exporting.open();
+$('spell').onclick = () => void words.open();
 $('open').onclick = () => void app.call('open');
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
 let typing: number | undefined;
@@ -400,4 +427,5 @@ auto.onchange = () => void app.setAuto(auto.checked);
 login.onchange = () => void app.setLogin(login.checked);
 name.onchange = () => void app.setName(name.value);
 app.onState(update);
+app.onBrief((id) => state && viewOf(state) !== 'live' && briefs.open(id));
 void app.call('ready');

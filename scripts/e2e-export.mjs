@@ -36,6 +36,11 @@ meeting(21, 'Languages', world, null);
 // three hours, with a line every 9 seconds
 const people = ['Priya Shah', null, 'Tom Berg', 'Maria Lopez', 'Ken Ito', 'Ana Ruiz'];
 meeting(20, 'A long one', Array.from({ length: 1200 }, (_, i) => [people[(i * 7) % 6], `Line ${i + 1}. This is what somebody says in a call that goes on for three hours, and it is long enough for two lines on the page, as most are.`]), null);
+// summary styles: a heading for each kind of thing, and a standup person by person
+const said = (text, line) => ({ text, line });
+const styled = (day, title, style, notes, tasks) => meeting(day, title, [['Priya Shah', 'We finished the import, and the price still worries us.'], [null, 'I will send the offer today.'], ['Tom Berg', 'I still wait for the test server.']], { title, summary: 'A short call about where everybody is.', style, notes: { [style]: notes }, decisions: [], tasks });
+styled(19, 'Client call', 'client', [[said('Priya wants the import to run every night.', 0)], [said('The price still worries them.', 0)], []], [task('Send the offer', 'You', 'today', 1)]);
+styled(18, 'Standup', 'standup', [[said('Priya finished the import.', 0)], [said('Tom waits for the test server.', 2)]], [task('Send the offer', 'You', 'today', 1), task('Set up the test server', 'Tom Berg', null, 2)]);
 
 const env = { ...process.env, OPENDEBRIEF_DATA: path.join(work, 'data'), OPENDEBRIEF_MEETINGS: path.join(work, 'meetings') };
 if (!packaged) env.OPENDEBRIEF_BIN = path.join(root, 'test/fake');
@@ -119,10 +124,24 @@ await save('pdf', 'languages.pdf');
 await save('docx', 'languages.docx');
 await back();
 await open(2);
-check((await box.locator('.paper .turn').count()) < 100 && (await box.locator('.rest').isVisible()), 'a long transcript is shown in part, and it says so');
+check((await box.locator('.paper .turn').count()) < 100 && (await box.locator('.beyond').isVisible()), 'a long transcript is shown in part, and it says so');
 const long = pages(await save('pdf', 'long.pdf'));
 check(short === 1 && long > 30, `one page for a short summary, ${long} for three hours of talk`);
 await save('docx', 'long.docx');
+await back();
+await open(3);
+let shown = await box.locator('.paper').innerText();
+check(shown.includes('What they want') && shown.includes('Concerns') && !shown.includes('Open questions'), 'a client call has its headings, without the empty ones');
+await shot('client');
+await save('pdf', 'client.pdf');
+await save('docx', 'client.docx');
+await back();
+await open(4);
+shown = await box.locator('.paper').innerText();
+check(shown.includes('Person by person') && /Done\s+Priya finished/.test(shown) && /Stuck\s+Tom waits/.test(shown), 'a standup goes person by person');
+await shot('standup');
+await save('pdf', 'standup.pdf');
+await save('docx', 'standup.docx');
 check(app.windows().length === 1, 'the page out of sight is gone');
 await app.close();
 console.log(work);

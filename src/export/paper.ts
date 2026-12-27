@@ -1,7 +1,8 @@
 // What an exported meeting says, before it becomes a page or a Word file. Someone reads it who was not there and doesn't
 // have the app, so "You" becomes the user's name wherever it is certain.
 
-import { byPerson, ownerLabel, type Minutes } from '../minutes/minutes';
+import { board, byPerson, ownerLabel, styleNotes, styleOf, type Minutes, type Task } from '../minutes/minutes';
+import { LAYOUTS } from '../minutes/styles';
 import { talkTime } from '../talk';
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
@@ -26,6 +27,13 @@ export interface Turn {
   hue: Hue;
   said: { at: string; text: string }[];
 }
+/** What one person has: only tasks, or in a standup what they have done, do next and are stuck on */
+export interface Step {
+  title: string | null;
+  /** with something to tick */
+  tasks: boolean;
+  items: { text: string; due: string | null }[];
+}
 export interface Paper {
   title: string;
   /** when it was, and how long */
@@ -34,7 +42,16 @@ export interface Paper {
   people: { name: string; hue: Hue; share: number }[];
   /** who spoke when: from and to are parts of the meeting, 0 to 1 */
   ribbon: { from: number; to: number; hue: Hue }[];
-  summary: { text: string; decisions: string[]; tasks: { owner: string; hue: Hue; tasks: { text: string; due: string | null }[] }[]; /** who "you" is in the texts */ you: string | null } | null;
+  summary: {
+    text: string;
+    /** what the meeting's style has beside the tasks, such as "Concerns" in a client call */
+    notes: { title: string; items: string[] }[];
+    byPerson: boolean;
+    people: { name: string; hue: Hue; steps: Step[] }[];
+    decisions: string[];
+    /** who "you" is in the texts */
+    you: string | null;
+  } | null;
   turns: Turn[] | null;
 }
 
@@ -66,7 +83,11 @@ export function paper(m: Source, parts: Parts): Paper {
   const facts = [date, time(m.startedAt), ...(end ? [length(end).replace('Under', 'under')] : [])].join(' · ');
 
   const min = parts.summary ? m.minutes : null;
-  const texts = min ? [min.summary, ...min.decisions.map((d) => d.text), ...min.tasks.map((t) => t.text)].join('\n') : '';
+  // null: the notes for its style aren't written yet, so it has the tasks like any meeting
+  const notes = min && styleNotes(min);
+  const layout = min && LAYOUTS[styleOf(min)];
+  const standup = !!layout?.byPerson && !!notes;
+  const texts = min ? [min.summary, ...min.decisions.map((d) => d.text), ...min.tasks.map((t) => t.text), ...(notes ?? []).flat().map((n) => n.text)].join('\n') : '';
   const turns: Turn[] = [];
   if (parts.transcript)
     for (const l of m.lines) {
@@ -76,6 +97,8 @@ export function paper(m: Source, parts: Parts): Paper {
       if (last?.who === called(who)) last.said.push(said);
       else turns.push({ who: called(who), hue: hue(who), said: [said] });
     }
+  const person = (who: string | null) => ({ name: called(ownerLabel(who)), hue: who === null ? null : hue(who) });
+  const plain = (t: Task) => ({ text: t.text, due: t.due });
   return {
     title: m.title || m.minutes?.title || 'Meeting',
     facts,
@@ -83,8 +106,15 @@ export function paper(m: Source, parts: Parts): Paper {
     ribbon,
     summary: min && {
       text: min.summary,
+      notes: standup || !notes ? [] : layout!.headings.map((h, i) => ({ title: h.title, items: notes[i].map((n) => n.text) })).filter((n) => n.items.length),
+      byPerson: standup,
+      people: standup
+        ? board(min, notes, m.lines).map((p) => {
+            const [done, ...others] = layout.headings.map((h, i): Step => ({ title: h.title, tasks: false, items: p.notes[i].map((n) => ({ text: n.text, due: null })) }));
+            return { ...person(p.who), steps: [done, { title: 'Next', tasks: true, items: p.tasks.map(plain) }, ...others].filter((s) => s.items.length) };
+          })
+        : byPerson(min.tasks).map((p) => ({ ...person(p.owner), steps: [{ title: null, tasks: true, items: p.tasks.map(plain) }] })),
       decisions: min.decisions.map((d) => d.text),
-      tasks: byPerson(min.tasks).map((p) => ({ owner: called(ownerLabel(p.owner)), hue: p.owner === null ? null : hue(p.owner), tasks: p.tasks.map((t) => ({ text: t.text, due: t.due })) })),
       // in a text, "you" is also an ordinary word, so it is explained and not replaced
       you: me && /(?<![\p{L}\p{N}])You(?![\p{L}\p{N}])/u.test(texts) ? me : null,
     },

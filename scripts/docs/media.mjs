@@ -3,7 +3,7 @@
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
 // Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (532 MB), which also films `setup`.
-// `search`, `ask`, `talk` and `export` are about made-up earlier meetings, and need no recording. `export` needs pdftoppm (Poppler). `ask`, `summary` and `notes` need the medium summary model too, and the last two download it if it isn't there (3.3 GB).
+// `search`, `ask`, `talk` and `export` are about made-up earlier meetings, and need no recording. `export` needs pdftoppm (Poppler). `ask`, `styles`, `standup`, `summary` and `notes` need the medium summary model too, and the last two download it if it isn't there (3.3 GB).
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -12,9 +12,10 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
+import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'login', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'talk', 'export', 'catchup', 'notes'];
+const NAMES = ['hero', 'setup', 'home', 'brief', 'login', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -74,9 +75,9 @@ if (wanted('talk')) {
   });
   writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), lines }));
 }
-// a meeting with tasks, and a made-up Atlassian to send them to
+// a meeting with tasks, for tickets in a made-up Atlassian and for the follow-up email
 const jira = wanted('tickets') && (await atlassian());
-if (jira) {
+if (jira || wanted('email')) {
   earlier('Release planning', 1, 9, 30, 24, ['Priya Shah', 'I will write the release notes by Friday.'], [null, 'Okay, I will fix the payment form tomorrow.'], ['Tom Berg', 'Somebody should call the bank about the new account.']);
   const dir = path.join(home, 'Documents/OpenDebrief');
   const task = (text, owner, due, line) => ({ text, owner, due, line });
@@ -97,6 +98,84 @@ if (wanted('export')) {
     title: 'Website relaunch', summary: 'The new website goes live on January 12, after a week of testing. The contact form has to be fixed first. The old site stays online until the end of January, in case something breaks.',
     decisions: [{ text: 'The new website goes live on January 12.', line: 6 }, { text: 'The old site stays online until the end of January.', line: 6 }],
     tasks: [task('Fix the contact form', 'You', 'by Thursday', 3), task('Tell the customers about the new website', 'Maria Lopez', 'a week before', 5), task('Set up redirects for the old links', 'Tom Berg', null, 7), task('Make the pictures smaller', null, null, 8), task('Write the checklist for the launch day', 'Priya Shah', 'tomorrow', 10)] }));
+
+// two meetings that have their summary, for the styles
+const styled = wanted('styles') || wanted('standup');
+if (styled) {
+  const dir = path.join(home, 'Documents/OpenDebrief');
+  const summed = (time, minutes) => writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith(time)), 'minutes.json'), JSON.stringify(minutes));
+  const task = (text, owner, due, line) => ({ text, owner, due, line });
+  earlier('Brightwater, second phase', 1, 11, 0, 21,
+    [null, 'Hi Elena thanks for making the time today'],
+    ['Elena Marsh', 'Of course hi everyone. I have Raj from our warehouse team with me as well'],
+    ['Raj Patel', 'Hello'],
+    [null, 'So the plan was to look at the second phase. Maybe you start with what you need most'],
+    ['Elena Marsh', "Right. The most important thing for us is that the drivers can use it on their phones. They don't have laptops in the trucks"],
+    ['Raj Patel', 'And it has to work without a connection. Half of our routes go through valleys with no signal'],
+    ['Priya Shah', "Okay so offline first and it syncs when they're back online"],
+    ['Raj Patel', 'Exactly'],
+    ['Elena Marsh', 'The other thing is we would like a weekly report by email for our management'],
+    [null, "That's easy we have that already in the other product"],
+    ['Elena Marsh', "What I'm honestly a bit worried about is the date. The first phase was three weeks late and we can't have that again because our season starts in April"],
+    [null, "That's fair. We didn't plan enough time for the testing. This time we'll show you a working version every two weeks"],
+    ['Elena Marsh', 'Good. That would help a lot'],
+    ['Raj Patel', 'And the scanner still freezes sometimes when you scan very fast. My people complain about it every day'],
+    ['Priya Shah', "I didn't know that. I'll look at the logs this week and get back to you Raj"],
+    ['Elena Marsh', 'Then about the price. The offer is quite a bit higher than what we had in mind. Is there any room there'],
+    [null, "I have to talk to our finance people about that. I can't tell you today"],
+    ['Raj Patel', 'Can it also run on the old scanners we have the ones from Zebra'],
+    ['Priya Shah', "I'm not sure honestly we would have to test it"],
+    ['Raj Patel', 'I can send you one of them tomorrow'],
+    ['Priya Shah', 'Yes please do'],
+    [null, 'So we agree that phones come first and the report comes after that'],
+    ['Elena Marsh', 'Yes phones first'],
+    [null, "Great. I'll send you the updated plan by Thursday"],
+    ['Elena Marsh', 'Perfect and could you put the training for the drivers in there as well'],
+    [null, 'Sure'],
+    ['Elena Marsh', 'Okay thanks everyone bye']);
+  summed('11.00.00', { title: 'Second Phase Planning', summary: 'The drivers get the app on their phones first, and the weekly report comes after that. Elena worries about the date, because the first phase was late.', decisions: [{ text: 'The phones come first, and the report after that', line: 21 }], tasks: [task('Look at the logs of the scanner and get back to Raj', 'Priya Shah', 'this week', 14), task('Send one of the old scanners', 'Raj Patel', 'tomorrow', 19), task('Send the updated plan', 'You', 'by Thursday', 23)] });
+  earlier('Platform team', 0, 9, 15, 12,
+    [null, "Okay good morning everyone let's go around quickly. Priya do you want to start"],
+    ['Priya Shah', "Sure um yesterday I finished the new sign in page and it's merged. Today I'm going to write the tests for it"],
+    ['Priya Shah', 'Nothing in my way'],
+    [null, 'Great. Tom'],
+    ['Tom Berg', "Yeah so I got the export to Excel working on Friday that's done and tested with the big file"],
+    ['Tom Berg', "Now I wanted to start on the billing report but I still don't have access to the billing database so I'm kind of blocked on that"],
+    [null, 'Who gives you the access'],
+    ['Tom Berg', 'I think Ken has to approve it'],
+    ['Ken Ito', "Oh sorry I missed that request. I'll approve it right after this call"],
+    ['Tom Berg', 'Perfect thanks'],
+    [null, 'Ken what about you'],
+    ['Ken Ito', "So I moved the nightly backups to the new server that took most of yesterday but it's finished"],
+    ['Ken Ito', "Today I'm looking into why the search is slow. I might need some help from someone who knows the index"],
+    ['Priya Shah', 'I can sit with you at two I worked on the index last year'],
+    ['Ken Ito', 'That would be great'],
+    [null, 'Ana'],
+    ['Ana Ruiz', 'I had interviews all day so not much from my side. I did send out the survey to the customers'],
+    ['Ana Ruiz', "And today I'm preparing the slides for the board meeting. I'm waiting for the revenue numbers from finance though they promised them last week"],
+    [null, "I'll ping Maria in finance about the numbers"],
+    ['Ana Ruiz', 'Thank you'],
+    [null, "From me I fixed the crash on the settings page and today I'm reviewing the pull requests that are open"],
+    ['Tom Berg', 'Did anybody see the football yesterday'],
+    ['Ken Ito', "Don't even start"],
+    [null, "Okay that's it have a good day everyone"]);
+  summed('09.15.00', { title: 'Platform team', summary: 'The sign-in page, the Excel export and the new backups are finished. Tom waits for access to the billing database, and Ana for the revenue numbers.', decisions: [], tasks: [task('Write the tests for the sign-in page', 'Priya Shah', 'today', 1), task('Approve the access to the billing database', 'Ken Ito', 'right after this call', 8), task('Find out why the search is slow', 'Ken Ito', 'today', 12), task('Prepare the slides for the board meeting', 'Ana Ruiz', 'today', 17), task('Ask Maria in finance about the numbers', 'You', null, 18)] });
+}
+
+// a calendar with the next meetings, and what was said in the ones before
+const ms = wanted('brief') && (await microsoft());
+if (ms) {
+  const MIN = 60_000;
+  const priya = ['Shah, Priya', 'priya.shah@northwind.example', 'accepted'];
+  const tom = ['Tom Berg', 'tom@northwind.example', 'accepted'];
+  const morning = (days) => new Date(new Date().setHours(10, 0, 0, 0) + days * 1440 * MIN).getTime();
+  ms.events.push(invite('Release planning', Date.now() + 12.6 * MIN, 30, [priya, tom, ['Ana Ruiz', 'ana@contoso.example', 'tentativelyAccepted']]), invite('Support numbers', morning(1), 30, [tom, ['Maria Lopez', 'maria@northwind.example', 'accepted']]), invite('Contract with Contoso', morning(2), 60, [['Ken Ito', 'ken@contoso.example', 'accepted'], ['Ana Ruiz', 'ana@contoso.example', 'accepted']]));
+  const dir = path.join(home, 'Documents/OpenDebrief');
+  const minutes = (time, title, summary, decisions, tasks) => writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith(time)), 'minutes.json'), JSON.stringify({ title, summary, decisions: decisions.map((text) => ({ text, line: 0 })), tasks: tasks.map(([text, owner, due, line]) => ({ text, owner, due, line })) }));
+  earlier('Release planning', 7, 9, 40, 24, ['Priya Shah', 'I will write the release notes by Friday.'], [null, 'Okay, I will fix the payment form.'], ['Tom Berg', 'Somebody should call the bank about the new account.']);
+  minutes('09.40.00', 'Release planning', 'The team went through what is left before the release. The notes and the payment form have an owner, and the bank still needs a call.', ['The release goes out on January 12', 'Existing customers keep the old price for a year'], [['Write the release notes', 'Priya Shah', 'by Friday', 0], ['Fix the payment form', 'You', null, 1], ['Call the bank about the new account', null, null, 2]]);
+  earlier('Support numbers', 3, 15, 20, 18, ['Tom Berg', 'Support tickets are down by a third.'], ['Maria Lopez', 'Good. Can you send me the report?']);
+  minutes('15.20.00', 'Support numbers', 'Support tickets are down by a third since the new sign-in page.', [], [['Send the ticket report', 'Tom Berg', null, 0]]);
 }
 
 /** the made-up call goes on while this file exists, and the app notices it; without it, the call is started by hand */
@@ -116,7 +195,7 @@ if (old) {
   earlier('Designer interviews', 5, 11, 0, 31, ['Ana Ruiz', 'We have two finalists for the designer role, Lena and Marcus.'], [null, 'I liked the work that Lena showed us.'], ['Ana Ruiz', 'Then it is Lena. I will call her this afternoon.']);
 }
 
-const env = { ...process.env, ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
+const env = { ...process.env, ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), ...(ms ? { OPENDEBRIEF_MICROSOFT: ms.url, OPENDEBRIEF_MICROSOFT_CLIENT: CLIENT } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
 delete env.OPENDEBRIEF_MEETINGS;
 // the switch for opening at login writes a file here on Linux
 delete env.XDG_CONFIG_HOME;
@@ -181,7 +260,7 @@ async function draw(name, width, height, file, query = {}) {
 }
 
 // the speech model
-await page.waitForFunction(() => document.getElementById('main').textContent);
+await page.waitForFunction(() => document.getElementById('main')?.textContent);
 if ((await main.textContent()).startsWith('Download')) {
   const models = process.env.OPENDEBRIEF_MODELS;
   if (models) throw new Error(`There is no speech model in ${models}`);
@@ -200,6 +279,61 @@ if (wanted('home')) {
   const f = film(page);
   await wait(6000);
   gif('home', await f.stop(), 0, 6);
+}
+// the next meeting on the home page, and its brief. The sign-in in the browser is a stand-in, so it is not shown
+if (ms) {
+  await app.evaluate(({ BrowserWindow, shell, safeStorage }) => {
+    shell.openExternal = async (url) => void (globalThis.opened = url);
+    safeStorage.setUsePlainTextEncryption(true);
+    safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
+    BrowserWindow.getAllWindows()[0].isFocused = () => false;
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
+  const box = page.locator('#brief');
+  const press = async (it, rest = 500) => {
+    await it.hover();
+    await wait(rest);
+    await it.click();
+  };
+  await page.locator('#calendar').click();
+  await wait(500);
+  await box.getByRole('button', { name: /Sign in with Microsoft/ }).click();
+  await box.getByText('Sign in on the page').waitFor();
+  await wait(500);
+  await throughMicrosoft(await app.evaluate(() => globalThis.opened));
+  await box.getByText('Connected as').waitFor();
+  await box.locator('.close').click();
+  await page.locator('#next').waitFor();
+  await page.mouse.move(5, 300);
+  await wait(800);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const f = film(page);
+  await wait(1800);
+  await press(page.locator('#next'), 700);
+  await wait(3200);
+  await box.evaluate((e) => e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' }));
+  await wait(1800);
+  await press(box.locator('.open li').nth(1).locator('input'));
+  await wait(1500);
+  await press(box.locator('.later button').nth(1));
+  await wait(2800);
+  await press(box.locator('.close'));
+  await wait(900);
+  const { list, end } = await f.stop();
+  gif('brief', { list }, 0, end);
+  // four minutes before the next one, the card comes up by itself
+  ms.events.unshift(invite('Support numbers', Date.now() + 4.8 * 60_000, 30, [['Tom Berg', 'tom@northwind.example', 'accepted'], ['Maria Lopez', 'maria@northwind.example', 'accepted']]));
+  await page.evaluate(() => window.opendebrief.calendar('off'));
+  await page.evaluate(() => window.opendebrief.calendar('signIn') && null);
+  await wait(800);
+  await throughMicrosoft(await app.evaluate(() => globalThis.opened));
+  let card;
+  for (let i = 0; i < 300 && !(card = app.windows().find((w) => w.url().endsWith('nudge.html'))); i++) await wait(100);
+  await card.getByText('Support numbers').waitFor();
+  await wait(900);
+  await card.screenshot({ path: path.join(media, 'brief-card.png'), omitBackground: true });
+  await card.locator('#close').click();
+  await page.evaluate(() => window.opendebrief.calendar('off'));
 }
 // the switch for opening at login, and what it changes on the page
 if (wanted('login')) {
@@ -347,6 +481,47 @@ if (wanted('export')) {
   await promisify(execFile)('pdftoppm', ['-r', '110', '-f', '1', '-l', '1', '-singlefile', '-png', file, path.join(media, 'export-page')]);
   await Promise.all(jobs);
   await page.keyboard.press('Escape');
+
+// the follow-up email is turned on, changed and opened. The email app is not shown
+if (wanted('email')) {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
+  await app.evaluate(({ shell }) => void (shell.openExternal = async () => {}));
+  await page.locator('#history').click();
+  await page.locator('#past .meeting', { hasText: 'Release planning' }).click();
+  await page.locator('#summary .gist').waitFor();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const press = async (it, rest = 600) => {
+    await it.hover();
+    await wait(rest);
+    await it.click();
+  };
+  const sheet = page.locator('#email');
+  await wait(600);
+  const f = film(page);
+  await wait(1200);
+  await page.locator('#summary').evaluate((e) => e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' }));
+  await wait(900);
+  await press(page.locator('#summary .offer button'));
+  await wait(1900);
+  await press(page.locator('.letter'), 1100);
+  await wait(2400);
+  await still('email');
+  const text = sheet.getByLabel('Text of the email');
+  await text.click({ position: { x: 120, y: 14 } });
+  await page.keyboard.press('End');
+  await wait(400);
+  await page.keyboard.type(' thanks for a good meeting!', { delay: 60 });
+  await wait(900);
+  await press(sheet.getByText('Outlook on the web'));
+  await wait(700);
+  await press(sheet.locator('button.do'));
+  await wait(2200);
+  await press(sheet.locator('.close'));
+  await wait(2000);
+  const { list, end } = await f.stop();
+  gif('email', { list }, 0, end);
+  await Promise.all(jobs);
+  await page.evaluate(() => window.opendebrief.setEmail(false));
   await page.locator('#history').click();
   await page.locator('#history').click();
 }
@@ -443,14 +618,117 @@ if (old) {
   await page.locator('#history').click();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
+// another style for a meeting: the picker, and the notes that the model writes for it
+if (styled) {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the files small
+  const open = async (title) => {
+    await page.locator('#history').click();
+    await page.locator('#past .meeting', { hasText: title }).click();
+    await page.locator('#summary .gist').waitFor();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await wait(700);
+  };
+  const look = (name) => page.locator('.look', { hasText: name });
+  const written = () => page.locator('#summary .cards:not(.coming), #summary .steps').first().waitFor({ timeout: 400_000 });
+  if (wanted('standup')) {
+    await open('Platform team');
+    await page.locator('#style').click();
+    await look('Standup').click();
+    await written();
+    await page.locator('#summary .tasks').evaluate((e) => e.parentElement.scrollTo({ top: e.offsetTop - e.parentElement.offsetTop - 20 }));
+    await page.mouse.move(5, 5);
+    await wait(900);
+    await still('standup');
+    await page.locator('#history').click();
+    await page.locator('#past .meeting').first().waitFor();
+    await page.locator('#history').click();
+    await wait(800);
+  }
+  if (wanted('styles')) {
+    await open('Brightwater');
+    const f = film(page);
+    await wait(1400);
+    await page.locator('#style').hover();
+    await wait(500);
+    await page.locator('#style').click();
+    await wait(1200);
+    for (const name of ['Standup', 'Client call']) {
+      await look(name).hover();
+      await wait(900);
+    }
+    await look('Client call').click();
+    const asked = f.since();
+    await written();
+    const came = f.since();
+    await wait(3200);
+    await page.locator('#summary').evaluate((e) => e.scrollTo({ top: 260, behavior: 'smooth' }));
+    await wait(2200);
+    await page.locator('#summary').evaluate((e) => e.scrollTo({ top: 0, behavior: 'smooth' }));
+    await wait(900);
+    await page.locator('#summary .card .source').first().hover();
+    await wait(700);
+    await page.locator('#summary .card .source').first().click();
+    await wait(2400);
+    const { list, end } = await f.stop();
+    console.log(`the notes took ${(came - asked).toFixed(1)} s; the film shows the wait at up to 4 times the speed`);
+    gif('styles', { list }, 0, end, 1, [asked + 1.5, came - 0.5]);
+    await page.locator('#history').click();
+    await page.locator('#past .meeting').first().waitFor();
+    await page.locator('#history').click();
+    await wait(800);
+  }
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+}
+// the user's own words are typed in, and then written down in a call full of them
+if (wanted('words')) {
+  await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '1' }), path.join(root, 'test/words'));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const box = page.locator('#words-box');
+  const field = box.locator('input');
+  const f = film(page);
+  await wait(900);
+  await page.locator('#spell').hover();
+  await wait(400);
+  await page.locator('#spell').click();
+  await wait(4600);
+  await field.pressSequentially('OpenDebrief', { delay: 70 });
+  await field.press('Enter');
+  await wait(600);
+  await field.pressSequentially('Siobhan', { delay: 70 });
+  await field.press('Enter');
+  await wait(600);
+  await field.evaluate((e) => {
+    const d = new DataTransfer();
+    d.setData('text', 'Raffi\nPagerDuty\nKubernetes\nGrafana\nJoaquin');
+    e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
+  });
+  await wait(1800);
+  await still('words');
+  await box.locator('.close').click();
+  await wait(700);
+  await main.click();
+  await says('Stop');
+  const began = f.since();
+  await wait(19_500);
+  const { list, end } = await f.stop();
+  gif('words', { list }, 0, end, 1, [began + 1, end - 4]);
+  await main.click();
+  await says('Start listening', 150_000);
+  await page.evaluate(() => window.opendebrief.setWords([]));
+  await page.evaluate(() => window.opendebrief.call('home'));
+  await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '' }), path.join(root, 'test/call'));
+  await wait(600);
+}
 const finish = async () => {
   jira?.close?.();
+  ms?.close?.();
   await app.close();
   await Promise.all(jobs);
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
 if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets', 'talk', 'export'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'brief', 'speech', 'search', 'ask', 'tickets', 'email', 'talk', 'styles', 'standup', 'words'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

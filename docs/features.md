@@ -5,6 +5,10 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | Feature | In short |
 | --- | --- |
 | [Export to Word and PDF](#export-to-word-and-pdf) | A clean copy of the summary, the tasks and the transcript, for anyone |
+| [Summary styles](#summary-styles) | A layout of its own for a standup, a client call, an interview and a one-to-one |
+| [Follow-up email](#follow-up-email) | A draft with the summary and everyone's tasks after each call, for you to check and send |
+| [Your own words](#your-own-words) | Names, products and jargon spelled the way you write them |
+| [A brief before each meeting](#a-brief-before-each-meeting) | Who you meet, what you discussed last time, and which tasks are still open |
 | [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
 | [Your own notes during the call](#your-own-notes-during-the-call) | Jot a few words, and the summary tells you what was said about them |
 | [Talk time](#talk-time) | How much each person spoke, and when |
@@ -54,6 +58,7 @@ Share a meeting with people who don't have OpenDebrief. In a finished meeting, a
 - **Your name, not "You".** The file uses your name from **Your name in calls**. If that is empty, the export window asks for it. In the summary's own
   sentences "You" stays, with a line below that says who it is.
 - **The file has a clear name,** such as `Website relaunch 2026-12-25.pdf`. The page is A4 or Letter, whichever your country uses.
+- **The [style](#summary-styles) of the summary comes along:** a client call has its concerns and open questions, and a standup goes person by person.
 - **Every language of the transcript works,** also those written from right to left.
 - **Your own notes stay private.** What you [jotted down during the call](#your-own-notes-during-the-call), and the answers to it, are not in the file.
 - **Nothing is sent anywhere.** The file is made on your computer.
@@ -62,6 +67,178 @@ Share a meeting with people who don't have OpenDebrief. In a finished meeting, a
 the transcript too if people should see them. You can export one meeting at a time, once its text is complete.
 
 *The meeting in these pictures is made up. The system's window for choosing the place is left out.*
+
+## Summary styles
+
+**Shipped December 26, 2026**
+
+<img src="media/styles.gif" width="760" alt="The style of a meeting changes to Client call. Three cards appear while they are written, and then say what the client wants, what worries them and what is still open. Pressing a name opens the transcript at that line" />
+
+A standup isn't a client call. Press the small page beside the tabs, say what kind of meeting it was, and the summary gets the layout for it:
+
+| Style | What it adds |
+| --- | --- |
+| **Any meeting** | Nothing: the summary, the tasks and what was decided |
+| **Standup** | For each person: done, next, and what they are stuck on |
+| **Client call** | What they want, concerns, open questions |
+| **Interview** | Experience, how they work, what they look for, what they asked |
+| **One-to-one** | Going well, hard right now, feedback, goals |
+
+<img src="media/standup.png" width="500" alt="A standup, person by person: what each one has done, does next, and is stuck on" />
+
+- **Often you don't have to choose:** a call named "Daily standup", "1:1 Sam / Priya", "Interview: Lena" or "Client call" starts in that style.
+- **It remembers:** pick a style once, and the next call with the same name gets it too.
+- **Your tasks stay:** another style writes only what it adds, so tasks and their Jira tickets don't change. Going back to a style you had is
+  instant.
+- **Every note shows its source:** press the name and time under it to see that line in the transcript.
+- **Older meetings too:** open one from [Past meetings](#past-meetings) and pick a style.
+- `minutes.md` in the meeting's folder gets the same layout, unless you have changed that file yourself.
+
+The notes are written by the [summary model](#summary-and-tasks) on your computer, together with the summary: in our test, a call of 36 minutes took
+15% longer. Changing the style later means reading the meeting again. That took half a minute for a short call and 8 minutes for the one of 36
+minutes, on a computer with four processor cores and no graphics card.
+An interview gets notes on what was said, never a verdict about the person.
+
+**What it can't do yet:** you can't make a style of your own. In a client call or an interview the model works out from the talk who the client or
+the candidate is, and can be wrong. The low model puts more notes in the wrong place than the medium one.
+
+
+## Follow-up email
+
+**Shipped December 26, 2026**
+
+<img src="media/email.gif" width="760" alt="The follow-up email is turned on under a summary. An envelope appears on top, opens into the email, a few words are added, and it opens in Outlook" />
+
+When a call ends and its [summary](#summary-and-tasks) is written, an email to everyone is waiting on top of it: what the call was about, what was
+decided, and who does what. You check it and send it yourself.
+
+**It is off until you turn it on.** Press **Draft a follow-up email after each call** under any summary. The switch is also in the window where you
+choose the summary model, and turns it off again. While it is on, past meetings with a summary have their email too.
+
+<img src="media/email-steps.svg" width="100%" alt="Four steps: turn it on once, a draft after each summary, you check and change it, and you send it from your own email" />
+
+### Check it
+
+<img src="media/email.png" width="560" alt="The email on a white sheet, with the subject on top, the summary and the tasks under each name. Below are the choice of email app, Outlook or Gmail, and the buttons" />
+
+Click the subject or the text and type. Your changes are saved with the meeting.
+
+| In the summary | In the email |
+| --- | --- |
+| "You agreed to fix the payment form" | "Sam Lee agreed to fix the payment form", with your name from the start page or the call |
+| Due "by Friday" | "by Friday, December 25", because it is read on another day. Only when the date is certain |
+| [Your own notes](#your-own-notes-during-the-call) | Left out, because they are yours |
+| The notes of a [summary style](#summary-styles) | Left out, because concerns or feedback aren't for everyone. Copy what you want to share |
+| A task that nobody took | Under "No owner yet" |
+| A [corrected name](#hear-a-line-again-and-correct-a-name) | Corrected too, unless you have changed the email. Then the app tells you, and **Start over** makes a new draft |
+
+If somebody is still called "Speaker 2", or the text says "you", a hint on top tells you.
+
+### Send it
+
+Choose your **Email app**, **Outlook on the web** or **Gmail**, and press **Open**. The email opens there as a new message. Add the people, and press
+Send. Your own email signs you in as always, also with your company's single sign-on.
+
+**OpenDebrief never sends an email** and doesn't connect to your account. It also doesn't know anyone's address, which your email app does.
+
+**Limits today:**
+
+- An email of more than about 1,300 characters is too long to hand over to Outlook, or to any app on Windows. Then its text is copied, and you paste it into the message
+  that opened.
+- The words around the summary, such as "Who does what", are in English. The summary keeps the language of the meeting.
+- The text is plain, without bold or colors.
+- If you aren't signed in to Outlook on the web yet, sign in first. Otherwise Outlook can put plus signs between the words.
+- **Email app** is the one your computer opens for email links. If nothing opens, choose one in the computer's settings, or press **Copy text**.
+- Tested without a real email account.
+
+*The GIF is the real app on a made-up meeting. Outlook itself is not shown.*
+## Your own words
+
+**Shipped December 26, 2026**
+
+<img src="media/words.gif" width="760" alt="Names and jargon are typed and pasted into Your words. In the next call the transcript spells Siobhan, Raffi, OpenDebrief and PagerDuty that way" />
+
+A speech model can't know how your colleagues, products and abbreviations are spelled. Press **Add names and jargon** in the main window and tell it.
+
+- **Type or paste.** Press Enter after each word, or paste a whole list, with commas or one on each line. A word can be several, such as
+  "Zimmer Biomet". Up to 500 fit.
+- **One press for people you met.** Names from your past meetings are offered below the field.
+- **Press the cross** on a word to take it out, and **Undo** if that was a mistake.
+- **It counts from your next recording on,** with each speech model. Only English has been tested so far. The summary, the tasks and the search use the corrected text too.
+
+<img src="media/words.png" width="560" alt="The window Your words with seven words in a cloud, the field to add more, and the button Done" />
+
+**What it brings.** Tested on the beginnings of eight recorded company calls, where people introduce themselves. The list had the names and
+abbreviations of the call, and 50 words nobody says in it.
+
+| Speech model | Listed words spelled right, without the list | With it | Mistakes in all words |
+| --- | --- | --- | --- |
+| Most accurate | 41 of 79 | **58 of 79** | 11.5%, now 11.0% |
+| Light | 42 of 79 | **49 of 79** | 12.8%, now 12.7% |
+| Other languages (tested in English) | 37 of 79 | **54 of 79** | 13.3%, now 12.9% |
+
+**Ordinary words are left alone.** With "Will" and "IT" in the list, "it will" stays as it is.
+
+**Limits today:**
+
+- It helps, but not always. A name that sounds very different from how it is written, such as Aoife, is often still missed.
+- Now and then a word of the list is written where something similar was said. It happened once to four times in those 13 minutes, depending on the model. So leave out
+  words you don't need.
+- Old transcripts don't change.
+- Letters that the speech model doesn't know, such as "&" in some models, are only put right where the rest was heard correctly.
+
+*The GIF is the real app on a made-up call with a computer voice. The middle of the call is played faster.*
+
+## A brief before each meeting
+
+**Shipped December 26, 2026**
+
+<img src="media/brief.gif" width="760" alt="The next meeting on the home page opens into its brief: three guests, the last meeting with its decisions, and the open tasks, of which one is ticked. Then the brief of the next day's meeting" />
+
+Once your calendar is connected, your next meeting stands in the main window, with a ring that closes over the last hour. Press it to see the brief:
+
+| Part | What it shows |
+| --- | --- |
+| **Who comes** | The guests, whether they said maybe or no, and when you last met each of them. Press a person to open that meeting |
+| **Last time** | The summary and decisions of the last meeting of the same name, or else with the same people |
+| **Still open** | Tasks from those meetings, yours first, and what your guests promised elsewhere. Tick one and it stays done |
+| **Coming up** | Your next meetings, up to a week ahead. Press one for its brief |
+
+<img src="media/brief-card.png" width="400" alt="A small card: 4 minutes until Support numbers, 1 open task, and the button See the brief" />
+
+**Five minutes before a meeting,** this card comes up at the bottom of the screen, if you aren't looking at OpenDebrief already. It leaves by itself
+and never takes the keyboard. During a recording it stays away. To turn it off, open **Calendar settings** in the brief.
+
+<img src="media/brief-steps.svg" width="100%" alt="Four steps: connect your calendar once, match the next meeting with earlier ones by title and people, look up the last time and the open tasks, and show them in the window and on a card" />
+
+### Connect your calendar
+
+Press **Connect your calendar** in the main window, and choose one of two ways:
+
+| | Sign in with Microsoft | Private calendar link |
+| --- | --- | --- |
+| **For** | Microsoft 365 and Outlook, at work or at home | Google Calendar, and Outlook calendars you can publish |
+| **How** | Your browser opens Microsoft's page, which sends you to **your company's single sign-on** | Copy the link from your calendar's settings and paste it. The app says where to find it |
+| **Good to know** | By default, Microsoft lets only a company's IT allow an app that reads calendars. They do it once for everybody | Some companies turn these links off. Outlook's links can come without the guests, and then only the title finds the last meeting |
+
+**Sign in with Microsoft appears once OpenDebrief is registered with Microsoft.** Until then the app shows only the link. A company can also
+[use a registration of its own](architecture.md#from-the-calendar-to-a-brief).
+
+**What leaves your computer:** nothing about your meetings. The calendar is only read, and with Microsoft the app may see titles, times and guests, but not
+the text of an invitation. The brief is put together on your computer, without an AI model.
+
+### Good to know
+
+- **Tasks count as open** until you tick them, here or in `minutes.md` (`- [x]`). After 45 days they are left out.
+- **"Sprint 9 planning" follows "Sprint 8 planning":** numbers in a title don't matter. A common title such as "Weekly sync" has to share people too.
+- **People are matched by their full name,** in either order. "Priya" alone is never guessed to be Priya Shah.
+- **The brief knows only what you recorded.** Without a summary, it shows how the meeting began, and no tasks.
+
+**Limits today:** OpenDebrief has to be open. With several calendars, it reads your main one, or the one of the link. A change in your calendar takes up to five minutes
+to show, and a link can be hours behind, because Google and Microsoft renew it when they like. It was tested with a stand-in for Microsoft, not yet with a real
+company's account.
+
+*The GIF shows the real app with a made-up calendar and made-up earlier meetings.*
 
 ## Opens when your computer starts
 
@@ -679,7 +856,8 @@ unpack. With the [light speech model](#two-speech-models-for-english) it is 202 
 GitHub. OpenDebrief uses the network only to download models: these, and a [summary model](#summary-and-tasks) from Hugging Face if you
 choose one.
 
-- If the download breaks off, press the button again and it carries on from there.
+- If the connection breaks or goes silent for a minute, the app makes a new one and carries on from there. If that brings nothing either, it
+  says so, and you can press the button again later without losing what you have.
 - Each file is checked before it is used. One that isn't exactly the expected file is deleted.
 - Your company's proxy settings apply. If the download is blocked, the app names the addresses that IT needs to allow.
 
@@ -703,8 +881,10 @@ Each meeting gets a folder in `OpenDebrief` in your Documents, named after the d
 | `transcript.md` | The transcript, to read or paste |
 | `transcript.json` | The same, with exact times, for other programs |
 | `minutes.md`, `minutes.json` | The summary, decisions and tasks, to read or for other programs |
+| `email.json` | The [follow-up email](#follow-up-email), once you have changed or opened it |
 | `notes.json` | [Your own notes](#your-own-notes-during-the-call), if you wrote any |
 | `tickets.json` | The Jira tickets made from the tasks, if there are any |
+| `done.json` | The tasks you have ticked in [a brief](#a-brief-before-each-meeting), if there are any |
 | `me.ogg`, `them.ogg` | Your microphone, and the computer's sound (`.m4a` on a Mac) |
 | `call-window.json` | Who was in the call and who was talking, moment by moment |
 | `log.txt` | What happened, and the shape of the call window with names blanked out |
