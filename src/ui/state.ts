@@ -40,6 +40,8 @@ export interface AppState {
   bar: boolean;
   /** recording starts and stops with the user's calls */
   auto: boolean;
+  /** the app opens when the user logs in, says the system */
+  login: boolean;
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
@@ -68,6 +70,8 @@ export interface Bridge {
   setSpeech(quality: Quality): Promise<void>;
   /** start and stop with the user's calls */
   setAuto(on: boolean): Promise<void>;
+  /** open when the user logs in */
+  setLogin(on: boolean): Promise<void>;
   setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */
   openMeeting(dir: string): Promise<void>;
