@@ -370,6 +370,11 @@ so the app keeps no copy: the switch is read from the list at the start and each
 saved nowhere. So a corrected name counts at once, old recordings have it too, and nothing can get out of step with the transcript. Lines of one person
 that overlap count once, and two people talking at once count both.
 
+## Downloads
+
+`download()` in `src/model/install.ts` fetches every model. A connection can stay open and still send nothing, for ever. So after a minute of
+silence, or when it breaks, a new one asks for the rest of the file. It gives up when a new connection brings nothing new, and keeps the `.part` file.
+
 ## Where things are
 
 | Path | What it does |
