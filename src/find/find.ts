@@ -1,6 +1,7 @@
 // Finds words in past meetings, and the passages that may answer a question. No model and no files in here.
 
 import type { Minutes } from '../minutes/minutes';
+import { lineAt, type Note } from '../notes';
 import { speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { fold, forms, marks, telling, termsOf, UNSPACED, type Term } from './words';
@@ -12,9 +13,10 @@ export interface Meeting {
   people: string[];
   lines: Line[];
   minutes: Minutes | null;
+  notes?: Note[];
 }
-/** line: something somebody said. The others come from the meeting's summary. */
-export type Kind = 'line' | 'task' | 'decision' | 'summary';
+/** line: something somebody said. note: what the user jotted down. The others come from the meeting's summary. */
+export type Kind = 'line' | 'note' | 'task' | 'decision' | 'summary';
 interface Entry {
   kind: Kind;
   text: string;
@@ -38,7 +40,7 @@ export interface Doc {
 }
 
 export function prepare(m: Meeting): Doc {
-  const { dir, startedAt, title, people, lines, minutes } = m;
+  const { dir, startedAt, title, people, lines, minutes, notes = [] } = m;
   const entry = (kind: Kind, text: string, who: string | null, line: number | null): Entry => ({ kind, text, who, line: line !== null && lines[line] ? line : null, folded: fold(`${who ?? ''} ${text}`) });
   return {
     dir,
@@ -49,6 +51,11 @@ export function prepare(m: Meeting): Doc {
     head: fold(`${title ?? ''} ${people.join(' ')}`),
     entries: [
       ...lines.map((l, i) => entry('line', l.text, speakerLabel(l), i)),
+      // with what was said about it, once the summary has that
+      ...notes.map((n) => {
+        const p = minutes?.points?.find((x) => x.ms === n.ms && x.note === n.text);
+        return entry('note', p?.text ? `${n.text}: ${p.text}` : n.text, null, p?.line ?? lineAt(lines, n.ms));
+      }),
       ...(minutes ? [...minutes.decisions.map((d) => entry('decision', d.text, null, d.line)), ...minutes.tasks.map((t) => entry('task', t.due ? `${t.text} (${t.due})` : t.text, t.owner, t.line)), ...(minutes.summary ? [entry('summary', minutes.summary, null, null)] : [])] : []),
     ],
   };

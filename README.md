@@ -85,7 +85,22 @@ meeting is missed because you forgot to open it. [More](docs/features.md#opens-w
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Talk time
+### 4. Your own notes, followed up
+
+**Shipped December 26, 2026**
+
+Jot a few words during the call, such as "payment form". The summary tells you what was said about each of them, with the quote, and gives those subjects
+more room. [More](docs/features.md#your-own-notes-during-the-call)
+
+</td><td>
+
+<img src="docs/media/notes.gif" width="460" alt="During a call, payment form and backup, urgent? are typed as notes. In the summary, each note stands above what was said about it" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 5. Talk time
 
 **Shipped December 26, 2026**
 
@@ -95,21 +110,6 @@ too. [More](docs/features.md#talk-time)
 </td><td>
 
 <img src="docs/media/talk.gif" width="460" alt="The Talk time tab shows how the talking was shared, and when each person spoke. Speaker 2 gets a name, and a press on a lane opens the transcript there" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Starts and stops with your calls
-
-**Shipped December 25, 2026**
-
-Join a Teams, Zoom or Meet call and OpenDebrief starts by itself. Leave, and it stops and writes the summary. It works with company
-accounts too, because it never needs your sign-in. [More](docs/features.md#starts-and-stops-with-your-calls)
-
-</td><td>
-
-<img src="docs/media/calls.gif" width="460" alt="Nobody presses anything: a call begins, the app starts to write it down, and when the call ends it stops" />
 
 </td></tr></table>
 
@@ -126,10 +126,11 @@ accounts too, because it never needs your sign-in. [More](docs/features.md#start
    **Settings** has all your answers. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
-6. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **Past meetings** keeps the summary
+6. Something matters to you? Type a few words during the call, and the summary follows them up.
+7. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **Past meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
-7. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
-8. Weeks later, open **Past meetings** and type a word, or a question and **Ask**. To ask from OpenCode, Claude, Codex or another
+8. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
+9. Weeks later, open **Past meetings** and type a word, or a question and **Ask**. To ask from OpenCode, Claude, Codex or another
    assistant, [choose it in **Settings**](docs/features.md#ask-your-ai-assistant-about-your-meetings).
 
 > [!IMPORTANT]

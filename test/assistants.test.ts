@@ -29,6 +29,7 @@ beforeEach(() => {
   meeting('2026-12-17 14.00.00', 'Pricing review', [['Maria Lopez', 'The survey is back.'], ['Tom Berg', 'Then we go to forty five per seat.'], [null, 'I will tell the sales team tomorrow.']], {
     title: 'New price',
     summary: 'The price goes up after a survey.',
+    points: [{ ms: 0, note: 'price?', text: 'It goes to 45 dollars', line: 1 }, { ms: 0, note: 'coffee', text: null, line: 0 }],
     decisions: [{ text: 'The team plan costs 45 dollars', line: 1 }],
     tasks: [{ text: 'Tell the sales team', owner: 'You', due: 'tomorrow', line: 2 }, { text: 'Update the website', owner: 'Tom Berg', due: null, line: 1 }],
   });
@@ -69,6 +70,7 @@ describe('looking things up', () => {
     const r = await call('get_meeting', { id: '2026-12-17 14.00.00' });
     expect(r).toContain('The price goes up after a survey.');
     expect(r).toContain('- The team plan costs 45 dollars [line 2]');
+    expect(r).toContain('- price?: It goes to 45 dollars [line 2]\n- coffee [line 1]');
     expect(await call('get_meeting', { id: '2026-12-22 09.30.00' })).toContain('1. [00:00] Ken Ito: The certificate had expired.\n2. [00:10] You: I will renew it on Monday.');
     expect(await call('get_meeting', { id: '2026-12-22 09.30.00', part: 'summary' })).toContain('has no summary');
   });
