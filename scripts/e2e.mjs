@@ -411,7 +411,11 @@ if (packaged && process.env.E2E_CHROME) {
   const gone = Date.now();
   await says('Start listening', 60_000).catch(() => {});
   check(recorded() === 2 && (await main.textContent()) === 'Start listening', `and leaving ends it, after ${Date.now() - gone} ms`);
-  const second = readFileSync(path.join(meetings, readdirSync(meetings).sort()[1] ?? '', 'log.txt'), 'utf8');
+  const log = () => readFileSync(path.join(meetings, readdirSync(meetings).sort()[1] ?? '', 'log.txt'), 'utf8');
+  // a slow computer can still be loading the speech model when so short a call is over, and writes the text afterwards
+  const until = Date.now() + 90_000;
+  while (!/speech model ready|speech engine:/.test(log()) && Date.now() < until) await page.waitForTimeout(500);
+  const second = log();
   console.log(second);
   check(/own words: 3\b/.test(second) && second.includes('speech model ready') && !second.includes('speech engine:'), "it listened for the user's own words");
   await meet.context().browser().close();

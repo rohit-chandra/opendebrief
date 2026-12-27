@@ -12,6 +12,7 @@ import { el } from './el';
 import { initials } from './faces';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
 import { EmailSheet } from './email';
+import { Styles } from './styles';
 import { Summary } from './summary';
 import { TalkTime } from './talk';
 import { Tickets } from './tickets';
@@ -185,6 +186,8 @@ function render(s: AppState): void {
   $('undo').hidden = !!silent;
   const c = s.corrected;
   text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
+  const step = s.summary.meeting?.step;
+  styles.show(both && tab === 'summary' && (step === 'done' || (s.summary.using && (step === 'none' || step === 'waiting' || step === 'writing'))) ? s.summary.style : null);
   if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets, s.email);
   sheet.show(s.email);
   drafts.checked = s.email.on;
@@ -248,9 +251,11 @@ const sheet = new EmailSheet($<HTMLDialogElement>('email'), () => state?.os === 
 const briefs = new Briefs($<HTMLDialogElement>('brief'), $<HTMLButtonElement>('next'), $<HTMLButtonElement>('calendar'), { calendar: (what, value) => app.calendar(what, value), open: (dir) => openMeeting(dir, 'summary') });
 const face = (who: string) => ({ text: who === 'Other side' ? '?' : (/^Speaker (\d+)$/.exec(who)?.[1] ?? initials(who)), me: who === 'You', hue: hues.get(who) ?? 0 });
 const talk = new TalkTime($('talk'), { face, source, name: (lines) => void correct.open(state!.meeting!.lines, lines) });
+const styles = new Styles($<HTMLButtonElement>('style'), $('styles'), (style) => void app.setStyle(style));
 const summary = new Summary($('summary'), {
   again: () => void app.call('again'),
   choose: () => models.open(),
+  style: (style) => void app.setStyle(style),
   face,
   tickets: () => tickets.open(),
   email: () => sheet.open(),

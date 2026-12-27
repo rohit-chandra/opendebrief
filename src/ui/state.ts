@@ -3,6 +3,7 @@ import type { CalendarState } from '../main/calendar';
 import type { FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
+import type { Style } from '../minutes/styles';
 import type { Email, Way } from '../email/email';
 import type { EmailState, Opened } from '../main/email';
 import type { JiraState, Order } from '../main/jira';
@@ -76,6 +77,8 @@ export interface Bridge {
   setName(name: string): Promise<void>;
   /** use this summary model, and download it first if it isn't here */
   setModel(tier: Tier): Promise<void>;
+  /** show the meeting in the window in this style, and write what is missing for it */
+  setStyle(style: Style): Promise<void>;
   /** use this speech model for English, and download it if it isn't here */
   setSpeech(quality: Quality): Promise<void>;
   setWords(words: string[]): Promise<void>;

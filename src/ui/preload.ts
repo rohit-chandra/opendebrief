@@ -10,6 +10,7 @@ const bridge: Bridge = {
   call: (what) => ipcRenderer.invoke(what),
   dragBar: (x, y) => ipcRenderer.invoke('drag', x, y),
   setModel: (tier) => ipcRenderer.invoke('model', tier),
+  setStyle: (style) => ipcRenderer.invoke('style', style),
   setSpeech: (quality) => ipcRenderer.invoke('speech', quality),
   openMeeting: (dir) => ipcRenderer.invoke('meeting', dir),
   jira: (what) => ipcRenderer.invoke('jira', what),

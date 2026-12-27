@@ -30,10 +30,18 @@
     </section>
     <p id="error" role="alert" hidden></p>
     <section id="warnings"></section>
-    <div id="tabs" role="tablist" hidden>
-      <button role="tab" id="tab-summary" aria-controls="summary">Summary</button>
-      <button role="tab" id="tab-lines" aria-controls="lines">Transcript</button>
-      <button role="tab" id="tab-talk" aria-controls="talk">Talk time</button>
+    <div id="views">
+      <div id="tabs" role="tablist" hidden>
+        <button role="tab" id="tab-summary" aria-controls="summary">Summary</button>
+        <button role="tab" id="tab-lines" aria-controls="lines">Transcript</button>
+        <button role="tab" id="tab-talk" aria-controls="talk">Talk time</button>
+      </div>
+      <button id="style" popovertarget="styles" aria-expanded="false" hidden></button>
+    </div>
+    <div id="styles" popover role="group" aria-labelledby="styles-title">
+      <h2 id="styles-title">What kind of meeting was it?</h2>
+      <p>The tasks stay as they are. Your next call with the same name gets this style too.</p>
+      <div class="looks"></div>
     </div>
     <section id="summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="0" hidden></section>
     <section id="talk" role="tabpanel" aria-labelledby="tab-talk" tabindex="0" hidden></section>

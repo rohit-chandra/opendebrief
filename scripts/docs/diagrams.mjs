@@ -290,7 +290,7 @@ const lineJourney = () =>
 const summarySteps = () =>
   journey('A transcript becomes tasks in four steps: split, ask, check, then write', [
     ['1', 'Split', 'app', [['lines', 'Transcript', 'Every line'], ['box', 'Parts', 'About 10 minutes'], ['restart', 'Overlap', 'Three shared lines']]],
-    ['2', 'Ask', 'them', [['people', 'Tasks', 'Who does what'], ['restart', 'Missed any?', 'A second look'], ['bolt', 'Decisions, notes', 'Each of your notes']]],
+    ['2', 'Ask', 'them', [['people', 'Tasks', 'Asked for twice'], ['bolt', 'Decisions, notes', 'Each of your notes'], ['lines', 'Style', 'What it adds']]],
     ['3', 'Check', 'app', [['text', 'Source line', 'Must be real'], ['name', 'Owner, date', 'As they were said'], ['check', 'Really a task?', 'One at a time']]],
     ['4', 'Write', 'me', [['text', 'Summary', 'Of the whole call'], ['name', 'Tasks', 'For each person'], ['folder', 'Files', 'minutes.md, .json']]],
   ]);
