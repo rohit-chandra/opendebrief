@@ -40,6 +40,8 @@ export interface AppState {
   auto: boolean;
   /** the user's own words, which must be spelled right */
   words: string[];
+  /** the app opens when the user logs in, says the system */
+  login: boolean;
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
@@ -71,6 +73,8 @@ export interface Bridge {
   names(): Promise<string[]>;
   /** start and stop with the user's calls */
   setAuto(on: boolean): Promise<void>;
+  /** open when the user logs in */
+  setLogin(on: boolean): Promise<void>;
   setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */
   openMeeting(dir: string): Promise<void>;
