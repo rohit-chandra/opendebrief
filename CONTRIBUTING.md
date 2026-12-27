@@ -13,6 +13,7 @@ E2E_CALL=test/voices npm run e2e   # the same on two real people, told apart by 
 E2E_CALL=test/words npm run e2e    # a call full of names and jargon, with the user's own word list
 npm run e2e:guide     # the guided setup, without a connection: no models needed
 npm run e2e:jira      # Jira tickets, with a made-up Atlassian: no models needed
+npm run e2e:export    # Word and PDF files from made-up meetings: no models needed
 OPENDEBRIEF_MODELS=FOLDER npm run e2e:login   # opening with the computer: the switch, and a start without a window
 npm run e2e:email     # the follow-up email: no models needed
 npm run e2e:brief     # the brief before a meeting, with a made-up Microsoft: no models needed

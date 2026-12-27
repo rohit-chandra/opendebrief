@@ -33,6 +33,8 @@ const bridge: Bridge = {
   correct: (lines, name) => ipcRenderer.invoke('correct', lines, name),
   note: (meeting, ms, text) => ipcRenderer.invoke('note', meeting, ms, text),
   people: () => ipcRenderer.invoke('people'),
+  exportMeeting: (dir, format, parts) => ipcRenderer.invoke('export', dir, format, parts),
+  openExported: (what) => ipcRenderer.invoke('exported', what),
   // a page can't make up a path: it only has the files that the user chose or dropped
   bring: (file) => ipcRenderer.invoke('bring', webUtils.getPathForFile(file)),
   recordings: (what) => ipcRenderer.invoke('recordings', what),

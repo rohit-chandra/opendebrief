@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="font.css" />
     <link rel="stylesheet" href="ring.css" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="export.css" />
     <link rel="stylesheet" href="brief.css" />
   </head>
   <body data-view="home">
@@ -139,6 +140,7 @@
       <button id="next" hidden></button>
       <button id="main"><span id="fill"></span><span id="glyph"></span><span id="label"></span></button>
       <div id="more">
+        <button id="share" class="quiet" hidden>Export</button>
         <button id="open" class="quiet" hidden>Open folder</button>
         <button id="history" class="quiet" hidden></button>
         <button id="from-file" class="quiet" hidden>Bring in a recording</button>
@@ -212,6 +214,26 @@
       <p class="problem" role="alert" hidden></p>
       <div class="body"></div>
       <div class="foot"><button class="quiet close">Close</button></div>
+    </dialog>
+    <dialog id="export" aria-labelledby="export-title">
+      <h2 id="export-title">Export meeting</h2>
+      <div class="desk" role="region" aria-label="Preview" tabindex="0"><div class="leaf"><div class="print"></div></div><p class="beyond" hidden>The rest of the transcript is in the file.</p></div>
+      <div class="dock">
+        <label class="mine" hidden>Your name <input name="me" placeholder="Shown instead of “You”" maxlength="100" spellcheck="false" autocomplete="off" /></label>
+        <p class="problem" role="alert" hidden></p>
+        <div class="saved" role="status"></div>
+        <div class="bar">
+          <fieldset aria-label="What goes in">
+            <label><input type="radio" name="parts" value="summary" />Summary</label>
+            <label><input type="radio" name="parts" value="transcript" />Transcript</label>
+            <label><input type="radio" name="parts" value="both" />Both</label>
+          </fieldset>
+          <div class="formats" role="group" aria-label="Save as">
+            <button data-format="docx">Word</button>
+            <button data-format="pdf">PDF</button>
+          </div>
+        </div>
+      </div>
     </dialog>
     <dialog id="email" aria-labelledby="email-title">
       <h2 id="email-title">Follow-up email</h2>

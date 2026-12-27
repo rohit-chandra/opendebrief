@@ -129,6 +129,7 @@ body[data-phase="recording"] #glyph { border-radius: 2.5px; }
 body[data-phase="starting"] #glyph, body[data-phase="stopping"] #glyph, #main.busy #glyph { background: none; border: 2px solid var(--accent); border-right-color: transparent; width: 14px; height: 14px; animation: turn 0.8s linear infinite; }
 input, select { font: inherit; font-size: 14px; width: 210px; min-height: 40px; padding: 0 14px; margin-left: 8px; color: var(--fg); background: var(--raised); border: 0; border-radius: 20px; }
 select { border-right: 12px solid var(--raised); }
+
 /* what happens without a click, in one place; its edge lights up once nothing is left to press */
 #by-itself { display: grid; padding: 8px 20px; border: 1.5px solid transparent; border-radius: 26px; background: linear-gradient(var(--raised), var(--raised)) padding-box, linear-gradient(var(--raised), var(--raised)) border-box; }
 #by-itself:has(#auto:checked):has(#login:checked) { background: linear-gradient(var(--raised), var(--raised)) padding-box, linear-gradient(100deg, var(--me), var(--me-2), var(--them), var(--them-2)) border-box; }
@@ -175,7 +176,7 @@ body[data-os="mac"] header { padding-left: 84px; }
 #tabs button:hover { color: var(--fg); }
 #tabs button[aria-selected="true"] { background: var(--raised); color: var(--fg); }
 #summary { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 28px 28px; mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 28px), transparent); scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }
-#summary:focus-visible { outline-offset: -4px; }
+#summary:focus-visible { outline-offset: -4px; mask-image: linear-gradient(#000 calc(100% - 118px), transparent calc(100% - 45px)); }
 #summary > * { max-width: 72ch; }
 #summary h2 { margin: 28px 0 0; font-size: 18px; line-height: 1.3; font-weight: 650; text-wrap: balance; }
 #summary p { margin: 0; text-wrap: pretty; overflow-wrap: anywhere; }
@@ -589,7 +590,7 @@ section.card { padding: 16px 18px 18px; border-radius: 18px; background: var(--r
 
 /* how much each person spoke, and when */
 #talk { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 28px 28px; mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 28px), transparent); scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }
-#talk:focus-visible { outline-offset: -4px; }
+#talk:focus-visible { outline-offset: -4px; mask-image: linear-gradient(#000 calc(100% - 118px), transparent calc(100% - 45px)); }
 :is(.part, .talker) { --who: var(--p1); }
 :is(.part, .talker)[data-hue="1"] { --who: var(--p2); }
 :is(.part, .talker)[data-hue="2"] { --who: var(--p3); }

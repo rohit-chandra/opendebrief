@@ -20,6 +20,7 @@ import { Calls } from './calls';
 import type { Spot } from './barPlace';
 import { cleanName, setSpeakers, speakerFor, suggestions } from './correct';
 import { ModelProcess, type Engine, type VoicesProcess } from './engineProcess';
+import { exporter } from './export';
 import { allowNames } from './helpers';
 import { Finder } from './find';
 import { History, readMeeting } from './history';
@@ -150,6 +151,16 @@ const calendar = calendarAccount({
   myName: () => settings.name,
   meetings: () => history.list(places()),
   free: () => free() && !writing.size,
+});
+
+exporter({
+  root,
+  window: () => win,
+  meeting: () => {
+    if (!viewing || viewing.state.writing) return null;
+    const m = minutes.show(viewing.dir).meeting;
+    return { dir: viewing.dir, title: viewing.state.title, startedAt: viewing.state.startedAt, lines: viewing.state.lines, minutes: m?.step === 'done' ? m.minutes : null, me: settings.name };
+  },
 });
 
 let win: BrowserWindow | undefined;

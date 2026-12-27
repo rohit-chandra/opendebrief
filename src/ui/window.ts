@@ -3,6 +3,7 @@ import type { Line } from '../types';
 import { Briefs } from './brief';
 import { Correct } from './correct';
 import { dialogs } from './dialogs';
+import { Export } from './export';
 import { Find } from './find';
 import { Guide } from './guide';
 import { Notes } from './notes';
@@ -61,6 +62,12 @@ const correct = new Correct($<HTMLDialogElement>('correct'), {
 const recordingWays = { do: (what: Parameters<Bridge['recordings']>[0]) => void app.recordings(what), begin: (...a: Parameters<Bridge['begin']>) => void app.begin(...a) };
 const askRecording = new AskRecording($<HTMLDialogElement>('bring'), recordingWays);
 const strip = new Strip($('strip'), recordingWays);
+
+const exporting = new Export($<HTMLDialogElement>('export'), {
+  save: (dir, format, parts) => app.exportMeeting(dir, format, parts),
+  open: (what) => void app.openExported(what),
+  name: (name) => void app.setName(name),
+});
 
 const LABEL: Record<AppState['phase'], string> = { setup: 'Download', idle: 'Start listening', starting: 'Starting', recording: 'Stop', stopping: 'Finishing the transcript' };
 
@@ -214,6 +221,8 @@ function render(s: AppState): void {
   drafts.checked = s.email.on;
   if (both) talk.show(meeting, m!.lines);
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
+  $('share').hidden = !both;
+  exporting.show(both ? { dir: s.folder!, title: m!.title, startedAt: m!.startedAt, lines: m!.lines, minutes: s.summary.meeting?.step === 'done' ? s.summary.meeting.minutes : null, me: s.name } : null);
   models.show(s.summary);
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
   $('english').hidden = s.language !== 'en';
@@ -435,7 +444,7 @@ $('tabs').onkeydown = (e) => {
   tabs[tab].focus();
 };
 $('prefs').onclick = () => settings.showModal();
-dialogs([settings]);
+dialogs([settings, $<HTMLDialogElement>('export')]);
 $('again').onclick = () => void app.call('guide');
 $('get').onclick = () => models.open();
 $('fetching').onclick = () => {
@@ -446,6 +455,7 @@ $('fetching').onclick = () => {
   else briefs.open(null, true);
 };
 $('pick').onclick = () => speech.open();
+$('share').onclick = () => exporting.open();
 $('spell').onclick = () => void words.open();
 $('open').onclick = () => void app.call('open');
 $('rewrite').onclick = () => void app.recordings('again');

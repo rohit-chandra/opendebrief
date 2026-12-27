@@ -40,7 +40,21 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Set up one question at a time
+### 1. Export to Word and PDF
+
+**Shipped December 26, 2026**
+
+Share a meeting with anyone. Choose the summary, the transcript or both, look through the page as it will be, and save a clean Word file or PDF. [More](docs/features.md#export-to-word-and-pdf)
+
+</td><td>
+
+<img src="docs/media/export.gif" width="460" alt="The page of a meeting is shown, the transcript is added and scrolled through, and a PDF is saved" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Set up one question at a time
 
 **Shipped December 26, 2026**
 
@@ -55,7 +69,7 @@ buttons, and everything else waits in **Settings**. [More](docs/features.md#guid
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Bring in a recording, or redo an old one
+### 3. Bring in a recording, or redo an old one
 
 **Shipped December 26, 2026**
 
@@ -70,7 +84,7 @@ better speech model: the names you corrected stay. [More](docs/features.md#bring
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Summary styles
+### 4. Summary styles
 
 **Shipped December 26, 2026**
 
@@ -85,7 +99,7 @@ stuck on. The app picks one from the call's name, and remembers yours. [More](do
 
 <table><tr><td width="42%" valign="top">
 
-### 4. A follow-up email after each call
+### 5. A follow-up email after each call
 
 **Shipped December 26, 2026**
 
@@ -95,21 +109,6 @@ own email. It is off until you turn it on, and OpenDebrief never sends anything 
 </td><td>
 
 <img src="docs/media/email.gif" width="460" alt="The follow-up email is turned on, read, changed, and opened in Outlook" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Your own words
-
-**Shipped December 26, 2026**
-
-Add the names, products and jargon of your team, and transcripts spell them your way. Type them, paste a list, or pick people from your past
-meetings. [More](docs/features.md#your-own-words)
-
-</td><td>
-
-<img src="docs/media/words.gif" width="460" alt="Names and jargon are added to a list, and the next call's transcript spells them right" />
 
 </td></tr></table>
 
@@ -135,6 +134,7 @@ meetings. [More](docs/features.md#your-own-words)
 10. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
 11. Connect your calendar in **Settings** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
 12. Have a recording from elsewhere? Drop the file on the window.
+13. To share a meeting, press **Export** and choose Word or PDF.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with

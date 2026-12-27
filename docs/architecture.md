@@ -32,6 +32,7 @@ download the one you choose, and of the speech models the one for your language.
 | Live transcript and floating recorder | Show the lines, and the dots at the bottom of the screen | Electron windows |
 | Meeting folder and past meetings | Keep the text and sound, and list old recordings | Plain files, no database |
 | Listen again | Plays one line of a finished meeting, and corrects who said it | The app's own audio player, no AI model |
+| Export | Makes a Word file or a PDF of a finished meeting | [docx](https://github.com/dolanmiu/docx) for Word, and Electron's own printing for PDF. No AI model |
 | Recordings from files | Turns a sound or video file, or the saved sound of a meeting, into text with the same models | [Mediabunny](https://mediabunny.dev) opens the file and Chromium decodes it |
 | Talk time | Adds up how long each person spoke in a finished meeting | The times of the lines, no AI model |
 | Summary writer | Turns the lines into a summary, decisions and tasks after the call | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf), [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) or [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), run by llama.cpp |
@@ -198,8 +199,10 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 
 | Process | Services in it | Lives | Why it is separate |
 | --- | --- | --- | --- |
+| Main process | Echo removal, transcript builder, past meetings, search, export, model download, Jira connection | As long as the app | Owns the state, the files and the other processes |
 | Main process | Echo removal, transcript builder, past meetings, search, model download, Jira connection, follow-up email | As long as the app | Owns the state, the files and the other processes |
 | Main window, floating recorder | Live transcript | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
+| Page for a PDF | Export | A second or so, for each PDF | A window out of sight that is printed. Sandboxed, and it has no way to the app |
 | `opendebrief-audio` | Sound capture | One recording | Native sound, different on each system. Started again after a crash, up to 3 times |
 | `opendebrief-callwindow` | Name reader, and the eyes of the call detector | One recording, plus a short check every 3 seconds for the app on the microphone. With **Start and stop with my calls** on, one more runs as long as the app and looks at the microphone, and another reads the window of a call that isn't recorded | Reading a window can be slow when the call app is busy. On a Mac it waits up to a second for each answer, and reads again within a second and a half |
 | Speech engine | Speech to text | From a recording until 5 minutes after the last one | Decoding blocks its thread. The model takes a few seconds to load, so it stays for calls that follow each other. Ending the process gives its memory back |
@@ -373,6 +376,23 @@ as the window shows anything else.
 
 If the minutes are being written meanwhile, the correction waits until they are done. **Undo** goes back the same way. It is kept in memory, for the last correction only.
 
+## From a meeting to a Word file or a PDF
+
+What the file says is decided once, and drawn in two ways:
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| **Say** | `src/export/paper.ts` | Lines and minutes become a `Paper`: title, people, who spoke when, what the summary's style found, tasks by person, turns. "You" becomes the user's name here, except inside the summary's sentences, where it can be an ordinary word |
+| **Draw a page** | `src/export/page.ts`, `ui/paper.css` | One piece of HTML with classes only. The export window shows it as the preview, in a shadow root that the window's own styles don't reach, so what you see is what is printed |
+| **Print it** | `src/main/export.ts` | A window out of sight loads `ui/paper.html`, gets that HTML, and prints it with bookmarks and tags for screen readers. It takes the fonts for other languages from the computer |
+| **Or write Word** | `src/export/word.ts` | Word's own headings, lists, tick boxes and footer. The band of who spoke when is a small picture |
+
+The window sends only which meeting, which parts and which format. The main process reads the meeting itself and asks for the place with the system's
+own window. It opens only the file it has just saved. Everything from a meeting is escaped before it becomes HTML, and characters that a Word file
+can't have are left out. A meeting of three hours gave a PDF of 71 pages in under two seconds here.
+
+`docx` is part of `dist/main.js`, but starts only at the first export to Word.
+
 ## The guided setup
 
 `src/ui/guide.ts` shows one page at a time from `ui/index.html`. Which pages there are follows from the app's state (`stepsOf`): only English has
@@ -448,6 +468,8 @@ silence, or when it breaks, a new one asks for the rest of the file. It gives up
 | `src/main/system.ts` | What differs between the systems: permissions, X11 on Wayland, wording |
 | `src/main/history.ts` | Lists past meetings from their folders, and reads one again |
 | `src/main/correct.ts` | Corrected names in a finished meeting's files |
+| `src/main/export.ts` | Asks where to save an export, and prints the PDF |
+| `src/export` | What an exported meeting says, as a page and as a Word file |
 | `src/talk.ts` | How long each person spoke |
 | `src/main/sound.ts` | Gives the window the sound of the open meeting |
 | `src/notes.ts`, `src/main/notes.ts` | The user's own notes: what one is, and their file |
@@ -544,6 +566,7 @@ The transcript is written to a second file that then replaces the first, so a cr
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. It also writes the recording down again and brings in a file. With `E2E_CALL=test/voices` it checks voices instead of names, and with `E2E_CALL=test/words` the user's own words.
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
   `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
+- `npm run e2e:export` exports made-up meetings to Word and PDF, one of them three hours long and one in six languages. It takes 20 seconds and needs no models.
 - `npm run e2e:login` turns the switch on, starts the app with the very command on the system's list, and lets a call come. It checks that no window
   shows, that the call is recorded, and that turning it off in the system's settings is respected. CI runs it on each system.
 - `npm run e2e:guide` goes through the setup without a connection, in the smallest window, and as somebody who used the app before. It takes 15 seconds and

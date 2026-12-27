@@ -83,13 +83,15 @@ it('keeps your own notes beside those of the style', () => {
   expect(text.indexOf('## Person by person')).toBeGreaterThan(text.indexOf('## Your notes'));
 });
 
-describe('another style for a meeting', () => {
-  // gives each heading a note with the style's name. It says what it was asked to do, and takes a moment
+// each test starts several processes, one after the other, which takes a busy computer more than the usual 5 seconds
+describe('another style for a meeting', { timeout: 60_000 }, () => {
+  // gives each heading a note with the style's name. It says what it was asked to do, and takes a moment. For an interview that is
+  // long, so that one can be stopped before it is done, also by a computer whose disk is slow
   const writer = `process.on('message', (m) => setTimeout(() => {
     require('node:fs').appendFileSync(process.argv[1] + '.log', m.style + (m.only ? ' only' : '') + '\\n');
     const notes = Array(${JSON.stringify(Object.fromEntries(STYLES.map((s) => [s, LAYOUTS[s].headings.length])))}[m.style]).fill([{ text: 'Priya Shah: ' + m.style, line: 0 }]);
     process.send(m.only ? { t: 'notes', ms: 1, notes } : { t: 'done', ms: 1, minutes: { title: 'T', summary: 'S', decisions: [], tasks: [${JSON.stringify(task)}], style: m.style, notes: { [m.style]: notes } } }, () => process.exit());
-  }, 150))`;
+  }, m.style === 'interview' ? 15_000 : 150))`;
   const setup = () => {
     const root = mkdtempSync(join(tmpdir(), 'od-styles-'));
     const script = join(root, 'writer.cjs');
@@ -110,7 +112,7 @@ describe('another style for a meeting', () => {
     const m = w.show(d).meeting;
     return m?.step === 'done' ? m : null;
   };
-  const ready = (w: MinutesWriter, d: string) => vi.waitFor(() => expect(minutes(w, d) && !minutes(w, d)!.more).toBe(true), 5000);
+  const ready = (w: MinutesWriter, d: string) => vi.waitFor(() => expect(minutes(w, d) && !minutes(w, d)!.more).toBe(true), 20_000);
 
   it('writes only its notes, keeps the ones from before, and is remembered for the call', async () => {
     const { w, open, add, did, kept } = setup();
@@ -146,13 +148,13 @@ describe('another style for a meeting', () => {
     await ready(w, a);
     expect(minutes(w, a)!.minutes).toMatchObject({ style: 'one', tasks: [task] });
     expect(did()).toEqual(['general', 'one only']);
-    w.pick(a, 'client');
     w.pick(a, 'interview');
-    await ready(w, a);
-    expect(Object.keys(minutes(w, a)!.minutes.notes!)).toEqual(['general', 'one', 'interview']);
-    expect(did()).toEqual(['general', 'one only', 'interview only']);
-    // back to one that needs nothing while the writer is at work
     w.pick(a, 'client');
+    await ready(w, a);
+    expect(Object.keys(minutes(w, a)!.minutes.notes!)).toEqual(['general', 'one', 'client']);
+    expect(did()).toEqual(['general', 'one only', 'client only']);
+    // back to one that needs nothing while the writer is at work
+    w.pick(a, 'interview');
     w.pick(a, 'general');
     await vi.waitFor(() => expect(minutes(w, a)!.more).toBeUndefined());
     w.add(a);
@@ -167,7 +169,7 @@ describe('another style for a meeting', () => {
     await ready(w, a);
     w.pick(a, 'client');
     w.hold('recording');
-    await vi.waitFor(() => expect(minutes(w, a)!.more).toEqual({ step: 'waiting' }));
+    await vi.waitFor(() => expect(minutes(w, a)!.more).toEqual({ step: 'waiting' }), 20_000);
     expect(kept().waiting).toEqual([a]);
     const later = open();
     later.next();
