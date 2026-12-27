@@ -213,7 +213,7 @@ if (await guided(page)) {
   await wait(1800);
   const { list, end } = await f.stop();
   // the wait for the download is cut to a second and a half
-  gif('setup', { list }, 0.4, end, 1, [waited, Math.max(waited, came - 0.8)], { fast: Math.max(1, (came - waited) / 1.5), fps: 8, width: 500 });
+  gif('setup', { list }, 0.4, end, 1, [waited, Math.max(waited, came - 0.8)], { fast: Math.max(1, (came - waited) / 1.5), fps: 7, width: 460 });
   await page.evaluate(() => window.opendebrief.setLogin(false));
 }
 await wait(600);
@@ -351,7 +351,7 @@ if (jira) {
     safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
   });
   await page.locator('#history').click();
-  await page.locator('#past .meeting', { hasText: 'Release planning' }).click();
+  await page.locator('#past .meeting', { hasText: 'Release planning' }).first().click();
   await page.locator('#summary .gist').waitFor();
   const box = page.locator('#tickets');
   const press = async (it, rest = 500) => {
@@ -407,7 +407,7 @@ if (wanted('email')) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
   await app.evaluate(({ shell }) => void (shell.openExternal = async () => {}));
   await page.locator('#history').click();
-  await page.locator('#past .meeting', { hasText: 'Release planning' }).click();
+  await page.locator('#past .meeting', { hasText: 'Release planning' }).first().click();
   await page.locator('#summary .gist').waitFor();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const press = async (it, rest = 600) => {

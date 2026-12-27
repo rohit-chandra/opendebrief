@@ -35,7 +35,7 @@ mistakes included.
 
 **Shipped December 26, 2026**
 
-<img src="media/setup.gif" width="500" alt="Six questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
+<img src="media/setup.gif" width="460" alt="Six questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
 
 The first time you open OpenDebrief, it asks one thing at a time. Each page has one question, and **Back** changes an earlier answer.
 
@@ -731,7 +731,7 @@ The computer's sound means all of it: music or a video that you play during the 
 
 **Shipped December 24, 2026 · Updated December 26, 2026**
 
-<img src="media/setup.gif" width="500" alt="The speech model downloads while the setup asks its questions, and then the app is ready" />
+<img src="media/setup.gif" width="460" alt="The speech model downloads while the setup asks its questions, and then the app is ready" />
 
 The first time, the [setup](#guided-setup) downloads them while you answer its questions. You get two models, one for speech and one for voices: 532 MB together, and about two minutes to
 unpack. With the [light speech model](#two-speech-models-for-english) it is 202 MB. They come from
