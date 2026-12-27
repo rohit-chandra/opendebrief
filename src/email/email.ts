@@ -72,7 +72,7 @@ export function hints({ minutes: m, me }: About): string[] {
   const nameless = [...new Set([...m.tasks.flatMap((t) => (t.owner && isUnnamed(t.owner) ? [t.owner] : [])), ...texts.flatMap((t) => t.match(UNNAMED) ?? [])])];
   return [
     ...(nameless.length ? [`${nameless.join(' and ')} ${nameless.length === 1 ? 'has' : 'have'} no name yet. Put it right in the transcript, and this email follows.`] : []),
-    ...(!me ? ['Your name isn’t known, so your tasks are under “Me”. You can type it on the start page.'] : []),
+    ...(!me ? ['Your name isn’t known, so your tasks are under “Me”. You can type it in the settings.'] : []),
     ...(texts.some((t) => /\b(you|your|yours|yourself)\b/i.test(t)) ? ['The text says “you” somewhere. Check that readers know who is meant.'] : []),
   ];
 }

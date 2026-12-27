@@ -20,6 +20,8 @@ export class Notes {
   constructor(
     private readonly box: HTMLElement,
     private readonly save: (meeting: number, ms: number, text: string) => void,
+    /** bring the field on the screen */
+    private readonly reveal: () => void,
   ) {
     this.chips = box.querySelector('.chips')!;
     this.field = box.querySelector('input')!;
@@ -40,24 +42,24 @@ export class Notes {
     this.field.onkeydown = (e) => {
       if (e.key === 'Escape') this.close();
     };
-    // someone who comes to this window during a call, or starts to type in it, wants to note something
-    window.addEventListener('focus', () => this.ready() && document.activeElement === document.body && this.field.focus());
+    // someone who starts to type in this window during a call wants to note something
     document.addEventListener('keydown', (e) => {
       const at = document.activeElement;
       if (e.key.length !== 1 || e.key === ' ' || e.ctrlKey || e.metaKey || e.altKey || !this.ready() || at instanceof HTMLInputElement || at instanceof HTMLSelectElement) return;
+      this.reveal();
       this.field.focus();
     });
   }
 
-  /** the meeting that can get notes now, or null */
-  show(m: { startedAt: number; notes: Note[] } | null): void {
+  /** m: the meeting that can get notes now, or null. open: they are on the screen */
+  show(m: { startedAt: number; notes: Note[] } | null, open: boolean): void {
     if (this.open && this.open.meeting !== m?.startedAt) this.close();
     if (this.meeting?.startedAt !== m?.startedAt) {
       this.shown.clear();
       this.chips.replaceChildren();
     }
     this.meeting = m;
-    this.box.hidden = !m;
+    this.box.hidden = !m || !open;
     if (m) this.draw();
   }
 

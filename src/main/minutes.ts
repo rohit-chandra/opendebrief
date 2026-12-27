@@ -46,6 +46,8 @@ type Hold = 'recording' | 'question' | 'file';
 
 export class MinutesWriter {
   readonly state: SummaryState;
+  /** how many summaries were written since the app was opened */
+  written = 0;
   private readonly states = new Map<string, MinutesState>();
   /** the style of meetings that have no summary yet */
   private readonly styles = new Map<string, Style>();
@@ -401,6 +403,7 @@ export class MinutesWriter {
         } catch (e) {
           return this.finish(dir, { step: 'failed', why: `The summary could not be saved: ${(e as Error).message}` });
         }
+        this.written++;
         const picked = this.styles.get(dir);
         this.finish(dir, { step: 'done', minutes: done });
         if (picked && picked !== styleOf(done)) this.pick(dir, picked);

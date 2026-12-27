@@ -164,7 +164,7 @@
 <rect x="670.75" y="912.75" width="298.5" height="72.5" rx="17.25" fill="none" stroke="url(#app)" stroke-opacity=".5" stroke-width="1.5"/>
 <rect x="684" y="929" width="40" height="40" rx="12" fill="url(#app)"/>
 <path transform="translate(692 937)" d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4h-4" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="736" y="946" font-size="16" font-weight="650" fill="#eef0fa">Past meetings</text>
+<text x="736" y="946" font-size="16" font-weight="650" fill="#eef0fa">All meetings</text>
 <text x="736" y="965" font-size="12.5" fill="#aab1cf">Find, read or export one</text>
 </g>
 <g>

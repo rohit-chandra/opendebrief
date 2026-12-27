@@ -1,89 +1,48 @@
-// The search in the past meetings: the answer to a question, and below it the meetings and lines with its words.
+// What the search in the meetings found, and the answer to a question, which opens above the bar where it was asked.
 
 import type { Source } from '../ask/ask';
-import type { Found, Hit } from '../find/find';
-import type { Answer, FindState } from '../main/find';
+import type { Found as Meeting, Hit, Results } from '../find/find';
+import type { About, Answer as Asked } from '../main/find';
 import type { SummaryState } from '../main/minutes';
 import { clock } from '../transcript';
 import { el } from './el';
+import { iconButton } from './icons';
 import { progress } from './models';
 import { day, names, time } from './when';
 
-interface Ways {
-  /** open this meeting, at a line of its transcript or with its summary */
-  open(dir: string, at: number | 'summary' | null): void;
-  ask(question: string): void;
-  /** open the choice of summary models */
-  choose(): void;
-}
 const NOTED = { line: '', note: 'Your note', task: 'Task', decision: 'Decision', summary: 'Summary' };
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+const button = (cls: string, label: string, act: () => void): HTMLElement => {
+  const b = el('button', cls, label) as HTMLButtonElement;
+  b.type = 'button';
+  b.onclick = act;
+  return b;
+};
 
-export class Find {
-  private answered = '';
-  private listed = '';
-  private readonly answer = el('section', 'answer', '');
-  private readonly list = el('div', 'results', '');
+/** the meetings with the words, and the lines that have them */
+export class Found {
+  private key = '';
 
   constructor(
     private readonly box: HTMLElement,
-    private readonly ways: Ways,
-  ) {
-    // said once it is complete, not word by word
-    this.answer.ariaLive = 'polite';
-    box.append(this.answer, this.list);
+    private readonly ways: { open(dir: string, at: number | 'summary' | null): void; ask(question: string): void },
+  ) {}
+
+  show(r: Results | null, query: string): void {
+    this.box.hidden = !query;
+    if (query && !r) return;
+    const key = JSON.stringify([new Date().toDateString(), r, r?.meetings.length ? '' : query]);
+    if (key === this.key) return;
+    this.key = key;
+    this.box.replaceChildren(...(r ? this.results(r, query) : []));
   }
 
-  show(s: FindState, summary: SummaryState): void {
-    const a = s.answer;
-    const answered = JSON.stringify([a, a?.step === 'model' && [summary.download, summary.error]]);
-    if (answered !== this.answered) {
-      const other = JSON.parse(this.answered || '[null]')[0]?.question !== a?.question;
-      this.answered = answered;
-      this.answer.hidden = !a;
-      this.answer.ariaBusy = String(a?.step === 'looking' || a?.step === 'writing');
-      this.answer.replaceChildren(...(a ? this.card(a, summary) : []));
-      if (a && other) this.box.scrollTop = 0;
-    }
-    const listed = JSON.stringify([new Date().toDateString(), s.results]);
-    if (listed === this.listed) return;
-    this.listed = listed;
-    this.list.replaceChildren(...(s.results ? this.results(s.results) : []));
+  private results(r: Results, query: string): Node[] {
+    if (!r.meetings.length) return [el('div', 'blank', '', el('h2', '', 'No meeting has these words'), el('p', '', 'Try fewer words, or ask instead.'), button('do', `Ask “${query}”`, () => this.ways.ask(query)))];
+    return [...r.meetings.map((m) => this.meeting(m)), ...(r.more ? [el('p', 'rest', `And ${r.more} more. Another word narrows it down.`)] : [])];
   }
 
-  private card(a: Answer, summary: SummaryState): Node[] {
-    const head = el('h2', '', a.question);
-    if (a.step === 'model') {
-      const about = el('p', 'soft', 'The summary model can answer this from your meetings, on this computer. It is downloaded once.');
-      if (summary.download) return [head, about, this.progress(progress(summary)!, summary.download.part)];
-      return [head, about, ...(summary.error ? [el('p', 'wrong', summary.error)] : []), this.button('Choose a summary model', this.ways.choose)];
-    }
-    if (a.step === 'looking') return [head, this.progress('Reading what your meetings say about this')];
-    if (a.step === 'none') return [head, el('p', '', 'Your meetings don’t seem to say.'), el('p', 'soft', 'Other words may help, or a shorter question.')];
-    if (a.step === 'failed') return [head, el('p', '', 'The question could not be answered.'), el('p', 'soft', a.why), this.button('Try again', () => this.ways.ask(a.question))];
-    // the words are written as they come, and each sentence gets its sources at its end
-    const said = a.said.map((s) => el('div', 'said', '', el('p', '', s.text), ...s.from.map((f) => this.source(f))));
-    return [head, ...said, ...(a.step === 'done' ? [el('p', 'soft fine', 'Written by a language model, which can be wrong. Press a quote to see where it was said.')] : [])];
-  }
-
-  private source(s: Source): HTMLElement {
-    const where = [s.kind === 'line' ? '' : NOTED[s.kind], s.who, s.title, `${day(s.startedAt)}${s.ms === null ? '' : ` at ${clock(s.ms)}`}`].filter(Boolean).join(', ');
-    const b = el('button', 'source', `“${s.text}”`, el('span', '', where));
-    b.onclick = () => this.ways.open(s.dir, s.line ?? 'summary');
-    return b;
-  }
-
-  private results(r: NonNullable<FindState['results']>): Node[] {
-    const n = r.meetings.length + r.more;
-    if (!n) return [el('p', 'count', 'No meeting has these words.')];
-    return [
-      el('p', 'count', r.partly ? `No meeting has all of these words. ${plural(n, 'meeting')} with some of them:` : plural(n, 'meeting')),
-      ...r.meetings.map((m) => this.meeting(m)),
-      ...(r.more ? [el('p', 'count', `And ${r.more} more. Another word narrows it down.`)] : []),
-    ];
-  }
-
-  private meeting(m: Found): HTMLElement {
+  private meeting(m: Meeting): HTMLElement {
     const when = `${day(m.startedAt)}, ${time(m.startedAt)}`;
     const head = el('button', 'which', '', el('span', 'title', m.title ?? when), el('span', 'facts', [m.title ? when : '', names(m.people)].filter(Boolean).join(' · ')));
     head.onclick = () => this.ways.open(m.dir, null);
@@ -102,10 +61,61 @@ export class Find {
     b.onclick = () => this.ways.open(dir, h.line ?? 'summary');
     return b;
   }
+}
 
-  private button(label: string, act: () => void): HTMLElement {
-    const b = el('button', 'do', label);
-    b.onclick = act;
+const READING: Record<About, string> = { call: 'Reading this call', meeting: 'Reading this meeting', all: 'Reading what your meetings say about this' };
+const SILENT: Record<About, string> = { call: 'This call doesn’t seem to say.', meeting: 'This meeting doesn’t seem to say.', all: 'Your meetings don’t seem to say.' };
+
+export class Answer {
+  private key = '';
+
+  constructor(
+    private readonly box: HTMLElement,
+    private readonly ways: {
+      open(dir: string, at: number | 'summary' | null): void;
+      ask(question: string, about: About): void;
+      /** open the choice of summary models */
+      choose(): void;
+      /** the answer was read */
+      close(): void;
+    },
+  ) {
+    // said once it is complete, not word by word
+    box.ariaLive = 'polite';
+  }
+
+  show(a: Asked | null, summary: SummaryState): void {
+    const key = JSON.stringify([a, a?.step === 'model' && [summary.download, summary.error]]);
+    if (key === this.key) return;
+    this.key = key;
+    this.box.hidden = !a;
+    this.box.ariaBusy = String(a?.step === 'looking' || a?.step === 'writing');
+    const had = this.box.contains(document.activeElement);
+    this.box.replaceChildren(...(a ? [el('div', 'asked', '', el('h2', '', a.question), iconButton('cross', 'Close the answer', this.ways.close)), ...this.card(a, summary)] : []));
+    if (had && a) this.box.querySelector<HTMLElement>('.icon')!.focus();
+  }
+
+  private card(a: Asked, summary: SummaryState): Node[] {
+    const again = () => this.ways.ask(a.question, a.about);
+    if (a.step === 'model') {
+      const about = el('p', 'soft', 'The summary model can answer this from your meetings, on this computer. It is downloaded once.');
+      if (summary.download) return [about, this.progress(progress(summary)!, summary.download.part)];
+      return [about, ...(summary.error ? [el('p', 'wrong', summary.error)] : []), button('do', 'Choose a summary model', this.ways.choose)];
+    }
+    if (a.step === 'later') return [el('p', '', 'You get the answer right after the call.'), el('p', 'soft', 'This computer needs all of its power for the live text now.')];
+    if (a.step === 'looking') return [this.progress(READING[a.about])];
+    if (a.step === 'none') return [el('p', '', SILENT[a.about]), a.about === 'all' ? el('p', 'soft', 'Other words may help, or a shorter question.') : button('link', 'Look in all meetings', () => this.ways.ask(a.question, 'all'))];
+    if (a.step === 'failed') return [el('p', '', 'The question could not be answered.'), el('p', 'soft', a.why), button('do', 'Try again', again)];
+    // the words are written as they come, and each sentence gets its sources at its end
+    const said = a.said.map((s) => el('div', 'said', '', el('p', '', s.text), ...s.from.map((f) => this.source(f, a.about))));
+    return [...said, ...(a.step === 'done' ? [el('p', 'soft fine', 'Written by a language model, which can be wrong. Press a quote to see where it was said.')] : [])];
+  }
+
+  private source(s: Source, about: About): HTMLElement {
+    // in one meeting, which one it is needs no saying
+    const where = [s.kind === 'line' ? '' : NOTED[s.kind], s.who, ...(about === 'all' ? [s.title, `${day(s.startedAt)}${s.ms === null ? '' : ` at ${clock(s.ms)}`}`] : [s.ms === null ? '' : clock(s.ms)])].filter(Boolean).join(', ');
+    const b = el('button', 'source', `“${s.text}”`, el('span', '', where));
+    b.onclick = () => this.ways.open(s.dir, s.line ?? 'summary');
     return b;
   }
 

@@ -60,10 +60,6 @@ export class Briefs {
     Object.assign(this.link, { type: 'text', inputMode: 'url', placeholder: 'https://…/basic.ics', spellcheck: false, autocomplete: 'off', maxLength: 4000 });
     card.onclick = () => this.open(null);
     connect.onclick = () => this.open(null, true);
-    box.onclick = (e) => {
-      if (e.target === box) box.close();
-    };
-    box.querySelector<HTMLElement>('.close')!.onclick = () => box.close();
     box.onclose = () => ways.calendar('cancel');
     setInterval(() => this.tick(), 5000);
   }

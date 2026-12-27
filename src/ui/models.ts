@@ -35,13 +35,7 @@ abstract class Choice<T extends string> {
   constructor(
     protected readonly box: HTMLDialogElement,
     private readonly choose: (id: T) => void,
-  ) {
-    // with braces: a handler that returns false undoes the click, and the switch in here could not be turned
-    box.onclick = (e) => {
-      if (e.target === box) box.close();
-    };
-    box.querySelector<HTMLElement>('.close')!.onclick = () => box.close();
-  }
+  ) {}
 
   open(): void {
     this.box.showModal();

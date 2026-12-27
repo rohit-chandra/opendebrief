@@ -8,6 +8,7 @@ const word = (x: unknown, most: number): string => (typeof x === 'string' ? x.sl
 
 export function followUp(o: { on: boolean; way: Way; people(dir: string): Pick<About, 'me' | 'others'>; keep(on: boolean, way: Way): void; changed(): void }): FollowUp {
   const email = new FollowUp({ ...o, windows: process.platform === 'win32', open: (url) => shell.openExternal(url), copy: (text) => clipboard.writeText(text) });
+  ipcMain.handle('email-want', (_e, dir: unknown) => typeof dir === 'string' && email.want(dir));
   ipcMain.handle('email-on', (_e, on: unknown) => typeof on === 'boolean' && email.turn(on));
   ipcMain.handle('email-way', (_e, way: unknown) => isWay(way) && email.use(way));
   ipcMain.handle('email-save', (_e, dir: unknown, typed: unknown) => {

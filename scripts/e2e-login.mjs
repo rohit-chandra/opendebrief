@@ -98,8 +98,7 @@ else {
   await call.evaluate(() => meet('before'));
   await call.evaluate(() => meet('call'));
 }
-const main = page.locator('#main');
-check(await until(async () => (await main.textContent()) === 'Stop', 45_000), 'a call is recorded, though nobody opened the app');
+check(await until(async () => (await page.evaluate(() => document.body.dataset.phase)) === 'recording', 45_000), 'a call is recorded, though nobody opened the app');
 const recorder = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.getTitle() === 'OpenDebrief recorder' && w.isVisible()));
 check((await until(recorder)) && !(await windowOf(app)).seen, 'only the floating recorder shows');
 await wait(3000);
@@ -115,7 +114,7 @@ if (os !== 'darwin') {
 }
 if (faked) rmSync(inCall);
 await browser?.close();
-check(await until(async () => (await main.textContent()) === 'Start listening', 90_000), 'and the recording ends with the call');
+check(await until(async () => (await page.evaluate(() => document.body.dataset.phase)) === 'idle', 90_000), 'and the recording ends with the call');
 check(readdirSync(path.join(work, 'meetings')).length === 1, 'it is saved');
 
 // the finished meeting is in the window now, and the switches are on the first page. On a Mac a click in the Dock brings the window

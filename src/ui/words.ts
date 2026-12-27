@@ -20,6 +20,8 @@ export class Words {
   private words: string[] = [];
   private names: string[] = [];
   private key = '';
+  /** lists on their way to the main process. Until it has them, what it says is older than what is here */
+  private saving = 0;
   private turn?: number;
   private before: string[] | null = null;
   private readonly field: HTMLInputElement;
@@ -31,7 +33,7 @@ export class Words {
 
   constructor(
     private readonly box: HTMLDialogElement,
-    private readonly o: { save(words: string[]): void; names(): Promise<string[]> },
+    private readonly o: { save(words: string[]): Promise<void>; names(): Promise<string[]> },
   ) {
     const find = <T extends HTMLElement>(what: string) => box.querySelector<T>(what)!;
     this.field = find('input');
@@ -40,14 +42,10 @@ export class Words {
     this.met = find('.met');
     this.said = find('.told span');
     this.undo = find('.told button');
-    box.onclick = (e) => {
-      if (e.target === box) box.close();
-    };
-    box.onclose = () => clearInterval(this.turn);
-    find('.close').onclick = () => {
+    box.onclose = () => {
       // what was typed and not added yet is meant to be in the list too
       this.take(this.field.value);
-      box.close();
+      clearInterval(this.turn);
     };
     find<HTMLFormElement>('form').onsubmit = (e) => {
       e.preventDefault();
@@ -82,6 +80,7 @@ export class Words {
   }
 
   show(words: string[]): void {
+    if (this.saving) return;
     this.words = words;
     if (this.box.open) this.draw();
   }
@@ -112,7 +111,8 @@ export class Words {
     this.words = words;
     this.tell(say, before);
     this.draw();
-    this.o.save(words);
+    this.saving++;
+    void this.o.save(words).finally(() => this.saving--);
   }
 
   private tell(say: string, before: string[] | null = null): void {

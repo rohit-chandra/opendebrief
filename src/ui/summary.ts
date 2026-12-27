@@ -1,4 +1,4 @@
-// The Summary tab of a finished meeting: what was decided, who has to do what, and how far the writing is.
+// The summary on the page of a finished meeting: what was decided, who has to do what, and how far the writing is.
 
 import type { Ticket } from '../jira/tickets';
 import type { EmailState } from '../main/email';
@@ -27,8 +27,6 @@ interface Ways {
   tickets(): void;
   /** read the follow-up email */
   email(): void;
-  /** have one drafted after each call */
-  wantEmail(): void;
   /** open the ticket of this task, counted from 0 */
   ticket(task: number): void;
   /** take this task off the list (off), or put a discarded one back. at: its place among those */
@@ -65,9 +63,9 @@ export class Summary {
     this.box.classList.toggle('fresh', drawn !== this.drawn);
     this.drawn = drawn;
     const about = m?.step === 'done' ? `${lines[0]?.startMs} ${m.minutes.title} ${styleOf(m.minutes)}` : '';
-    if (about !== this.about) this.box.scrollTop = 0;
+    if (about !== this.about) this.box.closest('#page')!.scrollTop = 0;
     this.about = about;
-    this.box.replaceChildren(...(email.draft ? [letter(email.draft, this.ways.email)] : []), ...(m?.step === 'done' ? [] : this.noted(notes.map((n) => ({ ms: n.ms, note: n.text, text: null, line: lineAt(lines, n.ms) })), lines)), ...this.content(s, m, lines, titled, tickets), ...(m?.step === 'done' && !email.on ? [this.offer()] : []), ...(corrected && m?.step === 'done' && s.using ? [this.say('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
+    this.box.replaceChildren(...(email.draft ? [letter(email.draft, this.ways.email)] : []), ...(m?.step === 'done' ? [] : this.noted(notes.map((n) => ({ ms: n.ms, note: n.text, text: null, line: lineAt(lines, n.ms) })), lines)), ...(m?.step === 'done' ? this.content(s, m, lines, titled, tickets) : [el('div', 'state', '', ...this.content(s, m, lines, titled, tickets))]), ...(corrected && m?.step === 'done' && s.using ? [this.say('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
     if (this.next) {
       const { button, at } = this.next;
       this.next = null;
@@ -96,29 +94,32 @@ export class Summary {
   private minutes(m: Minutes, more: More | null, s: SummaryState, lines: readonly Line[], tickets: readonly (Ticket | null)[]): Node[] {
     const layout = LAYOUTS[styleOf(m)];
     const notes = styleNotes(m);
-    const out: Node[] = [el('p', 'gist', m.summary), ...this.noted(m.points ?? [], lines)];
+    const out: Node[] = [el('p', 'gist', m.summary)];
     if (!notes) out.push(...this.coming(styleOf(m), more, s));
     else if (!layout.byPerson) out.push(...this.cards(layout, notes, lines));
     const left = m.tasks.some((_, i) => !tickets[i]?.key);
     const jira = el('button', 'jira', left ? 'Create Jira tickets' : 'Jira tickets');
     jira.onclick = this.ways.tickets;
     const gone = m.discarded ?? [];
-    out.push(el('div', 'tasks', '', el('h2', '', layout.byPerson && notes ? 'Person by person' : 'Tasks'), ...(m.tasks.length ? [jira] : [])));
+    const todo: Node[] = [];
+    todo.push(el('div', 'tasks', '', el('h2', '', layout.byPerson && notes ? 'Person by person' : 'Tasks'), ...(m.tasks.length ? [jira] : [])));
     const task = (t: Task) => el('li', '', '', el('p', 'what', t.text, ...(t.due ? [el('span', 'due', t.due)] : []), ...this.chip(m.tasks.indexOf(t), tickets)), this.source(t.line, lines), this.discard(m.tasks.indexOf(t), t));
     if (layout.byPerson && notes) {
       const people = board(m, notes, lines);
-      if (!people.length) out.push(el('p', 'none', 'Nothing was reported in this meeting.'));
+      if (!people.length) todo.push(el('p', 'none', 'Nothing was reported in this meeting.'));
       for (const p of people) {
         const [done, ...others] = layout.headings.map((h, i) => this.step(h.title, h.icon, p.notes[i].map((n) => this.note(n, lines))));
-        out.push(this.person(p.who, el('div', 'steps', '', ...done, ...this.step('Next', 'next', p.tasks.map(task)), ...others.flat())));
+        todo.push(this.person(p.who, el('div', 'steps', '', ...done, ...this.step('Next', 'next', p.tasks.map(task)), ...others.flat())));
       }
     } else {
       if (!m.tasks.length)
-        out.push(gone.length ? this.nothing('No tasks left', 'You discarded every task from this meeting.') : this.nothing('No tasks to assign', 'OpenDebrief couldn’t find anything in this meeting that someone took on or was asked to do.'));
-      for (const p of byPerson(m.tasks)) out.push(this.person(p.owner, el('ul', '', '', ...p.tasks.map(task))));
+        todo.push(gone.length ? this.nothing('No tasks left', 'You discarded every task from this meeting.') : this.nothing('No tasks to assign', 'OpenDebrief couldn’t find anything in this meeting that someone took on or was asked to do.'));
+      for (const p of byPerson(m.tasks)) todo.push(this.person(p.owner, el('ul', '', '', ...p.tasks.map(task))));
     }
-    if (gone.length) out.push(this.gone(gone));
-    if (m.decisions.length) out.push(el('h2', '', 'Decisions'), el('ul', 'decisions', '', ...m.decisions.map((d) => el('li', '', '', el('p', 'what', d.text), this.source(d.line, lines)))));
+    if (gone.length) todo.push(this.gone(gone));
+    out.push(el('section', 'panel todo', '', ...todo));
+    if (m.decisions.length) out.push(el('section', 'panel', '', el('h2', '', 'Decisions'), el('ul', 'decisions', '', ...m.decisions.map((d) => el('li', '', '', el('p', 'what', d.text), this.source(d.line, lines))))));
+    out.push(...this.noted(m.points ?? [], lines));
     out.push(el('p', 'fine', 'Written by a language model, which can be wrong. Press a quote to see where it was said.'));
     return out;
   }
@@ -233,20 +234,11 @@ export class Summary {
     return [label, cards];
   }
 
-  private offer(): HTMLElement {
-    const b = el('button', 'link', 'Draft a follow-up email after each call');
-    b.onclick = () => {
-      this.ways.wantEmail();
-      this.box.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-    return el('p', 'offer', 'Want to share this? ', b);
-  }
-
   /** your notes: your own words as they were beside the call, and below them what was said about it */
   private noted(points: readonly Point[], lines: readonly Line[]): HTMLElement[] {
     if (!points.length) return [];
     const one = (p: Point) => el('li', p.text ? 'told' : '', '', el('p', 'chip', '', el('span', 'at', clock(p.ms)), el('span', '', p.note)), ...(p.text ? [el('p', 'about', p.text)] : []), this.source(p.line, lines));
-    return [el('h2', '', 'Your notes'), el('ul', 'noted', '', ...points.map(one))];
+    return [el('section', 'panel', '', el('h2', '', 'Your notes'), el('ul', 'noted', '', ...points.map(one)))];
   }
 
   private chip(task: number, tickets: readonly (Ticket | null)[]): HTMLElement[] {

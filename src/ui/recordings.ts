@@ -85,14 +85,10 @@ export class AskRecording {
     this.language = box.querySelector('select')!;
     this.language.append(...languages());
     box.querySelector('.shape')!.prepend(this.wave.box);
-    box.onclick = (e) => {
-      if (e.target === box) this.ways.do('forget');
+    // by its cross, Escape or a press beside it. Once it is answered, nothing is asked any more
+    box.onclose = () => {
+      if (this.asked) this.ways.do('forget');
     };
-    box.oncancel = (e) => {
-      e.preventDefault();
-      this.ways.do('forget');
-    };
-    box.querySelector<HTMLElement>('.close')!.onclick = () => this.ways.do('forget');
     box.querySelector<HTMLElement>('.earlier')!.onclick = () => this.ways.do('back');
     this.form.onsubmit = (e) => {
       e.preventDefault();
@@ -119,7 +115,7 @@ export class AskRecording {
     if (before?.id !== a.id) {
       this.title.value = a.title;
       this.language.value = language;
-      set('h2', file ? 'Bring in a recording' : a.first ? 'Write the transcript' : 'Write the transcript again');
+      set('h2', file ? 'Add a recording' : a.first ? 'Write the transcript' : 'Write the transcript again');
       set('.about', file ? 'It becomes a meeting like any other, with a transcript, a summary and tasks. Voices are told apart, and you can name them afterwards.' : a.first ? 'This recording broke off before its text was written. The sound is there, so the text can still be made from it, with a summary and tasks.' : 'From the saved sound, with the speech model you use now. Names you corrected stay, and the summary is written again. The text you have now is kept, so you can bring it back.');
       this.box.querySelector<HTMLElement>('.of-file')!.hidden = !file;
       this.box.querySelector<HTMLElement>('.earlier')!.hidden = !a.earlier;

@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Downloads you can watch
+### 1. A sidebar, and one bar to ask in
+
+**Shipped December 27, 2026**
+
+A new look for the whole app. Your meetings are in a sidebar that folds away, each page shows one thing, and the bar at the bottom answers
+questions about whatever you are looking at, also in the middle of a call. [More](docs/features.md#a-sidebar-and-one-bar-to-ask-in)
+
+</td><td>
+
+<img src="docs/media/layout.gif" width="460" alt="From the home page to all meetings, into one of them with its tasks and its Share menu, then its transcript opens on the right and the sidebar folds" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Downloads you can watch
 
 **Shipped December 27, 2026**
 
@@ -55,7 +70,7 @@ joins the globe. [More](docs/features.md#downloads-you-can-watch)
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Only the tasks that matter
+### 3. Only the tasks that matter
 
 **Shipped December 27, 2026**
 
@@ -70,7 +85,7 @@ says so. [More](docs/features.md#discard-a-task)
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Ask your AI assistant about your meetings
+### 4. Ask your AI assistant about your meetings
 
 **Shipped December 27, 2026**
 
@@ -85,7 +100,7 @@ Choose yours in the setup or in **Settings**. Off until you do. [More](docs/feat
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Export to Word and PDF
+### 5. Export to Word and PDF
 
 **Shipped December 26, 2026**
 
@@ -94,21 +109,6 @@ Share a meeting with anyone. Choose the summary, the transcript or both, look th
 </td><td>
 
 <img src="docs/media/export.gif" width="460" alt="The page of a meeting is shown, the transcript is added and scrolled through, and a PDF is saved" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Set up one question at a time
-
-**Shipped December 26, 2026**
-
-The first time, OpenDebrief asks one thing at a time, and gets its speech model while you answer. Then a home page opens with three
-buttons, and everything else waits in **Settings**. [More](docs/features.md#guided-setup)
-
-</td><td>
-
-<img src="docs/media/setup.gif" width="460" alt="Seven questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
 
 </td></tr></table>
 
@@ -121,21 +121,19 @@ buttons, and everything else waits in **Settings**. [More](docs/features.md#guid
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
 3. Answer seven short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, whether you want summaries,
    your calendar, which AI assistant may read your meetings, if any, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model).
-4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press **Start listening**.
-   **Settings** has all your answers, and **Add names and jargon** for words that are often misspelled. Headphones give the best result.
+4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press the globe.
+   **Settings** has all your answers, and **Names and jargon** for words that are often misspelled. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
-6. Something matters to you? Type a few words during the call, and the summary follows them up.
-7. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **Past meetings** keeps the summary
+6. Something matters to you? Type a few words during the call, and the summary follows them up. Missed something? Ask in the bar at the bottom.
+7. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **All meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
 8. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
-9. Want to share it? Turn on **Draft a follow-up email after each call** in **Settings**. From then on each meeting has [its email](docs/features.md#follow-up-email)
-   ready for you to check and send.
-10. Weeks later, open **Past meetings** and type a word, or a question and **Ask**. To ask from OpenCode, Claude, Codex or another
+9. Want to share it? Press **Share** for [a follow-up email](docs/features.md#follow-up-email), or [a Word file or PDF](docs/features.md#export-to-word-and-pdf).
+10. Weeks later, search in the sidebar, or ask in the bar at the bottom of any page. To ask from OpenCode, Claude, Codex or another
     assistant, [choose it in **Settings**](docs/features.md#ask-your-ai-assistant-about-your-meetings).
 11. Connect your calendar in **Settings** to get [a brief before each meeting](docs/features.md#a-brief-before-each-meeting).
 12. Have a recording from elsewhere? Drop the file on the window.
-13. To share a meeting, press **Export** and choose Word or PDF.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with

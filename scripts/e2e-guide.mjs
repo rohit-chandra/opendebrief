@@ -118,15 +118,13 @@ const text = (page, what) => page.locator(what).innerText();
 {
   const { app, page, saved } = await open('before', { models: true, settings: { name: 'Sam Lee', speech: 'best', language: 'en', auto: false } });
   check((await view(page)) === 'home' && saved().setUp === true, 'whoever has used the app before goes straight to the home page');
-  check((await page.locator('body[data-view="home"] footer button:visible').count()) === 3, 'the home page has three buttons');
+  check((await page.locator('#page button:visible').count()) === 1, 'the home page has one button');
   await page.screenshot({ path: path.join(work, 'home.png') });
   await page.locator('#prefs').click();
   check((await page.locator('#settings #name').inputValue()) === 'Sam Lee' && !(await page.locator('#settings #auto').isChecked()), 'the settings have the answers');
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(work, 'settings.png') });
   await page.locator('#settings #name').fill('Sam B. Lee');
-  await page.locator('#settings .close').click();
-  await page.locator('#prefs').click();
   await page.locator('#again').click();
   await page.locator('body[data-view="guide"]').waitFor();
   check((await text(page, '#guide .back')) === 'Close' && !(await page.locator('#settings').isVisible()), 'the setup can be opened again, and closed at once');

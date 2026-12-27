@@ -36,6 +36,8 @@ const isEmail = (x: unknown): x is Email => typeof (x as Email | null)?.subject 
 
 export class FollowUp {
   readonly state: EmailState;
+  /** meetings whose email was asked for, though not every meeting gets one */
+  private readonly wanted = new Set<string>();
   private written?: { from: unknown[]; dir: string; email: Email; hints: string[]; saved: Saved | null };
 
   constructor(
@@ -46,7 +48,7 @@ export class FollowUp {
 
   /** the state for the window, with the draft for the finished meeting it shows */
   show(m: Meeting | null, name: string): EmailState {
-    if (!m || !this.state.on) {
+    if (!m || !(this.state.on || this.wanted.has(m.dir))) {
       this.written = undefined;
       this.state.draft = null;
       return this.state;
@@ -68,6 +70,11 @@ export class FollowUp {
     this.state.draft = { dir, subject, body, hints, edited, behind: edited && !same(saved.from, email), opened: saved?.opened ?? null };
   }
 
+  /** an email about this meeting only */
+  want(dir: string): void {
+    this.wanted.add(dir);
+    this.o.changed();
+  }
   turn(on: boolean): void {
     this.state.on = on;
     this.o.keep(on, this.state.way);

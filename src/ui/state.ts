@@ -3,7 +3,7 @@ import type { Format, Parts } from '../export/paper';
 import type { Exported } from '../main/export';
 import type { Brief } from '../brief/brief';
 import type { CalendarState } from '../main/calendar';
-import type { FindState } from '../main/find';
+import type { About, FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
 import type { Tier } from '../minutes/model';
 import type { Style } from '../minutes/styles';
@@ -25,6 +25,10 @@ export interface AppState {
   /** the guided setup is open: the first time, or once more from the settings */
   guide: 'first' | 'again' | null;
   phase: 'setup' | 'idle' | 'starting' | 'recording' | 'stopping';
+  /** what the window shows. live: the call that is being recorded. done: a finished meeting. past: all of them */
+  page: 'home' | 'live' | 'done' | 'past' | 'settings';
+  /** the call that is being recorded, whatever the window shows */
+  call: { startedAt: number } | null;
   progress: { step: 'download' | 'unpack'; part: number } | null;
   /** bytes of the models still to be downloaded */
   download: number;
@@ -33,7 +37,7 @@ export interface AppState {
   /** what is spoken in the calls */
   language: Language;
   folder: string | null;
-  /** the meeting in the window: the one being recorded, the one that just ended, or an old one */
+  /** the meeting in the window: the one being recorded, or, while a finished one is read, that one */
   meeting: SessionState | null;
   /** the meeting was opened from the list of past meetings */
   old: boolean;
@@ -43,8 +47,6 @@ export interface AppState {
   corrected: { from: string; to: string; lines: number; kept: boolean } | null;
   /** the task discarded last in it, until it is put back or a name is corrected. ticket: the one it has in Jira, which stays. kept: minutes.md still has it, because its owner changed that file */
   discarded: { text: string; line: number; ticket: string | null; kept: boolean } | null;
-  /** the list of past meetings, while it is open */
-  past: PastMeeting[] | null;
   /** the search in the past meetings; it stays while one of them is read */
   find: FindState;
   /** whether the floating recorder is on the screen */
@@ -78,13 +80,15 @@ export interface BarState {
 }
 export interface Bridge {
   onState(fn: (s: AppState) => void): void;
+  /** the finished meetings, newest first, each time that something about them changed */
+  onMeetings(fn: (list: PastMeeting[]) => void): void;
   onBar(fn: (s: BarState) => void): void;
   /** the card before a meeting has something to show */
   onNudge(fn: (b: Brief) => void): void;
   /** show the brief for this meeting */
   onBrief(fn: (id: string) => void): void;
-  /** undo: take the last corrected name back. again: write this meeting's summary, or write it once more. past: open the list of past meetings. home: leave it. guide: go through the setup once more. guided: it is done, or was closed. window: bring the main window up. bar: show or hide the floating recorder. drop: the pointer let go of it. over, out: the pointer is on it. */
-  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'guide' | 'guided' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
+  /** undo: take the last corrected name back. again: write this meeting's summary, or write it once more. home, live, past, settings: go to that page. hush: the answer was read. copy: this meeting's summary, as text. guide: go through the setup once more. guided: it is done, or was closed. window: bring the main window up. bar: show or hide the floating recorder. drop: the pointer let go of it. over, out: the pointer is on it. */
+  call(what: 'ready' | 'setup' | 'start' | 'stop' | 'open' | 'again' | 'undo' | 'past' | 'home' | 'live' | 'settings' | 'hush' | 'copy' | 'guide' | 'guided' | 'window' | 'bar' | 'drop' | 'over' | 'out'): Promise<void>;
   /** the floating recorder is held here, in its window, and follows the pointer until `drop` */
   dragBar(x: number, y: number): Promise<void>;
   /** save the meeting in this folder as a file, if it is still the one in the window. The user is asked where */
@@ -132,6 +136,8 @@ export interface Bridge {
   /** draft a follow-up email for each meeting */
   setEmail(on: boolean): Promise<void>;
   /** where the email opens */
+  /** draft one about the finished meeting in this folder, whether or not all meetings get one */
+  wantEmail(dir: string): Promise<void>;
   setEmailWay(way: Way): Promise<void>;
   /** keep what was typed in the email of the meeting in this folder. null: back to the draft from the summary */
   saveEmail(dir: string, typed: Email | null): Promise<void>;
@@ -142,10 +148,10 @@ export interface Bridge {
   calendar(what: 'signIn' | 'page' | 'cancel' | 'link' | 'off' | 'tell' | 'look' | 'done', value?: string | boolean | { dir: string; task: number; done: boolean }): Promise<void>;
   /** the card before a meeting: open the brief, close the card, or the pointer is on it or has left it */
   nudge(what: 'open' | 'close' | 'stay' | 'go'): Promise<void>;
-  /** look for these words in the past meetings */
-  find(query: string): Promise<void>;
-  /** answer this from the past meetings */
-  ask(question: string): Promise<void>;
+  /** look for these words in the finished meetings. only: just in these folders. An empty query gets the meetings ready for one */
+  find(query: string, only?: string[] | null): Promise<void>;
+  /** answer this from the call that is being recorded, the meeting in the window, or all meetings */
+  ask(question: string, about: About): Promise<void>;
   /** these lines of the finished meeting in the window were said by this person. Their places in it, all with the same name so far */
   correct(lines: number[], name: string): Promise<void>;
   /** take this task off the finished meeting's list (off), or put a discarded one back. at: its place among those. text: what it says */

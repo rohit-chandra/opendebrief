@@ -65,7 +65,8 @@ const box = page.locator('#export');
 const shot = (name) => page.waitForTimeout(700).then(() => page.screenshot({ path: path.join(work, `${name}.png`) }));
 const open = async (n) => {
   await page.locator('#past .meeting').nth(n).click();
-  await page.locator('#share').click();
+  await page.locator('#sharing').click();
+  await page.locator('#share-file').click();
   await box.waitFor();
 };
 const back = async () => {

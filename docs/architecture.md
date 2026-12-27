@@ -34,7 +34,7 @@ download the one you choose, and of the speech models the one for your language.
 | Listen again | Plays one line of a finished meeting, and corrects who said it | The app's own audio player, no AI model |
 | Export | Makes a Word file or a PDF of a finished meeting | [docx](https://github.com/dolanmiu/docx) for Word, and Electron's own printing for PDF. No AI model |
 | Recordings from files | Turns a sound or video file, or the saved sound of a meeting, into text with the same models | [Mediabunny](https://mediabunny.dev) opens the file and Chromium decodes it |
-| Talk time | Adds up how long each person spoke in a finished meeting | The times of the lines, no AI model |
+| Who talked | Adds up how long each person spoke in a finished meeting | The times of the lines, no AI model |
 | Summary writer | Turns the lines into a summary, decisions and tasks after the call | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf), [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) or [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), run by llama.cpp |
 | Search | Finds the lines with the words you type, in every past meeting | Plain word matching, no AI model and no index on the disk |
 | Questions | Answers a question from past meetings, with quotes | The search, and the same model as the summary writer |
@@ -200,8 +200,7 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 
 | Process | Services in it | Lives | Why it is separate |
 | --- | --- | --- | --- |
-| Main process | Echo removal, transcript builder, past meetings, search, export, model download, Jira connection | As long as the app | Owns the state, the files and the other processes |
-| Main process | Echo removal, transcript builder, past meetings, search, model download, Jira connection, follow-up email | As long as the app | Owns the state, the files and the other processes |
+| Main process | Echo removal, transcript builder, past meetings, search, export, model download, Jira connection, follow-up email | As long as the app | Owns the state, the files and the other processes |
 | Main window, floating recorder | Live transcript | As long as the app; the recorder's window is made at the first recording | Sandboxed. They only draw the state they are sent |
 | Page for a PDF | Export | A second or so, for each PDF | A window out of sight that is printed. Sandboxed, and it has no way to the app |
 | `opendebrief-audio` | Sound capture | One recording | Native sound, different on each system. Started again after a crash, up to 3 times |
@@ -333,12 +332,17 @@ only those.
 | **Answer** | `src/ask/answerer.ts` | The model gets about 5,500 characters of passages, with a number for each line. A grammar makes it end each sentence with the numbers of its lines, or answer `none`. After a `none` it reads the two best passages once more |
 | **Check** | `src/ask/ask.ts` | A sentence that shares no words with its lines gets the line that fits, or is left out |
 
-- **No index on the disk.** The transcripts are read into memory when the list of past meetings opens, and only those that changed are read
-  again. Leaving the list or starting a recording frees that memory. Searching 20,000 lines takes about 20 ms.
+- **What it is about.** The window says `call`, `meeting` or `all`. The main process knows which folder that is, so the window never names one. For the call
+  that goes on, the lines come from the recording itself.
+- **No index on the disk.** The transcripts are read into memory at the first search or question, and only those that changed are read
+  again. Starting a recording frees that memory. Searching 20,000 lines takes about 20 ms.
 - **No second model.** Models made for finding similar text would be one more download, and their numbers for each meeting would
   have to be kept up to date.
 - **One model at a time.** `src/main/find.ts` stops the minutes writer while a question is answered, and lets it start over afterwards.
-  Starting a recording ends the answerer.
+- **The live text comes first.** While recording, a question is answered only if the computer has 12 GB of memory or more, the speech model is ready, and the text is
+  less than 5 seconds behind (`able` in `src/main/main.ts`). The answerer then runs at low priority on a quarter of the processor cores, and stops if the text falls behind.
+  Whatever can't be answered now is answered right after the call. On 4 cores with the Medium model, a 105-second test had the text under a second behind during an
+  answer, the same as without one.
 
 ## Letting AI assistants look things up
 
@@ -440,6 +444,19 @@ two speech models, and the last page is there only while the speech model is mis
   `src/ui/window.ts`). For a new setting, put the control in a `.slot` of the settings. To have the setup ask for it too, add a page to
   `ui/index.html` and its name to `stepsOf`.
 
+## The window
+
+`ui/index.html` has a sidebar, a page and a bar, and they are always the same elements. `state.page` in the main process says which page it is, and
+`src/ui/window.ts` shows it. A recording goes on whichever page is open: it is in `state.call`.
+
+- **One start and stop button.** It is the globe on the home page and a red button in the bar during a call. `recorder` in `src/ui/window.ts` moves the same element.
+- **From page to page** the shared parts glide to their new places (view transitions). With reduced motion they don't.
+- **Long lists.** The list of meetings goes to the window on its own channel, only when it changes, and 80 rows are drawn at a time.
+- **Room at the bottom.** The bar lies over the page, and so do a note with **Undo** and the strip of a recording that is being written down. `--room` and `--strip` in
+  `ui/style.css` say how much they cover, and every page that scrolls leaves that much free at its end.
+- **Where new things go.** An option goes in the settings. What sends or saves a finished meeting goes in its **Share** menu, and anything else about it behind the
+  three dots. Questions have the one bar. A page has one main button.
+
 ## Opening at login
 
 `src/main/login.ts` puts the app on the system's own list of what opens at login. People also change that list in the system's settings,
@@ -457,7 +474,7 @@ so the app keeps no copy: the switch is read from the list at the start and each
   running. Only the path is written: an entry turned off in the system's settings stays off.
 - **Twice.** A desktop can also bring back what was open before. The second start ends at once, and with `--at-login` it doesn't raise the window.
 
-## Talk time
+## Who talked
 
 `src/talk.ts` adds up the lines of each person, and `src/ui/talk.ts` draws them. It is worked out in the window from the lines that are already there, and
 saved nowhere. So a corrected name counts at once, old recordings have it too, and nothing can get out of step with the transcript. Lines of one person
@@ -517,6 +534,7 @@ silence, or when it breaks, a new one asks for the rest of the file. It gives up
 | `src/main/sound.ts` | Gives the window the sound of the open meeting |
 | `src/notes.ts`, `src/main/notes.ts` | The user's own notes: what one is, and their file |
 | `src/main/folder.ts` | Finds a folder that can be written to, and replaces a file safely |
+| `src/main/missing.ts` | Says which of the app's own programs is not there, and what to do |
 | `src/main/bar.ts`, `barPlace.ts` | The floating recorder: where it sits, and when it takes clicks |
 | `src/engine` | Speech to text, with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) |
 | `src/voices` | Tells voices apart |
@@ -524,6 +542,10 @@ silence, or when it breaks, a new one asks for the rest of the file. It gives up
 | `src/names` | Reads names and speaking marks from the call window's contents |
 | `src/transcript.ts` | From words, marks and voices to lines, and to Markdown |
 | `src/model` | Downloads, checks and unpacks the speech and voice models |
+| `src/ui/dialogs.ts`, `icons.ts` | The cross that every `<dialog>` gets, and the icons. A new dialog needs no close button of its own |
+| `src/ui/window.ts` | Shows each page, the recording and the drawer with the transcript or the notes |
+| `src/ui/past.ts`, `sidebar.ts`, `menu.ts` | All meetings and the newest ones in the sidebar, folding it, and the menus |
+| `src/ui/askbar.ts`, `find.ts` | The bar at the bottom with its answer, and what a search found |
 | `src/ui/forming.ts`, `globe.ts` | The globe of light, and how it forms while a model is downloaded, with the percentage in it |
 | `src/ui/arriving.ts`, `pace.ts` | The small globe on a model's card, and how long a download still takes |
 | `src/ui/guide.ts` | The guided setup |

@@ -91,10 +91,6 @@ export class EmailSheet {
     this.go.onclick = () => void this.send();
     find('.copy').onclick = () => void this.copy();
     find('.over button').onclick = () => void this.restart();
-    find('.close').onclick = () => box.close();
-    box.onclick = (e) => {
-      if (e.target === box) box.close();
-    };
     box.onclose = () => {
       void this.flush();
       this.dir = null;
