@@ -36,7 +36,7 @@ async function open(name, { models = false, settings } = {}) {
   const app = await _electron.launch({ executablePath: electron, args: ['--no-sandbox', root], env });
   const page = await app.firstWindow();
   page.on('pageerror', (e) => check(false, `the window has an error: ${e.message}`));
-  await page.waitForFunction(() => document.getElementById('main').textContent);
+  await page.waitForFunction(() => document.getElementById('main')?.textContent);
   return { app, page, saved: () => JSON.parse(readFileSync(path.join(data, 'settings.json'), 'utf8')) };
 }
 const view = (page) => page.evaluate(() => document.body.dataset.view);

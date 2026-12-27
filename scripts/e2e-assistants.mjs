@@ -42,7 +42,7 @@ const shot = (name) => page.waitForTimeout(1900).then(() => page.screenshot({ pa
 await page.locator('#prefs').click();
 await page.waitForTimeout(700);
 await page.screenshot({ path: path.join(work, 'settings.png') });
-await page.locator('#share').click();
+await page.locator('#assist').click();
 const on = box.getByRole('switch');
 check(!(await on.isChecked()), 'it is off until somebody turns it on');
 check(!existsSync(path.join(data, 'assistants.json')), 'and then nothing is shared');
@@ -96,7 +96,7 @@ if (process.platform !== 'linux') {
 }
 await shot('on');
 await page.keyboard.press('Escape');
-await page.locator('#share').filter({ hasText: /^On$/ }).click();
+await page.locator('#assist').filter({ hasText: /^On$/ }).click();
 await on.click();
 await box.locator('.assistants.off').waitFor();
 const refused = await use('search_meetings', { query: 'payment form' });

@@ -9,7 +9,8 @@ import { fold } from '../find/words';
 import { marks } from '../main/done';
 import { changed, History, readMeeting, type PastMeeting } from '../main/history';
 import { savedMinutes } from '../main/minutes';
-import type { Minutes, Task } from '../minutes/minutes';
+import { styleNotes, styleOf, type Minutes, type Task } from '../minutes/minutes';
+import { LAYOUTS } from '../minutes/styles';
 import { clock, speakerLabel } from '../transcript';
 import type { Service, Tool } from './protocol';
 import { note, type Sharing } from './sharing';
@@ -203,7 +204,9 @@ function whole(m: Read, a: Args): string {
     if (!m.minutes) return `${head(m)}\n\nThis meeting has no summary. Its transcript has ${plural(lines.length, 'line')}: ask for part "transcript".`;
     const { summary, decisions, tasks, points = [] } = m.minutes;
     const notes = points.map((p) => `- ${p.note}${p.text ? `: ${p.text}` : ''} [line ${p.line + 1}]`);
-    return [head(m), summary, ...(notes.length ? [`### The user's own notes, and what was said about them\n${notes.join('\n')}`] : []), `### Decisions\n${decisions.map((d) => `- ${d.text} [line ${d.line + 1}]`).join('\n') || 'None'}`, `### Tasks\n${tasks.map(taskOf(m)).join('\n') || 'None'}`, `The transcript has ${plural(lines.length, 'line')}: ask for part "transcript" to read who said what.`].join('\n\n');
+    const { headings } = LAYOUTS[styleOf(m.minutes)];
+    const styled = (styleNotes(m.minutes) ?? []).flatMap((list, i) => (list.length && headings[i] ? [`### ${headings[i].title}\n${list.map((n) => `- ${n.text} [line ${n.line + 1}]`).join('\n')}`] : []));
+    return [head(m), summary, ...styled, ...(notes.length ? [`### The user's own notes, and what was said about them\n${notes.join('\n')}`] : []), `### Decisions\n${decisions.map((d) => `- ${d.text} [line ${d.line + 1}]`).join('\n') || 'None'}`, `### Tasks\n${tasks.map(taskOf(m)).join('\n') || 'None'}`, `The transcript has ${plural(lines.length, 'line')}: ask for part "transcript" to read who said what.`].join('\n\n');
   }
   const first = (start as number) - 1;
   if (first >= lines.length) throw new Error(`The transcript has only ${plural(lines.length, 'line')}.`);

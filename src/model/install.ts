@@ -42,7 +42,14 @@ export const missingBytes = (root: string, speech: Archive): number => [speech, 
 export type Progress = { step: 'download'; bytes: number } | { step: 'unpack' };
 export type Fetch = (url: string, init: { headers: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
 
-export async function install(root: string, speech: Archive, o: { fetch: Fetch; extractScript: string; onProgress(p: Progress): void; signal?: AbortSignal }): Promise<void> {
+/** the download under way: another one waits for it, because both can need the same files */
+let last: Promise<unknown> = Promise.resolve();
+export function install(...args: Parameters<typeof fetchAll>): Promise<void> {
+  const mine = last.then(() => fetchAll(...args));
+  last = mine.catch(() => {});
+  return mine;
+}
+async function fetchAll(root: string, speech: Archive, o: { fetch: Fetch; extractScript: string; onProgress(p: Progress): void; signal?: AbortSignal }): Promise<void> {
   await fs.mkdir(root, { recursive: true });
   const vad = vadFile(root);
   let before = 0;
@@ -69,10 +76,15 @@ export async function install(root: string, speech: Archive, o: { fetch: Fetch; 
   }
 }
 
-/** Resumes a download that broke off, and accepts the file only when its size and checksum are right. */
-export async function download(url: string, dest: string, want: { bytes: number; sha256: string }, get: Fetch, onProgress: (bytes: number) => void, signal?: AbortSignal): Promise<void> {
+/** how long a connection may be silent before a new one is made, in milliseconds */
+const PATIENCE = 60_000;
+const BROKE_OFF = 'The download broke off. Try again to carry on from there.';
+
+/** Resumes a download that broke off, and accepts the file only when its size and checksum are right.
+ * When a connection breaks or goes silent, a new one carries on, as long as each one brings something new. */
+export async function download(url: string, dest: string, want: { bytes: number; sha256: string }, get: Fetch, onProgress: (bytes: number) => void, signal?: AbortSignal, patience = PATIENCE): Promise<void> {
   const part = `${dest}.part`;
-  const hash = createHash('sha256');
+  let hash = createHash('sha256');
   let size = 0;
   if (existsSync(part)) {
     if ((await fs.stat(part)).size > want.bytes) await fs.rm(part);
@@ -82,28 +94,52 @@ export async function download(url: string, dest: string, want: { bytes: number;
         size += (c as Buffer).length;
       }
   }
-  let h = hash;
-  if (size < want.bytes) {
-    const res = await get(url, { headers: size ? { Range: `bytes=${size}-` } : {}, signal });
-    if (res.status === 200 && size) {
-      size = 0;
-      h = createHash('sha256');
-    } else if (res.status !== 200 && res.status !== 206) throw new Error(`The download server answered HTTP ${res.status}. Try again.`);
-    const out = createWriteStream(part, { flags: size ? 'a' : 'w' });
+  /** one connection, until the file is complete or nothing more comes */
+  const connect = async (): Promise<void> => {
+    const stop = new AbortController();
+    /** what the server sends next. A silent connection is an error, and so is one that breaks. */
+    const next = async <T>(wait: Promise<T>): Promise<T> => {
+      let timer: NodeJS.Timeout;
+      const silence = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error(BROKE_OFF)), patience)));
+      try {
+        return await Promise.race([wait, silence]);
+      } finally {
+        clearTimeout(timer!);
+      }
+    };
     try {
-      for await (const c of res.body as unknown as AsyncIterable<Uint8Array>) {
-        size += c.length;
-        if (size > want.bytes) break;
-        h.update(c);
-        if (!out.write(c)) await new Promise<void>((r, no) => { out.once('drain', r); out.once('error', no); });
-        onProgress(size);
+      const res = await next(get(url, { headers: size ? { Range: `bytes=${size}-` } : {}, signal: signal ? AbortSignal.any([signal, stop.signal]) : stop.signal }));
+      if (res.status === 200 && size) {
+        size = 0;
+        hash = createHash('sha256');
+      } else if (res.status !== 200 && res.status !== 206) throw new Error(`The download server answered HTTP ${res.status}. Try again.`);
+      const out = createWriteStream(part, { flags: size ? 'a' : 'w' });
+      try {
+        const body = res.body!.getReader();
+        while (size <= want.bytes) {
+          const read = await next(body.read()).catch(() => null);
+          signal?.throwIfAborted();
+          if (!read || read.done) break;
+          size += read.value.length;
+          if (size > want.bytes) break;
+          hash.update(read.value);
+          if (!out.write(read.value)) await new Promise<void>((r, no) => { out.once('drain', r); out.once('error', no); });
+          onProgress(size);
+        }
+      } finally {
+        await new Promise<void>((r) => out.end(r));
       }
     } finally {
-      await new Promise<void>((r) => out.end(r));
+      stop.abort();
     }
+  };
+  let most = size;
+  while (size < want.bytes) {
+    await connect();
+    if (size < want.bytes && size <= most) throw new Error(BROKE_OFF);
+    most = size;
   }
-  if (size < want.bytes) throw new Error('The download broke off. Try again to carry on from there.');
-  if (size > want.bytes || h.digest('hex') !== want.sha256) {
+  if (size > want.bytes || hash.digest('hex') !== want.sha256) {
     await fs.rm(part, { force: true });
     throw new Error('The downloaded file is not the expected one, so it was deleted. Try again.');
   }

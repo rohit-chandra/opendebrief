@@ -40,6 +40,16 @@ beforeEach(() => {
 afterEach(() => rmSync(work, { recursive: true, force: true }));
 
 describe('looking things up', () => {
+  it('reads what the style of a meeting has written, under its headings', async () => {
+    meeting('2026-12-23 09.00.00', 'Daily standup', [['Ken Ito', 'The login page is ready.'], ['Tom Berg', 'I wait for the keys.']], {
+      title: 'Standup', summary: 'A short standup.', decisions: [], tasks: [], style: 'standup',
+      notes: { standup: [[{ text: 'The login page is ready', line: 0 }], []], client: [[{ text: 'From another style', line: 1 }], [], []] },
+    });
+    const r = await call('get_meeting', { id: '2026-12-23 09.00.00' });
+    expect(r).toContain('### Done\n- The login page is ready [line 1]');
+    expect(r).not.toContain('### Stuck');
+    expect(r).not.toContain('From another style');
+  });
   it('finds words, with the meeting, the line and who said it', async () => {
     const r = await call('search_meetings', { query: 'forty seat' });
     expect(r).toContain('Found in 1 meeting.');

@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="font.css" />
     <link rel="stylesheet" href="ring.css" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="export.css" />
     <link rel="stylesheet" href="brief.css" />
   </head>
   <body data-view="home">
@@ -30,10 +31,18 @@
     </section>
     <p id="error" role="alert" hidden></p>
     <section id="warnings"></section>
-    <div id="tabs" role="tablist" hidden>
-      <button role="tab" id="tab-summary" aria-controls="summary">Summary</button>
-      <button role="tab" id="tab-lines" aria-controls="lines">Transcript</button>
-      <button role="tab" id="tab-talk" aria-controls="talk">Talk time</button>
+    <div id="views">
+      <div id="tabs" role="tablist" hidden>
+        <button role="tab" id="tab-summary" aria-controls="summary">Summary</button>
+        <button role="tab" id="tab-lines" aria-controls="lines">Transcript</button>
+        <button role="tab" id="tab-talk" aria-controls="talk">Talk time</button>
+      </div>
+      <button id="style" popovertarget="styles" aria-expanded="false" hidden></button>
+    </div>
+    <div id="styles" popover role="group" aria-labelledby="styles-title">
+      <h2 id="styles-title">What kind of meeting was it?</h2>
+      <p>The tasks stay as they are. Your next call with the same name gets this style too.</p>
+      <div class="looks"></div>
     </div>
     <section id="summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="0" hidden></section>
     <section id="talk" role="tabpanel" aria-labelledby="tab-talk" tabindex="0" hidden></section>
@@ -140,8 +149,11 @@
       <button id="next" hidden></button>
       <button id="main"><span id="fill"></span><span id="glyph"></span><span id="label"></span></button>
       <div id="more">
+        <button id="share" class="quiet" hidden>Export</button>
         <button id="open" class="quiet" hidden>Open folder</button>
         <button id="history" class="quiet" hidden></button>
+        <button id="from-file" class="quiet" hidden>Bring in a recording</button>
+        <button id="rewrite" class="quiet" hidden></button>
         <button id="float" class="quiet" hidden></button>
         <button id="prefs" class="quiet" hidden>Settings</button>
         <button id="fetching" class="quiet" hidden></button>
@@ -153,11 +165,31 @@
       <div class="slot" data-holds="who"></div>
       <div class="slot" data-holds="spoken"></div>
       <div class="set" id="english"><span id="pick-what">Speech model for English</span><button id="pick" class="quiet" aria-describedby="pick-what"></button></div>
+      <div class="set"><span id="spell-what">Names and jargon</span><button id="spell" class="quiet" aria-describedby="spell-what"></button></div>
       <div class="set"><span id="get-what">Summaries and tasks</span><button id="get" class="quiet" aria-describedby="get-what"></button></div>
       <div class="slot" data-holds="planner"></div>
-      <div class="set"><span id="share-what">Ask about my meetings in other AI tools</span><button id="share" class="quiet" aria-describedby="share-what"></button></div>
+      <div class="set"><span id="assist-what">Ask about my meetings in other AI tools</span><button id="assist" class="quiet" aria-describedby="assist-what"></button></div>
       <p class="problem" role="alert" hidden></p>
       <div class="ways"><button id="again" class="quiet">Go through the setup again</button></div>
+    </dialog>
+    <section id="strip" aria-label="Recording being written down" hidden></section>
+    <input id="file" type="file" multiple accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac,.webm,.mp4,.mov,.mkv" tabindex="-1" aria-hidden="true" hidden />
+    <div id="drop" hidden>
+      <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p>Drop your recording</p>
+    </div>
+    <dialog id="bring" aria-labelledby="bring-title">
+      <h2 id="bring-title"></h2>
+      <div class="shape"><p class="facts"><span class="file"></span><span class="long"></span></p></div>
+      <form method="dialog">
+        <div class="of-file">
+          <label>Title <input id="bring-name" maxlength="200" spellcheck="false" autocomplete="off" /></label>
+          <label>Recorded <input id="bring-at" type="datetime-local" /></label>
+        </div>
+        <label>Spoken language <select></select></label>
+        <p class="about"></p>
+        <div class="ways"><button class="do">Write it down</button><button type="button" class="close">Cancel</button><button type="button" class="earlier">Bring back the earlier text</button></div>
+      </form>
     </dialog>
     <dialog id="models" aria-labelledby="models-title">
       <h2 id="models-title">Summary model</h2>
@@ -181,11 +213,45 @@
       <div class="assistants"></div>
       <p class="fine">What an assistant reads goes to the company behind its AI model, such as Anthropic for Claude and OpenAI for Codex. Turn this on only if your meetings may be shared that way.</p>
     </dialog>
+    <dialog id="words-box" aria-labelledby="words-title">
+      <h2 id="words-title">Your words</h2>
+      <p>Names, products and jargon, spelled your way. OpenDebrief listens for them from your next recording on.</p>
+      <div class="cloud"></div>
+      <form>
+        <input aria-label="A name or word" placeholder="Type a name or word, or paste a list" spellcheck="false" autocomplete="off" />
+        <button class="do">Add</button>
+      </form>
+      <div class="met" role="group" aria-labelledby="met-title" hidden>
+        <h3 id="met-title">People from your meetings</h3>
+        <div></div>
+      </div>
+      <div class="foot"><p class="told"><span role="status"></span> <button class="link" hidden>Undo</button></p><button class="quiet close">Done</button></div>
+    </dialog>
     <dialog id="tickets" aria-labelledby="tickets-title">
       <h2 id="tickets-title">Create Jira tickets</h2>
       <p class="problem" role="alert" hidden></p>
       <div class="body"></div>
       <div class="foot"><button class="quiet close">Close</button></div>
+    </dialog>
+    <dialog id="export" aria-labelledby="export-title">
+      <h2 id="export-title">Export meeting</h2>
+      <div class="desk" role="region" aria-label="Preview" tabindex="0"><div class="leaf"><div class="print"></div></div><p class="beyond" hidden>The rest of the transcript is in the file.</p></div>
+      <div class="dock">
+        <label class="mine" hidden>Your name <input name="me" placeholder="Shown instead of “You”" maxlength="100" spellcheck="false" autocomplete="off" /></label>
+        <p class="problem" role="alert" hidden></p>
+        <div class="saved" role="status"></div>
+        <div class="bar">
+          <fieldset aria-label="What goes in">
+            <label><input type="radio" name="parts" value="summary" />Summary</label>
+            <label><input type="radio" name="parts" value="transcript" />Transcript</label>
+            <label><input type="radio" name="parts" value="both" />Both</label>
+          </fieldset>
+          <div class="formats" role="group" aria-label="Save as">
+            <button data-format="docx">Word</button>
+            <button data-format="pdf">PDF</button>
+          </div>
+        </div>
+      </div>
     </dialog>
     <dialog id="email" aria-labelledby="email-title">
       <h2 id="email-title">Follow-up email</h2>
@@ -197,7 +263,7 @@
       </div>
       <div class="foot">
         <p class="over">You changed this draft. <button class="link">Start over</button></p>
-        <div class="chips" role="radiogroup" aria-label="Where to open it"></div>
+        <div class="sendto" role="radiogroup" aria-label="Where to open it"></div>
         <p class="told" role="status"></p>
         <div class="acts"><button class="do"></button><button class="quiet copy">Copy text</button><button class="quiet close">Close</button></div>
       </div>
