@@ -25,7 +25,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | [Search and ask your meetings](#search-and-ask-your-meetings) | Find any line, or ask about all meetings, one of them, or the call you are in |
 | [Hear a line again, and correct a name](#hear-a-line-again-and-correct-a-name) | Click a line to play it, press a name to put it right |
 | [Two speech models for English](#two-speech-models-for-english) | The most accurate one, or a light one for older computers |
-| [Summary and tasks](#summary-and-tasks) | What was decided, and who has to do what, when the meeting ends |
+| [Summary and tasks](#summary-and-tasks) | Key highlights as bullet points, what was decided, and who has to do what, by themselves when the meeting ends |
 | [Windows, macOS and Linux](#windows-macos-and-linux) | The same app on all three |
 | [All meetings](#all-meetings) | Every recording by week and month, narrowed down by word, person or time |
 | [Floating recorder](#floating-recorder) | Dots at the bottom of the screen while you record |
@@ -828,7 +828,7 @@ stretch is written down.
 
 **Shipped December 24, 2026 · Updated December 27, 2026**
 
-<img src="media/summary.gif" width="760" alt="A finished meeting shows the summary, the tasks of each person and what was decided. Pressing a quote opens the transcript beside it at that line" />
+<img src="media/summary.gif" width="760" alt="A finished meeting shows its key highlights as bullet points, with the tasks of each person beside them. Pressing a quote opens the transcript beside it at that line" />
 
 When the meeting ends, OpenDebrief writes its key highlights as bullet points, what was decided, and who has to do what. You press nothing.
 Tasks stand under the person who has to do them, with yours first.

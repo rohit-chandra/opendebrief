@@ -202,11 +202,11 @@ function whole(m: Read, a: Args): string {
   const wantsText = a.part === 'transcript' || (a.part === undefined && (a.from_line !== undefined || !m.minutes));
   if (!wantsText) {
     if (!m.minutes) return `${head(m)}\n\nThis meeting has no summary. Its transcript has ${plural(lines.length, 'line')}: ask for part "transcript".`;
-    const { summary, decisions, tasks, points = [] } = m.minutes;
+    const { summary, highlights = [], decisions, tasks, points = [] } = m.minutes;
     const notes = points.map((p) => `- ${p.note}${p.text ? `: ${p.text}` : ''} [line ${p.line + 1}]`);
     const { headings } = LAYOUTS[styleOf(m.minutes)];
     const styled = (styleNotes(m.minutes) ?? []).flatMap((list, i) => (list.length && headings[i] ? [`### ${headings[i].title}\n${list.map((n) => `- ${n.text} [line ${n.line + 1}]`).join('\n')}`] : []));
-    return [head(m), summary, ...styled, ...(notes.length ? [`### The user's own notes, and what was said about them\n${notes.join('\n')}`] : []), `### Decisions\n${decisions.map((d) => `- ${d.text} [line ${d.line + 1}]`).join('\n') || 'None'}`, `### Tasks\n${tasks.map(taskOf(m)).join('\n') || 'None'}`, `The transcript has ${plural(lines.length, 'line')}: ask for part "transcript" to read who said what.`].join('\n\n');
+    return [head(m), summary, ...(highlights.length ? [`### Key highlights\n${highlights.map((h) => `- ${h.text}${h.line === null ? '' : ` [line ${h.line + 1}]`}`).join('\n')}`] : []), ...styled, ...(notes.length ? [`### The user's own notes, and what was said about them\n${notes.join('\n')}`] : []), `### Decisions\n${decisions.map((d) => `- ${d.text} [line ${d.line + 1}]`).join('\n') || 'None'}`, `### Tasks\n${tasks.map(taskOf(m)).join('\n') || 'None'}`, `The transcript has ${plural(lines.length, 'line')}: ask for part "transcript" to read who said what.`].join('\n\n');
   }
   const first = (start as number) - 1;
   if (first >= lines.length) throw new Error(`The transcript has only ${plural(lines.length, 'line')}.`);
