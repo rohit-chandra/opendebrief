@@ -112,14 +112,18 @@ export class JiraAccount {
   }
 
   /** the state for the window, with the tickets of the meeting it shows */
-  show(dir: string | undefined, tasks: Minutes['tasks'] | undefined): JiraState {
+  show(dir: string | undefined, tasks: Minutes['tasks'] | undefined, discarded?: Minutes['discarded']): JiraState {
     if (this.shown !== (dir ?? null)) {
       this.shown = dir ?? null;
       if (!this.state.sending.length) this.state.problems = {};
     }
     if (dir && this.known?.dir !== dir) this.known = { dir, tickets: readable(dir) };
-    this.state.tickets = dir && tasks?.length ? ticketsOf(tasks, this.known!.tickets) : [];
+    this.state.tickets = dir && tasks?.length ? ticketsOf(tasks, this.known!.tickets, discarded) : [];
     return this.state;
+  }
+  /** a task was discarded or put back, so the others have new places */
+  renumbered(): void {
+    this.state.problems = {};
   }
 
   /** its tickets.json was changed by the app itself */
@@ -343,7 +347,7 @@ export class JiraAccount {
     this.state.problems = {};
     this.state.error = null;
     try {
-      const before = ticketsOf(tasks, readTickets(dir));
+      const before = ticketsOf(tasks, readTickets(dir), meeting.minutes.discarded);
       const drafts = order.drafts.filter((d, i, all) => tasks[d.task] && !before[d.task]?.key && all.findIndex((x) => x.task === d.task) === i);
       this.state.sending = drafts.map((d) => d.task);
       this.o.changed();

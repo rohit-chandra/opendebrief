@@ -231,6 +231,11 @@ app. It never runs during a recording: starting one ends the writer, and that me
   model gets exactly the same questions as before.
 - **Traced back.** A task without a real line number is dropped. If the model names one line and another has nearly all the words of the
   task, the task gets that one. A date counts only if somebody said it near that line.
+- **Judged by what was said.** A small model that reads its own note ("Fix the login bug") takes it for a task, whatever was said ("I fixed it yesterday"). So the last
+  question about each task shows only its line, and asks for one word: a promise, a request, a need, past, now, an idea or talk (`saidPrompt`). The first three stay. Each line has
+  a question of its own, because in a list each answer leans towards the one before it. If the line only tells what is wrong, the task still stays when one of the next two lines asks for work (`isTask`).
+- **Discarded tasks** move from `tasks` to `discarded` in `minutes.json` (`moved`), so whatever reads the tasks never sees them. A summary that is written again leaves
+  them out by their line and words (`stillDiscarded`), also after the transcript was written again (`discardedEarlier`).
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
 - **Styles.** `src/minutes/styles.ts` has the headings of each [summary style](features.md#summary-styles) and what the model is asked for each. The
   questions come last in the same chat, one for each heading. For a meeting that has its summary, `pick` in `src/main/minutes.ts` starts the writer for these alone, so

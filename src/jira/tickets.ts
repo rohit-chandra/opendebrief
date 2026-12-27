@@ -22,7 +22,9 @@ export const isTicket = (x: unknown): x is Ticket => {
 };
 
 /** For each task its ticket. Its words can have changed since (a corrected name, a summary written again), so the line it came from counts too. */
-export function ticketsOf(tasks: readonly Pick<Task, 'text' | 'line'>[], tickets: readonly Ticket[]): (Ticket | null)[] {
+export function ticketsOf(listed: readonly Pick<Task, 'text' | 'line'>[], tickets: readonly Ticket[], discarded: readonly Pick<Task, 'text' | 'line'>[] = []): (Ticket | null)[] {
+  // a discarded task keeps its ticket, or another task from the same line would get it
+  const tasks = [...listed, ...discarded];
   const left = [...tickets];
   const out: (Ticket | null)[] = tasks.map(() => null);
   const rules: ((t: Pick<Task, 'text' | 'line'>, k: Ticket) => boolean)[] = [(t, k) => t.line === k.line && t.text === k.text, (t, k) => t.line === k.line];
@@ -31,7 +33,7 @@ export function ticketsOf(tasks: readonly Pick<Task, 'text' | 'line'>[], tickets
       const at = out[i] ? -1 : left.findIndex((k) => same(t, k));
       if (at >= 0) out[i] = left.splice(at, 1)[0];
     });
-  return out;
+  return out.slice(0, listed.length);
 }
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];

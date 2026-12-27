@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Discard a task](#discard-a-task) | Take a task off the list, and put it back |
 | [Ask your AI assistant about your meetings](#ask-your-ai-assistant-about-your-meetings) | OpenCode, Claude, Codex and others look things up in your past meetings, if you turn it on |
 | [Export to Word and PDF](#export-to-word-and-pdf) | A clean copy of the summary, the tasks and the transcript, for anyone |
 | [Guided setup](#guided-setup) | One question at a time the first time, and then a home page with three buttons |
@@ -37,6 +38,25 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Discard a task
+
+**Shipped December 27, 2026**
+
+<img src="media/discard.gif" width="760" alt="The task Go to a match is discarded with its cross. It moves to the discarded tasks, is put back, and is discarded again" />
+
+Not everything that sounds like a task is one. Press the cross beside a task to take it off the list.
+
+- **Undo** is right there, at the bottom of the window. Later, open **discarded tasks** under the list and press **Put back**. That also works in weeks.
+- **Gone everywhere:** a discarded task is no longer offered for Jira, found in the search or used in answers, and it leaves `minutes.md`. If you have edited
+  that file yourself, OpenDebrief doesn't touch it, and says so.
+- **It stays away** if the summary or [the transcript](#write-a-transcript-again) is written again.
+- **A ticket stays in Jira:** discarding a task that already has one changes nothing there.
+- **No tasks to assign:** when nobody took anything on or was asked to, the summary says that.
+
+**Fewer made-up tasks.** The summary model now judges each task by what was said, and no longer by its own note. "I fixed it yesterday" and "we should do that some time" are
+mostly left out. In four test conversations without any task, the Medium model used to list one in each. Now it does so in one of the four. Long calls still need
+a look: in three of them it listed 9, 9 and 29 things that weren't tasks. The Low model lists even more.
 
 ## Ask your AI assistant about your meetings
 
@@ -738,7 +758,7 @@ stretch is written down.
 
 ## Summary and tasks
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 27, 2026**
 
 <img src="media/summary.gif" width="760" alt="The Summary tab shows the tasks of each person and what was decided. Pressing a quote shows it in the transcript" />
 
@@ -766,7 +786,7 @@ can change it later:
 
 The times are from a computer with four processor cores and no graphics card. A graphics card is used if there is one, but not on a Mac with an Intel processor.
 
-A small model makes mistakes: it can miss a task or list a remark as one. Check the tasks before you send them to anyone, also when you
+A small model makes mistakes: it can miss a task or list a remark as one. [Discard](#discard-a-task) what isn't one, and check the tasks before you send them to anyone, also when you
 [make Jira tickets of them](#jira-tickets-from-tasks).
 
 ## Windows, macOS and Linux

@@ -16,7 +16,7 @@ import { goThrough, guided } from '../guide.mjs';
 import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'brief', 'login', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes', 'bring', 'again', 'assistants'];
+const NAMES = ['hero', 'setup', 'home', 'brief', 'login', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'discard', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes', 'bring', 'again', 'assistants'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -83,6 +83,14 @@ if (jira || wanted('email')) {
   const dir = path.join(home, 'Documents/OpenDebrief');
   const task = (text, owner, due, line) => ({ text, owner, due, line });
   writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith('09.30.00')), 'minutes.json'), JSON.stringify({ title: 'Release planning', summary: 'The team went through what is left before the release. The notes and the payment form have an owner, and the bank still needs a call.', decisions: [], tasks: [task('Write the release notes', 'Priya Shah', 'by Friday', 0), task('Fix the payment form', 'You', 'tomorrow', 1), task('Call the bank about the new account', null, null, 2)] }));
+}
+
+// a meeting in which the model took a remark for a task
+if (wanted('discard')) {
+  earlier('Autumn fair', 2, 13, 0, 18, ['Maria Lopez', 'Tom, can you book the hotel for the fair by Friday?'], ['Tom Berg', 'Sure, for four people.'], [null, 'I will send the leaflet to the printer tomorrow.'], ['Tom Berg', 'We should all go to a match some time.']);
+  const dir = path.join(home, 'Documents/OpenDebrief');
+  const task = (text, owner, due, line) => ({ text, owner, due, line });
+  writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith('13.00.00')), 'minutes.json'), JSON.stringify({ title: 'Autumn fair', summary: 'The team planned the trip to the fair. The hotel and the leaflet have an owner.', decisions: [], tasks: [task('Book the hotel for the fair', 'Tom Berg', 'by Friday', 0), task('Send the leaflet to the printer', 'You', 'tomorrow', 2), task('Go to a match', 'Tom Berg', null, 3)] }));
 }
 
 // a meeting to export
@@ -485,6 +493,33 @@ if (jira) {
   await wait(2600);
   const { list, end } = await f.stop();
   gif('tickets', { list }, 0, end);
+  await Promise.all(jobs);
+  await page.locator('#history').click();
+  await page.locator('#history').click();
+}
+// a task that is none goes away, and can come back
+if (wanted('discard')) {
+  await page.locator('#history').click();
+  await page.locator('#past .meeting', { hasText: 'Autumn fair' }).click();
+  await page.locator('#summary .gist').waitFor();
+  const press = async (it) => {
+    await it.hover();
+    await wait(700);
+    await it.click();
+  };
+  await wait(800);
+  const f = film(page);
+  await wait(1500);
+  await press(page.getByRole('button', { name: 'Discard the task: Go to a match' }));
+  await wait(2600);
+  await press(page.locator('.gone summary'));
+  await wait(1600);
+  await press(page.getByRole('button', { name: 'Put back the task: Go to a match' }));
+  await wait(2200);
+  await press(page.getByRole('button', { name: 'Discard the task: Go to a match' }));
+  await wait(2600);
+  const { list, end } = await f.stop();
+  gif('discard', { list }, 0, end);
   await Promise.all(jobs);
   await page.locator('#history').click();
   await page.locator('#history').click();

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, test } from 'vitest';
 import { sameLine, withNames } from '../src/again';
-import { bringBack, hasEarlier, putTranscript } from '../src/main/again';
+import { bringBack, discardedEarlier, hasEarlier, putTranscript } from '../src/main/again';
 import type { Line } from '../src/types';
 
 const line = (startMs: number, endMs: number, speaker: string | null, voice?: number, track: Line['track'] = 'them'): Line => ({ track, startMs, endMs, speaker, ...(voice ? { voice } : {}), text: `${startMs}` });
@@ -67,4 +67,18 @@ test('a recording that broke off gets its first text, and there is nothing to br
   putTranscript(dir, [line(0, 1000, null, 1)], 'Meeting 1', 0, null);
   expect(readFileSync(path.join(dir, 'transcript.md'), 'utf8')).toBe('# Meeting 1\n\n**Speaker 1** (00:00): 0\n');
   expect(hasEarlier(dir)).toBe(false);
+});
+
+test('a discarded task is still known after the transcript is written again, at its new line', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'od-again-'));
+  writeFileSync(path.join(dir, 'transcript.json'), JSON.stringify({ lines: [line(0, 4000, null, 1), line(5000, 9000, null, 2)] }));
+  const gone = { text: 'Go to a match', owner: null, due: null, line: 1 };
+  writeFileSync(path.join(dir, 'minutes.json'), JSON.stringify({ title: 'T', summary: '', decisions: [], tasks: [], discarded: [gone] }));
+  expect(discardedEarlier(dir)).toEqual([]);
+  const next = [line(0, 1900, null, 1), line(2000, 4000, null, 1), line(5000, 9000, null, 2)];
+  putTranscript(dir, next, 'unused', 0, null);
+  expect(discardedEarlier(dir)).toEqual([{ ...gone, line: 2 }]);
+  // once more, before there was a summary of the second one
+  putTranscript(dir, next.slice(1), 'unused', 0, null);
+  expect(discardedEarlier(dir)).toEqual([{ ...gone, line: 1 }]);
 });

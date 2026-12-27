@@ -211,13 +211,14 @@ function render(s: AppState): void {
   if (!done || $('lines').hidden) player.stop();
   if (!done) correct.close();
   if (!done) silent = '';
-  $('changed').hidden = !both || !(silent || s.corrected);
+  $('changed').hidden = !both || !(silent || s.discarded || s.corrected);
   $('undo').hidden = !!silent;
   const c = s.corrected;
-  text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
+  const d = s.discarded;
+  text('change', silent || (d ? `Discarded “${d.text}”.${d.ticket ? ` ${d.ticket} stays in Jira.` : ''}${d.kept ? ' You have changed minutes.md yourself, so it is still in that file.' : ''}` : c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
   const step = s.summary.meeting?.step;
   styles.show(both && tab === 'summary' && (step === 'done' || (s.summary.using && (step === 'none' || step === 'waiting' || step === 'writing'))) ? s.summary.style : null);
-  if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets, s.email);
+  if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets, s.email, s.jira.sending.length > 0);
   sheet.show(s.email);
   drafts.checked = s.email.on;
   if (both) talk.show(meeting, m!.lines);
@@ -313,6 +314,10 @@ const summary = new Summary($('summary'), {
   email: () => sheet.open(),
   wantEmail: () => void app.setEmail(true),
   ticket: (task) => void app.openTicket(task),
+  move: (at, task, off) => {
+    silent = '';
+    void app.moveTask(at, task.text, off);
+  },
   source,
 });
 
@@ -495,7 +500,13 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   query.select();
 });
-$('undo').onclick = () => void app.call('undo');
+$('undo').onclick = () => {
+  const d = state?.discarded;
+  if (!d) return void app.call('undo');
+  const m = state!.summary.meeting;
+  const at = m?.step === 'done' ? (m.minutes.discarded ?? []).findIndex((t) => t.line === d.line && t.text === d.text) : -1;
+  void app.moveTask(at, d.text, false);
+};
 $('float').onclick = () => void app.call('bar');
 language.append(...languages());
 language.onchange = () => void app.setLanguage(language.value);

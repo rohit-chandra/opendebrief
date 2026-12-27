@@ -1,6 +1,7 @@
 // The meeting as a page: printed to PDF, and shown as the preview before. How it looks is in ui/paper.css. Its classes only, no
 // styles in here, because the window's security policy allows none.
 
+import { NO_TASKS } from '../minutes/minutes';
 import { percent } from '../talk';
 import { fine, initials, type Hue, type Paper, type Step } from './paper';
 
@@ -32,7 +33,7 @@ export function page(m: Paper, turns = Infinity): string {
     const task = (t: { text: string; due: string | null }) => `<li><span dir="auto">${safe(t.text)}</span>${t.due ? ` <span class="due" dir="auto">${safe(t.due)}</span>` : ''}</li>`;
     const step = (x: Step) => `${x.title ? `<h4>${x.title}</h4>` : ''}${x.tasks ? `<ul class="todo">${x.items.map(task).join('')}</ul>` : list('notes', x.items.map((i) => i.text))}`;
     const people = s.people.map((o) => `<section class="person ${ink(o.hue)}"><h3>${face(o.name, o.hue)}<bdi>${safe(o.name)}</bdi></h3>${o.steps.map(step).join('')}</section>`);
-    out.push(part('', s.byPerson ? 'Person by person' : 'Tasks', people.join('') || p('none', s.byPerson ? 'Nothing was reported in this meeting.' : 'No tasks came up in this meeting.')));
+    out.push(part('', s.byPerson ? 'Person by person' : 'Tasks', people.join('') || p('none', s.byPerson ? 'Nothing was reported in this meeting.' : NO_TASKS)));
     if (s.decisions.length) out.push(part('', 'Decisions', list('decisions', s.decisions)));
   }
   if (m.turns) {

@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Ask your AI assistant about your meetings
+### 1. Only the tasks that matter
+
+**Shipped December 27, 2026**
+
+Discard a task that isn't one with its cross, and put it back if you change your mind. Fewer remarks end up as tasks in the first place, and a meeting without any
+says so. [More](docs/features.md#discard-a-task)
+
+</td><td>
+
+<img src="docs/media/discard.gif" width="460" alt="The task Go to a match is discarded with its cross. It moves to the discarded tasks, is put back, and is discarded again" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Ask your AI assistant about your meetings
 
 **Shipped December 27, 2026**
 
@@ -55,7 +70,7 @@ Choose yours in the setup or in **Settings**. Off until you do. [More](docs/feat
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Export to Word and PDF
+### 3. Export to Word and PDF
 
 **Shipped December 26, 2026**
 
@@ -69,7 +84,7 @@ Share a meeting with anyone. Choose the summary, the transcript or both, look th
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Set up one question at a time
+### 4. Set up one question at a time
 
 **Shipped December 26, 2026**
 
@@ -84,7 +99,7 @@ buttons, and everything else waits in **Settings**. [More](docs/features.md#guid
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Bring in a recording, or redo an old one
+### 5. Bring in a recording, or redo an old one
 
 **Shipped December 26, 2026**
 
@@ -94,21 +109,6 @@ better speech model: the names you corrected stay. [More](docs/features.md#bring
 </td><td>
 
 <img src="docs/media/bring.gif" width="460" alt="A sound file is dropped on the window, and a little later it is a meeting with a transcript and speakers" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Summary styles
-
-**Shipped December 26, 2026**
-
-A standup, a client call, an interview and a one-to-one each get their own layout, such as what each person has done, does next and is
-stuck on. The app picks one from the call's name, and remembers yours. [More](docs/features.md#summary-styles)
-
-</td><td>
-
-<img src="docs/media/styles.gif" width="460" alt="The style of a meeting changes to Client call, and cards say what the client wants, what worries them and what is still open" />
 
 </td></tr></table>
 

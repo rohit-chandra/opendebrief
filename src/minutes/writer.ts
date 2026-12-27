@@ -1,8 +1,9 @@
 // Child process: loads the summary model, writes the minutes of one meeting, and ends, which gives its memory back.
 
 import { setPriority } from 'node:os';
+import type { Line } from '../types';
 import { open, type Ask } from './llama';
-import { besideNote, DECISION_LABELS, DECISIONS_GRAMMAR, DECISIONS_PROMPT, kept, keptNotes, labelled, MISSED_PROMPT, MOST_DECISIONS, notesOf, once, parts, PICK_GRAMMAR, picked, pickPrompt, POINT_GRAMMAR, pointOf, pointPrompt, readDecisions, readNotes, readPoint, readSummary, readTasks, REVIEWED_AT_ONCE, reviewGrammar, reviewPrompt, SUMMARY_GRAMMAR, SUMMARY_PROMPT, summaryPrompt, SYSTEM, tasksGrammar, tasksPrompt, transcriptPrompt, weighPrompt, wholePrompt, type Decision, type Meeting, type Minutes, type PartAnswer, type Point, type StyleNote } from './minutes';
+import { besideNote, DECISION_LABELS, DECISIONS_GRAMMAR, DECISIONS_PROMPT, isTask, kept, keptNotes, labelled, MISSED_PROMPT, MOST_DECISIONS, notesOf, once, parts, PICK_GRAMMAR, picked, pickPrompt, POINT_GRAMMAR, pointOf, pointPrompt, readDecisions, readNotes, readPoint, readSummary, readTasks, REVIEWED_AT_ONCE, reviewGrammar, SAID_LABELS, saidPrompt, SUMMARY_GRAMMAR, SUMMARY_PROMPT, summaryPrompt, SYSTEM, tasksGrammar, tasksPrompt, transcriptPrompt, weighPrompt, wholePrompt, type Decision, type Meeting, type Minutes, type PartAnswer, type Point, type StyleNote, type Task } from './minutes';
 import { headingPrompt, LAYOUTS, type Style } from './styles';
 
 export type ToWriter = { model: string; gpu: boolean; threads: number; meeting: Meeting; style: Style; /** the rest is written: only the notes for this style */ only: boolean };
@@ -80,18 +81,25 @@ async function write({ model: modelPath, gpu, threads, meeting, style, only }: T
     found.tasks.push(...k.tasks);
     found.decisions.push(...k.decisions);
   }
-  const judged = async <T>(items: T[], prompt: (some: T[]) => string, label: string, labels?: readonly string[]): Promise<T[]> => {
+  const judged = async <T>(items: T[], prompt: (some: T[]) => string, yes: readonly string[], labels: readonly string[]): Promise<T[]> => {
     const out: T[] = [];
     for (let i = 0; i < items.length; i += REVIEWED_AT_ONCE) {
       const some = items.slice(i, i + REVIEWED_AT_ONCE);
       const ask = await chat();
-      const yes = labelled(await ask(prompt(some), await grammar(reviewGrammar(some.length, labels)), 100), label);
-      out.push(...some.filter((_, k) => yes.has(k)));
+      const stay = labelled(await ask(prompt(some), await grammar(reviewGrammar(some.length, labels)), 100), yes);
+      out.push(...some.filter((_, k) => stay.has(k)));
     }
     return out;
   };
-  const tasks = await judged(once(found.tasks), (some) => reviewPrompt(some, meeting.lines), 'task');
-  const decisions = await most(await judged(once(found.decisions), (some) => weighPrompt(some, meeting.lines), 'decided', DECISION_LABELS), undefined, (d) => besideNote(d, points));
+  const forLine = await grammar(reviewGrammar(1, SAID_LABELS));
+  const words = new Map<Line, string>();
+  const judge = async (l: Line) => {
+    if (!words.has(l)) words.set(l, (await (await chat())(saidPrompt(l), forLine, 20)).split('. ')[1]?.trim() ?? '');
+    return words.get(l)!;
+  };
+  const tasks: Task[] = [];
+  for (const t of once(found.tasks)) if (await isTask(t.line, meeting.lines, judge)) tasks.push(t);
+  const decisions = await most(await judged(once(found.decisions), (some) => weighPrompt(some, meeting.lines), ['decided'], DECISION_LABELS), undefined, (d) => besideNote(d, points));
   let { title, summary } = answers[0];
   if (cut.length > 1) {
     await tell({ t: 'part', part: of, of });
