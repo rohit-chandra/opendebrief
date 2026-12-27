@@ -126,6 +126,11 @@ export class JiraAccount {
     this.state.problems = {};
   }
 
+  /** its tickets.json was changed by the app itself */
+  forget(dir: string): void {
+    if (this.known?.dir === dir) this.known = undefined;
+  }
+
   /** the review was opened: read what it needs, once */
   async load(): Promise<void> {
     // not before it is needed: a Mac asks its owner before it opens the safe

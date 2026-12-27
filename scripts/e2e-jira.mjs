@@ -26,6 +26,9 @@ const tasks = [['Write the release notes', 'Priya Shah', 'by Wednesday'], ['Fix 
 writeFileSync(path.join(dir, 'transcript.json'), JSON.stringify({ callTitle: 'Release', startedAt: new Date(2026, 11, 22, 9, 30).toISOString(), lines }));
 writeFileSync(path.join(dir, 'minutes.json'), JSON.stringify({ title: 'Release', summary: 'The team went through what is left before the release.', decisions: [], tasks }));
 
+// the app has been set up before, so it opens with the home page
+mkdirSync(path.join(work, 'data'), { recursive: true });
+writeFileSync(path.join(work, 'data/settings.json'), JSON.stringify({ setUp: true }));
 const jira = await atlassian();
 // many projects, as a big company has
 for (let i = 0; i < 300; i++) jira.projects.push({ key: `P${i}`, name: `Project ${i}` });

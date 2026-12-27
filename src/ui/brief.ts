@@ -88,9 +88,7 @@ export class Briefs {
     this.state = s;
     const next = s.next[0];
     this.card.hidden = !home || !next;
-    // the way to the calendar when there is no card to press
-    this.connect.hidden = !home || !!next;
-    const label = s.step === 'reading' ? 'Reading your calendar' : s.step === 'on' ? (s.error ? 'Calendar problem' : 'No meetings in the next 7 days') : 'Connect your calendar';
+    const label = { off: 'Connect your calendar', waiting: 'Waiting for your browser', reading: 'Reading your calendar', on: s.error ? 'Calendar problem' : 'Connected' }[s.step];
     if (this.connect.textContent !== label) this.connect.textContent = label;
     if (next) this.onHome(next);
     this.draw(s);

@@ -8,11 +8,11 @@ import { el } from './el';
 
 export const TIER: Record<Tier, string> = { low: 'Low', medium: 'Medium', high: 'High' };
 export const QUALITY: Record<Quality, string> = { best: 'Most accurate', light: 'Light' };
-const percent = (part: number) => `${Math.floor(part * 100)}%`;
+export const percent = (part: number) => `${Math.floor(part * 100)}%`;
 export const progress = (s: SummaryState): string | null => (s.download ? `Downloading the ${TIER[s.download.tier].toLowerCase()} model, ${percent(s.download.part)}` : null);
 export function speechLabel(s: SpeechState, setup: boolean): string {
   if (s.download) return s.download.part === 1 ? 'Unpacking the speech model' : `Downloading the speech model, ${percent(s.download.part)}`;
-  return setup || s.models.find((m) => m.quality === s.choice)!.using ? `Speech model: ${QUALITY[s.choice]}` : 'Get the better English model';
+  return setup || s.models.find((m) => m.quality === s.choice)!.using ? QUALITY[s.choice] : 'Get the better one';
 }
 
 interface Card<T extends string> {
@@ -33,7 +33,10 @@ abstract class Choice<T extends string> {
     protected readonly box: HTMLDialogElement,
     private readonly choose: (id: T) => void,
   ) {
-    box.onclick = (e) => e.target === box && box.close();
+    // with braces: a handler that returns false undoes the click, and the switch in here could not be turned
+    box.onclick = (e) => {
+      if (e.target === box) box.close();
+    };
     box.querySelector<HTMLElement>('.close')!.onclick = () => box.close();
   }
 
