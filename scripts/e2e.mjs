@@ -316,6 +316,17 @@ await ((await every.count()) ? every : page.locator('#correct .ways button').fir
 await page.locator('#undo').waitFor({ timeout: 10_000 });
 check(JSON.stringify(await names()) === JSON.stringify(namesBefore.map((n) => (n === who ? 'Ana Ruiz' : n))), `a name can be corrected: ${await page.locator('#change').innerText()}`);
 check(saved()[0].speaker === 'Ana Ruiz' && readFileSync(path.join(files, 'transcript.md'), 'utf8') === mdBefore.replaceAll(`**${who}** (`, '**Ana Ruiz** ('), 'the files have it too');
+// who spoke how much, with the corrected name, and from there back into the transcript
+await page.locator('#tab-talk').click();
+const talkers = (await page.locator('.talker').allInnerTexts()).map((t) => t.replaceAll('\n', ' '));
+const shares = talkers.map((t) => Number(/(\d+)%$/.exec(t)?.[1]));
+const heardOf = new Set((await names()).map((n) => n.trim()));
+check(talkers.length === heardOf.size && talkers.some((t) => t.includes('Ana Ruiz')) && Math.abs(shares.reduce((a, b) => a + b, 0) - 100) <= talkers.length, `talk time: ${talkers.join(', ')}`);
+await page.waitForTimeout(1200);
+await page.screenshot({ path: path.join(work, 'talk.png') });
+await page.locator('.talker', { hasText: 'Ana Ruiz' }).locator('.lane').click({ position: { x: 2, y: 9 } });
+await page.locator('#lines li.found').waitFor({ timeout: 10_000 });
+check((await page.locator('#lines li.found').innerText()) === (await page.locator('#lines li', { has: page.locator('.who', { hasText: 'Ana Ruiz' }) }).first().innerText()), 'a press on a lane opens the transcript there');
 await page.locator('#undo').click();
 await page.locator('#undo').waitFor({ state: 'hidden', timeout: 10_000 });
 check(JSON.stringify(await names()) === JSON.stringify(namesBefore) && JSON.stringify(saved()) === jsonBefore && readFileSync(path.join(files, 'transcript.md'), 'utf8') === mdBefore, 'and it can be taken back');
