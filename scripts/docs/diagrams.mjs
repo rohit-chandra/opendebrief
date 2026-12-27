@@ -311,6 +311,14 @@ const jiraSteps = () =>
     ['4', 'Keep', 'me', [['check', 'Ticket number', 'Beside the task'], ['folder', 'tickets.json', 'In the folder'], ['window', 'One click', 'Opens it in Jira']]],
   ]);
 
+const emailSteps = () =>
+  journey('A follow-up email in four steps: turn it on, a draft after each call, you check it, and you send it from your own email', [
+    ['1', 'Turn on', 'app', [['check', 'One switch', 'Off until you do'], ['lines', 'Every summary', 'Old ones too'], ['window', 'No sign-in', 'Nothing to connect']]],
+    ['2', 'Draft', 'them', [['text', 'Summary', 'And decisions'], ['people', 'Tasks', 'Under each name'], ['name', 'Your name', 'Instead of “You”']]],
+    ['3', 'Check', 'me', [['text', 'Change it', 'Click and type'], ['bolt', 'Hints', 'If a name is missing'], ['folder', 'email.json', 'Keeps your changes']]],
+    ['4', 'Send', 'app', [['window', 'Your own email', 'App or browser'], ['people', 'Add people', 'You choose who'], ['check', 'Press Send', 'Only you can']]],
+  ]);
+
 const briefSteps = () =>
   journey('A calendar becomes a brief in four steps: connect once, match, look up, then show', [
     ['1', 'Connect once', 'app', [['window', 'Your browser', 'Microsoft’s page'], ['people', 'Your company', 'Single sign-on'], ['branch', 'Or a link', 'Google, Outlook']]],
@@ -383,6 +391,7 @@ const make = {
   'summary-steps': summarySteps,
   'nothing-missed': nothingMissed,
   'jira-steps': jiraSteps,
+  'email-steps': emailSteps,
   'ask-steps': askSteps,
   'brief-steps': briefSteps,
   echo,

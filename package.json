@@ -17,6 +17,7 @@
     "package:linux": "npm run build && node scripts/build-helpers.mjs linux-x64 && node scripts/package.mjs linux-x64",
     "e2e": "npm run build && node scripts/e2e.mjs",
     "e2e:jira": "npm run build && node scripts/e2e-jira.mjs",
+    "e2e:email": "npm run build && node scripts/e2e-email.mjs",
     "e2e:brief": "npm run build && node scripts/e2e-brief.mjs",
     "e2e:login": "npm run build && node scripts/e2e-login.mjs",
     "docs:media": "npm run build && node scripts/docs/media.mjs",

@@ -1,6 +1,7 @@
 // The Summary tab of a finished meeting: what was decided, who has to do what, and how far the writing is.
 
 import type { Ticket } from '../jira/tickets';
+import type { EmailState } from '../main/email';
 import type { More, SummaryState } from '../main/minutes';
 import { board, byPerson, ownerLabel, styleNotes, styleOf, type Minutes, type Point, type StyleNote, type Task } from '../minutes/minutes';
 import { LAYOUTS, type Heading, type Layout, type Style } from '../minutes/styles';
@@ -8,6 +9,7 @@ import { lineAt, type Note } from '../notes';
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { el } from './el';
+import { letter } from './email';
 import { sign } from './look';
 import { progress } from './models';
 
@@ -22,6 +24,10 @@ interface Ways {
   source(line: number): void;
   /** review the tasks and make tickets of them */
   tickets(): void;
+  /** read the follow-up email */
+  email(): void;
+  /** have one drafted after each call */
+  wantEmail(): void;
   /** open the ticket of this task, counted from 0 */
   ticket(task: number): void;
 }
@@ -39,9 +45,9 @@ export class Summary {
   ) {}
 
   /** titled: the window's own title is taken, so the meeting's goes on top of the summary */
-  show(s: SummaryState, lines: readonly Line[], notes: readonly Note[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[]): void {
+  show(s: SummaryState, lines: readonly Line[], notes: readonly Note[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[], email: EmailState): void {
     const m = s.meeting;
-    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), notes, titled, corrected, tickets.map((t) => t?.key)]);
+    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), notes, titled, corrected, tickets.map((t) => t?.key), email.on, email.draft?.opened, !!email.draft]);
     if (key === this.key) return;
     this.key = key;
     const drawn = m?.step === 'done' ? `${m.minutes.title} ${styleOf(m.minutes)} ${!!styleNotes(m.minutes)}` : '';
@@ -50,7 +56,7 @@ export class Summary {
     const about = m?.step === 'done' ? `${lines[0]?.startMs} ${m.minutes.title} ${styleOf(m.minutes)}` : '';
     if (about !== this.about) this.box.scrollTop = 0;
     this.about = about;
-    this.box.replaceChildren(...(m?.step === 'done' ? [] : this.noted(notes.map((n) => ({ ms: n.ms, note: n.text, text: null, line: lineAt(lines, n.ms) })), lines)), ...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.say('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
+    this.box.replaceChildren(...(email.draft ? [letter(email.draft, this.ways.email)] : []), ...(m?.step === 'done' ? [] : this.noted(notes.map((n) => ({ ms: n.ms, note: n.text, text: null, line: lineAt(lines, n.ms) })), lines)), ...this.content(s, m, lines, titled, tickets), ...(m?.step === 'done' && !email.on ? [this.offer()] : []), ...(corrected && m?.step === 'done' && s.using ? [this.say('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
   }
 
   private content(s: SummaryState, m: SummaryState['meeting'], lines: readonly Line[], titled: boolean, tickets: readonly (Ticket | null)[]): Node[] {
@@ -149,6 +155,15 @@ export class Summary {
     label.role = 'status';
     const cards = el('div', 'cards coming', '', ...headings.map((h) => this.card(h, el('div', 'lines', '', el('i', '', ''), el('i', '', ''), el('i', '', '')))));
     return [label, cards];
+  }
+
+  private offer(): HTMLElement {
+    const b = el('button', 'link', 'Draft a follow-up email after each call');
+    b.onclick = () => {
+      this.ways.wantEmail();
+      this.box.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    return el('p', 'offer', 'Want to share this? ', b);
   }
 
   /** your notes: your own words as they were beside the call, and below them what was said about it */

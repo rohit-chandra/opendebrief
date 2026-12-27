@@ -42,6 +42,51 @@ it('a download carries on where it broke off, and a wrong file is refused', asyn
   server.close();
 });
 
+/** a server with one file that lets go of its first connections in the middle, or just goes silent */
+async function shaky(body: Buffer, breaks: (number | null)[], how: 'silent' | 'closed', ranges = true) {
+  const asked: number[] = [];
+  const server = createServer((req, res) => {
+    const from = ranges ? Number(/bytes=(\d+)-/.exec(req.headers.range ?? '')?.[1] ?? 0) : 0;
+    asked.push(from);
+    const until = breaks.length ? breaks.shift()! : body.length;
+    if (until === null) return; // not even an answer
+    res.writeHead(from ? 206 : 200, { 'content-length': body.length - from });
+    if (until >= body.length) return void res.end(body.subarray(from));
+    res.write(body.subarray(from, until), () => how === 'closed' && setTimeout(() => res.destroy(), 20));
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const dest = join(mkdtempSync(join(tmpdir(), 'od-')), 'm');
+  const want = { bytes: body.length, sha256: createHash('sha256').update(body).digest('hex') };
+  const get = () => download(`http://127.0.0.1:${(server.address() as AddressInfo).port}/m`, dest, want, fetch, () => {}, undefined, 150);
+  return { asked, dest, get, close: () => (server.closeAllConnections(), server.close()) };
+}
+const model = Buffer.from('summary model '.repeat(5000));
+
+it.each(['silent', 'closed'] as const)('a download carries on by itself when the connection is %s in the middle', async (how) => {
+  const s = await shaky(model, [20_000, 50_000], how);
+  await s.get();
+  expect(s.asked).toEqual([0, 20_000, 50_000]);
+  expect(readFileSync(s.dest).equals(model)).toBe(true);
+  s.close();
+});
+
+it('a download gives up when nothing more comes, and keeps what it has', async () => {
+  const s = await shaky(model, [20_000, null], 'silent');
+  await expect(s.get()).rejects.toThrow('carry on from there');
+  expect(s.asked).toEqual([0, 20_000]);
+  expect(readFileSync(`${s.dest}.part`).equals(model.subarray(0, 20_000))).toBe(true);
+  await s.get();
+  expect(readFileSync(s.dest).equals(model)).toBe(true);
+  s.close();
+});
+
+it('a server that always starts from the beginning and never gets further is not asked for ever', async () => {
+  const s = await shaky(model, Array(9).fill(20_000), 'closed', false);
+  await expect(s.get()).rejects.toThrow('carry on from there');
+  expect(s.asked.length).toBe(2);
+  s.close();
+});
+
 it('saves in the next place when the first is blocked, and says which one was', () => {
   const work = mkdtempSync(join(tmpdir(), 'od-'));
   const file = join(work, 'file');

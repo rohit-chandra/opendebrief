@@ -112,7 +112,7 @@ export class MinutesWriter {
     try {
       const title = named(titleOf(dir));
       if (title) this.calls = [...this.calls.filter(([t]) => t !== title), [title, style] as [string, Style]].slice(-MOST_CALLS);
-      lines = read(dir, '').lines;
+      lines = readForMinutes(dir, '').lines;
     } catch (e) {
       if (s.step === 'done') this.states.set(dir, { ...s, more: { step: 'failed', why: `The transcript could not be read: ${(e as Error).message}` } });
       return this.o.changed();
@@ -274,7 +274,7 @@ export class MinutesWriter {
     const base = s.step === 'done' && missesNotes(s) ? s.minutes : null;
     let meeting: Meeting;
     try {
-      meeting = read(dir, this.o.myName());
+      meeting = readForMinutes(dir, this.o.myName());
     } catch (e) {
       // deleted or moved by its owner, or unreadable
       return this.failed(dir, `The transcript could not be read: ${(e as Error).message}`);
@@ -344,7 +344,7 @@ export class MinutesWriter {
         // names corrected meanwhile are in the summary already, but not in these
         const fresh = this.late.reduce<Minutes>((m, c) => renamed(m, c), { title: '', summary: '', tasks: [], decisions: [], notes: { [style]: notes } });
         try {
-          const { lines } = read(dir, '');
+          const { lines } = readForMinutes(dir, '');
           this.put(dir, now.minutes, { ...now.minutes, notes: { ...now.minutes.notes, ...fresh.notes } }, lines, lines);
         } catch (e) {
           return this.failed(dir, `They could not be saved: ${(e as Error).message}`);
@@ -358,7 +358,7 @@ export class MinutesWriter {
             done = renamed(done, c);
           }
           replaceFile(path.join(dir, 'minutes.json'), JSON.stringify(done, null, 2));
-          replaceFile(path.join(dir, 'minutes.md'), minutesMarkdown(done, this.late.length ? read(dir, '').lines : meeting.lines));
+          replaceFile(path.join(dir, 'minutes.md'), minutesMarkdown(done, this.late.length ? readForMinutes(dir, '').lines : meeting.lines));
         } catch (e) {
           return this.finish(dir, { step: 'failed', why: `The summary could not be saved: ${(e as Error).message}` });
         }
@@ -418,7 +418,8 @@ function titleOf(dir: string): string {
   const { callTitle } = JSON.parse(readFileSync(path.join(dir, 'transcript.json'), 'utf8')) as { callTitle?: unknown };
   return typeof callTitle === 'string' ? callTitle : '';
 }
-function read(dir: string, myName: string): Meeting {
+/** the transcript, and who was in the call */
+export function readForMinutes(dir: string, myName: string): Meeting {
   const { lines } = JSON.parse(readFileSync(path.join(dir, 'transcript.json'), 'utf8')) as { lines: Line[] };
   let samples: CallSample[] = [];
   try {
