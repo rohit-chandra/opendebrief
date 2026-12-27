@@ -15,9 +15,9 @@ How OpenDebrief is built, for people who want to change it. For what it does, se
 
 ## Services and models
 
-<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks, and each line can be heard again and given another name. Search and questions read every meeting. If the user connects Jira, the tasks they approve go through the Jira connection to their company's Jira" />
+<img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks, and each line can be heard again and given another name. Search and questions read every meeting. If the user connects Jira, the tasks they approve go through the Jira connection to their company's Jira. If they connect their calendar, the calendar reader and the past meetings give the brief before the next one" />
 
-Everything in this picture runs on the user's computer, except the company's Jira at the bottom. Only the AI models are downloaded, once. Of the three summary models, you
+Everything in this picture runs on the user's computer, except the company's Jira and the calendar at the bottom. Only the AI models are downloaded, once. Of the three summary models, you
 download the one you choose, and of the speech models the one for your language.
 
 | Service | What it does | Model or technology |
@@ -37,6 +37,8 @@ download the one you choose, and of the speech models the one for your language.
 | Search | Finds the lines with the words you type, in every past meeting | Plain word matching, no AI model and no index on the disk |
 | Questions | Answers a question from past meetings, with quotes | The search, and the same model as the summary writer |
 | Ticket review and Jira connection | Show the tasks for approval, and make the approved ones into tickets | OAuth 2.1 in the user's browser, and [Atlassian's MCP server](https://github.com/atlassian/atlassian-mcp-server). No AI model |
+| Calendar reader | Reads the next meetings: titles, times and guests | Microsoft Graph after a sign-in in the user's browser (OAuth 2.0 with PKCE), or an iCalendar link read with [ical.js](https://github.com/kewisch/ical.js). No AI model |
+| Brief | Shows who comes, the last meeting and the open tasks | Rules, no AI model |
 | Model download | Fetches the models and checks them | GitHub releases and Hugging Face, SHA-256 |
 
 The sizes and licenses of the models are in the [README](../README.md#models).
@@ -276,6 +278,31 @@ only those.
 - **One model at a time.** `src/main/find.ts` stops the minutes writer while a question is answered, and lets it start over afterwards.
   Starting a recording ends the answerer.
 
+## From the calendar to a brief
+
+<img src="media/brief-steps.svg" width="100%" alt="Four steps: connect the calendar once, match the next meeting with earlier ones by title and people, look up the last time and the open tasks, and show them in the window and on a card" />
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| **Read** | `src/calendar` | `microsoft.ts` signs in and asks Microsoft Graph for the next seven days, `link.ts` reads an iCalendar file and works out repeated meetings. Both give the same `Event`: a title, times, and guests without the user and without rooms |
+| **Match** | `src/brief/brief.ts` | The last meeting has the same title, apart from numbers, and shares somebody with the coming one. If there is none, it is the last one where at least half of everybody was in both. Names are compared as whole names |
+| **Look up** | `src/brief/brief.ts` | Summary and decisions of that meeting, open tasks of the last 45 days, and when each guest was last met |
+| **Show** | `src/ui/brief.ts`, `src/main/nudge.ts` | The home page, the brief, and the card before a meeting |
+
+`src/main/calendar.ts` reads the calendar every five minutes, and the recorded meetings again each minute, but only those that changed. It does neither during a recording.
+
+**Why the card is a window of the app.** Windows shows an app's own system messages only if the app was installed with a shortcut, and the Windows download is a folder.
+
+**Microsoft needs a registration.** Unlike Atlassian, it has no way for an app to register itself. The ID of OpenDebrief's registration is `MICROSOFT_CLIENT` in
+`src/calendar/microsoft.ts`. It is not a secret. While it is empty, the button isn't shown. To make one, in Microsoft Entra under **App registrations**: any organization and personal accounts, platform
+**Public client/native**, redirect address `http://localhost`, no client secret. The app asks for `Calendars.ReadBasic`. A company can set its own ID in the environment variable
+`OPENDEBRIEF_MICROSOFT_CLIENT`; its registration then has to allow accounts from any organization, because the app signs in through Microsoft's common address.
+
+**A tick is not in the minutes.** `done.json` in the meeting's folder has the words and the line of each finished task, because `minutes.json` is written anew when somebody asks for the summary again. Boxes ticked
+by hand in `minutes.md` count too.
+
+**For tests** there is a made-up Microsoft in `test/calendar/microsoft.mjs`, with a company sign-in page and a private link. `OPENDEBRIEF_MICROSOFT` points the app to it.
+
 ## Hearing and correcting a line
 
 **Playing.** The windows can't read files. So `src/main/sound.ts` answers a scheme of the app's own: `sound://me/` and `sound://them/` are the two
@@ -331,6 +358,11 @@ that overlap count once, and two people talking at once count both.
 | `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
 | `src/main/jira.ts`, `jiraWindow.ts` | The Jira account, what the window may ask of it, and making the approved tickets |
 | `src/jira` | Signing in to Atlassian, talking to its server, and what a ticket says |
+| `src/main/calendar.ts`, `calendarWindow.ts` | The connected calendar, the briefs, and what the windows may ask of them |
+| `src/main/nudge.ts` | The card before a meeting |
+| `src/calendar`, `src/brief` | Reads calendars, and works out a brief. The brief has no files or network in it |
+| `src/signin` | Waits for the browser to come back from a sign-in page |
+| `src/main/safe.ts` | Locks sign-ins with the system's own safe |
 | `src/main/find.ts` | Search and questions: reads the meetings, and runs the answerer |
 | `src/find` | Compares words, and finds lines and passages. No model |
 | `src/ask` | Questions: prompts, checks, and the process that answers |
@@ -350,12 +382,12 @@ that overlap count once, and two people talking at once count both.
 | `src/names` | Reads names and speaking marks from the call window's contents |
 | `src/transcript.ts` | From words, marks and voices to lines, and to Markdown |
 | `src/model` | Downloads, checks and unpacks the speech and voice models |
-| `src/ui`, `ui` | What the two windows show. All the colours of the voices are in `ui/colors.css` |
+| `src/ui`, `ui` | What the windows show. All the colours of the voices are in `ui/colors.css` |
 | `native/audio-win`, `audio-mac`, `audio-linux` | The recorder for each system |
 | `native/call-window` | The call window reader for Windows and Linux |
 | `native/call-window-mac` | The call window reader for a Mac |
 | `test/fake` | Stand-ins for the two helpers, and a speech engine that can't keep up |
-| `test/jira` | A stand-in for Atlassian |
+| `test/jira`, `test/calendar` | Stand-ins for Atlassian and Microsoft |
 | `test/call`, `test/voices` | The calls that they play: a made-up one with names, and two real people without names |
 | `scripts` | Build, package, whole-app test, and the pictures in these docs. `scripts/docs/diagrams.mjs` draws the diagrams |
 
@@ -371,6 +403,7 @@ Change one of these and both sides have to change.
 | `minutes.json` | `Minutes` in `src/minutes/minutes.ts` |
 | `notes.json` | `Note` in `src/notes.ts` |
 | `tickets.json` | `Ticket` in `src/jira/tickets.ts` |
+| `done.json` | `Mark` in `src/brief/brief.ts` |
 | Main process and voice model | `ToVoices` and `FromVoices` in `src/types.ts` |
 | Main process and windows | `AppState`, `BarState` and `Bridge` in `src/ui/state.ts` |
 | Recorder's output | The comment at the top of `native/audio-win/src/main.rs`, the same on all systems; read by `FrameParser` in `src/main/helpers.ts` |
@@ -386,6 +419,7 @@ Change one of these and both sides have to change.
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
 | Settings (your name, whether to start and stop with your calls, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
 | The Jira sign-in, encrypted, and the last project, board and sprint | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
+| The calendar's sign-in or link, encrypted, and whether the card is wanted | `calendar.json` in the app's data folder. `calendar.log` beside it has errors, without names, titles or the link. What the calendar says is never saved |
 | Speech, voice and summary models | `models` in the app's data folder |
 
 Whether the app opens at login is not in the settings: the system's own list has it ([below](#opening-at-login)).
@@ -402,15 +436,16 @@ The transcript is written to a second file that then replaces the first, so a cr
 
 ## Privacy and security
 
-- The app makes two kinds of network requests itself. Model downloads come from GitHub and Hugging Face and are checked against a fixed
+- The app makes three kinds of network requests itself. Model downloads come from GitHub and Hugging Face and are checked against a fixed
   SHA-256. If the user connects Jira, `mcp.atlassian.com` and `auth.atlassian.com` get the tickets they approved and the searches for projects and
-  people. The summary is written on the computer.
+  people. If they connect their calendar, it is read from `login.microsoftonline.com` and `graph.microsoft.com`, or from the address of the link. Nothing is ever written there.
+  The summary is written on the computer.
 - The window can't choose where a ticket goes or which page opens: it only picks from what the main process showed it.
 - The transcript goes to the summary model as material to sum up. If somebody in a meeting says something that sounds like an instruction
   to it, the worst result is a wrong summary: the model can't do anything but answer. The same goes for questions.
 - Questions and answers are not saved anywhere.
-- Both windows are sandboxed, have a strict content security policy, and can't open other pages.
-- The window can only open meetings that the main process has just listed, not any folder. It gets the sound of the open meeting only, and can change names only there.
+- All windows are sandboxed, have a strict content security policy, and can't open other pages.
+- The window can only open meetings that the main process has just listed or shown in a brief, not any folder. It gets the sound of the open meeting only, and can change names only there.
 - The call window reader never reads what someone types in a field, and reads only the call app that is using the microphone.
   To notice calls it does so between recordings too. What it reads then is kept nowhere, and turning off **Start and stop with my calls** ends it.
 - In `log.txt`, names and titles from the call window are replaced by their length, so it can be shared to report a problem.
@@ -429,6 +464,7 @@ The transcript is written to a second file that then replaces the first, so a cr
 - `npm run e2e:login` turns the switch on, starts the app with the very command on the system's list, and lets a call come. It checks that no window
   shows, that the call is recorded, and that turning it off in the system's settings is respected. CI runs it on each system.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
+- `npm run e2e:brief` connects the made-up Microsoft calendar, opens a brief, ticks a task and waits for the card. It takes 30 seconds and needs no models.
 - `.github/workflows/windows.yml` runs the packaged app on Windows, with real mouse clicks on the floating recorder.
 - `.github/workflows/mac-linux.yml` does the same on a Mac with Apple silicon, one with an Intel processor, and Ubuntu 22.04, where a page in a real Chrome (`scripts/call.html`) also
   stands in for a Teams call. The app has to notice that call by itself. At the end, on Windows too, it has to record a Meet call from joining to
