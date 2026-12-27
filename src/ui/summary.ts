@@ -29,6 +29,8 @@ export class Summary {
   private key = '';
   /** the layout on the screen: a new one comes in with a movement, and the same one drawn again doesn't */
   private drawn = '';
+  /** the meeting and the style on the screen: another one is read from the top */
+  private about = '';
 
   constructor(
     private readonly box: HTMLElement,
@@ -44,6 +46,9 @@ export class Summary {
     const drawn = m?.step === 'done' ? `${m.minutes.title} ${styleOf(m.minutes)} ${!!notesOf(m.minutes)}` : '';
     this.box.classList.toggle('fresh', drawn !== this.drawn);
     this.drawn = drawn;
+    const about = m?.step === 'done' ? `${lines[0]?.startMs} ${m.minutes.title} ${styleOf(m.minutes)}` : '';
+    if (about !== this.about) this.box.scrollTop = 0;
+    this.about = about;
     this.box.replaceChildren(...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.say('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
   }
 
@@ -139,7 +144,7 @@ export class Summary {
     if (more?.step === 'failed') return [this.say(`The notes for “${name}” could not be written.`, more.why), this.button('Try again', () => this.ways.style(style))];
     if (!s.using) return [this.say(`“${name}” needs a summary model`, 'It writes the notes on this computer. It is downloaded once.'), ...(s.download ? [this.progress(progress(s)!, s.download.part)] : [this.button('Choose a summary model', this.ways.choose)])];
     const at = more?.step === 'writing' ? more : { part: 1, of: 1 };
-    const label = el('p', 'none', at.of > 1 ? `Reading the meeting again: part ${at.part} of ${at.of}` : 'Reading the meeting again. This can take a minute or more.');
+    const label = el('p', 'none', at.of > 1 ? `Reading the meeting again: part ${at.part} of ${at.of}` : 'Reading the meeting again. This takes about a minute, and longer for a long call.');
     label.role = 'status';
     const cards = el('div', 'cards coming', '', ...headings.map((h) => this.card(h, el('div', 'lines', '', el('i', '', ''), el('i', '', ''), el('i', '', '')))));
     return [label, cards];

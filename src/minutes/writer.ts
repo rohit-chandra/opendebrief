@@ -43,10 +43,10 @@ async function write({ model: modelPath, gpu, threads, meeting, style, only }: T
     const yes = picked(await ask(pickPrompt(items, what), await grammar(PICK_GRAMMAR), 60));
     return items.filter((_, i) => yes.has(i));
   };
-  /** a long meeting has many; in a standup each person's count */
+  /** a long meeting has many. In a standup each person's count, but one that needs more than one part is none. */
   const chosen = async (): Promise<Note[][]> => {
     const out: Note[][] = [];
-    for (const [i, list] of notes.entries()) out.push(LAYOUTS[style].byPerson ? once(list) : await most(once(list), `notes on ${headings[i].ask}`));
+    for (const [i, list] of notes.entries()) out.push(LAYOUTS[style].byPerson && cut.length === 1 ? once(list) : await most(once(list), `notes on ${headings[i].ask}`));
     return out;
   };
   if (only) {
