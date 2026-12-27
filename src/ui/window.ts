@@ -2,7 +2,9 @@ import { clock, speakerLabel } from '../transcript';
 import { LANGUAGES } from '../languages';
 import type { Line } from '../types';
 import { AssistantsPage, assistantsLabel } from './assistants';
+import { Briefs } from './brief';
 import { Correct } from './correct';
+import { dialogs } from './dialogs';
 import { Find } from './find';
 import { Guide } from './guide';
 import { Notes } from './notes';
@@ -10,7 +12,9 @@ import { Past } from './past';
 import { Player } from './player';
 import type { AppState, Bridge } from './state';
 import { el } from './el';
+import { initials } from './faces';
 import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
+import { EmailSheet } from './email';
 import { Summary } from './summary';
 import { TalkTime } from './talk';
 import { Tickets } from './tickets';
@@ -194,7 +198,9 @@ function render(s: AppState): void {
   $('undo').hidden = !!silent;
   const c = s.corrected;
   text('change', silent || (c ? `${c.from} is now ${c.to} in ${c.lines === 1 ? 'one line' : `${c.lines} lines`}.${c.kept ? ' You have changed minutes.md yourself, so that file keeps the old name.' : ''}` : ''));
-  if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets);
+  if (both) summary.show(s.summary, m!.lines, m!.notes, called !== written, !!s.corrected, s.jira.tickets, s.email);
+  sheet.show(s.email);
+  drafts.checked = s.email.on;
   if (both) talk.show(meeting, m!.lines);
   tickets.show(s.jira, both && s.summary.meeting?.step === 'done' ? { dir: s.folder!, startedAt: m!.startedAt, minutes: s.summary.meeting.minutes, lines: m!.lines } : null);
   models.show(s.summary);
@@ -203,10 +209,12 @@ function render(s: AppState): void {
   $('english').hidden = s.language !== 'en';
   text('pick', speechLabel(s.speech, s.phase === 'setup'));
   text('share', assistantsLabel(s.assistants));
+  briefs.show(s.calendar, view === 'home' && s.phase !== 'starting');
+  if (view === 'live' || s.phase === 'starting') briefs.close();
   const coming = progress(s.summary);
   text('get', coming ?? (s.summary.using ? `${TIER[s.summary.using]} model` : 'Choose a model'));
-  // the home page only speaks of the models while one is on its way, or didn't arrive
-  const fetching = coming ?? (s.speech.download ? speechLabel(s.speech, false) : s.summary.error && !s.summary.using ? 'The summary model is missing' : null);
+  // the home page only speaks of the models while one is on its way, or didn't arrive, and of a calendar that can't be read
+  const fetching = coming ?? (s.speech.download ? speechLabel(s.speech, false) : s.summary.error && !s.summary.using ? 'The summary model is missing' : s.calendar.step === 'on' && s.calendar.error ? 'Calendar problem' : null);
   $('fetching').hidden = view !== 'home' || s.phase === 'starting' || !fetching;
   text('fetching', fetching ?? '');
   const problem = settings.querySelector<HTMLElement>('.problem')!;
@@ -256,6 +264,15 @@ const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
   create: (dir, order) => void app.createTickets(dir, order),
   open: (task) => void app.openTicket(task),
 });
+const drafts = $<HTMLInputElement>('drafts');
+drafts.onchange = () => void app.setEmail(drafts.checked);
+const sheet = new EmailSheet($<HTMLDialogElement>('email'), () => state?.os === 'mac', {
+  use: (way) => void app.setEmailWay(way),
+  save: (dir, typed) => app.saveEmail(dir, typed),
+  send: (dir) => app.openEmail(dir),
+  copy: (dir) => app.copyEmail(dir),
+});
+const briefs = new Briefs($<HTMLDialogElement>('brief'), $<HTMLButtonElement>('next'), $<HTMLButtonElement>('calendar'), { calendar: (what, value) => app.calendar(what, value), open: (dir) => openMeeting(dir, 'summary') });
 const face = (who: string) => ({ text: who === 'Other side' ? '?' : (/^Speaker (\d+)$/.exec(who)?.[1] ?? initials(who)), me: who === 'You', hue: hues.get(who) ?? 0 });
 const talk = new TalkTime($('talk'), { face, source, name: (lines) => void correct.open(state!.meeting!.lines, lines) });
 const summary = new Summary($('summary'), {
@@ -263,6 +280,8 @@ const summary = new Summary($('summary'), {
   choose: () => models.open(),
   face,
   tickets: () => tickets.open(),
+  email: () => sheet.open(),
+  wantEmail: () => void app.setEmail(true),
   ticket: (task) => void app.openTicket(task),
   source,
 });
@@ -357,11 +376,6 @@ $('lines').onclick = (e) => {
   render(state!);
 };
 
-const initials = (who: string) => {
-  const w = who.split(/\s+/).filter((x) => /^\p{L}/u.test(x));
-  return who === 'You' ? 'You' : ([...(w[0] ?? '?')][0] + (w.length > 1 ? [...w.at(-1)!][0] : '')).toUpperCase();
-};
-
 function languages(): HTMLOptionElement[] {
   const called = new Intl.DisplayNames(['en'], { type: 'language' });
   const all = LANGUAGES.map((l) => new Option(called.of(l.split('-')[0]), l)).sort((a, b) => a.text.localeCompare(b.text));
@@ -398,14 +412,20 @@ $('tabs').onkeydown = (e) => {
   tabs[tab].focus();
 };
 $('prefs').onclick = () => settings.showModal();
-settings.onclick = (e) => (e.target === settings || (e.target as HTMLElement).closest('.close')) && settings.close();
+dialogs([settings, $<HTMLDialogElement>('assistants')]);
 $('again').onclick = () => void app.call('guide');
 $('get').onclick = () => models.open();
 $('share').onclick = () => {
   assistants.open();
   assistants.show(state!.assistants);
 };
-$('fetching').onclick = () => (state?.speech.download && !state.summary.download ? speech : models).open();
+$('fetching').onclick = () => {
+  const s = state!;
+  if (s.summary.download) models.open();
+  else if (s.speech.download) speech.open();
+  else if (s.summary.error && !s.summary.using) models.open();
+  else briefs.open(null, true);
+};
 $('pick').onclick = () => speech.open();
 $('open').onclick = () => void app.call('open');
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
@@ -432,4 +452,5 @@ auto.onchange = () => void app.setAuto(auto.checked);
 login.onchange = () => void app.setLogin(login.checked);
 name.onchange = () => void app.setName(name.value);
 app.onState(update);
+app.onBrief((id) => state && viewOf(state) !== 'live' && briefs.open(id));
 void app.call('ready');

@@ -45,11 +45,6 @@ export class AssistantsPage {
   ) {
     this.on = box.querySelector('input')!;
     this.on.onchange = () => say(this.on.checked ? 'on' : 'off');
-    box.onclick = (e) => {
-      // nothing is returned: false would keep the switch from moving
-      if (e.target === box) box.close();
-    };
-    box.querySelector<HTMLElement>('.close')!.onclick = () => box.close();
     box.onclose = () => this.timers.forEach(clearInterval);
   }
 

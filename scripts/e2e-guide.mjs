@@ -80,7 +80,7 @@ const text = (page, what) => page.locator(what).innerText();
       await page.screenshot({ path: path.join(work, 'assistants-copied.png') });
     },
   });
-  check(seen.length === 6 && seen.every(Boolean), 'each page shows one question, and its buttons are in the window');
+  check(seen.length === 7 && seen.every(Boolean), 'each page shows one question, and its buttons are in the window');
   await page.locator('.how-far', { hasText: 'The download stopped' }).waitFor({ timeout: 10_000 });
   check((await text(page, '#error')).includes('Check your connection') && (await text(page, '#guide .next')) === 'Try again', 'without a connection it says so, and offers to try again');
   await page.screenshot({ path: path.join(work, 'failed.png') });
@@ -125,7 +125,7 @@ const text = (page, what) => page.locator(what).innerText();
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(work, 'settings.png') });
   await page.locator('#settings #name').fill('Sam B. Lee');
-  await page.locator('#settings .do').click();
+  await page.locator('#settings .close').click();
   await page.locator('#prefs').click();
   await page.locator('#again').click();
   await page.locator('body[data-view="guide"]').waitFor();

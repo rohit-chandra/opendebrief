@@ -20,6 +20,8 @@ export async function goThrough(page, { speech, name, tier = 'none', on = async 
   await at('summaries');
   await page.locator(`#guide input[name="tier"][value="${tier}"]`).check();
   await leave('summaries');
+  await at('calendar');
+  await leave('calendar');
   await at('assistants');
   await leave('assistants');
   await at('itself');

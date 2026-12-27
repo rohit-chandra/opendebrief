@@ -13,9 +13,10 @@ import { promisify } from 'node:util';
 import electron from 'electron';
 import { _electron } from 'playwright-core';
 import { goThrough, guided } from '../guide.mjs';
+import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'login', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'talk', 'catchup', 'notes', 'assistants'];
+const NAMES = ['hero', 'setup', 'home', 'login', 'brief', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'email', 'talk', 'catchup', 'notes', 'assistants'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -75,13 +76,29 @@ if (wanted('talk')) {
   });
   writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), lines }));
 }
-// a meeting with tasks, and a made-up Atlassian to send them to
+// a meeting with tasks, for tickets in a made-up Atlassian and for the follow-up email
 const jira = wanted('tickets') && (await atlassian());
-if (jira) {
+if (jira || wanted('email')) {
   earlier('Release planning', 1, 9, 30, 24, ['Priya Shah', 'I will write the release notes by Friday.'], [null, 'Okay, I will fix the payment form tomorrow.'], ['Tom Berg', 'Somebody should call the bank about the new account.']);
   const dir = path.join(home, 'Documents/OpenDebrief');
   const task = (text, owner, due, line) => ({ text, owner, due, line });
   writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith('09.30.00')), 'minutes.json'), JSON.stringify({ title: 'Release planning', summary: 'The team went through what is left before the release. The notes and the payment form have an owner, and the bank still needs a call.', decisions: [], tasks: [task('Write the release notes', 'Priya Shah', 'by Friday', 0), task('Fix the payment form', 'You', 'tomorrow', 1), task('Call the bank about the new account', null, null, 2)] }));
+}
+
+// a calendar with the next meetings, and what was said in the ones before
+const ms = wanted('brief') && (await microsoft());
+if (ms) {
+  const MIN = 60_000;
+  const priya = ['Shah, Priya', 'priya.shah@northwind.example', 'accepted'];
+  const tom = ['Tom Berg', 'tom@northwind.example', 'accepted'];
+  const morning = (days) => new Date(new Date().setHours(10, 0, 0, 0) + days * 1440 * MIN).getTime();
+  ms.events.push(invite('Release planning', Date.now() + 12.6 * MIN, 30, [priya, tom, ['Ana Ruiz', 'ana@contoso.example', 'tentativelyAccepted']]), invite('Support numbers', morning(1), 30, [tom, ['Maria Lopez', 'maria@northwind.example', 'accepted']]), invite('Contract with Contoso', morning(2), 60, [['Ken Ito', 'ken@contoso.example', 'accepted'], ['Ana Ruiz', 'ana@contoso.example', 'accepted']]));
+  const dir = path.join(home, 'Documents/OpenDebrief');
+  const minutes = (time, title, summary, decisions, tasks) => writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith(time)), 'minutes.json'), JSON.stringify({ title, summary, decisions: decisions.map((text) => ({ text, line: 0 })), tasks: tasks.map(([text, owner, due, line]) => ({ text, owner, due, line })) }));
+  earlier('Release planning', 7, 9, 40, 24, ['Priya Shah', 'I will write the release notes by Friday.'], [null, 'Okay, I will fix the payment form.'], ['Tom Berg', 'Somebody should call the bank about the new account.']);
+  minutes('09.40.00', 'Release planning', 'The team went through what is left before the release. The notes and the payment form have an owner, and the bank still needs a call.', ['The release goes out on January 12', 'Existing customers keep the old price for a year'], [['Write the release notes', 'Priya Shah', 'by Friday', 0], ['Fix the payment form', 'You', null, 1], ['Call the bank about the new account', null, null, 2]]);
+  earlier('Support numbers', 3, 15, 20, 18, ['Tom Berg', 'Support tickets are down by a third.'], ['Maria Lopez', 'Good. Can you send me the report?']);
+  minutes('15.20.00', 'Support numbers', 'Support tickets are down by a third since the new sign-in page.', [], [['Send the ticket report', 'Tom Berg', null, 0]]);
 }
 
 /** the made-up call goes on while this file exists, and the app notices it; without it, the call is started by hand */
@@ -101,7 +118,7 @@ if (old) {
   earlier('Designer interviews', 5, 11, 0, 31, ['Ana Ruiz', 'We have two finalists for the designer role, Lena and Marcus.'], [null, 'I liked the work that Lena showed us.'], ['Ana Ruiz', 'Then it is Lena. I will call her this afternoon.']);
 }
 
-const env = { ...process.env, XDG_CONFIG_HOME: path.join(home, '.config'), ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
+const env = { ...process.env, XDG_CONFIG_HOME: path.join(home, '.config'), ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), ...(ms ? { OPENDEBRIEF_MICROSOFT: ms.url, OPENDEBRIEF_MICROSOFT_CLIENT: CLIENT } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
 delete env.OPENDEBRIEF_MEETINGS;
 // the switch for opening at login writes a file here on Linux
 delete env.XDG_CONFIG_HOME;
@@ -203,7 +220,7 @@ if (await guided(page)) {
   await wait(1800);
   const { list, end } = await f.stop();
   // the wait for the download is cut to a second and a half
-  gif('setup', { list }, 0.4, end, 1, [waited, Math.max(waited, came - 0.8)], { fast: Math.max(1, (came - waited) / 1.5), fps: 8, width: 500 });
+  gif('setup', { list }, 0.4, end, 1, [waited, Math.max(waited, came - 0.8)], { fast: Math.max(1, (came - waited) / 1.5), fps: 7, width: 460 });
   await page.evaluate(() => window.opendebrief.setLogin(false));
   await page.evaluate(() => window.opendebrief.assistants('off'));
 }
@@ -229,6 +246,64 @@ if (wanted('login')) {
   await page.locator('#login').click();
   await page.keyboard.press('Escape');
   await wait(700);
+}
+
+// the next meeting on the home page, and its brief. The sign-in in the browser is a stand-in, so it is not shown
+if (ms) {
+  await app.evaluate(({ BrowserWindow, shell, safeStorage }) => {
+    shell.openExternal = async (url) => void (globalThis.opened = url);
+    safeStorage.setUsePlainTextEncryption(true);
+    safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
+    BrowserWindow.getAllWindows()[0].isFocused = () => false;
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
+  const box = page.locator('#brief');
+  const press = async (it, rest = 500) => {
+    await it.hover();
+    await wait(rest);
+    await it.click();
+  };
+  await page.locator('#prefs').click();
+  await page.locator('#calendar').click();
+  await wait(500);
+  await box.getByRole('button', { name: /Sign in with Microsoft/ }).click();
+  await box.getByText('Sign in on the page').waitFor();
+  await wait(500);
+  await throughMicrosoft(await app.evaluate(() => globalThis.opened));
+  await box.getByText('Connected as').waitFor();
+  await box.locator('.close').click();
+  await page.locator('#settings .close').click();
+  await page.locator('#next').waitFor();
+  await page.mouse.move(5, 300);
+  await wait(800);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const f = film(page);
+  await wait(1800);
+  await press(page.locator('#next'), 700);
+  await wait(3200);
+  await box.evaluate((e) => e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' }));
+  await wait(1800);
+  await press(box.locator('.open li').nth(1).locator('input'));
+  await wait(1500);
+  await press(box.locator('.later button').nth(1));
+  await wait(2800);
+  await press(box.locator('.close'));
+  await wait(900);
+  const { list, end } = await f.stop();
+  gif('brief', { list }, 0, end);
+  // four minutes before the next one, the card comes up by itself
+  ms.events.unshift(invite('Support numbers', Date.now() + 4.8 * 60_000, 30, [['Tom Berg', 'tom@northwind.example', 'accepted'], ['Maria Lopez', 'maria@northwind.example', 'accepted']]));
+  await page.evaluate(() => window.opendebrief.calendar('off'));
+  await page.evaluate(() => window.opendebrief.calendar('signIn') && null);
+  await wait(800);
+  await throughMicrosoft(await app.evaluate(() => globalThis.opened));
+  let card;
+  for (let i = 0; i < 300 && !(card = app.windows().find((w) => w.url().endsWith('nudge.html'))); i++) await wait(100);
+  await card.getByText('Support numbers').waitFor();
+  await wait(900);
+  await card.screenshot({ path: path.join(media, 'brief-card.png'), omitBackground: true });
+  await card.locator('#close').click();
+  await page.evaluate(() => window.opendebrief.calendar('off'));
 }
 // nobody presses anything: the call begins and ends, and the app follows
 if (wanted('calls')) {
@@ -284,7 +359,7 @@ if (jira) {
     safeStorage.getSelectedStorageBackend = () => 'gnome_libsecret';
   });
   await page.locator('#history').click();
-  await page.locator('#past .meeting', { hasText: 'Release planning' }).click();
+  await page.locator('#past .meeting', { hasText: 'Release planning' }).first().click();
   await page.locator('#summary .gist').waitFor();
   const box = page.locator('#tickets');
   const press = async (it, rest = 500) => {
@@ -332,6 +407,49 @@ if (jira) {
   const { list, end } = await f.stop();
   gif('tickets', { list }, 0, end);
   await Promise.all(jobs);
+  await page.locator('#history').click();
+  await page.locator('#history').click();
+}
+// the follow-up email is turned on, changed and opened. The email app is not shown
+if (wanted('email')) {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
+  await app.evaluate(({ shell }) => void (shell.openExternal = async () => {}));
+  await page.locator('#history').click();
+  await page.locator('#past .meeting', { hasText: 'Release planning' }).first().click();
+  await page.locator('#summary .gist').waitFor();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const press = async (it, rest = 600) => {
+    await it.hover();
+    await wait(rest);
+    await it.click();
+  };
+  const sheet = page.locator('#email');
+  await wait(600);
+  const f = film(page);
+  await wait(1200);
+  await page.locator('#summary').evaluate((e) => e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' }));
+  await wait(900);
+  await press(page.locator('#summary .offer button'));
+  await wait(1900);
+  await press(page.locator('.letter'), 1100);
+  await wait(2400);
+  await still('email');
+  const text = sheet.getByLabel('Text of the email');
+  await text.click({ position: { x: 120, y: 14 } });
+  await page.keyboard.press('End');
+  await wait(400);
+  await page.keyboard.type(' thanks for a good meeting!', { delay: 60 });
+  await wait(900);
+  await press(sheet.getByText('Outlook on the web'));
+  await wait(700);
+  await press(sheet.locator('button.do'));
+  await wait(2200);
+  await press(sheet.locator('.close'));
+  await wait(2000);
+  const { list, end } = await f.stop();
+  gif('email', { list }, 0, end);
+  await Promise.all(jobs);
+  await page.evaluate(() => window.opendebrief.setEmail(false));
   await page.locator('#history').click();
   await page.locator('#history').click();
 }
@@ -464,12 +582,13 @@ if (wanted('assistants')) {
 }
 const finish = async () => {
   jira?.close?.();
+  ms?.close?.();
   await app.close();
   await Promise.all(jobs);
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets', 'talk', 'assistants'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'brief', 'speech', 'search', 'ask', 'tickets', 'email', 'talk', 'assistants'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

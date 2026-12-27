@@ -1,13 +1,15 @@
 // What an assistant can look up in the past meetings. It reads them and never changes them. The app leaves a file that says where the
 // meetings are; without that file nothing is shared. It is read again for each question, so turning sharing off works at once.
 
-import { promises as fs } from 'node:fs';
+import { promises as fs, readFileSync } from 'node:fs';
 import * as path from 'node:path';
+import { doneOf } from '../brief/brief';
 import { prepare, search, type Doc } from '../find/find';
 import { fold } from '../find/words';
+import { marks } from '../main/done';
 import { changed, History, readMeeting, type PastMeeting } from '../main/history';
 import { savedMinutes } from '../main/minutes';
-import type { Minutes } from '../minutes/minutes';
+import type { Minutes, Task } from '../minutes/minutes';
 import { clock, speakerLabel } from '../transcript';
 import type { Service, Tool } from './protocol';
 import { note, type Sharing } from './sharing';
@@ -50,7 +52,7 @@ export const TOOLS: readonly Tool[] = [
   {
     name: 'list_tasks',
     title: 'List tasks from meetings',
-    description: 'Lists the tasks that people took on or were given in past meetings, newest meeting first. It is not known whether a task has been done since.',
+    description: 'Lists the tasks that people took on or were given in past meetings, newest meeting first. [done] is on those that were ticked in OpenDebrief; the others may be done too.',
     inputSchema: { type: 'object', properties: { person: person('Only tasks of this person.'), ...time }, additionalProperties: false },
   },
 ];
@@ -158,7 +160,18 @@ const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', d
 const head = ({ row }: Read) =>
   `## ${row.title ?? 'Meeting without a title'}\n${DAY.format(row.startedAt)}, ${Math.max(1, Math.round(row.lengthMs / 60_000))} min${row.people.length ? `, with ${row.people.join(', ')}` : ''}\nid: ${path.basename(row.dir)}`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const task = (t: Minutes['tasks'][number]) => `- ${t.owner ?? 'Nobody yet'}: ${t.text}${t.due ? ` (${t.due})` : ''} [line ${t.line + 1}]`;
+/** Says each task of this meeting. A tick changes no file that `read` looks at, so it is looked up each time. */
+function taskOf(m: Read): (t: Task) => string {
+  const all = m.minutes?.tasks ?? [];
+  let markdown = '';
+  try {
+    markdown = readFileSync(path.join(m.row.dir, 'minutes.md'), 'utf8');
+  } catch {
+    // then nothing was ticked by hand
+  }
+  const done = doneOf(all, marks(m.row.dir), markdown);
+  return (t) => `- ${t.owner ?? 'Nobody yet'}: ${t.text}${t.due ? ` (${t.due})` : ''} [line ${t.line + 1}]${done[all.indexOf(t)] ? ' [done]' : ''}`;
+}
 
 function list(all: Read[]): string {
   if (!all.length) return 'No meetings match.';
@@ -190,7 +203,7 @@ function whole(m: Read, a: Args): string {
     if (!m.minutes) return `${head(m)}\n\nThis meeting has no summary. Its transcript has ${plural(lines.length, 'line')}: ask for part "transcript".`;
     const { summary, decisions, tasks, points = [] } = m.minutes;
     const notes = points.map((p) => `- ${p.note}${p.text ? `: ${p.text}` : ''} [line ${p.line + 1}]`);
-    return [head(m), summary, ...(notes.length ? [`### The user's own notes, and what was said about them\n${notes.join('\n')}`] : []), `### Decisions\n${decisions.map((d) => `- ${d.text} [line ${d.line + 1}]`).join('\n') || 'None'}`, `### Tasks\n${tasks.map(task).join('\n') || 'None'}`, `The transcript has ${plural(lines.length, 'line')}: ask for part "transcript" to read who said what.`].join('\n\n');
+    return [head(m), summary, ...(notes.length ? [`### The user's own notes, and what was said about them\n${notes.join('\n')}`] : []), `### Decisions\n${decisions.map((d) => `- ${d.text} [line ${d.line + 1}]`).join('\n') || 'None'}`, `### Tasks\n${tasks.map(taskOf(m)).join('\n') || 'None'}`, `The transcript has ${plural(lines.length, 'line')}: ask for part "transcript" to read who said what.`].join('\n\n');
   }
   const first = (start as number) - 1;
   if (first >= lines.length) throw new Error(`The transcript has only ${plural(lines.length, 'line')}.`);
@@ -216,11 +229,11 @@ function tasks(all: Read[], mine: (who: string | null) => boolean, who: string):
     const shown = some.slice(0, MOST_TASKS - n);
     n += shown.length;
     more += some.length - shown.length;
-    if (shown.length) parts.push(`${head(m)}\n${shown.map(task).join('\n')}`);
+    if (shown.length) parts.push(`${head(m)}\n${shown.map(taskOf(m)).join('\n')}`);
   }
   const without = all.filter((m) => !m.minutes).length;
   return [
-    n ? `${plural(n + more, 'task')}${who ? ` for ${who}` : ''}, newest meeting first. Whether they are done is not known.` : 'No tasks match.',
+    n ? `${plural(n + more, 'task')}${who ? ` for ${who}` : ''}, newest meeting first. [done]: ticked in OpenDebrief. The others may be done too.` : 'No tasks match.',
     ...parts,
     ...(more ? [`${plural(more, 'older task')} not shown. Use "to" to see them.`] : []),
     ...(without ? [`${plural(without, 'meeting has', 'meetings have')} no summary, so tasks from there are not listed. search_meetings finds what was said there.`] : []),

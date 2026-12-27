@@ -66,6 +66,14 @@ describe('looking things up', () => {
     }
     expect(await call('list_tasks', { person: 'Tom' })).toContain('1 task for Tom');
   });
+  it('says which tasks were ticked, also while it runs', async () => {
+    const at = path.join(work, 'meetings', '2026-12-17 14.00.00');
+    expect(await call('list_tasks')).not.toContain('[line 3] [done]');
+    writeFileSync(path.join(at, 'done.json'), JSON.stringify([{ text: 'Tell the sales team', line: 2 }]));
+    expect(await call('list_tasks')).toContain('Tell the sales team (tomorrow) [line 3] [done]');
+    writeFileSync(path.join(at, 'minutes.md'), '- [x] Update the website\n');
+    expect(await call('get_meeting', { id: '2026-12-17 14.00.00' })).toContain('Update the website [line 2] [done]');
+  });
   it('reads a summary, or the transcript when there is none', async () => {
     const r = await call('get_meeting', { id: '2026-12-17 14.00.00' });
     expect(r).toContain('The price goes up after a survey.');
