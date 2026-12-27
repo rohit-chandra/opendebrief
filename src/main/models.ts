@@ -7,13 +7,14 @@ import type { Engine, VoicesProcess } from './engineProcess';
 export const KEEP_MS = 5 * 60_000;
 
 export class Models {
-  private engine?: { model: SpeechModel; process: Engine };
+  private engine?: { model: SpeechModel; words: string; process: Engine };
   private voices?: VoicesProcess;
   private idle?: NodeJS.Timeout;
 
   constructor(
     private readonly o: {
-      engine(m: SpeechModel): Engine;
+      /** words: the user's own, which it looks out for */
+      engine(m: SpeechModel, words: string[]): Engine;
       /** undefined: the voice model isn't here yet */
       voices(): VoicesProcess | undefined;
       /** how long they stay after a recording */
@@ -22,12 +23,13 @@ export class Models {
   ) {}
 
   /** For a recording that begins now. They may still be loading: what they are sent meanwhile waits. */
-  take(model: SpeechModel): { engine: Engine; voices: VoicesProcess | null } {
+  take(model: SpeechModel, words: string[] = []): { engine: Engine; voices: VoicesProcess | null } {
     clearTimeout(this.idle);
-    if (this.engine?.model !== model) {
+    const key = words.join('\n');
+    if (this.engine?.model !== model || this.engine.words !== key) {
       // it may still be writing down the call before
       this.engine?.process.retire();
-      this.engine = { model, process: this.o.engine(model) };
+      this.engine = { model, words: key, process: this.o.engine(model, words) };
     }
     this.voices ??= this.o.voices();
     // a model that can't be loaded tells the recording, which goes on without it

@@ -12,16 +12,18 @@ export async function goThrough(page, { speech, name, tier = 'none', on = async 
   await at('language');
   await leave('language');
   await at('speech');
-  if (speech) await page.locator(`#guide input[value="${speech}"]`).check();
+  if (speech) await page.locator(`#guide input[name="quality"][value="${speech}"]`).check();
   await leave('speech');
   await at('name');
   if (name) await page.locator('#name').fill(name);
   await leave('name');
   await at('summaries');
-  await page.locator(`#guide input[value="${tier}"]`).check();
+  await page.locator(`#guide input[name="tier"][value="${tier}"]`).check();
   await leave('summaries');
   await at('calendar');
   await leave('calendar');
+  await at('assistants');
+  await leave('assistants');
   await at('itself');
   await leave('itself');
 }

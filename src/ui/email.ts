@@ -63,7 +63,7 @@ export class EmailSheet {
     this.over = find('.over');
     this.go = find('button.do');
     this.said = find('.told');
-    find('.chips').append(
+    find('.sendto').append(
       ...Object.entries(NAMES).map(([way, [chip]]) => {
         const radio = el('input', '', '') as HTMLInputElement;
         radio.type = 'radio';
@@ -76,7 +76,7 @@ export class EmailSheet {
         return el('label', '', '', radio, el('span', '', chip));
       }),
     );
-    this.ways = box.querySelectorAll('.chips input');
+    this.ways = box.querySelectorAll('.sendto input');
     this.subject.oninput = this.body.oninput = () => {
       this.tell('');
       clearTimeout(this.timer);
