@@ -1,6 +1,6 @@
 // How a question about past meetings is put to the summary model, and what of its answer is kept. No model in here.
 
-import type { Aim, Passage } from '../find/find';
+import type { Aim, Kind, Passage } from '../find/find';
 import { fold, forms, telling, termsOf } from '../find/words';
 
 /** what the model was shown, by the number it has in the prompt, from 1 */
@@ -8,7 +8,7 @@ export interface Source {
   dir: string;
   title: string | null;
   startedAt: number;
-  kind: 'line' | 'task' | 'decision' | 'summary';
+  kind: Kind;
   who: string | null;
   text: string;
   /** the line of the transcript, and when it was said; null for a meeting's summary */
@@ -87,7 +87,7 @@ export function answerPrompt(question: string, found: readonly Passage[], now = 
     const text = own.map((p) =>
       p.entries.map((e) => {
         sources.push({ dir: doc.dir, title: doc.title, startedAt: doc.startedAt, kind: e.kind, who: e.who, text: e.shown, line: e.line, ms: e.line === null ? null : doc.lines[e.line].startMs });
-        const says = { line: `${e.who}: ${e.shown}`, task: `Task for ${e.who ?? 'nobody yet'}: ${e.text}`, decision: `Decided: ${e.text}`, summary: `Summary of this meeting: ${e.text}` }[e.kind];
+        const says = { line: `${e.who}: ${e.shown}`, note: `The person asking noted: ${e.text}`, task: `Task for ${e.who ?? 'nobody yet'}: ${e.text}`, decision: `Decided: ${e.text}`, summary: `Summary of this meeting: ${e.text}` }[e.kind];
         return `[${sources.length}] ${says}`;
       }).join('\n'),
     );
