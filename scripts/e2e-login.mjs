@@ -113,6 +113,14 @@ await browser?.close();
 check(await until(async () => (await main.textContent()) === 'Start listening', 90_000), 'and the recording ends with the call');
 check(readdirSync(path.join(work, 'meetings')).length === 1, 'it is saved');
 
+// the finished meeting is in the window now, and the switches are on the first page. On a Mac a click in the Dock brings the window
+if (os === 'darwin') {
+  await app.evaluate(({ app: a }) => void a.emit('activate'));
+  check(await until(async () => (await windowOf(app)).seen), 'a click in the Dock shows its window');
+}
+await page.evaluate(() => window.opendebrief.call('home'));
+await auto.waitFor({ timeout: 10_000 });
+
 // turned off in the system's own settings, and moved to another folder: it follows the move, and stays off
 const off = () => {
   if (os === 'linux') writeFileSync(file, readFileSync(file, 'utf8').replace('enabled=true', 'enabled=false'));
