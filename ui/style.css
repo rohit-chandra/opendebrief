@@ -355,20 +355,22 @@ header circle { stroke: var(--accent); }
 /* a finished meeting: what was decided and who has to do what, and beside it who talked */
 #result { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 18px; }
 #summary { display: contents; }
-/* what a summary style adds stands above the tasks, all the rest below them */
+/* the tasks, or how far the summary is, stand beside who talked, and all the rest below them */
 #summary > * { grid-column: 1 / -1; min-width: 0; }
 #summary > :is(.todo, .state) { grid-column: 1; order: 1; }
 #summary > :is(.todo ~ *, .noted) { order: 2; }
 #talk { grid-column: -2; order: 1; }
 /* highlights and tasks stand side by side, so both are seen at once, with who talked below the tasks and the rest below all of them */
 #result:has(.highlights) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#result .highlights { grid-column: 1; grid-row: span 2; }
-#result:has(.highlights) :is(.todo, #talk) { grid-column: 2; align-self: stretch; }
+#summary > .highlights { grid-column: 1; grid-row: span 2; }
+/* the last column, which is the only one when there is no room for two */
+#summary > .highlights ~ .todo { grid-column: -2; align-self: stretch; }
+#result:has(.highlights):not(:has(.board)) #talk { align-self: stretch; }
 #summary > .highlights ~ :not(.todo, .fine) { order: 2; }
 /* a standup has much to say about each person, so it keeps the wide column, below the highlights */
 #result:has(.board) { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
-#result:has(.board) .highlights { grid-column: 1 / -1; grid-row: auto; }
-#result:has(.board) .todo { grid-column: 1; }
+#summary > .highlights:has(~ .board) { grid-column: 1 / -1; grid-row: auto; }
+#summary > .highlights ~ .board { grid-column: 1; }
 .panel, #talk { padding: 18px 22px 22px; border-radius: 22px; background: var(--panel); }
 .state { padding: 18px 22px 22px; border-radius: 22px; background: var(--panel); }
 #summary > .noted, #summary > h2 { margin: 0; }
@@ -387,7 +389,7 @@ header circle { stroke: var(--accent); }
 #summary li { display: block; padding: 10px 0 0; animation: none; }
 #summary .letter { margin: 0 0 6px; }
 @container (max-width: 1100px) { .talker .long { display: none; } }
-@container (max-width: 700px) { #result, #result:has(.highlights) { grid-template-columns: minmax(0, 1fr); } #result:has(.highlights) :is(.highlights, .todo, #talk) { grid-column: 1; grid-row: auto; } }
+@container (max-width: 700px) { #result { grid-template-columns: minmax(0, 1fr) !important; } }
 .person { --who: var(--p1); display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; align-items: center; margin-top: 18px; }
 .person[data-hue="1"] { --who: var(--p2); }
 .person[data-hue="2"] { --who: var(--p3); }

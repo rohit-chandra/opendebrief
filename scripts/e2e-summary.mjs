@@ -59,10 +59,15 @@ console.log((await page.locator('#summary').innerText()).trim());
 const m = JSON.parse(readFileSync(path.join(never, 'minutes.json'), 'utf8'));
 check((await points.count()) === m.highlights.length && m.highlights.length >= 3, `it has ${m.highlights.length} key highlights`);
 check(m.highlights.some((h) => /payment form/i.test(h.text)) && m.highlights.some((h) => /backup|database/i.test(h.text)), 'from its beginning and its end');
-check(m.tasks.length > 0 && (await page.locator('#summary .person').count()) > 0, 'and the tasks are below them');
+check(m.tasks.length > 0 && (await page.locator('#summary .person').count()) > 0, 'and there are tasks');
+const [first, second] = await Promise.all(['.highlights', '.todo'].map((c) => page.locator(`#summary ${c}`).boundingBox()));
+check(second.x > first.x + first.width && second.y === first.y, 'the highlights and the tasks are side by side');
 const at = points.locator('.at').last();
 await at.click();
 check(await page.locator('#lines li.found').waitFor().then(() => true, () => false), 'the time beside a point opens the transcript there');
+// beside the open transcript there is room for one column only
+const [left, right] = await Promise.all(['.highlights', '.todo'].map((c) => page.locator(`#summary ${c}`).boundingBox()));
+check(left.width > 200 && Math.abs(left.width - right.width) < 2 && right.y >= left.y + left.height, 'beside the transcript, the tasks are below the highlights');
 await shot('found');
 await app.close();
 process.exit(failed ? 1 : 0);
