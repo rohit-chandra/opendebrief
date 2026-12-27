@@ -12,6 +12,7 @@ import { speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import type { AppState } from '../ui/state';
 import { Bar } from './bar';
+import { calendarAccount } from './calendarWindow';
 import { Calls } from './calls';
 import type { Spot } from './barPlace';
 import { cleanName, setSpeakers, speakerFor, suggestions } from './correct';
@@ -118,6 +119,17 @@ const jira = jiraAccount({
   },
 });
 
+const calendar = calendarAccount({
+  data,
+  root,
+  window: () => win,
+  raise: () => raise(),
+  changed: () => show(),
+  myName: () => settings.name,
+  meetings: () => history.list(places()),
+  free: () => free() && !writing.size,
+});
+
 let win: BrowserWindow | undefined;
 let session: Session | undefined;
 /** recordings that are over, whose text is still being written */
@@ -172,7 +184,7 @@ const recordings = new Recordings({
   changed: () => show(),
 });
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), recordings: recordings.state, text: 0 };
+const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), calendar: calendar.account.state, recordings: recordings.state, text: 0 };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -281,6 +293,7 @@ async function start(by?: string): Promise<void> {
   state.error = null;
   minutes.hold('recording');
   finder.close();
+  calendar.hush();
   show();
   try {
     for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Install the app again.`);
@@ -430,9 +443,8 @@ function recordingsDo(what: unknown): void {
 }
 
 async function openMeeting(dir: unknown): Promise<void> {
-  // only what the list showed, so the window can't have any other folder read or opened
-  const row = state.past?.find((m) => m.dir === dir);
-  if (!row) return;
+  // only what the list or a brief showed, so the window can't have any other folder read or opened
+  if (typeof dir !== 'string' || !free() || !(state.past?.some((m) => m.dir === dir) || calendar.account.has(dir))) return;
   const unfinished = [...writing].find((s) => s.dir === dir);
   if (unfinished) {
     viewing = { dir: unfinished.dir, state: unfinished.state, old: false };
@@ -440,7 +452,7 @@ async function openMeeting(dir: unknown): Promise<void> {
     state.error = null;
     return show();
   }
-  await openFolder(row.dir);
+  await openFolder(dir);
 }
 async function openFolder(dir: string): Promise<void> {
   const m = await readMeeting(dir);
@@ -551,6 +563,7 @@ ipcMain.handle('home', () => {
   if (!free()) return;
   viewing = state.past = null;
   finder.close();
+  void calendar.account.look();
   show();
 });
 ipcMain.handle('name', (_e, name: unknown) => {
@@ -663,11 +676,13 @@ app.whenReady().then(() => {
   win.on('closed', () => {
     bar?.destroy();
     recordings.close();
+    calendar.close();
   });
   void win.loadFile(path.join(root, 'ui', 'index.html'));
   // meetings that were still waiting when the app was closed
   minutes.next();
   calls.turn(settings.auto);
+  void calendar.account.start();
 });
 app.on('window-all-closed', () => {
   calls.turn(false);

@@ -6,6 +6,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | --- | --- |
 | [Bring in a recording](#bring-in-a-recording) | Drop in a sound or video file, and get the transcript, the summary and the tasks |
 | [Write a transcript again](#write-a-transcript-again) | Turn a saved recording into text once more, with the names you corrected |
+| [A brief before each meeting](#a-brief-before-each-meeting) | Who you meet, what you discussed last time, and which tasks are still open |
 | [Opens when your computer starts](#opens-when-your-computer-starts) | Ready for the first call of the day, without a window in your way |
 | [Your own notes during the call](#your-own-notes-during-the-call) | Jot a few words, and the summary tells you what was said about them |
 | [Talk time](#talk-time) | How much each person spoke, and when |
@@ -84,6 +85,57 @@ chose [another speech model](#two-speech-models-for-english) or when the languag
 **Limits today:** if you changed `transcript.md` by hand, your changes are in the earlier copy, not in the new one. A meeting whose sound files were deleted can't be written again.
 
 *The GIF is the real app with the same recording. The wait is played faster.*
+
+## A brief before each meeting
+
+**Shipped December 26, 2026**
+
+<img src="media/brief.gif" width="760" alt="The next meeting on the home page opens into its brief: three guests, the last meeting with its decisions, and the open tasks, of which one is ticked. Then the brief of the next day's meeting" />
+
+Once your calendar is connected, your next meeting stands in the main window, with a ring that closes over the last hour. Press it to see the brief:
+
+| Part | What it shows |
+| --- | --- |
+| **Who comes** | The guests, whether they said maybe or no, and when you last met each of them. Press a person to open that meeting |
+| **Last time** | The summary and decisions of the last meeting of the same name, or else with the same people |
+| **Still open** | Tasks from those meetings, yours first, and what your guests promised elsewhere. Tick one and it stays done |
+| **Coming up** | Your next meetings, up to a week ahead. Press one for its brief |
+
+<img src="media/brief-card.png" width="400" alt="A small card: 4 minutes until Support numbers, 1 open task, and the button See the brief" />
+
+**Five minutes before a meeting,** this card comes up at the bottom of the screen, if you aren't looking at OpenDebrief already. It leaves by itself
+and never takes the keyboard. During a recording it stays away. To turn it off, open **Calendar settings** in the brief.
+
+<img src="media/brief-steps.svg" width="100%" alt="Four steps: connect your calendar once, match the next meeting with earlier ones by title and people, look up the last time and the open tasks, and show them in the window and on a card" />
+
+### Connect your calendar
+
+Press **Connect your calendar** in the main window, and choose one of two ways:
+
+| | Sign in with Microsoft | Private calendar link |
+| --- | --- | --- |
+| **For** | Microsoft 365 and Outlook, at work or at home | Google Calendar, and Outlook calendars you can publish |
+| **How** | Your browser opens Microsoft's page, which sends you to **your company's single sign-on** | Copy the link from your calendar's settings and paste it. The app says where to find it |
+| **Good to know** | By default, Microsoft lets only a company's IT allow an app that reads calendars. They do it once for everybody | Some companies turn these links off. Outlook's links can come without the guests, and then only the title finds the last meeting |
+
+**Sign in with Microsoft appears once OpenDebrief is registered with Microsoft.** Until then the app shows only the link. A company can also
+[use a registration of its own](architecture.md#from-the-calendar-to-a-brief).
+
+**What leaves your computer:** nothing about your meetings. The calendar is only read, and with Microsoft the app may see titles, times and guests, but not
+the text of an invitation. The brief is put together on your computer, without an AI model.
+
+### Good to know
+
+- **Tasks count as open** until you tick them, here or in `minutes.md` (`- [x]`). After 45 days they are left out.
+- **"Sprint 9 planning" follows "Sprint 8 planning":** numbers in a title don't matter. A common title such as "Weekly sync" has to share people too.
+- **People are matched by their full name,** in either order. "Priya" alone is never guessed to be Priya Shah.
+- **The brief knows only what you recorded.** Without a summary, it shows how the meeting began, and no tasks.
+
+**Limits today:** OpenDebrief has to be open. With several calendars, it reads your main one, or the one of the link. A change in your calendar takes up to five minutes
+to show, and a link can be hours behind, because Google and Microsoft renew it when they like. It was tested with a stand-in for Microsoft, not yet with a real
+company's account.
+
+*The GIF shows the real app with a made-up calendar and made-up earlier meetings.*
 
 ## Opens when your computer starts
 
@@ -728,6 +780,7 @@ Each meeting gets a folder in `OpenDebrief` in your Documents, named after the d
 | `minutes.md`, `minutes.json` | The summary, decisions and tasks, to read or for other programs |
 | `notes.json` | [Your own notes](#your-own-notes-during-the-call), if you wrote any |
 | `tickets.json` | The Jira tickets made from the tasks, if there are any |
+| `done.json` | The tasks you have ticked in [a brief](#a-brief-before-each-meeting), if there are any |
 | `me.ogg`, `them.ogg` | Your microphone, and the computer's sound (`.m4a` on a Mac) |
 | `earlier` | The transcript and summary from before, if you had it written again |
 | `call-window.json` | Who was in the call and who was talking, moment by moment |
