@@ -41,6 +41,8 @@ export interface AppState {
   bar: boolean;
   /** recording starts and stops with the user's calls */
   auto: boolean;
+  /** the user's own words, which must be spelled right */
+  words: string[];
   /** the app opens when the user logs in, says the system */
   login: boolean;
   summary: SummaryState;
@@ -76,6 +78,9 @@ export interface Bridge {
   setStyle(style: Style): Promise<void>;
   /** use this speech model for English, and download it if it isn't here */
   setSpeech(quality: Quality): Promise<void>;
+  setWords(words: string[]): Promise<void>;
+  /** people from past meetings, to begin the list with */
+  names(): Promise<string[]>;
   /** start and stop with the user's calls */
   setAuto(on: boolean): Promise<void>;
   /** open when the user logs in */

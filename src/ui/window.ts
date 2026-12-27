@@ -17,6 +17,7 @@ import { TalkTime } from './talk';
 import { Tickets } from './tickets';
 import { ticks } from './ticks';
 import { Globe } from './globe';
+import { Words } from './words';
 import { day, length, time } from './when';
 
 const app = (window as unknown as { opendebrief: Bridge }).opendebrief;
@@ -193,6 +194,9 @@ function render(s: AppState): void {
   speech.show(s.speech, s.phase === 'setup', !!s.progress);
   $('pick').hidden = view !== 'home' || s.language !== 'en' || (s.phase !== 'idle' && s.phase !== 'setup');
   text('pick', speechLabel(s.speech, s.phase === 'setup'));
+  words.show(s.words);
+  $('spell').hidden = view !== 'home' || (s.phase !== 'idle' && s.phase !== 'setup');
+  text('spell', s.words.length ? `Your words: ${s.words.length}` : 'Add names and jargon');
   briefs.show(s.calendar, view === 'home' && s.phase !== 'starting');
   if (view === 'live' || s.phase === 'starting') briefs.close();
   $('get').hidden = view !== 'home' || s.phase !== 'idle';
@@ -219,6 +223,10 @@ function choose(t: keyof typeof tabs): void {
 }
 const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
 const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
+const words = new Words($<HTMLDialogElement>('words-box'), {
+  save: (list) => void app.setWords(list),
+  names: () => app.names(),
+});
 const tickets = new Tickets($<HTMLDialogElement>('tickets'), {
   jira: (what) => void app.jira(what),
   set: (what, value) => void app.setJira(what, value),
@@ -370,6 +378,7 @@ $('tabs').onkeydown = (e) => {
 };
 $('get').onclick = () => models.open();
 $('pick').onclick = () => speech.open();
+$('spell').onclick = () => void words.open();
 $('open').onclick = () => void app.call('open');
 $('history').onclick = () => void app.call(state?.past ? 'home' : 'past');
 let typing: number | undefined;
