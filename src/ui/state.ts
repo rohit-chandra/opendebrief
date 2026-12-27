@@ -38,6 +38,8 @@ export interface AppState {
   bar: boolean;
   /** recording starts and stops with the user's calls */
   auto: boolean;
+  /** the user's own words, which must be spelled right */
+  words: string[];
   summary: SummaryState;
   speech: SpeechState;
   jira: JiraState;
@@ -64,6 +66,9 @@ export interface Bridge {
   setModel(tier: Tier): Promise<void>;
   /** use this speech model for English, and download it if it isn't here */
   setSpeech(quality: Quality): Promise<void>;
+  setWords(words: string[]): Promise<void>;
+  /** people from past meetings, to begin the list with */
+  names(): Promise<string[]>;
   /** start and stop with the user's calls */
   setAuto(on: boolean): Promise<void>;
   setLanguage(language: string): Promise<void>;

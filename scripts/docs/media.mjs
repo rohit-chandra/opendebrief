@@ -14,7 +14,7 @@ import electron from 'electron';
 import { _electron } from 'playwright-core';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'catchup'];
+const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'catchup'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -320,6 +320,46 @@ if (old) {
   await page.locator('#history').click();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
+// the user's own words are typed in, and then written down in a call full of them
+if (wanted('words')) {
+  await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '1' }), path.join(root, 'test/words'));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const box = page.locator('#words-box');
+  const field = box.locator('input');
+  const f = film(page);
+  await wait(900);
+  await page.locator('#spell').hover();
+  await wait(400);
+  await page.locator('#spell').click();
+  await wait(4600);
+  await field.pressSequentially('OpenDebrief', { delay: 70 });
+  await field.press('Enter');
+  await wait(600);
+  await field.pressSequentially('Siobhan', { delay: 70 });
+  await field.press('Enter');
+  await wait(600);
+  await field.evaluate((e) => {
+    const d = new DataTransfer();
+    d.setData('text', 'Raffi\nPagerDuty\nKubernetes\nGrafana\nJoaquin');
+    e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
+  });
+  await wait(1800);
+  await still('words');
+  await box.locator('.close').click();
+  await wait(700);
+  await main.click();
+  await says('Stop');
+  const began = f.since();
+  await wait(19_500);
+  const { list, end } = await f.stop();
+  gif('words', { list }, 0, end, 1, [began + 1, end - 4]);
+  await main.click();
+  await says('Start listening', 150_000);
+  await page.evaluate(() => window.opendebrief.setWords([]));
+  await page.evaluate(() => window.opendebrief.call('home'));
+  await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '' }), path.join(root, 'test/call'));
+  await wait(600);
+}
 const finish = async () => {
   jira?.close?.();
   await app.close();
@@ -327,7 +367,7 @@ const finish = async () => {
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets', 'words'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

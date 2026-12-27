@@ -1,6 +1,6 @@
 # Architecture
 
-**Last updated December 25, 2026**
+**Last updated December 26, 2026**
 
 How OpenDebrief is built, for people who want to change it. For what it does, see [features.md](features.md).
 
@@ -138,6 +138,15 @@ loud as the speech so far, and rises and falls as speech does, counts as speech 
 model gives its last words about a second late. Each stretch of speech gets a
 new stream of the model, because a used one keeps up to half a second of sound and would report the next words late by that much. The spoken
 language (`src/languages.ts`) is sent at the start of each recording.
+
+**The user's own words.** `src/words.ts` helps twice, and only when there is a list:
+
+1. **Before the model writes.** The words are cut into the model's own pieces and given to sherpa-onnx, which then follows four possible texts at once
+   instead of one (`modified_beam_search`) and prefers those with a listed word (`EXPECT` in `src/engine/engine.ts`). It takes the words only when the model is
+   loaded, so a changed list loads it again at the next recording. This search can change its mind about words that a line already has, so
+   `TrackText` also remembers when the last of them was said.
+2. **After it.** `speller` puts the user's spelling where the same letters stand: "Open Debrief" becomes "OpenDebrief". It changes a word only if
+   the list has a capital inside it, if it is one long word, or if the model wrote it with a capital in the middle of a sentence.
 
 **Which speech model.** `src/model/speech.ts` lists the three, with their files and settings. English gets the one the user chose, and
 every other language Nemotron 3.5. English can also use any model that is already there, so an update of the app never stops anyone from
@@ -291,6 +300,7 @@ If the minutes are being written meanwhile, the correction waits until they are 
 | `src/main/minutes.ts` | The queue of meetings to sum up, and the choice of model |
 | `src/main/jira.ts`, `jiraWindow.ts` | The Jira account, what the window may ask of it, and making the approved tickets |
 | `src/jira` | Signing in to Atlassian, talking to its server, and what a ticket says |
+| `src/words.ts`, `src/ui/words.ts` | The user's own words: how the speech model is told, how the text is put right, and the window to edit them |
 | `src/main/find.ts` | Search and questions: reads the meetings, and runs the answerer |
 | `src/find` | Compares words, and finds lines and passages. No model |
 | `src/ask` | Questions: prompts, checks, and the process that answers |
@@ -340,7 +350,7 @@ Change one of these and both sides have to change.
 | What | Where |
 | --- | --- |
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
-| Settings (your name, whether to start and stop with your calls, the spoken language, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
+| Settings (your name, whether to start and stop with your calls, the spoken language, your own words, the floating recorder's place, the speech model for English, the summary model, meetings waiting for a summary) | `settings.json` in the app's data folder |
 | The Jira sign-in, encrypted, and the last project, board and sprint | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
 | Speech, voice and summary models | `models` in the app's data folder |
 
@@ -377,7 +387,7 @@ The transcript is written to a second file that then replaces the first, so a cr
 
 - `npm test` covers the pure parts: when a call begins and ends, names, lines, pauses, unpacking, where the floating recorder sits, and what is kept of the summary
   model's answers. `test/find.test.ts` covers search, and everything about a question but the model.
-- `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names.
+- `npm run e2e` runs the whole app with the real models and the stand-in helpers. With `E2E_CALL=test/voices` it checks voices instead of names, and with `E2E_CALL=test/words` the user's own words.
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
   `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.

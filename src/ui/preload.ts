@@ -22,6 +22,8 @@ const bridge: Bridge = {
   correct: (lines, name) => ipcRenderer.invoke('correct', lines, name),
   people: () => ipcRenderer.invoke('people'),
   setName: (name) => ipcRenderer.invoke('name', name),
+  setWords: (words) => ipcRenderer.invoke('words', words),
+  names: () => ipcRenderer.invoke('names'),
   setAuto: (on) => ipcRenderer.invoke('auto', on),
   setLanguage: (language) => ipcRenderer.invoke('language', language),
 };

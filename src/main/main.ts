@@ -10,6 +10,7 @@ import type { Correction } from '../minutes/minutes';
 import { othersIn, type CallSample } from '../names/attribute';
 import { speakerLabel } from '../transcript';
 import type { Line } from '../types';
+import { cleanWords } from '../words';
 import type { AppState } from '../ui/state';
 import { Bar } from './bar';
 import { Calls } from './calls';
@@ -48,13 +49,13 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean; auto: boolean } = (() => {
+const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean; auto: boolean; words: string[] } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; bar?: { x?: unknown; y?: unknown } | null };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; words?: unknown; bar?: { x?: unknown; y?: unknown } | null };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false, words: cleanWords(s.words) };
   } catch {
-    return { name: '', bar: null, waiting: [], tier: null, speech: usualSpeech, asked: false, auto: true };
+    return { name: '', bar: null, waiting: [], tier: null, speech: usualSpeech, asked: false, auto: true, words: [] };
   }
 })();
 function saveSettings(): void {
@@ -128,13 +129,13 @@ const history = new History();
 const cores = cpus().length;
 const loaded = new Models({
   // half the cores at most, so the call itself stays smooth
-  engine: (m) => new ModelProcess(process.env.OPENDEBRIEF_ENGINE ?? path.join(__dirname, 'engine.js'), { t: 'load', speech: filesOf(models, m), vad: vadFile(models), threads: Math.min(4, Math.max(1, Math.floor(cores / 4))) }),
+  engine: (m, words) => new ModelProcess(process.env.OPENDEBRIEF_ENGINE ?? path.join(__dirname, 'engine.js'), { t: 'load', speech: filesOf(models, m), vad: vadFile(models), threads: Math.min(4, Math.max(1, Math.floor(cores / 4))), words }),
   voices: () => (hasVoices(models) ? new ModelProcess(path.join(__dirname, 'voices.js'), { t: 'load', model: voicesFile(models), threads: cores >= 8 ? 2 : 1 }) : undefined),
   // with little memory, the summary model needs the room at once
   keepMs: totalmem() < SMALL_MEMORY ? 0 : KEEP_MS,
 });
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined) };
+const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, words: settings.words, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined) };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -245,7 +246,7 @@ async function start(by?: string): Promise<void> {
   try {
     for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Install the app again.`);
     const using = speech.now(state.language)!;
-    const { engine, voices } = loaded.take(using);
+    const { engine, voices } = loaded.take(using, settings.words);
     await askPermissions(!settings.asked);
     if (!settings.asked) {
       settings.asked = true;
@@ -257,6 +258,7 @@ async function start(by?: string): Promise<void> {
     });
     session.follow = calls;
     await session.start();
+    if (settings.words.length) session.log(`own words: ${settings.words.length}`);
     if (by) session.log(`started by itself: a call in ${by}`);
     state.phase = 'recording';
     viewing = null;
@@ -474,6 +476,18 @@ ipcMain.handle('name', (_e, name: unknown) => {
   if (typeof name !== 'string') return;
   state.name = settings.name = name.trim().slice(0, 100);
   saveSettings();
+});
+ipcMain.handle('words', (_e, list: unknown) => {
+  if (!Array.isArray(list)) return;
+  state.words = settings.words = cleanWords(list);
+  saveSettings();
+  show();
+});
+/** the names in the user's own meetings, those met most often first: the list can begin with them */
+ipcMain.handle('names', async () => {
+  const met = new Map<string, number>();
+  for (const m of await history.list(places())) for (const p of m.people) if (p !== 'You' && p !== settings.name && !/^Speaker \d+$/.test(p)) met.set(p, (met.get(p) ?? 0) + 1);
+  return [...met].sort((a, b) => b[1] - a[1]).map(([name]) => name);
 });
 ipcMain.handle('auto', (_e, on: unknown) => {
   if (typeof on !== 'boolean') return;

@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Starts and stops with your calls
+### 1. Your own words
+
+**Shipped December 26, 2026**
+
+Add the names, products and jargon of your team, and transcripts spell them your way. Type them, paste a list, or pick people from your past
+meetings. [More](docs/features.md#your-own-words)
+
+</td><td>
+
+<img src="docs/media/words.gif" width="460" alt="Names and jargon are added to a list, and the next call's transcript spells them right" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Starts and stops with your calls
 
 **Shipped December 25, 2026**
 
@@ -55,7 +70,7 @@ accounts too, because it never needs your sign-in. [More](docs/features.md#start
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Nothing missed, from the first second
+### 3. Nothing missed, from the first second
 
 **Shipped December 25, 2026**
 
@@ -70,7 +85,7 @@ to the last word, and you can already start the next one. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Jira tickets from the tasks
+### 4. Jira tickets from the tasks
 
 **Shipped December 25, 2026**
 
@@ -85,7 +100,7 @@ single sign-on such as a Microsoft work account. [More](docs/features.md#jira-ti
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Search and ask your past meetings
+### 5. Search and ask your past meetings
 
 **Shipped December 25, 2026**
 
@@ -98,21 +113,6 @@ the quotes it comes from. All on your own computer. [More](docs/features.md#sear
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Hear a line again, and correct a name
-
-**Shipped December 25, 2026**
-
-Click any line of a finished meeting to hear it. If the wrong person stands beside it, press the name and type the right one: for one line, or
-everywhere at once. The summary and its tasks follow. [More](docs/features.md#hear-a-line-again-and-correct-a-name)
-
-</td><td>
-
-<img src="docs/media/correct.gif" width="460" alt="A line is played, and then Speaker 1 becomes Priya Shah in every line" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -121,7 +121,7 @@ everywhere at once. The summary and its tasks follow. [More](docs/features.md#he
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
 3. Press **Download** to get the speech and voice models (532 MB, once, or 202 MB with the light speech model).
-4. Type your name as Teams or Zoom shows it, and check the spoken language. Keep OpenDebrief open, minimised if you like, and join your
+4. Type your name as Teams or Zoom shows it, and check the spoken language. Press **Add names and jargon** for words that are often misspelled. Keep OpenDebrief open, minimised if you like, and join your
    call: it starts by itself. You can also press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
