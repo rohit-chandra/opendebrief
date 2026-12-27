@@ -55,7 +55,22 @@ stuck on. The app picks one from the call's name, and remembers yours. [More](do
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Talk time
+### 2. Your own notes, followed up
+
+**Shipped December 26, 2026**
+
+Jot a few words during the call, such as "payment form". The summary tells you what was said about each of them, with the quote, and gives those subjects
+more room. [More](docs/features.md#your-own-notes-during-the-call)
+
+</td><td>
+
+<img src="docs/media/notes.gif" width="460" alt="During a call, payment form and backup, urgent? are typed as notes. In the summary, each note stands above what was said about it" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. Talk time
 
 **Shipped December 26, 2026**
 
@@ -70,7 +85,7 @@ too. [More](docs/features.md#talk-time)
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Starts and stops with your calls
+### 4. Starts and stops with your calls
 
 **Shipped December 25, 2026**
 
@@ -85,7 +100,7 @@ accounts too, because it never needs your sign-in. [More](docs/features.md#start
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Nothing missed, from the first second
+### 5. Nothing missed, from the first second
 
 **Shipped December 25, 2026**
 
@@ -95,21 +110,6 @@ to the last word, and you can already start the next one. [More](docs/features.m
 </td><td>
 
 <img src="docs/media/catchup.gif" width="460" alt="After Stop, the window says how much is still to be written, and the missing lines appear one by one" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Jira tickets from the tasks
-
-**Shipped December 25, 2026**
-
-Review the tasks of a meeting, change what you like, and create the ones you approve in Jira, on the board and in the sprint you choose. You sign in through your browser, with your company's
-single sign-on such as a Microsoft work account. [More](docs/features.md#jira-tickets-from-tasks)
-
-</td><td>
-
-<img src="docs/media/tickets.gif" width="460" alt="Three tasks of a meeting are reviewed and become Jira tickets" />
 
 </td></tr></table>
 
@@ -125,10 +125,11 @@ single sign-on such as a Microsoft work account. [More](docs/features.md#jira-ti
    call: it starts by itself. You can also press **Start listening**. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Without names, people are told apart by voice.
-6. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
+6. Something matters to you? Type a few words during the call, and the summary follows them up.
+7. Leave the call, or press **Stop**. The first time, choose a summary model for your computer: low, medium or high. **Past meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
-7. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
-8. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
+8. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
+9. Weeks later, open **Past meetings** and type a word, or a question and **Ask**.
 
 > [!IMPORTANT]
 > Other people on the call are not told that you are recording, and OpenDebrief starts by itself unless you turn off **Start and stop with

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { MinutesWriter } from '../src/main/minutes';
-import { keptNotes, minutesMarkdown, namedAsBefore, notesOf, readNotes, renamed, type Meeting, type Minutes } from '../src/minutes/minutes';
+import { keptNotes, minutesMarkdown, namedAsBefore, styleNotes, readNotes, renamed, type Meeting, type Minutes } from '../src/minutes/minutes';
 import { modelFile, modelOf } from '../src/minutes/model';
 import { guess, LAYOUTS, STYLES, type Style } from '../src/minutes/styles';
 import type { Line } from '../src/types';
@@ -15,7 +15,7 @@ const lines = [
   line(null, 'I will ask Ken to give you access right after this call', 2),
   line('Tom Berg', 'the offer is higher than what we had in mind', 3),
 ];
-const meeting: Meeting = { lines, people: ['You', 'Priya Shah', 'Tom Berg'], me: 'Sam Lee' };
+const meeting: Meeting = { lines, people: ['You', 'Priya Shah', 'Tom Berg'], me: 'Sam Lee', notes: [] };
 const task = { text: 'Ask Ken to give Tom access', owner: 'You', due: 'right after this call', line: 2 };
 const standup: Minutes = {
   title: 'Standup', summary: 'S', decisions: [], tasks: [task], style: 'standup',
@@ -63,7 +63,7 @@ it('puts a standup under each person, and other styles under their headings', ()
   expect(client).toContain('## Concerns\n\n- The price is too high (Tom Berg, 00:15)\n\n## Tasks');
   expect(client).not.toContain('## What they want');
   // a summary from before there were styles
-  expect(notesOf({ title: '', summary: '', tasks: [], decisions: [] })).toEqual([]);
+  expect(styleNotes({ title: '', summary: '', tasks: [], decisions: [] })).toEqual([]);
 });
 
 it('changes a corrected name in the notes too, and takes it back', () => {
@@ -71,6 +71,16 @@ it('changes a corrected name in the notes too, and takes it back', () => {
   const now = renamed(standup, change);
   expect(now.notes!.standup![0][0].text).toBe('Ana Ruiz finished the new sign in page');
   expect(namedAsBefore(now, standup)).toEqual(standup);
+});
+
+it('keeps your own notes beside those of the style', () => {
+  const both: Minutes = { ...standup, points: [{ ms: 100, note: 'sign in', text: 'Priya Shah finished it', line: 0 }] };
+  const now = renamed(both, { from: 'Priya Shah', to: 'Ana Ruiz', lines: [0], all: true });
+  expect(now.points![0]).toMatchObject({ note: 'sign in', text: 'Ana Ruiz finished it' });
+  expect(namedAsBefore(now, both)).toEqual(both);
+  const text = minutesMarkdown(both, lines);
+  expect(text.indexOf('## Your notes')).toBeGreaterThan(0);
+  expect(text.indexOf('## Person by person')).toBeGreaterThan(text.indexOf('## Your notes'));
 });
 
 describe('another style for a meeting', () => {

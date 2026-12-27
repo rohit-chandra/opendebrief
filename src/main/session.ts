@@ -8,9 +8,11 @@ import { createEchoCancel } from '../audio/aec';
 import { CALL_APPS, NameTracker, type CallState, type WatchLine } from '../names/tracker';
 import { markdown, Transcript } from '../transcript';
 import type { Language } from '../languages';
+import { withNote, type Note } from '../notes';
 import type { FromEngine, FromVoices, Line, Track } from '../types';
 import type { Engine, User, VoicesProcess } from './engineProcess';
 import { meetingFolder, replaceFile } from './folder';
+import { saveNotes } from './notes';
 import { micApps, startRecorder, watchCall, type Recorder } from './helpers';
 import { NO_MIC, NO_SOUND } from './system';
 
@@ -31,10 +33,12 @@ export interface SessionState {
   writing: boolean;
   warnings: string[];
   startedAt: number;
+  /** what the user jotted down */
+  notes: Note[];
 }
 
 /** An old meeting, as the window shows a finished one */
-export const finished = (startedAt: number, title: string | null, lines: Line[], warnings: string[]): SessionState => ({
+export const finished = (startedAt: number, title: string | null, lines: Line[], notes: Note[], warnings: string[]): SessionState => ({
   title,
   lines,
   live: { me: [], them: [] },
@@ -46,6 +50,7 @@ export const finished = (startedAt: number, title: string | null, lines: Line[],
   writing: false,
   warnings,
   startedAt,
+  notes,
 });
 
 const WARNINGS: Record<string, string> = {
@@ -104,7 +109,7 @@ export class Session {
     this.dir = dir;
     this.text = new Transcript(myNames);
     this.names = new NameTracker(() => myNames, (s) => this.log(s));
-    this.state = { title: null, lines: [], live: { me: [], them: [] }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, ready: false, behindMs: 0, writing: false, warnings: [], startedAt: now.getTime() };
+    this.state = { title: null, lines: [], live: { me: [], them: [] }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, ready: false, behindMs: 0, writing: false, warnings: [], startedAt: now.getTime(), notes: [] };
     if (blocked) {
       this.log(`could not save in ${blocked}`);
       this.warn(`OpenDebrief wasn't allowed to save in ${blocked}, so this meeting is saved in ${dir}.`);
@@ -223,6 +228,17 @@ export class Session {
     this.state.level = { me: 0, them: 0 };
     this.state.writing = true;
     return { written: Promise.all([this.engine.end(this.atEngine, { t: 'end' }), this.voices?.end(this.atVoices, { t: 'end' })]).then(() => this.wrote()) };
+  }
+
+  /** Saved while it is being typed, so that a call that ends in the middle of a note loses none of it. */
+  note(ms: number, text: string): void {
+    this.state.notes = withNote(this.state.notes, ms, text);
+    try {
+      saveNotes(this.dir, this.state.notes);
+    } catch (e) {
+      this.warn(`Could not save your notes: ${(e as Error).message}`);
+    }
+    this.changed();
   }
 
   private wrote(): void {

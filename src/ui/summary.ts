@@ -2,8 +2,9 @@
 
 import type { Ticket } from '../jira/tickets';
 import type { More, SummaryState } from '../main/minutes';
-import { board, byPerson, notesOf, ownerLabel, styleOf, type Minutes, type Note, type Task } from '../minutes/minutes';
+import { board, byPerson, ownerLabel, styleNotes, styleOf, type Minutes, type Point, type StyleNote, type Task } from '../minutes/minutes';
 import { LAYOUTS, type Heading, type Layout, type Style } from '../minutes/styles';
+import { lineAt, type Note } from '../notes';
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { el } from './el';
@@ -38,18 +39,18 @@ export class Summary {
   ) {}
 
   /** titled: the window's own title is taken, so the meeting's goes on top of the summary */
-  show(s: SummaryState, lines: readonly Line[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[]): void {
+  show(s: SummaryState, lines: readonly Line[], notes: readonly Note[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[]): void {
     const m = s.meeting;
-    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), titled, corrected, tickets.map((t) => t?.key)]);
+    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), notes, titled, corrected, tickets.map((t) => t?.key)]);
     if (key === this.key) return;
     this.key = key;
-    const drawn = m?.step === 'done' ? `${m.minutes.title} ${styleOf(m.minutes)} ${!!notesOf(m.minutes)}` : '';
+    const drawn = m?.step === 'done' ? `${m.minutes.title} ${styleOf(m.minutes)} ${!!styleNotes(m.minutes)}` : '';
     this.box.classList.toggle('fresh', drawn !== this.drawn);
     this.drawn = drawn;
     const about = m?.step === 'done' ? `${lines[0]?.startMs} ${m.minutes.title} ${styleOf(m.minutes)}` : '';
     if (about !== this.about) this.box.scrollTop = 0;
     this.about = about;
-    this.box.replaceChildren(...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.say('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
+    this.box.replaceChildren(...(m?.step === 'done' ? [] : this.noted(notes.map((n) => ({ ms: n.ms, note: n.text, text: null, line: lineAt(lines, n.ms) })), lines)), ...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.say('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
   }
 
   private content(s: SummaryState, m: SummaryState['meeting'], lines: readonly Line[], titled: boolean, tickets: readonly (Ticket | null)[]): Node[] {
@@ -71,8 +72,8 @@ export class Summary {
 
   private minutes(m: Minutes, more: More | null, s: SummaryState, lines: readonly Line[], tickets: readonly (Ticket | null)[]): Node[] {
     const layout = LAYOUTS[styleOf(m)];
-    const notes = notesOf(m);
-    const out: Node[] = [el('p', 'gist', m.summary)];
+    const notes = styleNotes(m);
+    const out: Node[] = [el('p', 'gist', m.summary), ...this.noted(m.points ?? [], lines)];
     if (!notes) out.push(...this.coming(styleOf(m), more, s));
     else if (!layout.byPerson) out.push(...this.cards(layout, notes, lines));
     const left = m.tasks.some((_, i) => !tickets[i]?.key);
@@ -114,7 +115,7 @@ export class Summary {
   }
 
   /** a card for each heading, and one line for those that nothing was said about */
-  private cards(layout: Layout, notes: readonly Note[][], lines: readonly Line[]): HTMLElement[] {
+  private cards(layout: Layout, notes: readonly StyleNote[][], lines: readonly Line[]): HTMLElement[] {
     const missing = layout.headings.filter((_, i) => !notes[i].length).map((h) => h.title.toLowerCase());
     const cards = layout.headings.flatMap((h, i) => (notes[i].length ? [this.card(h, el('ul', '', '', ...notes[i].map((n) => this.note(n, lines))))] : []));
     return [...(cards.length ? [el('div', 'cards', '', ...cards)] : []), ...(missing.length ? [el('p', 'none', `Nothing was found for: ${missing.join(', ')}.`)] : [])];
@@ -127,7 +128,7 @@ export class Summary {
   }
 
   /** a note says nearly what the line said, so only who and when stand under it */
-  private note(n: Note, lines: readonly Line[]): HTMLElement {
+  private note(n: StyleNote, lines: readonly Line[]): HTMLElement {
     const l = lines[n.line];
     const li = el('li', '', '', el('p', 'what', n.text));
     if (!l) return li;
@@ -148,6 +149,13 @@ export class Summary {
     label.role = 'status';
     const cards = el('div', 'cards coming', '', ...headings.map((h) => this.card(h, el('div', 'lines', '', el('i', '', ''), el('i', '', ''), el('i', '', '')))));
     return [label, cards];
+  }
+
+  /** your notes: your own words as they were beside the call, and below them what was said about it */
+  private noted(points: readonly Point[], lines: readonly Line[]): HTMLElement[] {
+    if (!points.length) return [];
+    const one = (p: Point) => el('li', p.text ? 'told' : '', '', el('p', 'chip', '', el('span', 'at', clock(p.ms)), el('span', '', p.note)), ...(p.text ? [el('p', 'about', p.text)] : []), this.source(p.line, lines));
+    return [el('h2', '', 'Your notes'), el('ul', 'noted', '', ...points.map(one))];
   }
 
   private chip(task: number, tickets: readonly (Ticket | null)[]): HTMLElement[] {

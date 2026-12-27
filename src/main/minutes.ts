@@ -6,13 +6,14 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
 import { fits, getModel, hasModel, modelFile, modelOf, MODELS, recommended, type Tier } from '../minutes/model';
-import { minutesMarkdown, namedAsBefore, notesOf, peopleOf, renamed, styleOf, tooShort, type Correction, type Meeting, type Minutes, type Note } from '../minutes/minutes';
+import { minutesMarkdown, namedAsBefore, styleNotes, peopleOf, renamed, styleOf, tooShort, type Correction, type Meeting, type Minutes, type StyleNote } from '../minutes/minutes';
 import { guess, isStyle, type Style } from '../minutes/styles';
 import type { FromWriter, ToWriter } from '../minutes/writer';
 import type { Fetch } from '../model/install';
 import { othersIn, type CallSample } from '../names/attribute';
 import type { Line } from '../types';
 import { replaceFile } from './folder';
+import { readNotes } from './notes';
 
 /** How far the notes for the style just picked are, while the rest of the summary is already here */
 export type More = { step: 'waiting' } | { step: 'writing'; part: number; of: number } | { step: 'failed'; why: string };
@@ -37,7 +38,7 @@ const MOST_WAITING = 20;
 /** the names of calls whose style is remembered, the latest ones */
 const MOST_CALLS = 200;
 const named = (title: string) => title.trim().toLowerCase();
-const missesNotes = (s: MinutesState) => s.step === 'done' && !notesOf(s.minutes);
+const missesNotes = (s: MinutesState) => s.step === 'done' && !styleNotes(s.minutes);
 
 export class MinutesWriter {
   readonly state: SummaryState;
@@ -186,6 +187,13 @@ export class MinutesWriter {
     return true;
   }
 
+  /** A note was written or changed. If the writer has already read this meeting, it reads it again. */
+  noted(dir: string): void {
+    if (dir !== this.at) return;
+    this.ended = this.stale = true;
+    this.child?.kill();
+  }
+
   private put(dir: string, old: Minutes, minutes: Minutes, was: readonly Line[], now: readonly Line[]): boolean {
     replaceFile(path.join(dir, 'minutes.json'), JSON.stringify(minutes, null, 2));
     const s = this.states.get(dir);
@@ -297,7 +305,7 @@ export class MinutesWriter {
     };
     at(1, 1);
     let done: Minutes | undefined;
-    let notes: Note[][] | undefined;
+    let notes: StyleNote[][] | undefined;
     let why = '';
     let said = '';
     let silent: NodeJS.Timeout | undefined;
@@ -418,5 +426,5 @@ function read(dir: string, myName: string): Meeting {
   } catch {
     /* only the people who spoke are known then */
   }
-  return { lines, people: peopleOf(lines, othersIn(samples, { myNames: myName ? [myName] : [] })), me: myName || (samples.findLast((s) => s.me)?.me ?? null) };
+  return { lines, people: peopleOf(lines, othersIn(samples, { myNames: myName ? [myName] : [] })), me: myName || (samples.findLast((s) => s.me)?.me ?? null), notes: readNotes(dir) };
 }
