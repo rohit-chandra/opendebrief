@@ -33,6 +33,7 @@ download the one you choose, and of the speech models the one for your language.
 | Meeting folder and past meetings | Keep the text and sound, and list old recordings | Plain files, no database |
 | Listen again | Plays one line of a finished meeting, and corrects who said it | The app's own audio player, no AI model |
 | Export | Makes a Word file or a PDF of a finished meeting | [docx](https://github.com/dolanmiu/docx) for Word, and Electron's own printing for PDF. No AI model |
+| Talk time | Adds up how long each person spoke in a finished meeting | The times of the lines, no AI model |
 | Summary writer | Turns the lines into a summary, decisions and tasks after the call | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf), [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) or [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), run by llama.cpp |
 | Search | Finds the lines with the words you type, in every past meeting | Plain word matching, no AI model and no index on the disk |
 | Questions | Answers a question from past meetings, with quotes | The search, and the same model as the summary writer |
@@ -296,6 +297,12 @@ can't have are left out. A meeting of three hours gave a PDF of 67 pages in unde
 
 `docx` is part of `dist/main.js`, but starts only at the first export to Word.
 
+## Talk time
+
+`src/talk.ts` adds up the lines of each person, and `src/ui/talk.ts` draws them. It is worked out in the window from the lines that are already there, and
+saved nowhere. So a corrected name counts at once, old recordings have it too, and nothing can get out of step with the transcript. Lines of one person
+that overlap count once, and two people talking at once count both.
+
 ## Where things are
 
 | Path | What it does |
@@ -319,6 +326,7 @@ can't have are left out. A meeting of three hours gave a PDF of 67 pages in unde
 | `src/main/correct.ts` | Corrected names in a finished meeting's files |
 | `src/main/export.ts` | Asks where to save an export, and prints the PDF |
 | `src/export` | What an exported meeting says, as a page and as a Word file |
+| `src/talk.ts` | How long each person spoke |
 | `src/main/sound.ts` | Gives the window the sound of the open meeting |
 | `src/main/folder.ts` | Finds a folder that can be written to, and replaces a file safely |
 | `src/main/bar.ts`, `barPlace.ts` | The floating recorder: where it sits, and when it takes clicks |

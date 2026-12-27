@@ -10,7 +10,7 @@ const p = (cls: string, text: string, tag = 'p') => `<${tag} class="${cls}" dir=
 
 function ribbon(of: Paper['ribbon']): string {
   const bars = of.map((b) => `<rect class="${ink(b.hue)}" x="${(b.from * 1000).toFixed(2)}" width="${Math.max(1.5, (b.to - b.from) * 1000).toFixed(2)}" height="10"/>`);
-  return `<svg class="ribbon" viewBox="0 0 1000 10" preserveAspectRatio="none" role="img" aria-label="Who spoke when">${bars.join('')}</svg>`;
+  return `<svg class="band" viewBox="0 0 1000 10" preserveAspectRatio="none" role="img" aria-label="Who spoke when">${bars.join('')}</svg>`;
 }
 
 /** turns: only so many turns of the transcript, for a preview */
