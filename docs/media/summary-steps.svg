@@ -60,8 +60,8 @@
 <rect x="271.75" y="268.75" width="215.5" height="72.5" rx="17.25" fill="none" stroke="url(#them)" stroke-opacity=".5" stroke-width="1.5"/>
 <rect x="285" y="285" width="40" height="40" rx="12" fill="url(#them)"/>
 <path transform="translate(293 293)" d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12z" fill="none" stroke="#0d1020" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="337" y="302" font-size="16" font-weight="650" fill="#eef0fa">Decisions</text>
-<text x="337" y="321" font-size="12.5" fill="#aab1cf">What was settled</text>
+<text x="337" y="302" font-size="16" font-weight="650" fill="#eef0fa">Decisions, notes</text>
+<text x="337" y="321" font-size="12.5" fill="#aab1cf">Each of your notes</text>
 </g>
 <g>
 <rect x="512" y="84" width="217" height="74" rx="18" fill="#171c35"/>

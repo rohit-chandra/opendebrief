@@ -3,13 +3,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { MinutesWriter } from '../src/main/minutes';
-import { byPerson, kept, minutesMarkdown, once, parts, readDecisions, readSummary, readTasks, tasksPrompt, tooShort, type Meeting } from '../src/minutes/minutes';
+import { besideNote, byPerson, kept, minutesMarkdown, notesOf, once, parts, pointOf, pointPrompt, readDecisions, readPoint, readSummary, readTasks, renamed, SUMMARY_PROMPT, summaryPrompt, tasksPrompt, tooShort, type Meeting } from '../src/minutes/minutes';
 import { modelFile, modelOf } from '../src/minutes/model';
+import { lineAt, withNote } from '../src/notes';
+import { readNotes, saveNotes } from '../src/main/notes';
 import type { Line } from '../src/types';
 
 const line = (speaker: string | null, text: string, i = 0): Line => ({ track: speaker === 'You' ? 'me' : 'them', speaker: speaker === 'You' ? null : speaker, startMs: i * 5000, endMs: i * 5000 + 4000, text });
 const lines = [line('Priya Shah', 'I will write the release notes by Friday'), line('You', 'Let me check the backup logs', 1), line(null, 'somebody should book the room', 2), line('Tom Berg', 'we agree to release on Monday', 3)];
-const meeting: Meeting = { lines, people: ['You', 'Priya Shah', 'Tom Berg'], me: 'Sam Lee' };
+const meeting: Meeting = { lines, people: ['You', 'Priya Shah', 'Tom Berg'], me: 'Sam Lee', notes: [] };
 
 describe('what the model answers', () => {
   it('is read line by line, and lines in another form are left out', () => {
@@ -116,5 +118,75 @@ describe('the queue', () => {
     w.add(a);
     await vi.waitFor(() => expect(step(a)).toBe('failed'), 5000);
     expect(w.show(a).meeting).toEqual({ step: 'failed', why: 'gpu false' });
+  });
+});
+
+describe('your own notes', () => {
+  const note = { ms: 6000, text: 'backups' };
+
+  it('are cleaned, kept in order, changed by their time, and go away without text', () => {
+    let notes = withNote([], 6000, '  backups\n ');
+    expect(notes).toEqual([note]);
+    notes = withNote(notes, 1000, 'notes');
+    expect(notes.map((n) => n.text)).toEqual(['notes', 'backups']);
+    expect(withNote(notes, 6000, 'logs').map((n) => n.text)).toEqual(['notes', 'logs']);
+    expect(withNote(notes, 1000, '  ')).toEqual([note]);
+    expect(withNote([], 1, 'x'.repeat(900))[0].text).toHaveLength(300);
+  });
+
+  it('come back from the disk, and a damaged file has none', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'od-'));
+    expect(readNotes(dir)).toEqual([]);
+    saveNotes(dir, [note]);
+    expect(readNotes(dir)).toEqual([note]);
+    writeFileSync(join(dir, 'notes.json'), JSON.stringify([null, { ms: 'x', text: 'a' }, { ms: 5 }, note]));
+    expect(readNotes(dir)).toEqual([note]);
+    writeFileSync(join(dir, 'notes.json'), '[{');
+    expect(readNotes(dir)).toEqual([]);
+  });
+
+  it('belong to the line that was being said, each to one part of a long meeting', () => {
+    expect([0, 5000, 14_000, 99_000].map((ms) => lineAt(lines, ms))).toEqual([0, 1, 2, 3]);
+    expect(lineAt([], 5)).toBe(0);
+    const notes = [0, 6000, 11_000, 99_000].map((ms) => ({ ms, text: String(ms) }));
+    // lines 1 and 2 are in both parts
+    expect(notesOf({ lines, notes }, [[0, 3], [1, 4]]).map((p) => p.map((n) => n.ms))).toEqual([[0, 6000, 11_000], [99_000]]);
+  });
+
+  it('are put to the model, which is asked the same as ever when there are none', () => {
+    expect(summaryPrompt([])).toBe(SUMMARY_PROMPT);
+    expect(summaryPrompt([note])).toContain('- backups');
+    expect(pointPrompt(meeting, note)).toContain('right after line 2: "backups"');
+  });
+
+  it('get what was said about them, or stand alone', () => {
+    const at = (answer: string) => pointOf(note, readPoint(answer), meeting, [0, 4]);
+    expect(at('[2] you check the backup logs')).toEqual({ ms: 6000, note: 'backups', text: 'You check the backup logs', line: 1 });
+    const alone = { ms: 6000, note: 'backups', text: null, line: 1 };
+    // nothing found, a line that isn't there, and something nobody said
+    for (const a of ['none', '[9] You check the backup logs', '[2] Everything costs seven hundred euros yearly']) expect(at(a)).toEqual(alone);
+    const point = at('[2] You check the backup logs');
+    expect([0, 3, 4].map((line) => besideNote({ line }, [point]))).toEqual([true, true, false]);
+    expect(besideNote({ line: 1 }, [alone])).toBe(false);
+  });
+
+  it('are in minutes.md, keep your words when a name is corrected, and are read again when one comes late', async () => {
+    const m = { title: 'T', summary: 'S', tasks: [], decisions: [], points: [{ ms: 6000, note: 'ask Priya Shah', text: 'Priya Shah writes the notes', line: 0 }, { ms: 9000, note: 'lunch', text: null, line: 1 }] };
+    expect(minutesMarkdown(m, lines)).toContain('## Your notes\n\n- **ask Priya Shah** (00:06)\n  Priya Shah writes the notes\n  > "I will write the release notes by Friday" Priya Shah, 00:00\n- **lunch** (00:09)');
+    expect(renamed(m, { from: 'Priya Shah', to: 'Ana Ruiz', lines: [0], all: true }).points![0]).toMatchObject({ note: 'ask Priya Shah', text: 'Ana Ruiz writes the notes' });
+
+    const root = mkdtempSync(join(tmpdir(), 'od-'));
+    const model = modelFile(root, modelOf('low'));
+    writeFileSync(model, '');
+    const script = join(root, 'writer.cjs');
+    writeFileSync(script, `process.on('message', (m) => setTimeout(() => process.send({ t: 'done', ms: 1, minutes: { title: m.meeting.notes.map((n) => n.text).join(), summary: 'S', tasks: [], decisions: [] } }, () => process.exit()), 300))`);
+    const dir = join(root, 'a');
+    mkdirSync(dir);
+    writeFileSync(join(dir, 'transcript.json'), JSON.stringify({ lines: [line('You', 'word '.repeat(30))] }));
+    const w = new MinutesWriter({ root, tier: 'low', script, waiting: [], myName: () => '', save: () => {}, fetch: () => Promise.reject(new Error('no network')), words: String, changed: () => {} });
+    w.add(dir);
+    saveNotes(dir, [note]);
+    w.noted(dir);
+    await vi.waitFor(() => expect(w.show(dir).meeting).toMatchObject({ step: 'done', minutes: { title: 'backups' } }), 5000);
   });
 });

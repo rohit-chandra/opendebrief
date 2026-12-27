@@ -2,7 +2,8 @@
 
 import type { Ticket } from '../jira/tickets';
 import type { SummaryState } from '../main/minutes';
-import { byPerson, ownerLabel, type Minutes } from '../minutes/minutes';
+import { byPerson, ownerLabel, type Minutes, type Point } from '../minutes/minutes';
+import { lineAt, type Note } from '../notes';
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { el } from './el';
@@ -30,12 +31,12 @@ export class Summary {
   ) {}
 
   /** titled: the window's own title is taken, so the meeting's goes on top of the summary */
-  show(s: SummaryState, lines: readonly Line[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[]): void {
+  show(s: SummaryState, lines: readonly Line[], notes: readonly Note[], titled: boolean, corrected: boolean, tickets: readonly (Ticket | null)[]): void {
     const m = s.meeting;
-    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), titled, corrected, tickets.map((t) => t?.key)]);
+    const key = JSON.stringify([m, progress(s), s.using, s.error, lines.map(speakerLabel), notes, titled, corrected, tickets.map((t) => t?.key)]);
     if (key === this.key) return;
     this.key = key;
-    this.box.replaceChildren(...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.note('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
+    this.box.replaceChildren(...(m?.step === 'done' ? [] : this.noted(notes.map((n) => ({ ms: n.ms, note: n.text, text: null, line: lineAt(lines, n.ms) })), lines)), ...this.content(s, m, lines, titled, tickets), ...(corrected && m?.step === 'done' && s.using ? [this.note('You corrected a name', 'Tasks and texts with that name are changed. To have the whole summary made again from the corrected transcript, write it again.'), this.button('Write it again', this.ways.again)] : []));
   }
 
   private content(s: SummaryState, m: SummaryState['meeting'], lines: readonly Line[], titled: boolean, tickets: readonly (Ticket | null)[]): Node[] {
@@ -56,7 +57,7 @@ export class Summary {
   }
 
   private minutes(m: Minutes, lines: readonly Line[], tickets: readonly (Ticket | null)[]): Node[] {
-    const out: Node[] = [el('p', 'gist', m.summary)];
+    const out: Node[] = [el('p', 'gist', m.summary), ...this.noted(m.points ?? [], lines)];
     const left = m.tasks.some((_, i) => !tickets[i]?.key);
     const jira = el('button', 'jira', left ? 'Create Jira tickets' : 'Jira tickets');
     jira.onclick = this.ways.tickets;
@@ -74,6 +75,13 @@ export class Summary {
     if (m.decisions.length) out.push(el('h2', '', 'Decisions'), el('ul', 'decisions', '', ...m.decisions.map((d) => el('li', '', '', el('p', 'what', d.text), this.source(d.line, lines)))));
     out.push(el('p', 'fine', 'Written by a language model, which can be wrong. Press a quote to see where it was said.'));
     return out;
+  }
+
+  /** your notes: your own words as they were beside the call, and below them what was said about it */
+  private noted(points: readonly Point[], lines: readonly Line[]): HTMLElement[] {
+    if (!points.length) return [];
+    const one = (p: Point) => el('li', p.text ? 'told' : '', '', el('p', 'chip', '', el('span', 'at', clock(p.ms)), el('span', '', p.note)), ...(p.text ? [el('p', 'about', p.text)] : []), this.source(p.line, lines));
+    return [el('h2', '', 'Your notes'), el('ul', 'noted', '', ...points.map(one))];
   }
 
   private chip(task: number, tickets: readonly (Ticket | null)[]): HTMLElement[] {
