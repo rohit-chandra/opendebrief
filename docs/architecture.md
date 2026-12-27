@@ -228,8 +228,18 @@ app. It never runs during a recording: starting one ends the writer, and that me
 - **Your own notes** are asked about one by one, in the chat that has just read their part: "what was said about that?". The answer needs a real line, and at least a
   third of its words must have been said around it. Otherwise the note stands alone (`pointOf`). The question for the summary then names the notes. Without notes, the
   model gets exactly the same questions as before.
+- **Highlights.** The model is asked stretch by stretch, about 1,800 characters of transcript at a time, for the points made there (`stretches` and
+  `highlightsPrompt`). Asked for a whole part at once, a small model filled its list from the beginning and left out the end. Each point keeps its line.
+  `minutes.json` has them as `highlights`, beside the `summary` in sentences that emails, briefs and the search read. `highlightsOf` cuts an older
+  summary, which has none, into its sentences.
+- **By itself.** A recording joins the queue when its transcript is complete, and an older one without a summary when it is opened (`want` in
+  `src/main/minutes.ts`). Without a chosen model it waits.
 - **Traced back.** A task without a real line number is dropped. If the model names one line and another has nearly all the words of the
   task, the task gets that one. A date counts only if somebody said it near that line.
+- **The right person.** Models give a task to whoever brought it up ("the payment form still fails"), although another person took it right after ("I can take the
+  payment form"). `takenAt` moves it to the line where it was taken. "I'll" and "let me" belong to the speaker. Both rules know English only.
+- **Missed or made up.** Asking for tasks stretch by stretch, as for highlights, found all 7 tasks of a 42-minute meeting instead of 5, but 24 lines that were none instead of 9.
+  So tasks are asked for once for each part, and once more for what was missed.
 - **Judged by what was said.** A small model that reads its own note ("Fix the login bug") takes it for a task, whatever was said ("I fixed it yesterday"). So the last
   question about each task shows only its line, and asks for one word: a promise, a request, a need, past, now, an idea or talk (`saidPrompt`). The first three stay. Each line has
   a question of its own, because in a list each answer leans towards the one before it. If the line only tells what is wrong, the task still stays when one of the next two lines asks for work (`isTask`).
@@ -653,6 +663,8 @@ The app never deletes a meeting for good. A folder that is put back from the tra
 - `npm run e2e:export` exports made-up meetings to Word and PDF, one of them three hours long and one in six languages. It takes 20 seconds and needs no models.
 - `npm run e2e:login` turns the switch on, starts the app with the very command on the system's list, and lets a call come. It checks that no window
   shows, that the call is recorded, and that turning it off in the system's settings is respected. CI runs it on each system.
+- `npm run e2e:summary` opens a saved meeting without a summary, and checks that its highlights and tasks appear with nothing pressed. It takes about a minute, and
+  needs the medium summary model in `OPENDEBRIEF_MODELS`.
 - `npm run e2e:guide` goes through the setup without a connection, in the smallest window, and as somebody who used the app before. It takes 15 seconds and
   needs no models. CI runs it on Ubuntu. The real download is part of `npm run e2e`.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.

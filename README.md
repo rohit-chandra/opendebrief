@@ -26,7 +26,7 @@
 </p>
 
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
-down what is said while people talk, and puts names on the lines. When the meeting ends, it writes a summary with the tasks for each
+down what is said while people talk, and puts names on the lines. When the meeting ends, it writes the key highlights and the tasks for each
 person, laid out for the kind of meeting it was. It turns the tasks you approve into Jira tickets, and can draft the follow-up email. Later you can
 search all your meetings, or ask them a question, also from OpenCode, Claude and other AI assistants. Before the next one you see what is still open. No bot joins the call.
 
@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Delete a meeting
+### 1. Key highlights, by themselves
+
+**Shipped December 27, 2026**
+
+Every recording gets its key highlights as bullet points, from the first subject to the last, with its tasks beside them. There is nothing to press, also
+for older recordings: open one, and they are written. [More](docs/features.md#summary-and-tasks)
+
+</td><td>
+
+<img src="docs/media/summary.gif" width="460" alt="A finished meeting shows its key highlights as bullet points, with the tasks of each person beside them. Pressing a quote opens the transcript at that line" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Delete a meeting
 
 **Shipped December 27, 2026**
 
@@ -55,7 +70,7 @@ computer's trash, so you can still get them back. [More](docs/features.md#delete
 
 <table><tr><td width="42%" valign="top">
 
-### 2. A sidebar, and one bar to ask in
+### 3. A sidebar, and one bar to ask in
 
 **Shipped December 27, 2026**
 
@@ -70,7 +85,7 @@ questions about whatever you are looking at, also in the middle of a call. [More
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Downloads you can watch
+### 4. Downloads you can watch
 
 **Shipped December 27, 2026**
 
@@ -85,7 +100,7 @@ joins the globe. [More](docs/features.md#downloads-you-can-watch)
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Only the tasks that matter
+### 5. Only the tasks that matter
 
 **Shipped December 27, 2026**
 
@@ -95,21 +110,6 @@ says so. [More](docs/features.md#discard-a-task)
 </td><td>
 
 <img src="docs/media/discard.gif" width="460" alt="The task Go to a match is discarded with its cross. It moves to the discarded tasks, is put back, and is discarded again" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Ask your AI assistant about your meetings
-
-**Shipped December 27, 2026**
-
-Let OpenCode, Claude Code, Codex, Cursor or another assistant on your computer look things up in your past meetings. It can read them, not change them.
-Choose yours in the setup or in **Settings**. Off until you do. [More](docs/features.md#ask-your-ai-assistant-about-your-meetings)
-
-</td><td>
-
-<img src="docs/media/assistants.gif" width="460" alt="In Settings, the reading is turned on and the command for OpenCode is copied. A moment later the window says that OpenCode has read the meetings" />
 
 </td></tr></table>
 

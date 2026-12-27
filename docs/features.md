@@ -26,7 +26,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 | [Search and ask your meetings](#search-and-ask-your-meetings) | Find any line, or ask about all meetings, one of them, or the call you are in |
 | [Hear a line again, and correct a name](#hear-a-line-again-and-correct-a-name) | Click a line to play it, press a name to put it right |
 | [Two speech models for English](#two-speech-models-for-english) | The most accurate one, or a light one for older computers |
-| [Summary and tasks](#summary-and-tasks) | What was decided, and who has to do what, when the meeting ends |
+| [Summary and tasks](#summary-and-tasks) | Key highlights as bullet points, what was decided, and who has to do what, by themselves when the meeting ends |
 | [Windows, macOS and Linux](#windows-macos-and-linux) | The same app on all three |
 | [All meetings](#all-meetings) | Every recording by week and month, narrowed down by word, person or time |
 | [Floating recorder](#floating-recorder) | Dots at the bottom of the screen while you record |
@@ -378,6 +378,7 @@ Click the subject or the text and type. Your changes are saved with the meeting.
 | Due "by Friday" | "by Friday, December 25", because it is read on another day. Only when the date is certain |
 | [Your own notes](#your-own-notes-during-the-call) | Left out, because they are yours |
 | The notes of a [summary style](#summary-styles) | Left out, because concerns or feedback aren't for everyone. Copy what you want to share |
+| The key highlights | A few sentences instead, because an email should be short |
 | A task that nobody took | Under "No owner yet" |
 | A [corrected name](#hear-a-line-again-and-correct-a-name) | Corrected too, unless you have changed the email. Then the app tells you, and **Start over** makes a new draft |
 
@@ -852,17 +853,20 @@ stretch is written down.
 
 **Shipped December 24, 2026 · Updated December 27, 2026**
 
-<img src="media/summary.gif" width="760" alt="A finished meeting shows the summary, the tasks of each person and what was decided. Pressing a quote opens the transcript beside it at that line" />
+<img src="media/summary.gif" width="760" alt="A finished meeting shows its key highlights as bullet points, with the tasks of each person beside them. Pressing a quote opens the transcript beside it at that line" />
 
-When the meeting ends, OpenDebrief writes what it was about, what was decided, and who has to do what. Tasks stand under the person who
-has to do them, with yours first.
+When the meeting ends, OpenDebrief writes its key highlights as bullet points, what was decided, and who has to do what. You press nothing.
+Tasks stand under the person who has to do them, with yours first.
 
 - **Your own notes first:** what you [jotted down during the call](#your-own-notes-during-the-call) gets more room, and an answer of its own.
+- **Highlights from start to end:** the points follow the meeting, and the small time after a point opens that line in the transcript.
 - **Every task shows its source:** press the quote under a task to see that line in the transcript.
 - **Never a guessed owner:** if the call doesn't make clear who does it, the task stands under "No owner yet".
 - **Dates** are kept as they were said, such as "by Friday".
 - **Long meetings** are read in parts of about ten minutes, so a call of an hour or more works too.
-- **Older recordings too:** open one from [All meetings](#all-meetings) and press **Write the summary**.
+- **Older recordings too:** open one from [All meetings](#all-meetings), and its summary is written by itself. A summary from before the
+  highlights shows its sentences as bullet points; **Write the summary again**, behind the three dots, makes real highlights of it.
+- **It needs a model:** until you have chosen one of the three below, nothing can be written, and the app asks for one.
 - **It never slows a call down:** the summary waits while you record, and carries on after you closed the app and opened it again.
 
 It is written by a language model on your own computer, so nothing from the meeting leaves it. You choose the model the first time, and

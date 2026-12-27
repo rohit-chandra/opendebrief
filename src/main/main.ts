@@ -552,6 +552,7 @@ async function openFolder(dir: string): Promise<void> {
   }
   const why = { some: [], none: ['Nothing was heard in this meeting.'], missing: ['The recording broke off before anything was written down. Any sound that was saved is in the folder.'] }[m.text];
   viewing = { dir: m.dir, state: finished(m.startedAt, m.title, m.lines, m.notes, why), old: true };
+  if (m.lines.length) minutes.want(m.dir);
   state.page = 'done';
   finder.leave();
   state.error = null;

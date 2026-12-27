@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { MinutesWriter } from '../src/main/minutes';
-import { besideNote, byPerson, isTask, kept, labelled, minutesMarkdown, moved, notesOf, once, parts, saidPrompt, pointOf, pointPrompt, readDecisions, readPoint, readSummary, readTasks, renamed, stillDiscarded, SUMMARY_PROMPT, summaryPrompt, tasksPrompt, tooShort, type Meeting } from '../src/minutes/minutes';
+import { besideNote, byPerson, highlightsOf, highlightsPrompt, isTask, kept, labelled, minutesMarkdown, mostPoints, moved, namedAsBefore, notesOf, once, parts, saidPrompt, pointOf, pointPrompt, readDecisions, readPoint, readSummary, readTasks, renamed, settled, stillDiscarded, stretches, SUMMARY_PROMPT, summaryPrompt, tasksPrompt, tooShort, type Meeting, type Minutes } from '../src/minutes/minutes';
 import { modelFile, modelOf } from '../src/minutes/model';
 import { lineAt, withNote } from '../src/notes';
 import { readNotes, saveNotes } from '../src/main/notes';
@@ -41,6 +41,19 @@ describe('what the model answers', () => {
     // the line where somebody takes a task often doesn't name it, and a line that has some of the words keeps it
     expect(from(3, 'Repair the payment page tomorrow')).toBe(2);
     expect(from(1, 'Fix the payment form')).toBe(0);
+  });
+
+  it('belongs to who took it, not to who brought it up', () => {
+    const said = [line('Tom Berg', 'I still see a problem with the payment form'), line('You', 'I can take the payment form. I will have a fix ready by Friday', 1), line('Tom Berg', 'Can you send me the invoice?', 2), line('You', "I'll do that, and Tom, you book the room", 3)];
+    const found = (...tasks: [number, string, string][]) => kept({ title: '', summary: '', decisions: [], tasks: tasks.map(([n, owner, text]) => ({ line: n, owner, due: '-', text })) }, { ...meeting, lines: said }, [0, 4]).tasks;
+    const who = (...tasks: [number, string, string][]) => settled(found(...tasks)).map((t) => [t.line, t.owner, t.text]);
+    expect(who([1, 'Tom Berg', 'See the problem with the payment form'])).toEqual([[1, 'You', 'See the problem with the payment form']]);
+    // the words from the line where it was taken are better
+    expect(who([1, 'Tom Berg', 'See the problem with the payment form'], [2, 'You', 'Fix the payment form'])).toEqual([[1, 'You', 'Fix the payment form']]);
+    // "I can take" is said by the owner, unless they speak to the other one
+    expect(who([2, 'Tom Berg', 'Fix the form'], [4, 'Tom Berg', 'Book the room'])).toEqual([[1, 'You', 'Fix the form'], [3, 'Tom Berg', 'Book the room']]);
+    // somebody else than the speaker was named, so it stays
+    expect(who([1, 'Priya Shah', 'Fix the payment form'])).toEqual([[0, 'Priya Shah', 'Fix the payment form']]);
   });
 
   it('is no task when it only repeats a sentence, and is judged by what was said', () => {
@@ -179,6 +192,31 @@ describe('the queue', () => {
     expect(later.show(dir('c', talk)).meeting).toEqual({ step: 'none' });
   });
 
+  it('writes the summary of an older meeting when it is opened, and only then', async () => {
+    const { w, dir, saved, step } = setup(good);
+    const talk = [...lines, line('You', 'word '.repeat(30), 4)];
+    const [old, done, broken] = [dir('old', talk), dir('done', talk), dir('broken', talk)];
+    writeFileSync(join(done, 'minutes.json'), JSON.stringify({ title: 'Mine', summary: 'S', tasks: [], decisions: [] }));
+    writeFileSync(join(broken, 'minutes.json'), '{ changed by hand');
+    expect(step(old)).toBe('none');
+    for (const d of [done, broken, old]) w.want(d);
+    expect([step(done), step(broken), saved()]).toEqual(['done', 'none', [old]]);
+    await vi.waitFor(() => expect(step(old)).toBe('done'), 5000);
+    expect(readFileSync(join(broken, 'minutes.json'), 'utf8')).toBe('{ changed by hand');
+    expect(w.show(done).meeting).toMatchObject({ minutes: { title: 'Mine' } });
+  });
+
+  it('a meeting that no longer fits in the queue gets its turn when it is opened again', () => {
+    const { w, dir, saved, step } = setup(good);
+    w.hold('recording');
+    const dirs = Array.from({ length: 21 }, (_, i) => dir(`m${i}`));
+    for (const d of dirs) w.want(d);
+    expect(saved()).not.toContain(dirs[0]);
+    expect(step(dirs[0])).toBe('none');
+    w.want(dirs[0]);
+    expect(saved()[0]).toBe(dirs[0]);
+  });
+
   it('tries again without the graphics card, then says why it failed', async () => {
     const { w, dir, step } = setup(`process.on('message', (m) => process.send({ t: 'error', message: 'gpu ' + m.gpu }, () => process.exit(1)))`);
     const a = dir('a', [line('You', 'word '.repeat(30))]);
@@ -290,5 +328,32 @@ describe('your own notes', () => {
     saveNotes(dir, [note]);
     w.noted(dir);
     await vi.waitFor(() => expect(w.show(dir).meeting).toMatchObject({ step: 'done', minutes: { title: 'backups' } }), 5000);
+  });
+});
+
+describe('the key highlights', () => {
+  const m: Minutes = { title: 'T', summary: 'Priya Shah fixed the login. It ships on May 5. Nobody took the backup.', tasks: [], decisions: [] };
+  it('of a summary from before they were written are its sentences', () => {
+    expect(highlightsOf(m)).toEqual(['Priya Shah fixed the login.', 'It ships on May 5.', 'Nobody took the backup.'].map((text) => ({ text, line: null })));
+    expect(minutesMarkdown(m, lines)).toContain('## Key highlights\n\n- Priya Shah fixed the login.\n- It ships on May 5.\n');
+  });
+  it('say where they come from, and get a corrected name', () => {
+    const now = { ...m, highlights: [{ text: 'Priya Shah writes the notes.', line: 0 }] };
+    expect(minutesMarkdown(now, lines)).toContain('- Priya Shah writes the notes. (Priya Shah, 00:00)');
+    const other = renamed(now, { from: 'Priya Shah', to: 'Ana Ruiz', lines: [0], all: true });
+    expect(other.highlights).toEqual([{ text: 'Ana Ruiz writes the notes.', line: 0 }]);
+    expect(namedAsBefore(other, now)).toEqual(now);
+  });
+  it('are asked for stretch by stretch, so that the end of a meeting is not left out', () => {
+    expect([1, 4, 8, 20].map(mostPoints)).toEqual([10, 4, 2, 2]);
+    const long = Array.from({ length: 60 }, (_, i) => line('You', 'word '.repeat(20), i));
+    for (const [span, of] of [[[0, 60], 1], [[17, 60], 4], [[0, 1], 1], [[5, 9], 20]] as const) {
+      const { spans, points } = stretches(long, [...span], of);
+      expect(spans[0][0]).toBe(span[0]);
+      expect(spans.at(-1)![1]).toBe(span[1]);
+      spans.slice(1).forEach(([from], i) => expect(from).toBe(spans[i][1]));
+      expect(spans.length * points).toBeGreaterThanOrEqual(mostPoints(of));
+    }
+    expect(highlightsPrompt([10, 20], 4)).toContain('lines 11 to 20');
   });
 });

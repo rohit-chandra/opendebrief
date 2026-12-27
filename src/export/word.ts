@@ -38,9 +38,9 @@ export async function word(m: Paper, o: { size: PageSize; ribbon: Buffer | null 
   const person = (name: string, hue: Hue) => para(name, { heading: HeadingLevel.HEADING_2 }, { color: ink(hue) });
   const s = m.summary;
   if (s) {
-    out.push(heading('Summary'), para(s.text, {}, { size: 26 }));
-    if (s.you) out.push(para(`“You” is ${s.you}.`, {}, { color: SOFT }));
     const dot = (text: string) => para(text, { numbering: { reference: 'dots', level: 0 }, spacing: { after: 60 } });
+    out.push(heading('Key highlights'), ...s.points.map(dot));
+    if (s.you) out.push(para(`“You” is ${s.you}.`, {}, { color: SOFT }));
     for (const n of s.notes) out.push(heading(n.title), ...n.items.map(dot));
     out.push(heading(s.byPerson ? 'Person by person' : 'Tasks'));
     if (!s.people.length) out.push(para(s.byPerson ? 'Nothing was reported in this meeting.' : NO_TASKS, {}, { color: SOFT }));

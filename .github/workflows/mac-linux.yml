@@ -116,6 +116,9 @@ jobs:
       - name: The whole app, from the model download to the summary
         env: { E2E_OUT: e2e, E2E_CHROME: /opt/google/chrome/chrome }
         run: scripts/linux-desktop.sh node scripts/e2e.mjs /opt/OpenDebrief/opendebrief
+      - name: A saved meeting gets its highlights and tasks by itself
+        env: { E2E_OUT: e2e-summary }
+        run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" scripts/linux-desktop.sh node scripts/e2e-summary.mjs /opt/OpenDebrief/opendebrief
       - name: Two real voices, told apart without names
         env: { E2E_OUT: e2e-voices, E2E_CALL: test/voices }
         run: OPENDEBRIEF_MODELS="$PWD/e2e/data/models" scripts/linux-desktop.sh node scripts/e2e.mjs /opt/OpenDebrief/opendebrief

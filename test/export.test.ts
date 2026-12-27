@@ -23,7 +23,7 @@ describe('what an exported meeting says', () => {
     expect(p.people.map((x) => [x.name, x.hue])).toEqual([['Priya Shah', 1], ['Sam Lee', 0], ['Speaker 2', 2]]);
     expect(p.turns!.map((t) => [t.who, t.said.map((s) => s.at)])).toEqual([['Priya Shah', ['00:00']], ['Sam Lee', ['00:05', '00:10']], ['Other side', ['00:15']], ['Speaker 2', ['00:20']]]);
     expect(p.summary!.people.map((x) => x.name)).toEqual(['Sam Lee', 'Priya Shah', 'No owner yet']);
-    expect(p.summary!.text).toBe('You and Priya Shah talked.');
+    expect(p.summary!.points).toEqual(['You and Priya Shah talked.']);
     expect(p.summary!.you).toBe('Sam Lee');
   });
 

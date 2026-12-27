@@ -87,6 +87,9 @@ if (wanted('talk')) {
     return { track: who === null ? 'me' : 'them', startMs, endMs: startMs + sec * 1000, speaker: typeof who === 'string' ? who : null, ...(typeof who === 'number' ? { voice: who } : {}), text };
   });
   writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), lines }));
+  const points = [['Four in ten people stop at the second step, where they are asked to invite their team.', 2], ['The invitation moves to the end first, and an email on the second day waits.', 8], ['One in ten people see it first, and the group looks at the numbers next Thursday.', 10]];
+  const task = (text, owner, due, line) => ({ text, owner, due, line });
+  writeFileSync(path.join(path.dirname(file), 'minutes.json'), JSON.stringify({ title: 'Plan for the new onboarding', summary: 'The invitation step moves to the end of the onboarding.', highlights: points.map(([text, line]) => ({ text, line })), decisions: [], tasks: [task('Move the invitation to the end', 'You', 'on Wednesday', 10), task('Tell the sales team', 'Speaker 2', 'tomorrow', 12), task('Update the pictures in the help pages', 'Tom Berg', null, 13)] }));
 }
 // a meeting with tasks, for tickets in a made-up Atlassian and for the follow-up email
 const jira = wanted('tickets') && (await atlassian());
@@ -628,8 +631,6 @@ if (wanted('email')) {
 // who spoke how much: a voice gets its name, and a lane leads to the transcript
 if (wanted('talk')) {
   await openPast('Onboarding plan');
-  // without a summary it opens with its transcript
-  await page.locator('#drawer .icon').click();
   const unnamed = page.locator('.talker', { hasText: 'Speaker 2' });
   await wait(800);
   const f = film(page);

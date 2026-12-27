@@ -27,8 +27,8 @@ export function page(m: Paper, turns = Infinity): string {
   out.push('</header>');
   const s = m.summary;
   if (s) {
-    out.push(part('', 'Summary', p('gist', s.text) + (s.you ? p('you', `“You” is ${s.you}.`) : '')));
     const list = (cls: string, items: readonly string[]) => `<ul class="${cls}">${items.map((d) => `<li dir="auto">${safe(d)}</li>`).join('')}</ul>`;
+    out.push(part('', 'Key highlights', list('notes', s.points) + (s.you ? p('you', `“You” is ${s.you}.`) : '')));
     for (const n of s.notes) out.push(part('', n.title, list('notes', n.items)));
     const task = (t: { text: string; due: string | null }) => `<li><span dir="auto">${safe(t.text)}</span>${t.due ? ` <span class="due" dir="auto">${safe(t.due)}</span>` : ''}</li>`;
     const step = (x: Step) => `${x.title ? `<h4>${x.title}</h4>` : ''}${x.tasks ? `<ul class="todo">${x.items.map(task).join('')}</ul>` : list('notes', x.items.map((i) => i.text))}`;

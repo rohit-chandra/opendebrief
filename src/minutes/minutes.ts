@@ -32,7 +32,10 @@ export interface Point {
 }
 export interface Minutes {
   title: string;
+  /** a few sentences, for places with room for little else, such as the brief before the next meeting */
   summary: string;
+  /** what was discussed, point by point and in order; summaries from before these were written have none */
+  highlights?: Highlight[];
   decisions: Decision[];
   tasks: Task[];
   /** tasks the person took off the list, which can be put back. They are not in `tasks`, so nothing that reads those has to know */
@@ -44,6 +47,15 @@ export interface Minutes {
   /** only in a meeting with notes */
   points?: Point[];
 }
+/** One thing that was discussed. line: null when only a sentence of the summary is known */
+export interface Highlight {
+  text: string;
+  line: number | null;
+}
+/** What a summary shows as bullet points: an older one is cut into its sentences */
+export const highlightsOf = (m: Minutes): Highlight[] =>
+  m.highlights ?? Array.from(new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(m.summary), (s) => ({ text: s.segment.trim(), line: null })).filter((h) => h.text);
+
 export const styleOf = (m: Minutes): Style => m.style ?? 'general';
 /** the notes for its style, or null while they are not written */
 export const styleNotes = (m: Minutes): StyleNote[][] | null => m.notes?.[styleOf(m)] ?? (LAYOUTS[styleOf(m)].headings.length ? null : []);
@@ -147,6 +159,38 @@ If nothing was decided, write only: none`;
 export const SUMMARY_PROMPT = `Now sum up the meeting for somebody who was not there.
 First line: a title of 3 to 7 words. Second line: 2 to 4 short sentences on what was discussed and how it ended, using people's names.`;
 
+/** This many points in a summary, spread over the parts of the meeting */
+const POINTS = 16;
+export const mostPoints = (of: number): number => Math.max(2, Math.min(10, Math.ceil(POINTS / of)));
+/** characters of transcript for each question about the key points */
+const STRETCH = 1800;
+/** A part is asked about stretch by stretch: asked for all of it at once, a small model tells everything about the beginning and
+    never gets to the end. points: how many each stretch can have */
+export function stretches(lines: readonly Line[], [from, to]: [number, number], of: number): { spans: [number, number][]; points: number } {
+  const most = mostPoints(of);
+  const size = lines.slice(from, to).map((l) => l.text.length);
+  const all = size.reduce((a, b) => a + b, 0);
+  const n = Math.max(1, Math.min(Math.ceil(all / STRETCH), Math.ceil(most / 3), to - from));
+  const spans: [number, number][] = [];
+  let start = from;
+  let read = 0;
+  size.forEach((s, i) => {
+    read += s;
+    if (spans.length < n - 1 && read >= (all * (spans.length + 1)) / n) {
+      spans.push([start, from + i + 1]);
+      start = from + i + 1;
+    }
+  });
+  if (start < to) spans.push([start, to]);
+  return { spans, points: Math.ceil(most / n) };
+}
+export function highlightsPrompt([from, to]: [number, number], points: number, notes: readonly Note[] = []): string {
+  return `Now look only at lines ${from + 1} to ${to}. What was discussed there that somebody who was not there should know? Write the ${points} most important points or fewer, each about another subject: what was said about it and how it ended. Leave out greetings, small talk and how the meeting itself went.
+One on each line, in the order of the transcript, in this form:
+[line number] one full sentence of at most 25 words, with the names, numbers and dates that came up, clear without the transcript${notes.length ? `\nThese matter most to the person who reads it, so make sure they are covered if they came up there. Do not say that there were notes:\n${listed(notes)}` : ''}
+If nothing was discussed there, write only: none`;
+}
+
 /** what one of your notes is about, in the chat that has read the transcript */
 export function pointPrompt(m: Meeting, n: Note): string {
   return `During the meeting, the person who wants these minutes wrote this note, right after line ${lineAt(m.lines, n.ms) + 1}: "${n.text}"
@@ -179,6 +223,9 @@ owner ::= ${[...people, NOBODY].map((p) => JSON.stringify(p)).join(' | ')}
 when ::= [^|\\n\\[\\]]+
 ${COMMON}`;
 export const DECISIONS_GRAMMAR = `root ::= "none" | item ("\\n" item)*
+item ::= "[" num "] " text
+${COMMON}`;
+export const highlightsGrammar = (most: number) => `root ::= "none" | item ("\\n" item){0,${most - 1}}
 item ::= "[" num "] " text
 ${COMMON}`;
 export const POINT_GRAMMAR = `root ::= "none" | "[" num "] " text
@@ -222,7 +269,28 @@ const SEEKS = /\b(some(one|body)|any(one|body))\b|\bwho (can|could|will|wants)\b
 const TAKES = /\bI('ll| will| can| could|'m going to| have to| need to)\b|\blet me\b/i;
 function ownerOf(owner: string, m: Meeting, l: Line): string | null {
   if (!m.people.includes(owner)) return null;
-  return owner === speakerLabel(l) && SEEKS.test(l.text) && !TAKES.test(l.text) ? null : owner;
+  const who = speakerLabel(l);
+  if (owner === who) return SEEKS.test(l.text) && !TAKES.test(l.text) ? null : owner;
+  // "I'll check the logs" is the speaker's own, unless they speak to or about the one the model named
+  const about = new Set(plain(l.text));
+  return takes(l) && !['you', 'we', ...plain(owner)].some((w) => about.has(w)) ? who : owner;
+}
+const takes = (l: Line) => TAKES.test(l.text) && !SEEKS.test(l.text);
+
+/** words that say nothing about the subject of a task */
+const COMMON_WORDS = new Set(['about', 'again', 'today', 'tomorrow', 'morning', 'afternoon', 'evening', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'after', 'before', 'could', 'would', 'should', 'there', 'their', 'these', 'those', 'which', 'something', 'thing', 'things', 'check', 'write', 'start', 'finish', 'ready', 'meeting']);
+/** One person brings something up, and shortly after another takes it: "the payment form still fails", "I can take the payment form". The model
+    often gives the task to the first. It belongs to the line where it was taken. */
+const TAKEN_WITHIN = 4;
+function takenAt(text: string, owner: string | null, line: number, { lines }: Meeting, to: number): number {
+  const l = lines[line];
+  if ((owner !== null && owner !== speakerLabel(l)) || takes(l)) return line;
+  const subject = plain(text).filter((w) => w.length > 4 && !COMMON_WORDS.has(w));
+  for (let i = line + 1; i < to && i <= line + TAKEN_WITHIN; i++) {
+    const said = new Set(plain(lines[i].text));
+    if (speakerLabel(lines[i]) !== speakerLabel(l) && takes(lines[i]) && subject.some((w) => said.has(w))) return i;
+  }
+  return line;
 }
 
 /** Only a time that was said near the line, and only a time: a phrase about somebody is none */
@@ -252,16 +320,22 @@ function sourceOf(text: string, named: number, { lines, people }: Meeting, [from
 }
 
 const capital = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+/** taken: it was found where it was brought up, and moved to the line where somebody took it */
+export type Found = Task & { taken?: true };
+/** What the model found in the very line where somebody took a task says better what it is than words from where it was brought up. */
+export const settled = (found: readonly Found[]): Task[] =>
+  found.filter((t) => !t.taken || !found.some((o) => !o.taken && o.line === t.line && o.owner === t.owner)).map(({ text, owner, due, line }) => ({ text, owner, due, line }));
 /** Keeps what can be traced back: an item needs a line of this part, and a date must have been said near it. */
-export function kept(a: PartAnswer, m: Meeting, [from, to]: [number, number]): Pick<Minutes, 'tasks' | 'decisions'> {
+export function kept(a: PartAnswer, m: Meeting, [from, to]: [number, number]): { tasks: Found[]; decisions: Decision[] } {
   const at = (n: number) => (Number.isInteger(n) && n > from && n <= to ? n - 1 : null);
-  const tasks: Task[] = [];
+  const tasks: Found[] = [];
   for (const t of a.tasks) {
     const named = at(t.line);
     const what = capital(t.text.trim());
     if (named === null || !what) continue;
-    const line = sourceOf(what, named, m, [from, to]);
-    const task: Task = { text: what, owner: ownerOf(t.owner, m, m.lines[line]), due: dueOf(t.due, m.lines.slice(Math.max(0, line - 3), line + 4)), line };
+    const first = sourceOf(what, named, m, [from, to]);
+    const line = takenAt(what, ownerOf(t.owner, m, m.lines[first]), first, m, to);
+    const task: Found = { text: what, owner: line === first ? ownerOf(t.owner, m, m.lines[line]) : speakerLabel(m.lines[line]), due: dueOf(t.due, m.lines.slice(Math.max(0, line - 3), line + 4)), line, ...(line === first ? {} : { taken: true }) };
     if (!copied(task, m.lines)) tasks.push(task);
   }
   const decisions = a.decisions.flatMap((d) => {
@@ -411,7 +485,7 @@ export function renamed(m: Minutes, c: Correction): Minutes {
   const whole = c.all && c.from !== 'You' && c.from !== 'Other side' ? new RegExp(`(?<![\\p{L}\\p{N}])${c.from.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'gu') : null;
   const text = (s: string) => (whole ? s.replace(whole, () => c.to) : s);
   const task = (t: Task) => ({ ...t, text: text(t.text), owner: owner(t) });
-  return { ...m, title: text(m.title), summary: text(m.summary), decisions: m.decisions.map((d) => ({ ...d, text: text(d.text) })), tasks: m.tasks.map(task), ...(m.notes ? { notes: eachStyle(m.notes, (n) => ({ ...n, text: text(n.text) })) } : {}), ...(m.points ? { points: m.points.map((p) => ({ ...p, text: p.text && text(p.text) })) } : {}), ...(m.discarded ? { discarded: m.discarded.map(task) } : {}) };
+  return { ...m, title: text(m.title), summary: text(m.summary), ...(m.highlights ? { highlights: m.highlights.map((h) => ({ ...h, text: text(h.text) })) } : {}), decisions: m.decisions.map((d) => ({ ...d, text: text(d.text) })), tasks: m.tasks.map(task), ...(m.notes ? { notes: eachStyle(m.notes, (n) => ({ ...n, text: text(n.text) })) } : {}), ...(m.points ? { points: m.points.map((p) => ({ ...p, text: p.text && text(p.text) })) } : {}), ...(m.discarded ? { discarded: m.discarded.map(task) } : {}) };
 }
 function eachStyle(notes: NonNullable<Minutes['notes']>, change: (n: StyleNote) => StyleNote): NonNullable<Minutes['notes']> {
   return Object.fromEntries(Object.entries(notes).map(([s, lists]) => [s, lists.map((list) => list.map(change))]));
@@ -423,6 +497,7 @@ export function namedAsBefore(m: Minutes, before: Minutes): Minutes {
     ...m,
     title: before.title,
     summary: before.summary,
+    ...(before.highlights ? { highlights: before.highlights } : {}),
     decisions: m.decisions.map((d, i) => ({ ...d, text: before.decisions[i].text })),
     tasks: as(m.tasks, before.tasks),
     notes: before.notes,
@@ -469,7 +544,7 @@ export const NO_TASKS = 'No tasks to assign were found in this meeting.';
 export const NO_TASKS_THEN = 'No tasks came up.';
 export function minutesMarkdown(m: Minutes, lines: readonly Line[]): string {
   const from = (i: number) => `${speakerLabel(lines[i])}, ${clock(lines[i].startMs)}`;
-  const out = [`# ${m.title}`, m.summary];
+  const out = [`# ${m.title}`, '## Key highlights', highlightsOf(m).map((h) => `- ${h.text}${h.line === null ? '' : ` (${from(h.line)})`}`).join('\n')];
   if (m.points?.length) out.push('## Your notes', m.points.map((p) => `- **${p.note}** (${clock(p.ms)})${p.text ? `\n  ${p.text}\n  > "${lines[p.line].text}" ${from(p.line)}` : ''}`).join('\n'));
   const layout = LAYOUTS[styleOf(m)];
   const notes = styleNotes(m);

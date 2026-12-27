@@ -3,7 +3,7 @@
 import { setPriority } from 'node:os';
 import type { Line } from '../types';
 import { open, type Ask } from './llama';
-import { besideNote, DECISION_LABELS, DECISIONS_GRAMMAR, DECISIONS_PROMPT, isTask, kept, keptNotes, labelled, MISSED_PROMPT, MOST_DECISIONS, notesOf, once, parts, PICK_GRAMMAR, picked, pickPrompt, POINT_GRAMMAR, pointOf, pointPrompt, readDecisions, readNotes, readPoint, readSummary, readTasks, REVIEWED_AT_ONCE, reviewGrammar, SAID_LABELS, saidPrompt, SUMMARY_GRAMMAR, SUMMARY_PROMPT, summaryPrompt, SYSTEM, tasksGrammar, tasksPrompt, transcriptPrompt, weighPrompt, wholePrompt, type Decision, type Meeting, type Minutes, type PartAnswer, type Point, type StyleNote, type Task } from './minutes';
+import { besideNote, DECISION_LABELS, DECISIONS_GRAMMAR, DECISIONS_PROMPT, highlightsGrammar, highlightsPrompt, isTask, kept, keptNotes, labelled, MISSED_PROMPT, MOST_DECISIONS, notesOf, once, parts, PICK_GRAMMAR, picked, pickPrompt, POINT_GRAMMAR, pointOf, pointPrompt, readDecisions, readNotes, readPoint, readSummary, readTasks, REVIEWED_AT_ONCE, reviewGrammar, SAID_LABELS, saidPrompt, settled, stretches, SUMMARY_GRAMMAR, SUMMARY_PROMPT, summaryPrompt, SYSTEM, tasksGrammar, tasksPrompt, transcriptPrompt, weighPrompt, wholePrompt, type Decision, type Found, type Meeting, type Minutes, type PartAnswer, type Point, type StyleNote, type Task } from './minutes';
 import { headingPrompt, LAYOUTS, type Style } from './styles';
 
 export type ToWriter = { model: string; gpu: boolean; threads: number; meeting: Meeting; style: Style; /** the rest is written: only the notes for this style */ only: boolean };
@@ -12,7 +12,7 @@ export type FromWriter = { t: 'loaded'; gpu: string; layers: number; ms: number 
 /** characters of transcript the model reads at once: about 4,000 tokens, which a small model still reads closely */
 const PART = 14_000;
 const CONTEXT = 10_240;
-const MOST_NOTES = 6;
+const MOST_NOTES = 3;
 
 const tell = (m: FromWriter) => new Promise<void>((r) => process.send!(m, () => r()));
 
@@ -64,7 +64,8 @@ async function write({ model: modelPath, gpu, threads, meeting, style, only }: T
   const points: Point[] = [];
   const of = cut.length + (cut.length > 1 ? 1 : 0);
   const answers: PartAnswer[] = [];
-  const found: Pick<Minutes, 'tasks' | 'decisions'> = { tasks: [], decisions: [] };
+  const highlights: Decision[] = [];
+  const found: { tasks: Found[]; decisions: Decision[] } = { tasks: [], decisions: [] };
   for (const [i, span] of cut.entries()) {
     await tell({ t: 'part', part: i + 1, of });
     const ask = await chat();
@@ -74,6 +75,8 @@ async function write({ model: modelPath, gpu, threads, meeting, style, only }: T
     // your own notes, one by one: each gets an answer, whatever else the model finds important
     for (const n of notes[i]) points.push(pointOf(n, readPoint(await ask(pointPrompt(meeting, n), forPoint, 160)), meeting, span));
     const a = { tasks, decisions, ...readSummary(await ask(summaryPrompt(notes[i]), forSummary, 400)) };
+    const { spans, points: room } = stretches(meeting.lines, span, cut.length);
+    for (const stretch of spans) highlights.push(...keptNotes([readNotes(await ask(highlightsPrompt(stretch, room, notes[i]), await grammar(highlightsGrammar(room)), 60 * room))], meeting, stretch)[0]);
     answers.push(a);
     // the answers about many notes of your own leave too little room in this chat
     await note(span, notes[i].length > MOST_NOTES ? undefined : ask);
@@ -98,7 +101,7 @@ async function write({ model: modelPath, gpu, threads, meeting, style, only }: T
     return words.get(l)!;
   };
   const tasks: Task[] = [];
-  for (const t of once(found.tasks)) if (await isTask(t.line, meeting.lines, judge)) tasks.push(t);
+  for (const t of once(settled(found.tasks))) if (await isTask(t.line, meeting.lines, judge)) tasks.push(t);
   const decisions = await most(await judged(once(found.decisions), (some) => weighPrompt(some, meeting.lines), ['decided'], DECISION_LABELS), undefined, (d) => besideNote(d, points));
   let { title, summary } = answers[0];
   if (cut.length > 1) {
@@ -106,7 +109,7 @@ async function write({ model: modelPath, gpu, threads, meeting, style, only }: T
     const ask = await chat();
     ({ title, summary } = readSummary(await ask(wholePrompt(meeting, answers, points), forSummary, 500)));
   }
-  await tell({ t: 'done', minutes: { title, summary, tasks, decisions, style, ...(points.length ? { points } : {}), ...(headings.length ? { notes: { [style]: await chosen() } } : {}) }, ms: Date.now() - t0 });
+  await tell({ t: 'done', minutes: { title, summary, ...(highlights.length ? { highlights: once(highlights) } : {}), tasks, decisions, style, ...(points.length ? { points } : {}), ...(headings.length ? { notes: { [style]: await chosen() } } : {}) }, ms: Date.now() - t0 });
 }
 
 process.once('message', (m: ToWriter) => {

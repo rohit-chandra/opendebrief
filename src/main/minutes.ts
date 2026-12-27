@@ -2,7 +2,7 @@
 // model, for a call to end, for the app to be opened again) are remembered by their folder.
 
 import { fork, type ChildProcess } from 'node:child_process';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
 import { fits, getModel, hasModel, modelFile, modelOf, MODELS, recommended, type Tier } from '../minutes/model';
@@ -153,7 +153,10 @@ export class MinutesWriter {
 
   /** The newest meeting is written first: it is the one being looked at. */
   add(dir: string): void {
-    this.o.waiting = [dir, ...this.o.waiting.filter((d) => d !== dir)].slice(0, MOST_WAITING);
+    const all = [dir, ...this.o.waiting.filter((d) => d !== dir)];
+    this.o.waiting = all.slice(0, MOST_WAITING);
+    // these start again when somebody opens them
+    for (const d of all.slice(MOST_WAITING)) this.states.delete(d);
     this.save();
     const s = this.states.get(dir);
     if (s?.step === 'done') this.styles.set(dir, styleOf(s.minutes));
@@ -162,6 +165,12 @@ export class MinutesWriter {
     // other minutes are coming, and what was before a correction says nothing about them
     this.before.delete(dir);
     this.next();
+  }
+
+  /** This meeting was opened. If it never got a summary, because there was no model yet or it is from before there were summaries, it gets one now. */
+  want(dir: string): void {
+    // a file that can't be read may have been changed by hand, so it is left alone
+    if (this.look(dir).step === 'none' && !existsSync(path.join(dir, 'minutes.json'))) this.add(dir);
   }
 
   /** This meeting is being deleted: nothing more is written about it. Says whether it was still waiting for its summary. */
@@ -459,7 +468,7 @@ function saved(dir: string): MinutesState {
 export function savedMinutes(dir: string): Minutes | null {
   try {
     const m = JSON.parse(readFileSync(path.join(dir, 'minutes.json'), 'utf8')) as Partial<Minutes>;
-    if (typeof m.title === 'string' && (m.style === undefined || isStyle(m.style)) && typeof m.summary === 'string' && Array.isArray(m.tasks) && Array.isArray(m.decisions)) return m as Minutes;
+    if (typeof m.title === 'string' && (m.style === undefined || isStyle(m.style)) && typeof m.summary === 'string' && (m.highlights === undefined || Array.isArray(m.highlights)) && Array.isArray(m.tasks) && Array.isArray(m.decisions)) return m as Minutes;
   } catch {
     /* there is none, or it can't be read */
   }

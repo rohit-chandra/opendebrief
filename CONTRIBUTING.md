@@ -16,6 +16,7 @@ npm run e2e:jira      # Jira tickets, with a made-up Atlassian: no models needed
 npm run e2e:assistants  # an AI assistant looks something up: no models needed
 npm run e2e:export    # Word and PDF files from made-up meetings: no models needed
 OPENDEBRIEF_MODELS=FOLDER npm run e2e:login   # opening with the computer: the switch, and a start without a window
+npm run e2e:summary   # highlights and tasks of a saved meeting, by themselves: needs OPENDEBRIEF_MODELS with the medium summary model
 npm run e2e:email     # the follow-up email: no models needed
 npm run e2e:delete    # deleting a meeting, into this computer's real trash: no models needed
 npm run e2e:brief     # the brief before a meeting, with a made-up Microsoft: no models needed

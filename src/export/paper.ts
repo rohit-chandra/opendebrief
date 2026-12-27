@@ -1,7 +1,7 @@
 // What an exported meeting says, before it becomes a page or a Word file. Someone reads it who was not there and doesn't
 // have the app, so "You" becomes the user's name wherever it is certain.
 
-import { board, byPerson, ownerLabel, styleNotes, styleOf, type Minutes, type Task } from '../minutes/minutes';
+import { board, byPerson, highlightsOf, ownerLabel, styleNotes, styleOf, type Minutes, type Task } from '../minutes/minutes';
 import { LAYOUTS } from '../minutes/styles';
 import { talkTime } from '../talk';
 import { clock, speakerLabel } from '../transcript';
@@ -43,7 +43,8 @@ export interface Paper {
   /** who spoke when: from and to are parts of the meeting, 0 to 1 */
   ribbon: { from: number; to: number; hue: Hue }[];
   summary: {
-    text: string;
+    /** the key highlights */
+    points: string[];
     /** what the meeting's style has beside the tasks, such as "Concerns" in a client call */
     notes: { title: string; items: string[] }[];
     byPerson: boolean;
@@ -87,7 +88,8 @@ export function paper(m: Source, parts: Parts): Paper {
   const notes = min && styleNotes(min);
   const layout = min && LAYOUTS[styleOf(min)];
   const standup = !!layout?.byPerson && !!notes;
-  const texts = min ? [min.summary, ...min.decisions.map((d) => d.text), ...min.tasks.map((t) => t.text), ...(notes ?? []).flat().map((n) => n.text)].join('\n') : '';
+  const points = min ? highlightsOf(min).map((h) => h.text) : [];
+  const texts = min ? [...points, ...min.decisions.map((d) => d.text), ...min.tasks.map((t) => t.text), ...(notes ?? []).flat().map((n) => n.text)].join('\n') : '';
   const turns: Turn[] = [];
   if (parts.transcript)
     for (const l of m.lines) {
@@ -105,7 +107,7 @@ export function paper(m: Source, parts: Parts): Paper {
     people,
     ribbon,
     summary: min && {
-      text: min.summary,
+      points,
       notes: standup || !notes ? [] : layout!.headings.map((h, i) => ({ title: h.title, items: notes[i].map((n) => n.text) })).filter((n) => n.items.length),
       byPerson: standup,
       people: standup
