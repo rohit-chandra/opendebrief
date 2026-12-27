@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Downloads you can watch](#downloads-you-can-watch) | A globe of light forms as a model arrives, with the percentage in it |
 | [Talk time](#talk-time) | How much each person spoke, and when |
 | [Starts and stops with your calls](#starts-and-stops-with-your-calls) | Records a Teams, Zoom or Meet call from joining to leaving, without a click |
 | [Nothing missed](#nothing-missed) | Recorded from the first second, and written down to the last word |
@@ -26,6 +27,24 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Downloads you can watch
+
+**Shipped December 26, 2026**
+
+<img src="media/download.gif" width="760" alt="The medium summary model is downloaded: points of light fly in and form a globe, others write the percentage in front of it, and at the end the number joins the globe" />
+
+While a model is downloaded, its card shows a small globe of light that forms as the model arrives. Some of its points write the
+percentage. When everything is here, the number joins the globe, the globe glows once, and the model is ready to use.
+
+- **For every model:** the summary models, the speech models, and the first download, where the large globe in the main window does the same.
+- **How much is left:** the card of a model says how much has arrived, and after a few seconds about how long it still takes.
+- **Smooth on any connection:** the points fly at their own speed, so a slow or uneven download doesn't make them stutter.
+- **With less motion:** if your system is set to reduce motion, the globe shows how far the download is without moving.
+
+You can close the window meanwhile. The download goes on, and the main window says how far it is.
+
+*The middle of this GIF is sped up.*
 
 ## Talk time
 
@@ -275,7 +294,7 @@ microphone or the others. A corrected voice is not recognised in the next meetin
 
 ## Two speech models for English
 
-**Shipped December 25, 2026**
+**Shipped December 25, 2026 · Updated December 26, 2026**
 
 <img src="media/speech.gif" width="760" alt="The speech model for English is changed from Most accurate to Light" />
 
@@ -308,7 +327,7 @@ stretch is written down.
 
 ## Summary and tasks
 
-**Shipped December 24, 2026**
+**Shipped December 24, 2026 · Updated December 26, 2026**
 
 <img src="media/summary.gif" width="760" alt="The Summary tab shows the tasks of each person and what was decided. Pressing a quote shows it in the transcript" />
 
@@ -565,7 +584,7 @@ The computer's sound means all of it: music or a video that you play during the 
 
 ## Speech model on your computer
 
-**Shipped December 24, 2026 · Updated December 25, 2026**
+**Shipped December 24, 2026 · Updated December 26, 2026**
 
 <img src="media/setup.gif" width="760" alt="The speech and voice models are downloaded once, and then the app is ready" />
 
@@ -583,7 +602,7 @@ choose one.
 The speech model is NVIDIA's Nemotron Speech Streaming for English, or [X-ASR](#two-speech-models-for-english) if you choose the light one,
 and NVIDIA's Nemotron 3.5 for other languages. The voice model is NVIDIA's Nemotron 3 Diarization. All are compact versions that run on the processor. No graphics card is needed.
 
-*This GIF is sped up.*
+*The unpacking and a part of the download are sped up in this GIF.*
 
 ## A folder for each meeting
 

@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Talk time
+### 1. Downloads you can watch
+
+**Shipped December 26, 2026**
+
+A globe of light forms while a model is downloaded, and some of its points write the percentage. When the model is here, the number
+joins the globe. [More](docs/features.md#downloads-you-can-watch)
+
+</td><td>
+
+<img src="docs/media/download.gif" width="460" alt="Points of light form a globe with the percentage in front of it, until the model is ready" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Talk time
 
 **Shipped December 26, 2026**
 
@@ -55,7 +70,7 @@ too. [More](docs/features.md#talk-time)
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Starts and stops with your calls
+### 3. Starts and stops with your calls
 
 **Shipped December 25, 2026**
 
@@ -70,7 +85,7 @@ accounts too, because it never needs your sign-in. [More](docs/features.md#start
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Nothing missed, from the first second
+### 4. Nothing missed, from the first second
 
 **Shipped December 25, 2026**
 
@@ -85,7 +100,7 @@ to the last word, and you can already start the next one. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Jira tickets from the tasks
+### 5. Jira tickets from the tasks
 
 **Shipped December 25, 2026**
 
@@ -95,21 +110,6 @@ single sign-on such as a Microsoft work account. [More](docs/features.md#jira-ti
 </td><td>
 
 <img src="docs/media/tickets.gif" width="460" alt="Three tasks of a meeting are reviewed and become Jira tickets" />
-
-</td></tr></table>
-
-<table><tr><td width="42%" valign="top">
-
-### 5. Search and ask your past meetings
-
-**Shipped December 25, 2026**
-
-Type a word and see every line that has it. Or ask, such as "What did we decide about pricing?", and get a short answer with
-the quotes it comes from. All on your own computer. [More](docs/features.md#search-and-ask-your-past-meetings)
-
-</td><td>
-
-<img src="docs/media/ask.gif" width="460" alt="A question about past meetings gets a short answer with a quote. Pressing the quote opens the transcript at that line" />
 
 </td></tr></table>
 

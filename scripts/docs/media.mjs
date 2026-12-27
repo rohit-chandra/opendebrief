@@ -3,6 +3,7 @@
 //   npm run docs:media                       everything
 //   npm run docs:media -- live floating      only these pictures, so a pull request changes no others
 // Set OPENDEBRIEF_MODELS to a folder that has the models, or they are downloaded (532 MB), which also films `setup`.
+// `download` fetches the medium summary model (3.3 GB) while it is filmed.
 // `search`, `ask` and `talk` are about made-up earlier meetings, and need no recording. `ask` and `summary` need the medium summary model too, and `summary` downloads it if it isn't there (3.3 GB).
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -14,7 +15,7 @@ import electron from 'electron';
 import { _electron } from 'playwright-core';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'setup', 'home', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'talk', 'catchup'];
+const NAMES = ['hero', 'setup', 'home', 'download', 'calls', 'speech', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'search', 'ask', 'voices', 'correct', 'tickets', 'talk', 'catchup'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -141,10 +142,15 @@ function film(target, options = {}) {
 
 const ffmpeg = (args) => promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
 const PALETTE = 'split[a][b];[a]palettegen=max_colors=200:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle';
-/** a film of the main window, [from, to] in seconds. wait: a stretch in it when nothing happens, shown 4 times as fast */
-function gif(name, { list }, from, to, speed = 1, wait = null) {
+/** films in which a globe forms change everywhere all the time: fewer colours and pictures keep them small */
+const BUSY = ['setup', 'download'];
+const FEW_COLOURS = 'split[a][b];[a]palettegen=max_colors=48:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle';
+/** a film of the main window, [from, to] in seconds. quick: stretches in it when little happens, as [from, to, how many times as fast] */
+function gif(name, { list }, from, to, speed = 1, quick = []) {
   if (!wanted(name)) return;
-  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${wait && wait[1] > wait[0] ? `,setpts='(T-0.75*clip(T-${wait[0] - from},0,${wait[1] - wait[0]}))/TB'` : ''},fps=${speed > 2 ? 8 : 12},scale=760:-1:flags=lanczos,${PALETTE}`;
+  const time = quick.filter(([a, b, times]) => b > a && times > 1).map(([a, b, times]) => `-${1 - 1 / times}*clip(T-${a - from},0,${b - a})`).join('');
+  const busy = BUSY.includes(name);
+  const filter = `trim=${from}:${to},setpts=(PTS-STARTPTS)/${speed}${time ? `,setpts='(T${time})/TB'` : ''},fps=${speed > 2 ? 8 : busy ? 10 : 12},scale=760:-1:flags=lanczos,${busy ? FEW_COLOURS : PALETTE}`;
   jobs.push(ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-filter_complex', filter, path.join(media, `${name}.gif`)]));
 }
 const still = (name, height = 720) => wanted(name) && page.screenshot({ path: path.join(media, `${name}.png`), clip: { x: 0, y: 0, width: 760, height } });
@@ -171,13 +177,33 @@ if ((await main.textContent()).startsWith('Download')) {
   const f = film(page);
   await wait(1500);
   await main.click();
+  await Promise.race([says('Unpacking', 540_000), page.locator('#error:visible').waitFor({ timeout: 540_000 })]);
+  const unpacks = f.since();
   await Promise.race([says('Start listening', 540_000), page.locator('#error:visible').waitFor({ timeout: 540_000 })]);
   if (await page.locator('#error').isVisible()) throw new Error(await page.locator('#error').innerText());
-  await wait(1500);
+  const ready = f.since();
+  await wait(3000);
   const { list, end } = await f.stop();
-  gif('setup', { list }, 0, end, Math.max(1, end / 9));
+  console.log(`setup: unpacking from ${unpacks.toFixed(1)} to ${ready.toFixed(1)} s`);
+  gif('setup', { list }, 0, end, 1, [[8, unpacks - 4, (unpacks - 12) / 2], [unpacks + 2.5, ready - 0.5, 40]]);
 }
 await wait(600);
+// a summary model is downloaded, at the speed of this computer's connection
+if (wanted('download')) {
+  const f = film(page);
+  await wait(800);
+  await page.locator('#get').click();
+  await wait(1500);
+  await page.locator('#models button[data-tier="medium"]').click();
+  await page.locator('#models .using button[data-tier="medium"]').waitFor({ timeout: 900_000 });
+  const here = f.since();
+  await wait(1500);
+  const { list, end } = await f.stop();
+  console.log(`download: ${end.toFixed(1)} s`);
+  gif('download', { list }, 0, end, 1, [[9, here - 7, (here - 16) / 4]]);
+  await page.keyboard.press('Escape');
+  await wait(600);
+}
 if (wanted('home')) {
   const f = film(page);
   await wait(6000);
@@ -371,7 +397,7 @@ if (old) {
     await wait(3000);
     const { list, end } = await f.stop();
     console.log(`the model took ${(answered - asked).toFixed(1)} s to begin its answer; the film shows the wait at up to 4 times the speed`);
-    gif('ask', { list }, 0, end, 1, [asked + 1, answered - 0.5]);
+    gif('ask', { list }, 0, end, 1, [[asked + 1, answered - 0.5, 4]]);
   }
   await page.locator('#history').click();
   await wait(800);
@@ -385,7 +411,7 @@ const finish = async () => {
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'speech', 'search', 'ask', 'tickets', 'talk'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'download', 'speech', 'search', 'ask', 'tickets', 'talk'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

@@ -12,7 +12,7 @@ header { flex: none; height: 40px; display: flex; align-items: center; gap: 9px;
 
 /* what the app has to say, and the globe: large before a call, small beside the time during one. #room is
    where it goes, and src/ui/globe.ts puts its canvas there */
-#globe { position: fixed; z-index: -1; pointer-events: none; view-transition-name: globe; }
+#globe { position: fixed; width: 0; height: 0; z-index: -1; pointer-events: none; view-transition-name: globe; }
 #stage { position: relative; flex: none; min-height: 116px; display: flex; flex-direction: column; view-transition-name: stage; }
 #room { position: absolute; top: -28px; right: 26px; width: 116px; height: 116px; }
 #words { position: relative; padding: 6px 28px 0; }
@@ -213,6 +213,12 @@ dialog p { margin: 6px 0 0; color: var(--soft); font-size: 14px; text-wrap: pret
 .tier > :not(button) { grid-column: 1; }
 .tier button { grid-column: 2; grid-row: 1 / 4; min-width: 92px; background: var(--hover); }
 .tier button:not(:disabled):hover { background: var(--accent); color: var(--ink); }
+.tier.loading { position: relative; overflow: hidden; }
+.tier.loading > :not(.forming) { position: relative; z-index: 1; }
+.tier.loading .needs { color: var(--fg); }
+.tiers:has(.loading) button { opacity: 0.45; }
+.tier .forming { grid-column: 2; grid-row: 1 / 4; position: relative; width: 156px; height: 92px; margin-block: -4px; outline: none; }
+.forming canvas { position: absolute; width: 0; height: 0; pointer-events: none; }
 .tag { margin-left: 10px; color: var(--accent-hover); font-size: 13px; font-weight: 500; }
 dialog .close { display: block; margin-left: auto; background: var(--hover); }
 
