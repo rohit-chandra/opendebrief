@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Priya Shah",
+    "track": "them",
+    "start": 1500,
+    "end": 5285,
+    "text": "Morning. Kubernetes is on the new version, and Siobhan moved the dashboards to Grafana."
+  },
+  {
+    "name": "Priya Shah",
+    "track": "them",
+    "start": 6885,
+    "end": 9938,
+    "text": "The customer signed today, so Raffi will send them the plan for OpenDebrief."
+  },
+  {
+    "name": "Priya Shah",
+    "track": "them",
+    "start": 11538,
+    "end": 14278,
+    "text": "If you see an alert in PagerDuty, please tell Joaquin."
+  }
+]

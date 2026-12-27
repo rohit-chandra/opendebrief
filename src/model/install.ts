@@ -42,7 +42,14 @@ export const missingBytes = (root: string, speech: Archive): number => [speech, 
 export type Progress = { step: 'download'; bytes: number } | { step: 'unpack' };
 export type Fetch = (url: string, init: { headers: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
 
-export async function install(root: string, speech: Archive, o: { fetch: Fetch; extractScript: string; onProgress(p: Progress): void; signal?: AbortSignal }): Promise<void> {
+/** the download under way: another one waits for it, because both can need the same files */
+let last: Promise<unknown> = Promise.resolve();
+export function install(...args: Parameters<typeof fetchAll>): Promise<void> {
+  const mine = last.then(() => fetchAll(...args));
+  last = mine.catch(() => {});
+  return mine;
+}
+async function fetchAll(root: string, speech: Archive, o: { fetch: Fetch; extractScript: string; onProgress(p: Progress): void; signal?: AbortSignal }): Promise<void> {
   await fs.mkdir(root, { recursive: true });
   const vad = vadFile(root);
   let before = 0;

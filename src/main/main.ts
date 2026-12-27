@@ -3,27 +3,34 @@ import { isTier, type Tier } from '../minutes/model';
 import { existsSync, mkdirSync, promises as fs, readFileSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
+import { isWay, type Way } from '../email/email';
 import { languageOf, type Language } from '../languages';
 import { hasVoices, install, missingBytes, vadFile, voicesFile, type Fetch } from '../model/install';
-import { filesOf, isQuality, type Quality } from '../model/speech';
+import { filesOf, isQuality, type Quality, type SpeechModel } from '../model/speech';
 import type { Correction } from '../minutes/minutes';
+import { isStyle, type Style } from '../minutes/styles';
 import { othersIn, type CallSample } from '../names/attribute';
 import { speakerLabel } from '../transcript';
 import type { Line } from '../types';
+import { cleanWords } from '../words';
 import type { AppState } from '../ui/state';
 import { Bar } from './bar';
+import { calendarAccount } from './calendarWindow';
 import { Calls } from './calls';
 import type { Spot } from './barPlace';
 import { cleanName, setSpeakers, speakerFor, suggestions } from './correct';
-import { ModelProcess } from './engineProcess';
+import { ModelProcess, type Engine, type VoicesProcess } from './engineProcess';
+import { exporter } from './export';
 import { allowNames } from './helpers';
 import { Finder } from './find';
 import { History, readMeeting } from './history';
 import { jiraAccount } from './jiraWindow';
+import { followUp } from './emailWindow';
 import { byLogin, followMove, openAtLogin, openedAtLogin, opensAtLogin } from './login';
-import { MinutesWriter } from './minutes';
+import { MinutesWriter, readForMinutes, savedMinutes } from './minutes';
 import { CALL_APPS } from '../names/tracker';
 import { KEEP_MS, Models } from './models';
+import { Recordings, tracksOf } from './recordings';
 import { finished, Session, type SessionState } from './session';
 import { answer, soundsIn } from './sound';
 import { Speech } from './speech';
@@ -49,13 +56,13 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; speech: Quality; language?: Language; asked: boolean; auto: boolean } = (() => {
+const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; styles: [call: string, style: Style][]; speech: Quality; language?: Language; asked: boolean; auto: boolean; words: string[]; email: boolean; emailWay: Way; /** the guided setup was gone through. Unknown until the first start of a version that has one */ setUp?: boolean } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; bar?: { x?: unknown; y?: unknown } | null };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; styles?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; words?: unknown; email?: unknown; emailWay?: unknown; setUp?: unknown; bar?: { x?: unknown; y?: unknown } | null };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, styles: Array.isArray(s.styles) ? s.styles.filter((x): x is [string, Style] => Array.isArray(x) && typeof x[0] === 'string' && isStyle(x[1])) : [], speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false, words: cleanWords(s.words), email: s.email === true, emailWay: isWay(s.emailWay) ? s.emailWay : 'app', setUp: typeof s.setUp === 'boolean' ? s.setUp : undefined };
   } catch {
-    return { name: '', bar: null, waiting: [], tier: null, speech: usualSpeech, asked: false, auto: true };
+    return { name: '', bar: null, waiting: [], tier: null, styles: [], speech: usualSpeech, asked: false, auto: true, words: [], email: false, emailWay: 'app' };
   }
 })();
 function saveSettings(): void {
@@ -72,8 +79,10 @@ const minutes = new MinutesWriter({
   script: path.join(__dirname, 'writer.mjs'),
   node: plainNode,
   waiting: settings.waiting,
+  styles: settings.styles,
   myName: () => settings.name,
-  save: (waiting, tier) => {
+  save: (waiting, tier, styles) => {
+    settings.styles = styles;
     settings.waiting = waiting;
     settings.tier = tier;
     saveSettings();
@@ -111,9 +120,46 @@ const jira = jiraAccount({
   data,
   raise: () => raise(),
   changed: () => show(),
+  meeting: () => summedUp(),
+});
+
+const email = followUp({
+  on: settings.email,
+  way: settings.emailWay,
+  people: (dir) => {
+    try {
+      const { me, people } = readForMinutes(dir, settings.name);
+      return { me, others: people.filter((p) => p !== 'You') };
+    } catch {
+      return { me: settings.name || null, others: [] };
+    }
+  },
+  keep: (on, way) => {
+    settings.email = on;
+    settings.emailWay = way;
+    saveSettings();
+  },
+  changed: () => show(),
+});
+
+const calendar = calendarAccount({
+  data,
+  root,
+  window: () => win,
+  raise: () => raise(),
+  changed: () => show(),
+  myName: () => settings.name,
+  meetings: () => history.list(places()),
+  free: () => free() && !writing.size,
+});
+
+exporter({
+  root,
+  window: () => win,
   meeting: () => {
-    const m = viewing && minutes.show(viewing.dir).meeting;
-    return viewing && m?.step === 'done' ? { dir: viewing.dir, title: viewing.state.title ?? m.minutes.title, startedAt: viewing.state.startedAt, lines: viewing.state.lines, minutes: m.minutes } : null;
+    if (!viewing || viewing.state.writing) return null;
+    const m = minutes.show(viewing.dir).meeting;
+    return { dir: viewing.dir, title: viewing.state.title, startedAt: viewing.state.startedAt, lines: viewing.state.lines, minutes: m?.step === 'done' ? m.minutes : null, me: settings.name };
   },
 });
 
@@ -125,17 +171,58 @@ const writing = new Set<Session>();
 const SMALL_MEMORY = 12 * 2 ** 30;
 /** the finished meeting in the window: the one that just ended, or an old one */
 let viewing: { dir: string; state: SessionState; old: boolean; last?: { change: Correction; speakers: Map<number, string | null>; kept: boolean } } | null = null;
+/** the finished meeting in the window, once it has its summary */
+function summedUp() {
+  const m = viewing && !viewing.state.writing && minutes.show(viewing.dir).meeting;
+  return viewing && m && m.step === 'done' ? { dir: viewing.dir, title: viewing.state.title ?? m.minutes.title, startedAt: viewing.state.startedAt, lines: viewing.state.lines, minutes: m.minutes } : null;
+}
 const history = new History();
 const cores = cpus().length;
+const newEngine = (m: SpeechModel, threads: number, words: string[]): Engine => new ModelProcess(process.env.OPENDEBRIEF_ENGINE ?? path.join(__dirname, 'engine.js'), { t: 'load', speech: filesOf(models, m), vad: vadFile(models), threads, words });
+const newVoices = (): VoicesProcess | undefined => (hasVoices(models) ? new ModelProcess(path.join(__dirname, 'voices.js'), { t: 'load', model: voicesFile(models), threads: cores >= 8 ? 2 : 1 }) : undefined);
 const loaded = new Models({
   // half the cores at most, so the call itself stays smooth
-  engine: (m) => new ModelProcess(process.env.OPENDEBRIEF_ENGINE ?? path.join(__dirname, 'engine.js'), { t: 'load', speech: filesOf(models, m), vad: vadFile(models), threads: Math.min(4, Math.max(1, Math.floor(cores / 4))) }),
-  voices: () => (hasVoices(models) ? new ModelProcess(path.join(__dirname, 'voices.js'), { t: 'load', model: voicesFile(models), threads: cores >= 8 ? 2 : 1 }) : undefined),
+  engine: (m, words) => newEngine(m, Math.min(4, Math.max(1, Math.floor(cores / 4))), words),
+  voices: newVoices,
   // with little memory, the summary model needs the room at once
   keepMs: totalmem() < SMALL_MEMORY ? 0 : KEEP_MS,
 });
+/** sound that is already there: a meeting's recording once more, or a file from elsewhere */
+const recordings = new Recordings({
+  temp: path.join(data, 'unfinished'),
+  places,
+  recorder: exe('opendebrief-audio'),
+  myName: () => settings.name,
+  model: (l) => speech.now(l)!,
+  getModels: async (l, part, signal) => {
+    if (speech.now(l)) return;
+    const wanted = speech.wanted(l);
+    const bytes = missingBytes(models, wanted);
+    await install(models, wanted, { fetch: ((url, init) => net.fetch(url, init)) as Fetch, extractScript: path.join(__dirname, 'extract.js'), signal, onProgress: (p) => part(p.step === 'download' ? p.bytes / bytes : 1) });
+    need();
+  },
+  // its own processes: the ones for calls answer in the order they were asked, and a call can't wait for an hour of old sound
+  load: (m) => ({ engine: newEngine(m, Math.min(4, Math.max(1, Math.floor(cores / 2))), settings.words), voices: newVoices() ?? null }),
+  // a call comes first, and then its text and summary
+  free: () => free() && !writing.size && (totalmem() < SMALL_MEMORY || !minutes.waiting),
+  busy: (on) => {
+    if (totalmem() >= SMALL_MEMORY) return;
+    if (on) minutes.hold('file');
+    else minutes.release('file');
+  },
+  settled: (dir) => !(viewing?.dir === dir && jira.state.sending.length),
+  written: (dir, how) => {
+    jira.forget(dir);
+    if (how === 'back') minutes.reread(dir);
+    else minutes.restart(dir);
+    if (viewing?.dir === dir) void showAgain(dir);
+    else if (state.past) void past();
+  },
+  words: (e) => words(e),
+  changed: () => show(),
+});
 let bar: Bar | undefined;
-const state: AppState = { os, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined) };
+const state: AppState = { os, guide: null, phase: 'setup', download: 0, progress: null, error: null, name: settings.name, language: 'auto', folder: null, meeting: null, old: false, sound: { me: false, them: false }, corrected: null, past: null, find: finder.state, bar: false, auto: settings.auto, login: false, words: settings.words, summary: minutes.show(undefined), speech: speech.show('auto'), jira: jira.show(undefined, undefined), calendar: calendar.account.state, email: email.show(null, ''), recordings: recordings.state, text: 0 };
 /** the voices could not be downloaded, so people record without them until the next start */
 let noVoicesYet = false;
 /** what this language needs: after the choice of a language or a model, and at the start */
@@ -174,6 +261,7 @@ function show(): void {
     state.summary = minutes.show(viewing?.dir);
     state.speech = speech.show(state.language);
     state.jira = jira.show(viewing?.dir, state.summary.meeting?.step === 'done' ? state.summary.meeting.minutes.tasks : undefined);
+    state.email = email.show(state.phase === 'recording' || state.phase === 'stopping' ? null : summedUp(), settings.name);
     if (win && !win.isDestroyed()) win.webContents.send('state', state);
     const m = state.meeting;
     bar?.update({ phase: barPhase(), began, startedAt: m?.startedAt ?? 0, level: m?.level ?? { me: 0, them: 0 } });
@@ -188,9 +276,11 @@ let ending: 'saved' | 'saving' | 'failed' | null = null;
 let began = false;
 const BEGAN_MS = 6000;
 const barPhase = () => ending ?? (state.phase === 'stopping' ? 'saving' : 'recording');
+/** follow the calls, if the user wants that. Nothing is recorded before they were asked */
+const listen = () => calls.turn(settings.auto && !!settings.setUp);
 const raise = () => {
   closing = false;
-  calls.turn(settings.auto);
+  listen();
   win?.show();
   if (win?.isMinimized()) win.restore();
   win?.focus();
@@ -244,11 +334,12 @@ async function start(by?: string): Promise<void> {
   state.error = null;
   minutes.hold('recording');
   finder.close();
+  calendar.hush();
   show();
   try {
     for (const f of [exe('opendebrief-audio'), exe('opendebrief-callwindow')]) if (!existsSync(f)) throw new Error(`${path.basename(f)} is missing. Security software may have removed it. Install the app again.`);
     const using = speech.now(state.language)!;
-    const { engine, voices } = loaded.take(using);
+    const { engine, voices } = loaded.take(using, settings.words);
     await askPermissions(!settings.asked);
     if (!settings.asked) {
       settings.asked = true;
@@ -260,10 +351,11 @@ async function start(by?: string): Promise<void> {
     });
     session.follow = calls;
     await session.start();
+    if (settings.words.length) session.log(`own words: ${settings.words.length}`);
     if (by) session.log(`started by itself: a call in ${by}`);
     state.phase = 'recording';
     viewing = null;
-    state.past = null;
+    state.past = state.guide = null;
     ending = null;
     bar?.hide();
     bar?.show(win);
@@ -346,7 +438,7 @@ let closing = false;
 async function finish(): Promise<void> {
   // no call starts a recording any more
   calls.turn(false);
-  while (closing && (!free() || writing.size)) {
+  while (closing && (!free() || writing.size || recordings.busy)) {
     // also a recording that begins while the window is out of sight
     await stop();
     if (closing) win?.hide();
@@ -366,10 +458,35 @@ async function past(): Promise<void> {
   show();
 }
 
+/** the meeting in the window has another text */
+async function showAgain(dir: string): Promise<void> {
+  const m = await readMeeting(dir);
+  if (!m || viewing?.dir !== dir) return;
+  viewing = { dir, state: finished(m.startedAt, m.title, m.lines, m.notes, []), old: true };
+  state.text++;
+  show();
+}
+
+/** What the user presses about recordings. The window can name only the meeting it shows, or the one just made ready. */
+function recordingsDo(what: unknown): void {
+  const { ready } = recordings.state;
+  if (what === 'again') {
+    if (viewing && !viewing.state.writing && free() && tracksOf(viewing.dir).length) recordings.again({ dir: viewing.dir, title: viewing.state.title ?? savedMinutes(viewing.dir)?.title ?? new Date(viewing.state.startedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }), startedAt: viewing.state.startedAt });
+  } else if (what === 'back') {
+    const dir = recordings.state.asking ? viewing?.dir : ready?.dir;
+    if (dir) recordings.back(dir);
+  } else if (what === 'forget') recordings.forget();
+  else if (what === 'cancel') recordings.cancel();
+  else if (what === 'away') recordings.putAway();
+  else if (what === 'open' && ready) {
+    recordings.putAway();
+    void openFolder(ready.dir);
+  }
+}
+
 async function openMeeting(dir: unknown): Promise<void> {
-  // only what the list showed, so the window can't have any other folder read or opened
-  const row = state.past?.find((m) => m.dir === dir);
-  if (!row) return;
+  // only what the list or a brief showed, so the window can't have any other folder read or opened
+  if (typeof dir !== 'string' || !free() || !(state.past?.some((m) => m.dir === dir) || calendar.account.has(dir))) return;
   const unfinished = [...writing].find((s) => s.dir === dir);
   if (unfinished) {
     viewing = { dir: unfinished.dir, state: unfinished.state, old: false };
@@ -377,11 +494,14 @@ async function openMeeting(dir: unknown): Promise<void> {
     state.error = null;
     return show();
   }
-  const m = await readMeeting(row.dir);
+  await openFolder(dir);
+}
+async function openFolder(dir: string): Promise<void> {
+  const m = await readMeeting(dir);
   if (!free()) return;
   if (!m) {
     await past();
-    state.error = `This meeting can't be read any more: ${row.dir}`;
+    state.error = `This meeting can't be read any more: ${dir}`;
     return show();
   }
   const why = { some: [], none: ['Nothing was heard in this meeting.'], missing: ['The recording broke off before anything was written down. Any sound that was saved is in the folder.'] }[m.text];
@@ -453,6 +573,12 @@ ipcMain.handle('note', (_e, meeting: unknown, ms: unknown, text: unknown) => {
 ipcMain.handle('undo', () => undo());
 ipcMain.handle('people', () => people());
 ipcMain.handle('ready', () => show());
+ipcMain.handle('bring', (_e, file: unknown) => typeof file === 'string' && file && free() && recordings.bring(file));
+ipcMain.handle('recordings', (_e, what: unknown) => recordingsDo(what));
+ipcMain.handle('begin', (_e, id: unknown, a: { title?: unknown; startedAt?: unknown; language?: unknown } | null) => {
+  if (typeof id !== 'number' || typeof a?.title !== 'string' || !Number.isFinite(a.startedAt)) return;
+  recordings.begin(id, { title: a.title.replace(/\s+/g, ' ').trim().slice(0, 200), startedAt: a.startedAt as number, language: languageOf(a.language, app.getLocale()) });
+});
 ipcMain.handle('setup', () => setup());
 ipcMain.handle('start', () => start());
 ipcMain.handle('stop', () => stop());
@@ -470,6 +596,7 @@ ipcMain.handle('speech', (_e, quality: unknown) => {
   return done;
 });
 ipcMain.handle('open', () => viewing && shell.openPath(viewing.dir));
+ipcMain.handle('style', (_e, style: unknown) => isStyle(style) && viewing && !viewing.state.writing && free() && minutes.pick(viewing.dir, style));
 ipcMain.handle('again', () => viewing && !viewing.state.writing && state.phase === 'idle' && minutes.add(viewing.dir));
 /** nothing is being recorded, or about to be */
 const free = () => state.phase === 'idle' || state.phase === 'setup';
@@ -479,6 +606,7 @@ ipcMain.handle('home', () => {
   if (!free()) return;
   viewing = state.past = null;
   finder.close();
+  void calendar.account.look();
   show();
 });
 ipcMain.handle('name', (_e, name: unknown) => {
@@ -486,11 +614,23 @@ ipcMain.handle('name', (_e, name: unknown) => {
   state.name = settings.name = name.trim().slice(0, 100);
   saveSettings();
 });
+ipcMain.handle('words', (_e, list: unknown) => {
+  if (!Array.isArray(list)) return;
+  state.words = settings.words = cleanWords(list);
+  saveSettings();
+  show();
+});
+/** the names in the user's own meetings, those met most often first: the list can begin with them */
+ipcMain.handle('names', async () => {
+  const met = new Map<string, number>();
+  for (const m of await history.list(places())) for (const p of m.people) if (p !== 'You' && p !== settings.name && !/^Speaker \d+$/.test(p)) met.set(p, (met.get(p) ?? 0) + 1);
+  return [...met].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+});
 ipcMain.handle('auto', (_e, on: unknown) => {
   if (typeof on !== 'boolean') return;
   state.auto = settings.auto = on;
   saveSettings();
-  calls.turn(on);
+  listen();
   show();
 });
 ipcMain.handle('login', (_e, on: unknown) => {
@@ -509,6 +649,19 @@ ipcMain.handle('language', (_e, language: unknown) => {
   state.language = settings.language = languageOf(language, app.getLocale());
   saveSettings();
   need();
+  show();
+});
+ipcMain.handle('guide', () => {
+  if (!free()) return;
+  state.guide = 'again';
+  viewing = state.past = null;
+  show();
+});
+ipcMain.handle('guided', () => {
+  state.guide = null;
+  settings.setUp = true;
+  saveSettings();
+  listen();
   show();
 });
 ipcMain.handle('window', () => {
@@ -538,6 +691,12 @@ app.whenReady().then(() => {
   protocol.handle('sound', (r) => answer(viewing?.dir, r.url, r.headers.get('range')));
   state.language = languageOf(settings.language, app.getLocale());
   need();
+  // whoever has the models already used the app before it had a guided setup
+  if (settings.setUp === undefined) {
+    settings.setUp = state.phase === 'idle';
+    saveSettings();
+  }
+  if (!settings.setUp) state.guide = 'first';
   followMove();
   state.login = opensAtLogin();
   if (os === 'linux') allowNames(exe('opendebrief-callwindow'));
@@ -551,7 +710,7 @@ app.whenReady().then(() => {
     wayland,
   );
   // out of the way, unless there is something to do first: without its models the app can't record
-  const quiet = openedAtLogin() && state.phase !== 'setup';
+  const quiet = openedAtLogin() && state.phase !== 'setup' && !state.guide;
   win = new BrowserWindow({
     show: !quiet,
     width: 760,
@@ -581,18 +740,23 @@ app.whenReady().then(() => {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.on('close', (e) => {
     // the recording is finished and all its text saved first, out of sight
-    if (state.phase !== 'recording' && state.phase !== 'stopping' && !writing.size) return;
+    if (state.phase !== 'recording' && state.phase !== 'stopping' && !writing.size && !recordings.busy) return;
     e.preventDefault();
     if (closing) return;
     closing = true;
     void finish();
   });
   // the app ends with this window; the floating recorder must not keep it running
-  win.on('closed', () => bar?.destroy());
+  win.on('closed', () => {
+    bar?.destroy();
+    recordings.close();
+    calendar.close();
+  });
   void win.loadFile(path.join(root, 'ui', 'index.html'));
   // meetings that were still waiting when the app was closed
   minutes.next();
-  calls.turn(settings.auto);
+  listen();
+  void calendar.account.start();
 });
 app.on('window-all-closed', () => {
   calls.turn(false);

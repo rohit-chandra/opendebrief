@@ -196,7 +196,7 @@ function services() {
   const builder = node(220, 768, 560, 'lines', 'Transcript builder', 'Joins the words, voices and names, with a line for each speaker', 'app');
   const live = node(left, 912, w, 'wave', 'Live transcript', 'Lines appear as people talk', 'me');
   const files = node(mid, 912, w, 'folder', 'Meeting folder', 'Text and sound, on your disk', 'them');
-  const past = node(right, 912, w, 'restart', 'Past meetings', 'Find and read an old one', 'app');
+  const past = node(right, 912, w, 'restart', 'Past meetings', 'Find, read or export one', 'app');
   const summary = service(mid, 1074, w, 'bolt', 'Summary writer', 'Runs the one model you choose', 'them', [
     ['AI model', 'Qwen3.5 2B', 'Low: Alibaba, 1.3 GB'],
     ['AI model', 'Gemma 4 E2B', 'Medium: Google, 3.3 GB'],
@@ -211,9 +211,12 @@ function services() {
   const review = service(right, 1400, w, 'check', 'Ticket review', 'You approve each one', 'app', [['Built with', 'The app’s window', 'Title, person and day']]);
   const connect = service(mid, 1400, w, 'branch', 'Jira connection', 'Sends what you approved', 'them', [['Built with', 'OAuth 2.1 and MCP', 'Company single sign-on']]);
   const jira = node(left, 1428, 250, 'box', 'Your company’s Jira', 'On Atlassian’s cloud', 'calm');
+  const calendar = node(left, 1614, 250, 'box', 'Your calendar', 'Microsoft 365 or Google', 'calm');
+  const reader = service(mid, 1586, w, 'window', 'Calendar reader', 'Titles, times and guests', 'them', [['Built with', 'OAuth 2.0, or iCal', 'Company single sign-on']]);
+  const brief = service(right, 1586, w, 'people', 'Brief', 'Who, last time, open tasks', 'app', [['Built with', 'Your past meetings', 'Rules, no AI model']]);
   const down = { from: 'bottom', to: 'top' };
-  return picture(1556, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks, the answers to questions, listening to a line again, and Jira tickets', {
-    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [892, 'What you get'], [1054, 'After the call'], [1380, 'Leaves your computer, if you connect Jira']].map(([y, t]) => label(left, y, t)).join(''),
+  return picture(1742, 'The services of OpenDebrief and the models they use, from the call to the saved transcript, the summary and the tasks, the answers to questions, listening to a line again, Jira tickets, and the brief before the next meeting', {
+    back: [[36, 'What it hears and sees'], [372, 'On your computer'], [892, 'What you get'], [1054, 'After the call'], [1380, 'Leaves your computer, if you connect Jira'], [1566, 'Before the next call, if you connect your calendar']].map(([y, t]) => label(left, y, t)).join(''),
     flows: [
       flow(mic, echo, 'me', { ...down, a: -25 }),
       flow(sound, echo, 'them', { ...down, a: -110, b: 75 }),
@@ -236,8 +239,10 @@ function services() {
       flow(minutes, review, 'app', { ...down, label: 'the tasks' }),
       flow(review, connect, 'app', { from: 'left', to: 'right' }),
       flow(connect, jira, 'them', { from: 'left', to: 'right' }),
+      flow(calendar, reader, 'them'),
+      flow(reader, brief, 'app'),
     ],
-    cards: [mic, sound, win, calls, echo, speech, voices, names, builder, live, files, past, ask, summary, again, minutes, review, connect, jira],
+    cards: [mic, sound, win, calls, echo, speech, voices, names, builder, live, files, past, ask, summary, again, minutes, review, connect, jira, calendar, reader, brief],
   });
 }
 
@@ -285,7 +290,7 @@ const lineJourney = () =>
 const summarySteps = () =>
   journey('A transcript becomes tasks in four steps: split, ask, check, then write', [
     ['1', 'Split', 'app', [['lines', 'Transcript', 'Every line'], ['box', 'Parts', 'About 10 minutes'], ['restart', 'Overlap', 'Three shared lines']]],
-    ['2', 'Ask', 'them', [['people', 'Tasks', 'Who does what'], ['restart', 'Missed any?', 'A second look'], ['bolt', 'Decisions, notes', 'Each of your notes']]],
+    ['2', 'Ask', 'them', [['people', 'Tasks', 'Asked for twice'], ['bolt', 'Decisions, notes', 'Each of your notes'], ['lines', 'Style', 'What it adds']]],
     ['3', 'Check', 'app', [['text', 'Source line', 'Must be real'], ['name', 'Owner, date', 'As they were said'], ['check', 'Really a task?', 'One at a time']]],
     ['4', 'Write', 'me', [['text', 'Summary', 'Of the whole call'], ['name', 'Tasks', 'For each person'], ['folder', 'Files', 'minutes.md, .json']]],
   ]);
@@ -298,12 +303,36 @@ const nothingMissed = () =>
     ['4', 'Rest', 'me', [['lines', 'Summary', 'Once text is done'], ['people', 'Models stay', '5 minutes more'], ['check', 'Memory', '1.1 GB given back']]],
   ]);
 
+const fileSteps = () =>
+  journey('A file becomes a meeting in four steps: choose it, read its sound, write it down, then keep both texts', [
+    ['1', 'Choose', 'app', [['down', 'Drop a file', 'Sound or video'], ['restart', 'Or redo one', 'A saved meeting'], ['name', 'Title and day', 'From the file']]],
+    ['2', 'Read', 'me', [['window', 'Hidden page', 'Reads this file only'], ['wave', 'One clock', 'Holes are silence'], ['bolt', 'Never ahead', '10 s at most']]],
+    ['3', 'Write down', 'them', [['text', 'Words, voices', 'As in a call'], ['mic', 'A call begins?', 'The file waits'], ['people', 'Old names', 'Stay on lines']]],
+    ['4', 'Keep', 'me', [['folder', 'A meeting', 'Like the others'], ['restart', 'Text before', 'In earlier/1'], ['check', 'Summary', 'And the tasks']]],
+  ]);
+
 const jiraSteps = () =>
   journey('Tasks become Jira tickets in four steps: sign in once, review, create, then keep', [
     ['1', 'Sign in once', 'app', [['window', 'Your browser', 'Atlassian’s page'], ['people', 'Your company', 'Single sign-on'], ['check', 'You allow it', 'For your site']]],
     ['2', 'Review', 'me', [['lines', 'Tick or untick', 'Each task'], ['name', 'Person', 'Exact names only'], ['text', 'Title and day', 'Change anything']]],
     ['3', 'Create', 'them', [['branch', 'One by one', 'Never twice'], ['text', 'With the words', 'Or without them'], ['restart', 'Refused?', 'You see why']]],
     ['4', 'Keep', 'me', [['check', 'Ticket number', 'Beside the task'], ['folder', 'tickets.json', 'In the folder'], ['window', 'One click', 'Opens it in Jira']]],
+  ]);
+
+const emailSteps = () =>
+  journey('A follow-up email in four steps: turn it on, a draft after each call, you check it, and you send it from your own email', [
+    ['1', 'Turn on', 'app', [['check', 'One switch', 'Off until you do'], ['lines', 'Every summary', 'Old ones too'], ['window', 'No sign-in', 'Nothing to connect']]],
+    ['2', 'Draft', 'them', [['text', 'Summary', 'And decisions'], ['people', 'Tasks', 'Under each name'], ['name', 'Your name', 'Instead of “You”']]],
+    ['3', 'Check', 'me', [['text', 'Change it', 'Click and type'], ['bolt', 'Hints', 'If a name is missing'], ['folder', 'email.json', 'Keeps your changes']]],
+    ['4', 'Send', 'app', [['window', 'Your own email', 'App or browser'], ['people', 'Add people', 'You choose who'], ['check', 'Press Send', 'Only you can']]],
+  ]);
+
+const briefSteps = () =>
+  journey('A calendar becomes a brief in four steps: connect once, match, look up, then show', [
+    ['1', 'Connect once', 'app', [['window', 'Your browser', 'Microsoft’s page'], ['people', 'Your company', 'Single sign-on'], ['branch', 'Or a link', 'Google, Outlook']]],
+    ['2', 'Match', 'them', [['text', 'Same title', 'Sprint 8, Sprint 9'], ['people', 'Same people', 'At least half'], ['name', 'Never guessed', 'Full names only']]],
+    ['3', 'Look up', 'me', [['restart', 'Last time', 'Summary, decisions'], ['check', 'Open tasks', 'From 45 days'], ['folder', 'On your disk', 'Nothing is sent']]],
+    ['4', 'Show', 'app', [['window', 'Main window', 'The next meeting'], ['bolt', 'A small card', '5 minutes before'], ['check', 'Tick a task', 'It stays done']]],
   ]);
 
 const askSteps = () =>
@@ -369,8 +398,11 @@ const make = {
   'line-journey': lineJourney,
   'summary-steps': summarySteps,
   'nothing-missed': nothingMissed,
+  'file-steps': fileSteps,
   'jira-steps': jiraSteps,
+  'email-steps': emailSteps,
   'ask-steps': askSteps,
+  'brief-steps': briefSteps,
   echo,
   resilience,
   builds,

@@ -4,9 +4,7 @@
 //
 // The app registers itself at each sign-in, so there is no secret in this open source code (OAuth 2.1 with PKCE, RFC 7591).
 
-import { createHash, randomBytes } from 'node:crypto';
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { challenge, listen, random } from '../signin/listen';
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -29,8 +27,14 @@ export interface Keys {
 export class SignedOut extends Error {}
 
 const SCOPES = ['read:me', 'read:account', 'offline_access', 'read:jira:agent-interface', 'write:jira:agent-interface'];
-const WAIT_MS = 10 * 60_000;
 const ANSWER_MS = 30_000;
+
+const BACK = {
+  host: '127.0.0.1',
+  path: '/callback',
+  failed: 'Jira was not connected',
+  why: (error: string, more: string) => (error === 'access_denied' ? 'Access was not allowed on the Atlassian page. If your company has to approve OpenDebrief first, ask your Atlassian admin.' : `Atlassian refused the sign-in: ${more}`),
+};
 
 const text = (x: unknown): string | null => (typeof x === 'string' && x ? x : null);
 
@@ -75,52 +79,12 @@ export async function discover(fetch: Fetch, server: string): Promise<Places> {
   throw new Error('Atlassian did not say how to sign in.');
 }
 
-/** what the browser shows after the sign-in */
-const page = (title: string, more: string) => `<!doctype html><html lang="en"><meta charset="utf-8"><title>OpenDebrief</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#0d1020;color:#eef0fa;font:17px/1.5 system-ui,sans-serif}h1{margin:0;font-size:30px}p{margin:8px 24px;color:#aab1cf}</style>
-<h1>${title}</h1><p>${more}</p></html>`;
-
-/** Waits on this computer for the browser to come back with a code. */
-async function listen(state: string, stop: AbortSignal): Promise<{ address: string; code: Promise<string> }> {
-  let done!: (code: string) => void;
-  let fail!: (e: Error) => void;
-  const code = new Promise<string>((ok, no) => ([done, fail] = [ok, no]));
-  code.catch(() => {});
-  const server: Server = createServer((q, a) => {
-    const url = new URL(q.url ?? '/', 'http://127.0.0.1');
-    const say = (status: number, title: string, more: string) => a.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', connection: 'close' }).end(page(title, more));
-    // anything else on this computer can call this address, so only the answer to this sign-in counts
-    if (url.pathname !== '/callback' || url.searchParams.get('state') !== state) return void say(404, 'Nothing here', 'Start the sign-in from OpenDebrief.');
-    const got = url.searchParams.get('code');
-    if (got) {
-      say(200, 'Almost done', 'You can close this page and go back to OpenDebrief.');
-      return done(got);
-    }
-    say(200, 'Jira was not connected', 'You can close this page and go back to OpenDebrief.');
-    const why = url.searchParams.get('error_description') ?? url.searchParams.get('error') ?? 'no reason given';
-    fail(new Error(url.searchParams.get('error') === 'access_denied' ? 'Access was not allowed on the Atlassian page. If your company has to approve OpenDebrief first, ask your Atlassian admin.' : `Atlassian refused the sign-in: ${why.slice(0, 200)}`));
-  });
-  await new Promise<void>((ok, no) => server.once('error', no).listen(0, '127.0.0.1', ok));
-  const timer = setTimeout(() => fail(new Error('Nobody signed in for 10 minutes. Try again.')), WAIT_MS);
-  const aborted = () => fail(new Error('cancelled'));
-  if (stop.aborted) aborted();
-  stop.addEventListener('abort', aborted);
-  const end = () => {
-    clearTimeout(timer);
-    stop.removeEventListener('abort', aborted);
-    server.close();
-  };
-  void code.then(end, end);
-  return { address: `http://127.0.0.1:${(server.address() as AddressInfo).port}/callback`, code };
-}
-
-const random = () => randomBytes(32).toString('base64url');
 
 export async function signIn(fetch: Fetch, server: string, open: (url: string) => void, stop: AbortSignal, now = Date.now): Promise<Keys> {
   const places = await discover(fetch, server);
   const [state, verifier] = [random(), random()];
   const quit = new AbortController();
-  const { address, code } = await listen(state, AbortSignal.any([stop, quit.signal]));
+  const { address, code } = await listen(state, AbortSignal.any([stop, quit.signal]), BACK);
   try {
     // the port is another one each time, and Atlassian accepts only the exact address the app registered
     const client = await json(fetch, places.register, {
@@ -132,7 +96,7 @@ export async function signIn(fetch: Fetch, server: string, open: (url: string) =
     if (!id) throw new Error(`Atlassian did not accept OpenDebrief (${client.status}${text(client.body.error_description) ? `: ${client.body.error_description}` : ''}).`);
     if (stop.aborted) throw new Error('cancelled');
     const url = new URL(places.authorize);
-    for (const [k, v] of Object.entries({ response_type: 'code', client_id: id, redirect_uri: address, scope: SCOPES.join(' '), state, resource: places.resource, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' })) url.searchParams.set(k, v);
+    for (const [k, v] of Object.entries({ response_type: 'code', client_id: id, redirect_uri: address, scope: SCOPES.join(' '), state, resource: places.resource, code_challenge: challenge(verifier), code_challenge_method: 'S256' })) url.searchParams.set(k, v);
     open(url.href);
     const keys = { client: id, secret: client.body.token_endpoint_auth_method === 'none' ? undefined : (text(client.body.client_secret) ?? undefined), tokenUrl: places.token, revokeUrl: places.revoke, resource: places.resource };
     return await ask(fetch, keys, { grant_type: 'authorization_code', code: await code, redirect_uri: address, code_verifier: verifier }, now);

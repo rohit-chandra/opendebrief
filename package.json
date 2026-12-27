@@ -17,7 +17,11 @@
     "package:linux": "npm run build && node scripts/build-helpers.mjs linux-x64 && node scripts/package.mjs linux-x64",
     "e2e": "npm run build && node scripts/e2e.mjs",
     "e2e:jira": "npm run build && node scripts/e2e-jira.mjs",
+    "e2e:export": "npm run build && node scripts/e2e-export.mjs",
+    "e2e:guide": "npm run build && node scripts/e2e-guide.mjs",
     "e2e:login": "npm run build && node scripts/e2e-login.mjs",
+    "e2e:email": "npm run build && node scripts/e2e-email.mjs",
+    "e2e:brief": "npm run build && node scripts/e2e-brief.mjs",
     "docs:media": "npm run build && node scripts/docs/media.mjs",
     "docs:diagrams": "node scripts/docs/diagrams.mjs",
     "docs:check": "node scripts/docs/check.mjs"
@@ -25,6 +29,7 @@
   "devDependencies": {
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "@types/node": "22.20.8",
+    "docx": "9.16.2",
     "electron": "45.8.2",
     "esbuild": "0.28.2",
     "playwright-core": "1.66.1",
@@ -33,6 +38,8 @@
   },
   "dependencies": {
     "@ennuicastr/webrtcaec3.js": "0.3.0",
+    "ical.js": "2.2.1",
+    "mediabunny": "1.66.8",
     "node-llama-cpp": "3.22.5",
     "onnxruntime-node": "1.31.1",
     "sherpa-onnx-node": "2.0.4",
