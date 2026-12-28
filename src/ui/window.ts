@@ -238,7 +238,7 @@ function render(s: AppState): void {
     text('call', callText(s));
     $('call').title = `Microphone: ${m.mic ?? 'the usual one'}`;
   }
-  const warnings = !m || (view !== 'live' && view !== 'done') ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : []), ...(view === 'done' && m.writing ? [`Still writing down the last ${left(m.behindMs)}. You can start your next call meanwhile, or close the window: nothing is lost.`] : [])];
+  const warnings = !m || (view !== 'live' && view !== 'done') ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [m.lighter ? `Catching up: the text is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost.` : `This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : []), ...(view === 'done' && m.writing ? [`Still writing down the last ${left(m.behindMs)}. You can start your next call meanwhile, or close the window: nothing is lost.`] : [])];
   if (warnings.join('\n') !== [...$('warnings').children].map((p) => p.textContent).join('\n')) $('warnings').replaceChildren(...warnings.map((w) => el('p', '', w)));
   $('from-file').hidden = view !== 'past' || !canBring(s);
   strip.show(s.recordings, view, view === 'done' ? s.folder : null);

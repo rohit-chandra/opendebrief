@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Key highlights, by themselves
+### 1. Live text on slower computers
+
+**Shipped December 28, 2026**
+
+When your computer can't keep up with the most accurate speech model, the light one takes over in the middle of the call. The text catches
+up, no words are lost, and your next calls start with it. [More](docs/features.md#live-text-on-slower-computers)
+
+</td><td>
+
+<img src="docs/media/takeover.gif" width="460" alt="The live text falls 21 seconds behind. Then the light speech model takes over, and the missing lines appear while the call goes on" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Key highlights, by themselves
 
 **Shipped December 27, 2026**
 
@@ -55,7 +70,7 @@ for older recordings: open one, and they are written. [More](docs/features.md#su
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Delete a meeting
+### 3. Delete a meeting
 
 **Shipped December 27, 2026**
 
@@ -70,7 +85,7 @@ computer's trash, so you can still get them back. [More](docs/features.md#delete
 
 <table><tr><td width="42%" valign="top">
 
-### 3. A sidebar, and one bar to ask in
+### 4. A sidebar, and one bar to ask in
 
 **Shipped December 27, 2026**
 
@@ -85,7 +100,7 @@ questions about whatever you are looking at, also in the middle of a call. [More
 
 <table><tr><td width="42%" valign="top">
 
-### 4. Downloads you can watch
+### 5. Downloads you can watch
 
 **Shipped December 27, 2026**
 
@@ -98,21 +113,6 @@ joins the globe. [More](docs/features.md#downloads-you-can-watch)
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Only the tasks that matter
-
-**Shipped December 27, 2026**
-
-Discard a task that isn't one with its cross, and put it back if you change your mind. Fewer remarks end up as tasks in the first place, and a meeting without any
-says so. [More](docs/features.md#discard-a-task)
-
-</td><td>
-
-<img src="docs/media/discard.gif" width="460" alt="The task Go to a match is discarded with its cross. It moves to the discarded tasks, is put back, and is discarded again" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -121,7 +121,7 @@ says so. [More](docs/features.md#discard-a-task)
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
 3. Answer seven short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, whether you want summaries,
-   your calendar, which AI assistant may read your meetings, if any, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model).
+   your calendar, which AI assistant may read your meetings, if any, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model). With the most accurate one, the light one (134 MB) follows in the background, ready to take over.
 4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press the globe.
    **Settings** has all your answers, and **Names and jargon** for words that are often misspelled. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
@@ -163,7 +163,7 @@ Every model runs on your own computer. No graphics card or account is needed; th
 | Summary and tasks, **medium** (for most people) | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf) | 3.3 GB, once | Apache 2.0 |
 | Summary and tasks, **high** | [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) | 5.2 GB, once | Apache 2.0 |
 
-You need only one speech model for English: [how the two compare](docs/features.md#two-speech-models-for-english). You also need only
+One speech model is enough to record in English, and the light one follows by itself: [how the two compare](docs/features.md#two-speech-models-for-english). You also need only
 one of the three summary models, and the app marks the one that fits your computer. It writes after the call, never during
 it, and also answers your questions about past meetings. [How they compare](docs/features.md#summary-and-tasks).
 

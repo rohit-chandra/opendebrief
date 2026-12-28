@@ -9,6 +9,7 @@
 // E2E_SUMMARY=1 also writes the summary and answers a question in the first way (3.3 GB, unless the model is in OPENDEBRIEF_MODELS)
 // E2E_SPEECH=light uses the light speech model instead of the most accurate one, chosen in the window
 // E2E_SLOW=200 plays a computer that can't keep up (that many ms more for each tenth of a second): the text must still be complete
+// With E2E_TAKEOVER=1 as well, only the most accurate speech model is too slow: the light one must take over during the call. Both must be in OPENDEBRIEF_MODELS
 // Set E2E_CALL=test/words for a call full of names and jargon: they are put into the user's own list first, and must be spelled right.
 // Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
 import { execFile, execFileSync, spawn } from 'node:child_process';
@@ -47,7 +48,7 @@ if (!packaged) Object.assign(env, { OPENDEBRIEF_BIN: path.join(root, 'test/fake'
 const slow = !packaged && process.env.E2E_SLOW;
 if (slow) {
   Object.assign(env, { OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') });
-  writeFileSync(env.FAKE_SLOW, slow);
+  writeFileSync(env.FAKE_SLOW, process.env.E2E_TAKEOVER ? `${slow} until light` : slow);
 }
 const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? (process.env.E2E_ARGS?.split(' ') ?? []) : ['--no-sandbox', root], env });
 const page = await app.firstWindow();
@@ -256,7 +257,12 @@ await page.locator('body[data-view="done"]').waitFor({ timeout: 10_000 });
 if (packaged) check(true, 'its Stop button ends the recording');
 console.log(`finished ${Date.now() - t2} ms after Stop`);
 await page.screenshot({ path: path.join(work, 'done.png') });
-if (slow) {
+if (slow && process.env.E2E_TAKEOVER) {
+  check((await page.locator('#warnings').innerText()).includes('OpenDebrief now uses the light one'), 'the light model took over, and the window says so');
+  await page.locator('#result').waitFor({ timeout: 60_000 });
+  console.log(`the text was complete ${Math.round((Date.now() - t2) / 1000)} s after Stop`);
+  check(JSON.parse(readFileSync(path.join(work, 'data/settings.json'), 'utf8')).speech === 'light', 'and it writes the next call too');
+} else if (slow) {
   check((await page.locator('#warnings').innerText()).includes('Still writing down'), 'behind after Stop, the window says so and is free for the next call');
   await page.locator('#result').waitFor({ timeout: 600_000 });
   console.log(`the text was complete ${Math.round((Date.now() - t2) / 1000)} s after Stop`);
