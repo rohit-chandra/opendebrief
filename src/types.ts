@@ -45,10 +45,10 @@ export interface SpeechFiles {
 
 export type ToEngine =
   /** words: the user's own, see src/words.ts */
-  | { t: 'load'; speech: SpeechFiles; vad: string; threads: number; words: string[] }
+  | { t: 'load'; speech: SpeechFiles; /** a quicker model, used from the moment the first one can't keep up with a call. Its files may come later */ spare?: SpeechFiles; vad: string; threads: number; words: string[] }
   | { t: 'begin'; language: Language }
-  /** tell: say so with 'speed' once this is worked off */
-  | { t: 'audio'; track: Track; ms: number; samples: Float32Array; tell?: boolean }
+  /** tell: say so with 'speed' once this is worked off. sentAt: the clock time, for live sound only: how late the text is shows in it */
+  | { t: 'audio'; track: Track; ms: number; samples: Float32Array; tell?: boolean; sentAt?: number }
   | { t: 'end' };
 
 export type FromEngine =
@@ -57,6 +57,8 @@ export type FromEngine =
   | { t: 'final'; heard: Heard }
   /** ms: meeting time up to which the sound was worked off */
   | { t: 'speed'; audioSec: number; decodeSec: number; ms: number }
+  /** from here on the quicker model writes. lateMs: how late the text was */
+  | { t: 'switched'; lateMs: number; loadMs: number }
   | { t: 'ended' }
   | { t: 'error'; message: string };
 

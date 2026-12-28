@@ -66,6 +66,8 @@ export function usable(root: string, language: Language, quality: Quality): Spee
   const others = language === 'en' ? [ENGLISH.best, ENGLISH.light, MANY] : [];
   return [speechFor(language, quality), ...others].find((m) => hasSpeech(root, m));
 }
+/** The quicker one that takes over when this one can't keep up with a call. There is none for the other languages. */
+export const spareOf = (language: Language, m: SpeechModel): SpeechModel | undefined => (language === 'en' && m !== ENGLISH.light ? ENGLISH.light : undefined);
 export function filesOf(root: string, m: SpeechModel): SpeechFiles {
   const at = (name: string) => path.join(root, m.folder, name);
   return { encoder: at(m.names.encoder), decoder: at(m.names.decoder), joiner: at(m.names.joiner), tokens: at(m.names.tokens), features: m.features, lateMs: m.lateMs };

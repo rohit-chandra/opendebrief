@@ -55,7 +55,22 @@ tickets you approve, with its own Jira connection. [More](docs/features.md#let-y
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Key highlights, by themselves
+### 2. Live text on slower computers
+
+**Shipped December 28, 2026**
+
+When your computer can't keep up with the most accurate speech model, the light one takes over in the middle of the call. The text catches
+up, no words are lost, and your next calls start with it. [More](docs/features.md#live-text-on-slower-computers)
+
+</td><td>
+
+<img src="docs/media/takeover.gif" width="460" alt="The live text falls 21 seconds behind. Then the light speech model takes over, and the missing lines appear while the call goes on" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 3. Key highlights, by themselves
 
 **Shipped December 27, 2026**
 
@@ -70,7 +85,7 @@ for older recordings: open one, and they are written. [More](docs/features.md#su
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Delete a meeting
+### 4. Delete a meeting
 
 **Shipped December 27, 2026**
 
@@ -85,7 +100,7 @@ computer's trash, so you can still get them back. [More](docs/features.md#delete
 
 <table><tr><td width="42%" valign="top">
 
-### 4. A sidebar, and one bar to ask in
+### 5. A sidebar, and one bar to ask in
 
 **Shipped December 27, 2026 · Updated December 28, 2026**
 
@@ -98,21 +113,6 @@ questions about whatever you are looking at, also in the middle of a call. [More
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Downloads you can watch
-
-**Shipped December 27, 2026**
-
-A globe of light forms while a model is downloaded, and some of its points write the percentage. When the model is here, the number
-joins the globe. [More](docs/features.md#downloads-you-can-watch)
-
-</td><td>
-
-<img src="docs/media/download.gif" width="460" alt="Points of light form a globe with the percentage in front of it, until the model is ready" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -121,7 +121,7 @@ joins the globe. [More](docs/features.md#downloads-you-can-watch)
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
 3. Answer seven short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, which AI assistant
-   may read your meetings, if any, who writes your summaries, your calendar, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model).
+   may read your meetings, if any, who writes your summaries, your calendar, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model). With the most accurate one, the light one (134 MB) follows in the background, ready to take over.
 4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press the globe.
    **Settings** has all your answers, and **Names and jargon** for words that are often misspelled. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
@@ -164,7 +164,7 @@ Every model in this table runs on your own computer. No graphics card or account
 | Summary and tasks, **medium** (for most people) | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf) | 3.3 GB, once | Apache 2.0 |
 | Summary and tasks, **high** | [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) | 5.2 GB, once | Apache 2.0 |
 
-You need only one speech model for English: [how the two compare](docs/features.md#two-speech-models-for-english). You also need only
+One speech model is enough to record in English, and the light one follows by itself: [how the two compare](docs/features.md#two-speech-models-for-english). You also need only
 one of the three summary models, or none if [your coding agent](docs/features.md#let-your-coding-agent-write-the-summary) writes the summary, and the app marks the one that fits your computer. It writes after the call, never during
 it, and also answers your questions about past meetings. [How they compare](docs/features.md#summary-and-tasks).
 

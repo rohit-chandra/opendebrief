@@ -17,7 +17,7 @@ import { goThrough, guided } from '../guide.mjs';
 import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'agent', 'layout', 'setup', 'home', 'login', 'download', 'brief', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'delete', 'search', 'ask', 'voices', 'correct', 'tickets', 'discard', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes', 'bring', 'again', 'assistants', 'onename'];
+const NAMES = ['hero', 'agent', 'layout', 'setup', 'home', 'login', 'download', 'brief', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'delete', 'search', 'ask', 'voices', 'correct', 'tickets', 'discard', 'email', 'talk', 'export', 'catchup', 'takeover', 'styles', 'standup', 'notes', 'bring', 'again', 'assistants', 'onename'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -1238,5 +1238,20 @@ if (wanted('notes')) {
   const list = path.join(work, 'notes.txt');
   writeFileSync(list, readFileSync(first.list, 'utf8') + readFileSync(second.list, 'utf8'));
   gif('notes', { list }, 0, first.end + second.end);
+}
+// the same computer with both speech models: the light one takes over in the middle of the call. The last film, because the app stays with it
+if (wanted('takeover')) {
+  await app.evaluate((_e, call) => void Object.assign(process.env, { FAKE_CALL: call, FAKE_NO_CALL: '' }), path.join(root, 'test/call'));
+  writeFileSync(path.join(work, 'slow'), '200 until light');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await listen();
+  const f = film(page);
+  await wait(500);
+  if (!(await page.locator('#transcript').isVisible())) await page.locator('#show-lines').click();
+  await wait(28_000);
+  const { list, end } = await f.stop();
+  await main.click();
+  await reaches('idle', 150_000);
+  gif('takeover', { list }, 0, end, 2.5);
 }
 await finish();
