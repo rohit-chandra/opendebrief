@@ -87,7 +87,7 @@ computer's trash, so you can still get them back. [More](docs/features.md#delete
 
 ### 4. A sidebar, and one bar to ask in
 
-**Shipped December 27, 2026**
+**Shipped December 27, 2026 · Updated December 28, 2026**
 
 A new look for the whole app. Your meetings are in a sidebar that folds away, each page shows one thing, and the bar at the bottom answers
 questions about whatever you are looking at, also in the middle of a call. [More](docs/features.md#a-sidebar-and-one-bar-to-ask-in)

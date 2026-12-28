@@ -330,8 +330,9 @@ function recorder(s: AppState, view: View): void {
   button.hidden = view !== 'live' && view !== 'home';
   button.ariaLabel = view === 'home' && on ? 'Back to the call' : view === 'live' && s.phase === 'recording' ? 'Stop' : s.progress?.step === 'download' ? `Downloading ${Math.floor(s.progress.part * 100)}%` : null;
   if (view === 'home' && on) button.disabled = false;
-  if (view === 'done') $('acts').prepend($('show-note'), $('show-lines'));
-  else $('controls').prepend($('show-note'), $('show-lines'));
+  // moved only from page to page: a button that is put back at each update loses the press, the pointer and the keyboard that are on it
+  const beside = view === 'done' ? $('acts') : $('controls');
+  if ($('show-note').parentElement !== beside) beside.prepend($('show-note'), $('show-lines'));
   const rec = $<HTMLButtonElement>('rec');
   rec.hidden = view === 'guide' || view === 'live' || (view === 'home' && !on) || s.phase === 'setup';
   rec.disabled = s.phase === 'starting';

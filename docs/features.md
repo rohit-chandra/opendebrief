@@ -92,7 +92,7 @@ allows. If the agent can't do it, the app says so and doesn't switch to another 
 
 ## A sidebar, and one bar to ask in
 
-**Shipped December 27, 2026**
+**Shipped December 27, 2026 · Updated December 28, 2026**
 
 <img src="media/layout.gif" width="760" alt="From the home page to all meetings, into one of them with its tasks and its Share menu, then its transcript opens on the right and the sidebar folds to a strip of icons" />
 
@@ -569,7 +569,7 @@ begins, the [floating recorder](#floating-recorder) shows it, as always. Click O
 
 ## Your own notes during the call
 
-**Shipped December 26, 2026**
+**Shipped December 26, 2026 · Updated December 28, 2026**
 
 <img src="media/notes.gif" width="760" alt="During a call, payment form and backup, urgent? are typed as notes. In the summary, each note stands above what was said about it" />
 
@@ -1054,7 +1054,7 @@ If you share your whole screen, others see it too.
 
 ## Live view
 
-**Shipped December 24, 2026 · Updated December 26, 2026**
+**Shipped December 24, 2026 · Updated December 28, 2026**
 
 <img src="media/live.gif" width="760" alt="The globe is pressed, the sidebar folds, and the globe ripples as people talk, with their words in large letters below. Then the transcript opens on the right" />
 
@@ -1064,7 +1064,7 @@ The window changes with the meeting:
    gets ready.
 2. **During:** what is being said, in large letters under the name of the person who says it, and the line before it. On top are the call app, how many
    people are in the call and who is talking. The globe follows the real sound: teal when you talk, violet when the call does, and wilder when it is
-   louder. So you can see at once that both are heard. **Transcript** opens the whole text beside it, and **Note** [your own notes](#your-own-notes-during-the-call).
+   louder. So you can see at once that both are heard. **Transcript** opens the whole text beside it, and **Note** [your own notes](#your-own-notes-during-the-call). Press either again to close it.
    The bar below has **Stop** with the time, and takes [questions about the call](#questions-you-can-ask).
 3. **After:** the [finished meeting](#a-sidebar-and-one-bar-to-ask-in), with its summary, tasks and transcript.
 
