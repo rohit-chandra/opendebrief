@@ -2,6 +2,7 @@
 // Adapted from Yogurt's callNames/index.ts (MIT, Copyright (c) 2026 Frigade), see THIRD_PARTY_NOTICES.md.
 
 import type { CallSample } from './attribute';
+import { OneName } from './oneName';
 import { readCall, summarize, type AxWindow, type CallKind } from './parse';
 import { meetingTitle, Titles } from './title';
 
@@ -57,12 +58,15 @@ export class NameTracker {
   private pictured = new Set<string>();
   private lastError = '';
   private readonly titles = new Titles();
+  private readonly names: OneName;
   state: CallState = { app: null, people: 0, talking: [], error: null };
 
   constructor(
     private readonly myNames: () => string[],
     private readonly log: (s: string) => void,
-  ) {}
+  ) {
+    this.names = new OneName(myNames());
+  }
 
   /** what the call app calls the meeting, as far as it says */
   get title(): string | null {
@@ -93,9 +97,10 @@ export class NameTracker {
     // only mute states were shown, and someone may be out of sight: no evidence of who talks
     if (byMute && most > r.participants.length) r.speaking = [];
     this.samples.push({ t: l.t, ...r, most });
+    this.names.learn(r);
     this.titles.add(meetingTitle(kind, l.windows, [...r.participants, ...(r.me ? [r.me] : []), ...this.myNames()]));
     this.picture(kind, l.windows, r.participants.length, r.speaking.length);
-    this.state = { app: app.kind === 'meet' ? `${kind === 'teams' ? 'Teams' : 'Google Meet'} in ${app.name}` : app.name, people: r.participants.length, talking: r.speaking, error: null };
+    this.state = { app: app.kind === 'meet' ? `${kind === 'teams' ? 'Teams' : 'Google Meet'} in ${app.name}` : app.name, people: r.participants.length, talking: this.names.in(r).speaking, error: null };
   }
 
   timeline(): CallSample[] {

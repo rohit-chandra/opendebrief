@@ -125,7 +125,7 @@ says so. [More](docs/features.md#discard-a-task)
 4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press the globe.
    **Settings** has all your answers, and **Names and jargon** for words that are often misspelled. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
-   Without names, people are told apart by voice.
+   Each person has one name, written as the call app writes it. Without names, people are told apart by voice.
 6. Something matters to you? Type a few words during the call, and the summary follows them up. Missed something? Ask in the bar at the bottom.
 7. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **All meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
