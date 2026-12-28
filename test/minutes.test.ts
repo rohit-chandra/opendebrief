@@ -78,6 +78,8 @@ describe('what the model answers', () => {
     const t = (at: number, text = `task ${at}`, owner = 'You') => ({ text, line: at, owner, due: null });
     const stays = async (found: Task[], says: string, lines = call) => (await realTasks(found, lines, async () => says)).map((x) => x.line);
     expect(await stays(call.map((_, i) => t(i)), 'promise')).toEqual([8, 10, 11, 12]);
+    const others = [line('You', 'Priya will send the slides'), line('You', 'It will rain and they will say no', 1), line('You', 'I will be here all of next week', 2)];
+    expect(await stays(others.map((_, i) => t(i)), 'promise', others)).toEqual([0]);
     // what is wrong comes first, and then the work is asked for
     expect(await stays([t(9, 'Replace the pictures')], 'request')).toEqual([9]);
     expect(await stays([t(9, 'Replace the pictures'), t(10, 'Replace the old pictures')], 'request')).toEqual([10]);
