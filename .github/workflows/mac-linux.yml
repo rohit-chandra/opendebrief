@@ -101,6 +101,9 @@ jobs:
       - name: An AI assistant looks something up
         env: { E2E_OUT: e2e-assistants }
         run: scripts/linux-desktop.sh node scripts/e2e-assistants.mjs /opt/OpenDebrief/opendebrief
+      - name: A coding agent writes the summary and the tickets
+        env: { E2E_OUT: e2e-agent }
+        run: scripts/linux-desktop.sh node scripts/e2e-agent.mjs /opt/OpenDebrief/opendebrief
       - name: Export to Word and PDF
         env: { E2E_OUT: e2e-export }
         run: scripts/linux-desktop.sh node scripts/e2e-export.mjs /opt/OpenDebrief/opendebrief
@@ -199,6 +202,9 @@ jobs:
       - name: An AI assistant looks something up
         env: { E2E_OUT: e2e-assistants }
         run: node scripts/e2e-assistants.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
+      - name: A coding agent writes the summary and the tickets
+        env: { E2E_OUT: e2e-agent }
+        run: node scripts/e2e-agent.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief
       - name: Export to Word and PDF
         env: { E2E_OUT: e2e-export }
         run: node scripts/e2e-export.mjs release/${{ matrix.app }}/OpenDebrief.app/Contents/MacOS/OpenDebrief

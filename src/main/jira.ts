@@ -7,6 +7,7 @@ import { BOARDS, Jira, type Board, type Person, type Project, type Site, type Sp
 import { Mcp, Refused, Unsure } from '../jira/mcp';
 import { giveBack, renew, SignedOut, signIn, type Fetch, type Keys } from '../jira/oauth';
 import { description, isTicket, samePerson, ticketsOf, type Ticket } from '../jira/tickets';
+import { ME, type Made, type TicketAsk } from '../agents/ask';
 import type { Minutes } from '../minutes/minutes';
 import type { Line } from '../types';
 
@@ -27,6 +28,10 @@ export interface JiraState {
   /** in: signed in. waiting: the browser is open. loading: reading the sites and projects */
   step: 'out' | 'waiting' | 'loading' | 'in';
   error: string | null;
+  /** the coding agent that makes the tickets with its own Jira connection, so nobody signs in here */
+  via: string | null;
+  /** an agent that could be asked to: it is chosen for the summaries. jira: it has a Jira connection. null: not known yet */
+  agent: { name: string; jira: boolean | null } | null;
   me: Person | null;
   sites: Site[];
   site: Site | null;
@@ -58,7 +63,19 @@ export interface Meeting {
   minutes: Minutes;
 }
 
+/** the coding agent that writes the summaries, as far as tickets go */
+export interface Helper {
+  name: string;
+  /** its Jira connection, by the name it has there, or null */
+  jira(): Promise<string | null>;
+  make(server: string, all: TicketAsk[], project: string, type: string): Promise<Made[]>;
+}
+
 interface Saved {
+  /** the user wants to sign in here, also when an agent could make the tickets */
+  own?: boolean;
+  /** where an agent's tickets went the last time */
+  through?: { project: string; type: string };
   keys?: string;
   site?: Site;
   project?: Project;
@@ -73,6 +90,8 @@ export interface Safe {
   open(locked: string): string | null;
 }
 
+/** what every Jira has, for an agent to go by */
+const KINDS = ['Task', 'Story', 'Bug'];
 /** a key is renewed this long before it ends */
 const EARLY_MS = 2 * 60_000;
 // without tools=all the server names only a few tools, and those for projects and people are not among them
@@ -84,7 +103,7 @@ const clean = (s: string) => s.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim();
 const NO_BOARD: Pick<JiraState, 'boards' | 'board' | 'sprints' | 'sprint' | 'reading'> = { boards: [], board: null, sprints: null, sprint: null, reading: false };
 
 export class JiraAccount {
-  readonly state: JiraState = { step: 'out', error: null, me: null, sites: [], site: null, project: null, types: [], type: null, ...NO_BOARD, kept: true, tickets: [], sending: [], problems: {} };
+  readonly state: JiraState = { step: 'out', error: null, via: null, agent: null, me: null, sites: [], site: null, project: null, types: [], type: null, ...NO_BOARD, kept: true, tickets: [], sending: [], problems: {} };
   private readonly file: string;
   private saved: Saved = {};
   private keys: Keys | null = null;
@@ -92,6 +111,10 @@ export class JiraAccount {
   private jira?: Jira;
   private signing?: { stop: AbortController; url: string | null };
   private shown: string | null = null;
+  /** the agent's own Jira connection */
+  private helper?: { by: Helper; server: string };
+  /** people in the meeting, whom an agent can look up */
+  private names: string[] = [];
   /** what tickets.json says for the last meeting that was asked for */
   private known?: { dir: string; tickets: Ticket[] };
   /** counts sign-ins and sign-outs, so that an answer from before one is dropped */
@@ -100,7 +123,7 @@ export class JiraAccount {
   /** the sign-in whose sites are being read */
   private loading: number | null = null;
 
-  constructor(private readonly o: { data: string; server: string; fetch: Fetch; safe: Safe; open(url: string): void; raise(): void; changed(): void }) {
+  constructor(private readonly o: { data: string; server: string; fetch: Fetch; safe: Safe; helper?(): Helper | null; open(url: string): void; raise(): void; changed(): void }) {
     this.file = path.join(o.data, 'jira.json');
     try {
       const saved: unknown = JSON.parse(readFileSync(this.file, 'utf8'));
@@ -133,6 +156,28 @@ export class JiraAccount {
 
   /** the review was opened: read what it needs, once */
   async load(): Promise<void> {
+    const by = this.o.helper?.() ?? null;
+    if (this.state.agent?.name !== by?.name) this.state.agent = by && { name: by.name, jira: null };
+    if (this.state.via && by?.name !== this.state.via) this.leave();
+    if (by && !this.saved.own) {
+      if (this.state.via || this.loading === this.turn || this.signing) return;
+      const turn = (this.loading = ++this.turn);
+      this.state.step = 'loading';
+      this.state.error = null;
+      this.o.changed();
+      const server = await by.jira().catch(() => null);
+      if (turn !== this.turn) return;
+      this.loading = null;
+      this.state.agent = { name: by.name, jira: !!server };
+      if (server) {
+        this.helper = { by, server };
+        const last = this.saved.through;
+        Object.assign(this.state, { step: 'in', via: by.name, me: { id: ME, name: 'You' }, sites: [], site: null, project: last ? { key: last.project, name: last.project } : null, types: KINDS, type: last?.type ?? KINDS[0], ...NO_BOARD });
+        return this.o.changed();
+      }
+      this.state.step = this.keys || this.saved.keys ? 'loading' : 'out';
+      this.o.changed();
+    }
     // not before it is needed: a Mac asks its owner before it opens the safe
     if (!this.keys && this.saved.keys) {
       try {
@@ -164,6 +209,23 @@ export class JiraAccount {
       if (this.loading === turn) this.loading = null;
       this.o.changed();
     }
+  }
+
+  /** back to the user's own sign-in, as it was */
+  private leave(): void {
+    this.turn++;
+    this.helper = undefined;
+    Object.assign(this.state, { step: this.keys || this.saved.keys ? 'loading' : 'out', via: null, error: null, me: null, project: null, types: [], type: null, ...NO_BOARD });
+  }
+  /** Who makes the tickets: the agent, or the user's own sign-in here */
+  async through(agent: boolean): Promise<void> {
+    if (this.state.sending.length || !this.saved.own === agent) return;
+    this.saved.own = !agent;
+    this.save();
+    this.signing?.stop.abort();
+    this.leave();
+    this.o.changed();
+    await this.load();
   }
 
   async signIn(): Promise<void> {
@@ -226,6 +288,12 @@ export class JiraAccount {
   }
 
   async project(project: Project): Promise<void> {
+    if (this.state.via && !this.state.sending.length) {
+      Object.assign(this.state, { project, problems: {} });
+      this.saved.through = { project: project.key, type: this.state.type! };
+      this.save();
+      return this.o.changed();
+    }
     const { site } = this.state;
     if (!site || !this.jira || this.state.sending.length) return;
     const pick = ++this.picking;
@@ -254,6 +322,12 @@ export class JiraAccount {
 
   type(type: unknown): void {
     const { site, project, types } = this.state;
+    if (this.state.via && types.includes(type as string)) {
+      this.state.type = type as string;
+      if (project) this.saved.through = { project: project.key, type: type as string };
+      this.save();
+      return this.o.changed();
+    }
     if (!site || !project || !types.includes(type as string)) return;
     this.state.type = type as string;
     this.remember();
@@ -307,14 +381,25 @@ export class JiraAccount {
   }
 
   async projects(search: string): Promise<Project[]> {
+    // what is typed is what the agent looks for
+    if (this.state.via) return [search, this.saved.through?.project ?? ''].filter((p, i, all) => p && all.indexOf(p) === i).map((p) => ({ key: p, name: p }));
     return this.look((jira, site) => jira.projects(site, search));
   }
   async people(search: string): Promise<Person[]> {
+    if (this.state.via) {
+      const has = (n: string) => n.toLowerCase().includes(search.toLowerCase());
+      const known = this.names.filter(has).map((n) => ({ id: n, name: n }));
+      return [...(has('You') ? [this.state.me!] : []), ...known, ...(search && !known.some((p) => p.name.toLowerCase() === search.toLowerCase()) ? [{ id: search, name: search }] : [])];
+    }
     const project = this.state.project?.key;
     return project ? this.look((jira, site) => jira.people(site, project, search)) : [];
   }
   /** who the names in the transcript are in Jira; null for each that isn't certain */
   async match(names: string[]): Promise<Record<string, Person | null>> {
+    if (this.state.via) {
+      this.names = names.filter((n) => n !== 'You' && !NOBODY.test(n));
+      return Object.fromEntries(names.map((n) => [n, n === 'You' ? this.state.me : this.names.includes(n) ? { id: n, name: n } : null]));
+    }
     const found = await Promise.all(names.map(async (n) => (n === 'You' ? this.state.me : NOBODY.test(n) ? null : samePerson(n, await this.people(n)))));
     return Object.fromEntries(names.map((n, i) => [n, found[i]]));
   }
@@ -336,6 +421,7 @@ export class JiraAccount {
 
   /** Makes the approved tickets, one after the other. Each is written down before it is sent, so that not even a crash can make it twice. */
   async create(meeting: Meeting, order: Order): Promise<void> {
+    if (this.state.via) return this.ask(meeting, order);
     const { site, project, type, sprint } = this.state;
     const { jira } = this;
     if (!jira || !site || !project || !type || this.state.reading || this.state.sending.length) return;
@@ -357,6 +443,39 @@ export class JiraAccount {
         this.state.sending = this.state.sending.filter((t) => t !== d.task);
         this.o.changed();
       }
+    } catch (e) {
+      this.failed(e);
+    }
+    this.state.sending = [];
+    this.o.changed();
+  }
+
+  /** Has the agent make the approved tickets, all in one go. They are written down before that too. */
+  private async ask(meeting: Meeting, order: Order): Promise<void> {
+    const { project, type } = this.state;
+    const { helper } = this;
+    if (!helper || !project || !type || this.state.sending.length) return;
+    const { dir, minutes, lines } = meeting;
+    this.state.problems = {};
+    this.state.error = null;
+    try {
+      const prior = readTickets(dir);
+      const before = ticketsOf(minutes.tasks, prior, minutes.discarded);
+      const drafts = order.drafts.map((d) => ({ ...d, title: clean(d.title).slice(0, 255) })).filter((d, i, all) => d.title && minutes.tasks[d.task] && !before[d.task]?.key && all.findIndex((x) => x.task === d.task) === i);
+      if (!drafts.length) return;
+      this.state.sending = drafts.map((d) => d.task);
+      this.o.changed();
+      const again = drafts.map((d) => before[d.task]);
+      const others = prior.filter((t) => !again.some((b) => b && b.text === t.text && b.line === t.line));
+      const marks = drafts.map((d): Ticket => ({ key: null, url: null, text: minutes.tasks[d.task].text, line: minutes.tasks[d.task].line, at: new Date().toISOString() }));
+      this.note(dir, [...others, ...marks]);
+      const made = await helper.by.make(helper.server, drafts.map((d) => ({ title: d.title, text: description(minutes.tasks[d.task], lines, meeting, null, order.quote), assignee: d.assignee, due: d.due })), project.key, type);
+      this.note(dir, [...others, ...made.flatMap((m, i): Ticket[] => (m.key ? [{ ...marks[i], key: m.key, url: m.url }] : m.unsure ? [marks[i]] : again[i] ? [again[i]!] : []))]);
+      made.forEach((m, i) => {
+        this.log(`through ${helper.by.name}: ${m.key ? 'made' : m.unsure ? 'unsure' : 'refused'}`);
+        const why = m.unsure ? `${m.problem ? `${m.problem} ` : ''}The ticket may be there all the same: look in Jira before you send it again.` : m.problem;
+        if (why && this.shown === dir) this.state.problems[drafts[i].task] = why;
+      });
     } catch (e) {
       this.failed(e);
     }

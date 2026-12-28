@@ -9,6 +9,7 @@
 // E2E_SUMMARY=1 also writes the summary and answers a question in the first way (3.3 GB, unless the model is in OPENDEBRIEF_MODELS)
 // E2E_SPEECH=light uses the light speech model instead of the most accurate one, chosen in the window
 // E2E_SLOW=200 plays a computer that can't keep up (that many ms more for each tenth of a second): the text must still be complete
+// With E2E_TAKEOVER=1 as well, only the most accurate speech model is too slow: the light one must take over during the call. Both must be in OPENDEBRIEF_MODELS
 // Set E2E_CALL=test/words for a call full of names and jargon: they are put into the user's own list first, and must be spelled right.
 // Set E2E_CALL=test/voices for two real people reading, with no call window: they must be told apart by voice alone.
 import { execFile, execFileSync, spawn } from 'node:child_process';
@@ -47,7 +48,7 @@ if (!packaged) Object.assign(env, { OPENDEBRIEF_BIN: path.join(root, 'test/fake'
 const slow = !packaged && process.env.E2E_SLOW;
 if (slow) {
   Object.assign(env, { OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') });
-  writeFileSync(env.FAKE_SLOW, slow);
+  writeFileSync(env.FAKE_SLOW, process.env.E2E_TAKEOVER ? `${slow} until light` : slow);
 }
 const app = await _electron.launch({ executablePath: packaged ?? (await import('electron')).default, args: packaged ? (process.env.E2E_ARGS?.split(' ') ?? []) : ['--no-sandbox', root], env });
 const page = await app.firstWindow();
@@ -205,6 +206,16 @@ await float.filter({ hasText: 'Hide' }).waitFor({ timeout: 5000 });
 check((await where()).shown, 'and shown again');
 if (callPage && os === 'darwin') await talk();
 await until(14_000);
+// a person holds the mouse button down for a moment, and the window is drawn again up to ten times a second meanwhile
+for (const [id, inside] of [['show-note', '#jot'], ['show-lines', '#lines']]) {
+  const opener = page.locator(`#${id}`);
+  await opener.click({ delay: 350 });
+  const opens = await page.locator(inside).isVisible();
+  await page.waitForTimeout(350);
+  const steady = await opener.evaluate((b) => b === document.activeElement || document.activeElement?.id === 'note');
+  await opener.click({ delay: 350 });
+  check(opens && steady && (await page.locator('#drawer').isHidden()), `a slow press on ${await opener.innerText()} opens it during the call, and another closes it`);
+}
 // your own notes: one is changed, one deleted, and one is still being typed when the recording ends
 const field = page.locator('#note');
 const chips = page.locator('#jot .chips .chip');
@@ -256,7 +267,12 @@ await page.locator('body[data-view="done"]').waitFor({ timeout: 10_000 });
 if (packaged) check(true, 'its Stop button ends the recording');
 console.log(`finished ${Date.now() - t2} ms after Stop`);
 await page.screenshot({ path: path.join(work, 'done.png') });
-if (slow) {
+if (slow && process.env.E2E_TAKEOVER) {
+  check((await page.locator('#warnings').innerText()).includes('OpenDebrief now uses the light one'), 'the light model took over, and the window says so');
+  await page.locator('#result').waitFor({ timeout: 60_000 });
+  console.log(`the text was complete ${Math.round((Date.now() - t2) / 1000)} s after Stop`);
+  check(JSON.parse(readFileSync(path.join(work, 'data/settings.json'), 'utf8')).speech === 'light', 'and it writes the next call too');
+} else if (slow) {
   check((await page.locator('#warnings').innerText()).includes('Still writing down'), 'behind after Stop, the window says so and is free for the next call');
   await page.locator('#result').waitFor({ timeout: 600_000 });
   console.log(`the text was complete ${Math.round((Date.now() - t2) / 1000)} s after Stop`);
@@ -264,8 +280,10 @@ if (slow) {
 const summed = packaged || process.env.E2E_SUMMARY;
 let emailed = false;
 if (summed) {
+  // on a slow computer the last words are still being written 10 seconds after Stop, and the summary is offered after them
+  await page.locator('#result').waitFor({ timeout: 600_000 });
   const panel = page.locator('#summary');
-  const start = panel.getByRole('button', { name: 'Choose a summary model' });
+  const start = panel.getByRole('button', { name: 'Choose who writes it' });
   if (await start.isVisible()) {
     await start.click();
     await page.screenshot({ path: path.join(work, 'models.png') });

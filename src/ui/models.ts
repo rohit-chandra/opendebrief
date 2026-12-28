@@ -4,10 +4,13 @@ import type { SummaryState } from '../main/minutes';
 import type { SpeechState } from '../main/speech';
 import type { Tier } from '../minutes/model';
 import type { Quality } from '../model/speech';
+import { AGENT, isAgent, type Agent } from '../agents/agents';
 import { Arriving, type Loading } from './arriving';
 import { el } from './el';
 
 export const TIER: Record<Tier, string> = { low: 'Low', medium: 'Medium', high: 'High' };
+export const agentName = (a: Agent) => (a === 'custom' ? 'Your own agent' : AGENT[a]);
+export const writerLabel = (w: Tier | Agent) => (isAgent(w) ? agentName(w) : `${TIER[w]} model`);
 export const QUALITY: Record<Quality, string> = { best: 'Most accurate', light: 'Light' };
 export const percent = (part: number) => `${Math.floor(part * 100)}%`;
 export const progress = (s: SummaryState): string | null => (s.download ? `Downloading the ${TIER[s.download.tier].toLowerCase()} model, ${percent(s.download.part)}` : null);
@@ -79,7 +82,69 @@ abstract class Choice<T extends string> {
 }
 
 export class Models extends Choice<Tier> {
+  private readonly agents = this.box.querySelector<HTMLElement>('.agents')!;
+  private readonly own = this.box.querySelector<HTMLDetailsElement>('.own')!;
+  private readonly command = this.own.querySelector('input')!;
+  private shown = '';
+
+  constructor(
+    box: HTMLDialogElement,
+    use: (what: Tier | Agent, command?: string) => void,
+    private readonly look: () => void,
+  ) {
+    super(box, use);
+    this.useAgent = use;
+    this.own.querySelector('form')!.onsubmit = (e) => {
+      e.preventDefault();
+      if (this.command.value.trim()) use('custom', this.command.value.trim());
+    };
+    this.command.oninput = () => this.last && this.owned(this.last);
+  }
+  private readonly useAgent: (what: Agent) => void;
+
+  override open(): void {
+    // one may have been installed since the last time
+    this.look();
+    if (this.last) this.command.value = this.last.agents.command;
+    this.own.open = this.last?.using === 'custom';
+    super.open();
+  }
+
+  private owned(s: SummaryState): void {
+    const b = this.own.querySelector('button')!;
+    const using = s.using === 'custom' && this.command.value.trim() === s.agents.command;
+    b.textContent = using ? 'In use' : 'Use';
+    b.disabled = using || !this.command.value.trim() || !!s.download;
+    this.own.classList.toggle('using', s.using === 'custom');
+  }
+
+  /** the coding agents that are here, above the models */
+  private showAgents(s: SummaryState): void {
+    this.owned(s);
+    const found = s.agents.found;
+    // the one in use stays in the list when it is gone, so that it is clear why there are no summaries
+    const all = [...(found ?? []), ...(isAgent(s.using) && s.using !== 'custom' && !found?.includes(s.using) ? [s.using] : [])];
+    const key = JSON.stringify([all, found === null, s.using, !!s.download]);
+    if (key === this.shown) return;
+    this.shown = key;
+    const had = (document.activeElement as HTMLElement | null)?.dataset.agent;
+    this.agents.replaceChildren(
+      ...all.map((id) => {
+        const using = s.using === id;
+        const b = el('button', '', using ? 'In use' : 'Use') as HTMLButtonElement;
+        b.dataset.agent = id;
+        b.disabled = using || !!s.download;
+        b.ariaLabel = `${AGENT[id]}: ${b.textContent}`;
+        b.onclick = () => this.useAgent(id);
+        return el('div', `tier${using ? ' using' : ''}`, '', el('h3', '', AGENT[id]), el('p', '', found && !found.includes(id) ? 'It was not found on this computer any more.' : 'With the model and the sign-in you use there'), b);
+      }),
+      ...(all.length ? [] : [el('p', 'none', found ? 'None found yet. OpenCode, Claude Code, Codex, Gemini, Devin and Hermes appear here once their terminal version is installed.' : 'Looking for your coding agents')]),
+    );
+    if (had) this.agents.querySelector<HTMLElement>(`[data-agent="${had}"]`)?.focus();
+  }
+
   show(s: SummaryState): void {
+    this.showAgents(s);
     const loading = this.arriving.show(s.models.map((m) => ({ ...m, id: m.tier })), s.download && { id: s.download.tier, part: s.download.part, unpacking: false }, () => this.show(this.last!));
     this.last = s;
     const cards = s.models.map((m) => {

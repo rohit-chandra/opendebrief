@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+// A stand-in for OpenCode: it takes the same arguments, answers in the same form, and writes down in FAKE_AGENT_LOG what it was given.
+// Its Jira makes PAY-7, PAY-8 and so on, but only for an agent that is allowed to use it.
+const { appendFileSync, readdirSync, readFileSync } = require('node:fs');
+const args = process.argv.slice(2);
+const log = (o) => appendFileSync(process.env.FAKE_AGENT_LOG, `${JSON.stringify({ args, files: readdirSync('.'), ...o })}\n`);
+if (args[0] === 'mcp') {
+  console.log('┌  MCP Servers\n│\n●  ✓ atlassian connected\n│      https://mcp.atlassian.com/v2/mcp\n│\n└  1 server(s)');
+  process.exit();
+}
+if (args[0] === 'session') {
+  log({});
+  process.exit();
+}
+const prompt = readFileSync(0, 'utf8');
+const { permission } = args[0] === 'run' ? JSON.parse(process.env.OPENCODE_CONFIG_CONTENT).agent.opendebrief : {};
+log({ prompt, permission });
+const said = (e) => console.log(JSON.stringify({ sessionID: 'ses_1', ...e }));
+const answer = (o) => (args[0] === 'run' ? said({ type: 'text', part: { text: JSON.stringify(o) } }) : console.log(`Here it is:\n\`\`\`json\n${JSON.stringify(o)}\n\`\`\``));
+setTimeout(() => {
+  if (/Jira tickets? with your Jira tools/.test(prompt)) {
+    const asked = JSON.parse(prompt.slice(prompt.indexOf('\n[') + 1, prompt.lastIndexOf('\n]') + 2));
+    const tickets = asked.map((t, i) => ({ number: t.number, key: `PAY-${7 + i}`, url: `https://acme.atlassian.net/browse/PAY-${7 + i}`, problem: null }));
+    if (permission['atlassian_*create*ssue*'] === 'allow') for (const t of tickets) said({ type: 'tool_use', part: { tool: 'atlassian_createJiraIssue', state: { output: JSON.stringify({ key: t.key }) } } });
+    return answer({ tickets });
+  }
+  // finds the line of the transcript with these words
+  const at = (words) => Number(new RegExp(`^\\[(\\d+)\\] .*${words}`, 'm').exec(prompt)?.[1] ?? 0);
+  answer({
+    title: 'Release plan and payment form',
+    summary: 'Priya and Tom planned the release. It goes out on Thursday, once the payment form works.',
+    highlights: [
+      { line: at('payment form still'), text: 'The payment form still fails for cards from Canada, which holds up the release.' },
+      { line: at('Thursday'), text: 'The release moves to Thursday, so there is a day to test the fix.' },
+    ],
+    decisions: [{ line: at('Thursday'), text: 'The release goes out on Thursday.' }],
+    tasks: [
+      { line: at('fix the payment form'), text: 'Fix the payment form for cards from Canada', owner: 'You', due: 'tomorrow' },
+      { line: at('release notes'), text: 'Write the release notes', owner: 'Priya Shah', due: 'by Wednesday' },
+      // nothing like this can be kept: there is no such line
+      { line: 999, text: 'Allow once', owner: 'You', due: null },
+    ],
+  });
+}, Number(process.env.FAKE_AGENT_MS ?? 800));

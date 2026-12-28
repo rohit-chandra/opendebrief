@@ -1,5 +1,7 @@
 // What the search in the meetings found, and the answer to a question, which opens above the bar where it was asked.
 
+import { isAgent } from '../agents/agents';
+import type { Tier } from '../minutes/model';
 import type { Source } from '../ask/ask';
 import type { Found as Meeting, Hit, Results } from '../find/find';
 import type { About, Answer as Asked } from '../main/find';
@@ -76,6 +78,8 @@ export class Answer {
       ask(question: string, about: About): void;
       /** open the choice of summary models */
       choose(): void;
+      /** get this model, only for questions */
+      fetch(tier: Tier): void;
       /** the answer was read */
       close(): void;
     },
@@ -98,9 +102,11 @@ export class Answer {
   private card(a: Asked, summary: SummaryState): Node[] {
     const again = () => this.ways.ask(a.question, a.about);
     if (a.step === 'model') {
-      const about = el('p', 'soft', 'The summary model can answer this from your meetings, on this computer. It is downloaded once.');
+      // an agent writes the summaries, and goes on doing that
+      const best = isAgent(summary.using) ? summary.models.find((m) => m.recommended)! : null;
+      const about = el('p', 'soft', best ? 'A model on this computer answers questions about your meetings. It is downloaded once.' : 'The summary model can answer this from your meetings, on this computer. It is downloaded once.');
       if (summary.download) return [about, this.progress(progress(summary)!, summary.download.part)];
-      return [about, ...(summary.error ? [el('p', 'wrong', summary.error)] : []), button('do', 'Choose a summary model', this.ways.choose)];
+      return [about, ...(summary.error ? [el('p', 'wrong', summary.error)] : []), best ? button('do', `Download ${(best.bytes / 1e9).toFixed(1)} GB`, () => this.ways.fetch(best.tier)) : button('do', 'Choose a summary model', this.ways.choose)];
     }
     if (a.step === 'later') return [el('p', '', 'You get the answer right after the call.'), el('p', 'soft', 'This computer needs all of its power for the live text now.')];
     if (a.step === 'looking') return [this.progress(READING[a.about])];

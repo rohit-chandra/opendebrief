@@ -18,7 +18,7 @@ import { el } from './el';
 import { initials } from './faces';
 import type { About } from '../main/find';
 import type { PastMeeting } from '../main/history';
-import { Models, progress, SpeechModels, speechLabel, TIER } from './models';
+import { Models, progress, SpeechModels, speechLabel, writerLabel } from './models';
 import { AskRecording, canBring, drops, languages, Strip } from './recordings';
 import { EmailSheet } from './email';
 import { Remove } from './remove';
@@ -44,7 +44,7 @@ const settings = $('settings');
 const side = new Sidebar($('side'), $<HTMLButtonElement>('fold'));
 const past = new Past($('all'), { open: openMeeting, search: look, ask: (q) => bar.ask(q, 'all') });
 const near = new Near($('near'), { open: openMeeting, ask: (q) => bar.ask(q, 'all'), all: seeAll });
-const bar = new AskBar($('dock'), { open: openMeeting, ask: (q, about) => void app.ask(q, about), choose: () => models.open(), close: () => void app.call('hush') });
+const bar = new AskBar($('dock'), { open: openMeeting, ask: (q, about) => void app.ask(q, about), choose: () => models.open(), fetch: (tier) => void app.setModel(tier, 'ask'), close: () => void app.call('hush') });
 let meetings: PastMeeting[] = [];
 /** what lies over the page at its right */
 let drawer: 'lines' | 'note' | null = null;
@@ -238,7 +238,7 @@ function render(s: AppState): void {
     text('call', callText(s));
     $('call').title = `Microphone: ${m.mic ?? 'the usual one'}`;
   }
-  const warnings = !m || (view !== 'live' && view !== 'done') ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [`This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : []), ...(view === 'done' && m.writing ? [`Still writing down the last ${left(m.behindMs)}. You can start your next call meanwhile, or close the window: nothing is lost.`] : [])];
+  const warnings = !m || (view !== 'live' && view !== 'done') ? [] : [...m.warnings, ...(on && m.behindMs > 8000 ? [m.lighter ? `Catching up: the text is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost.` : `This computer is ${Math.round(m.behindMs / 1000)} seconds behind. Nothing is lost; the rest is written after you press Stop.`] : []), ...(view === 'done' && m.writing ? [`Still writing down the last ${left(m.behindMs)}. You can start your next call meanwhile, or close the window: nothing is lost.`] : [])];
   if (warnings.join('\n') !== [...$('warnings').children].map((p) => p.textContent).join('\n')) $('warnings').replaceChildren(...warnings.map((w) => el('p', '', w)));
   $('from-file').hidden = view !== 'past' || !canBring(s);
   strip.show(s.recordings, view, view === 'done' ? s.folder : null);
@@ -309,7 +309,7 @@ function render(s: AppState): void {
   briefs.show(s.calendar, view === 'home' && s.phase !== 'starting');
   if (view === 'live' || s.phase === 'starting') briefs.close();
   const coming = progress(s.summary);
-  text('get', coming ?? (s.summary.using ? `${TIER[s.summary.using]} model` : 'Choose a model'));
+  text('get', coming ?? (s.summary.using ? writerLabel(s.summary.using) : 'Choose'));
   // the home page only speaks of the models while one is on its way, or didn't arrive, and of a calendar that can't be read
   const fetching = coming ?? (s.speech.download ? speechLabel(s.speech, false) : s.summary.error && !s.summary.using ? 'The summary model is missing' : s.calendar.step === 'on' && s.calendar.error ? 'Calendar problem' : null);
   $('fetching').hidden = view !== 'home' || s.phase === 'starting' || !fetching;
@@ -330,8 +330,9 @@ function recorder(s: AppState, view: View): void {
   button.hidden = view !== 'live' && view !== 'home';
   button.ariaLabel = view === 'home' && on ? 'Back to the call' : view === 'live' && s.phase === 'recording' ? 'Stop' : s.progress?.step === 'download' ? `Downloading ${Math.floor(s.progress.part * 100)}%` : null;
   if (view === 'home' && on) button.disabled = false;
-  if (view === 'done') $('acts').prepend($('show-note'), $('show-lines'));
-  else $('controls').prepend($('show-note'), $('show-lines'));
+  // moved only from page to page: a button that is put back at each update loses the press, the pointer and the keyboard that are on it
+  const beside = view === 'done' ? $('acts') : $('controls');
+  if ($('show-note').parentElement !== beside) beside.prepend($('show-note'), $('show-lines'));
   const rec = $<HTMLButtonElement>('rec');
   rec.hidden = view === 'guide' || view === 'live' || (view === 'home' && !on) || s.phase === 'setup';
   rec.disabled = s.phase === 'starting';
@@ -395,7 +396,7 @@ function look(words: string, only: string[] | null = past.only): void {
   typing = undefined;
   void app.find(words, document.body.dataset.view === 'past' ? only : null);
 }
-const models = new Models($<HTMLDialogElement>('models'), (tier) => void app.setModel(tier));
+const models = new Models($<HTMLDialogElement>('models'), (what, command) => void app.setModel(what, command), () => void app.agents());
 const guide = new Guide($<HTMLFormElement>('guide'), app, () => globe.counts);
 const speech = new SpeechModels($<HTMLDialogElement>('speech'), (quality) => void app.setSpeech(quality));
 const assistants = new AssistantsPage($<HTMLDialogElement>('assistants'), (what) => void app.assistants(what));

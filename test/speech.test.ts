@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { Speech } from '../src/main/speech';
 import { missingBytes, vadFile } from '../src/model/install';
-import { ENGLISH, filesOf, MANY, speechFor, usable, type SpeechModel } from '../src/model/speech';
+import { ENGLISH, filesOf, MANY, spareOf, speechFor, usable, type SpeechModel } from '../src/model/speech';
 
 /** a models folder in which these are installed */
 function folder(...have: SpeechModel[]): string {
@@ -43,4 +44,36 @@ it('only what is missing is downloaded, and each model is loaded by its own file
     expect(Object.values(files).map((f) => path.basename(f)).sort()).toEqual([...m.files].sort());
     expect(features).toBeGreaterThan(0);
   }
+});
+
+it('the light model stands by for English only, and never for itself', () => {
+  expect(spareOf('en', ENGLISH.best)).toBe(ENGLISH.light);
+  expect(spareOf('en', MANY)).toBe(ENGLISH.light);
+  expect(spareOf('en', ENGLISH.light)).toBeUndefined();
+  expect(spareOf('de', MANY)).toBeUndefined();
+});
+
+it('a computer that was too slow gets the light model for its next calls, until the user chooses again', async () => {
+  const saved: [string, boolean?][] = [];
+  const speech = new Speech({ root: folder(ENGLISH.best, ENGLISH.light), choice: 'best', usual: 'best', save: (c, slow) => saved.push([c, slow]), fetch: () => Promise.reject(new Error('offline')), extractScript: '', words: String, changed() {} });
+  expect(speech.now('en')).toBe(ENGLISH.best);
+  speech.slower();
+  expect(speech.now('en')).toBe(ENGLISH.light);
+  expect(speech.show('en').models.find((m) => m.recommended)?.quality).toBe('light');
+  await speech.choose('best', false);
+  expect(speech.now('en')).toBe(ENGLISH.best);
+  expect(saved).toEqual([['light', true], ['best', undefined]]);
+});
+
+it('getting the light one ready never shows an error, and gives way to a call', async () => {
+  let asked = 0;
+  const speech = new Speech({ root: folder(ENGLISH.best), choice: 'best', usual: 'best', save() {}, fetch: (_u, { signal }) => (asked++, new Promise((_, no) => signal!.addEventListener('abort', () => no(new Error('stopped'))))), extractScript: '', words: String, changed() {} });
+  const first = speech.prepare('en');
+  await vi.waitFor(() => expect(asked).toBe(1));
+  speech.pause();
+  await first;
+  expect(speech.show('en')).toMatchObject({ error: null, download: null });
+  void speech.prepare('en');
+  await vi.waitFor(() => expect(asked).toBe(2));
+  speech.pause();
 });

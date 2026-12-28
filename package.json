@@ -17,6 +17,7 @@
     "package:linux": "npm run build && node scripts/build-helpers.mjs linux-x64 && node scripts/package.mjs linux-x64",
     "e2e": "npm run build && node scripts/e2e.mjs",
     "e2e:jira": "npm run build && node scripts/e2e-jira.mjs",
+    "e2e:agent": "npm run build && node scripts/e2e-agent.mjs",
     "e2e:assistants": "npm run build && node scripts/e2e-assistants.mjs",
     "e2e:export": "npm run build && node scripts/e2e-export.mjs",
     "e2e:guide": "npm run build && node scripts/e2e-guide.mjs",

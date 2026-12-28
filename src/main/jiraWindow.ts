@@ -2,12 +2,12 @@
 
 import { ipcMain, net, shell } from 'electron';
 import type { Board, Person, Project } from '../jira/jira';
-import { JIRA_SERVER, JiraAccount, type Draft, type Meeting } from './jira';
+import { JIRA_SERVER, JiraAccount, type Draft, type Helper, type Meeting } from './jira';
 import { safe } from './safe';
 
 const word = (x: unknown): string => (typeof x === 'string' ? x.slice(0, 1000) : '');
 
-export function jiraAccount(o: { data: string; raise(): void; changed(): void; meeting(): Meeting | null }): JiraAccount {
+export function jiraAccount(o: { data: string; raise(): void; changed(): void; helper(): Helper | null; meeting(): Meeting | null }): JiraAccount {
   const browse = (url: string) => {
     if (/^https:\/\//.test(url) || (process.env.OPENDEBRIEF_JIRA && url.startsWith('http://127.0.0.1:'))) void shell.openExternal(url);
   };
@@ -18,6 +18,7 @@ export function jiraAccount(o: { data: string; raise(): void; changed(): void; m
     // Electron's own network, so the company's proxy and certificates apply
     fetch: (url, init) => net.fetch(url, init),
     safe,
+    helper: o.helper,
     open: browse,
     raise: o.raise,
     changed: o.changed,
@@ -28,6 +29,7 @@ export function jiraAccount(o: { data: string; raise(): void; changed(): void; m
     if (what === 'page') return jira.openAgain();
     if (what === 'cancel') return jira.cancel();
     if (what === 'signOut') return jira.signOut();
+    if (what === 'own' || what === 'agent') return jira.through(what === 'agent');
   });
   ipcMain.handle('jira-set', (_e, what: unknown, value: unknown) => {
     if (what === 'site') return jira.site(value);

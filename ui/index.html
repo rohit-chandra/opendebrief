@@ -76,7 +76,7 @@
           <div class="group">
             <div class="set" id="english"><span id="pick-what">Speech model for English</span><button id="pick" class="quiet" aria-describedby="pick-what"></button></div>
             <div class="set"><span id="spell-what">Names and jargon</span><button id="spell" class="quiet" aria-describedby="spell-what"></button></div>
-            <div class="set"><span id="get-what">Summary model</span><button id="get" class="quiet" aria-describedby="get-what"></button></div>
+            <div class="set"><span id="get-what">Summaries and tasks</span><button id="get" class="quiet" aria-describedby="get-what"></button></div>
             <div class="set"><span id="assist-what">Ask about my meetings in other AI tools</span><button id="assist" class="quiet" aria-describedby="assist-what"></button></div>
           </div>
           <button id="again" class="link">Go through the setup again</button>
@@ -135,7 +135,7 @@
             <section data-step="language" role="group">
               <div>
                 <h1 tabindex="-1">What do you speak in your calls?</h1>
-                <p>OpenDebrief writes down what is said, on this computer. Nothing about your meetings leaves it.</p>
+                <p>OpenDebrief writes down what is said, on this computer. Nothing about your meetings leaves it unless you choose that.</p>
                 <!-- these controls are in the guide while it is open, and in the settings otherwise: see src/ui/window.ts -->
                 <div class="slot" data-holds="spoken">
                   <label id="spoken">Spoken language <select id="language"></select></label>
@@ -158,11 +158,20 @@
                 </div>
               </div>
             </section>
+            <section data-step="assistants" role="group">
+              <div>
+                <h1 tabindex="-1">Ask your AI about your meetings?</h1>
+                <p>Choose an assistant that may look things up in your past meetings. It can't change them.</p>
+                <div class="options-list" role="radiogroup" aria-label="AI assistant"></div>
+                <p class="said" role="status"></p>
+                <p class="fine">What it reads goes to the company behind its AI model. You can turn this off in Settings.</p>
+              </div>
+            </section>
             <section data-step="summaries" role="group">
               <div>
                 <h1 tabindex="-1">Want a summary after each call?</h1>
-                <p>With what was decided and the tasks for each person, written on this computer.</p>
-                <div class="options-list" role="radiogroup" aria-label="Summary model"></div>
+                <p>With what was decided and the tasks for each person. A model on this computer writes it, or your coding agent.</p>
+                <div class="options-list" role="radiogroup" aria-label="Who writes the summary"></div>
               </div>
             </section>
             <section data-step="calendar" role="group">
@@ -172,15 +181,6 @@
                 <div class="slot" data-holds="planner">
                   <div id="planner"><span id="planner-what">Calendar</span><button type="button" id="calendar" class="quiet" aria-describedby="planner-what"></button></div>
                 </div>
-              </div>
-            </section>
-            <section data-step="assistants" role="group">
-              <div>
-                <h1 tabindex="-1">Ask your AI about your meetings?</h1>
-                <p>Choose an assistant that may look things up in your past meetings. It can't change them.</p>
-                <div class="options-list" role="radiogroup" aria-label="AI assistant"></div>
-                <p class="said" role="status"></p>
-                <p class="fine">What it reads goes to the company behind its AI model. You can turn this off in Settings.</p>
               </div>
             </section>
             <section data-step="itself" role="group">
@@ -232,8 +232,20 @@
       </form>
     </dialog>
     <dialog id="models" aria-labelledby="models-title">
-      <h2 id="models-title">Summary model</h2>
-      <p>It writes the summary and each person's tasks after the call, on this computer. A bigger model misses less, and needs more memory and time.</p>
+      <h2 id="models-title" tabindex="-1" autofocus>Who writes the summary and tasks?</h2>
+      <h3 class="where">Your coding agent</h3>
+      <p>It can run a bigger model than this computer, and create Jira tickets with its own Jira connection. The whole transcript goes to the company behind its AI model, so use one that your company allows.</p>
+      <div class="agents"></div>
+      <details class="own tier">
+        <summary>Another agent</summary>
+        <form>
+          <p id="own-what">A command that reads the question and prints the answer. Write {file} in it if it wants a file with the question.</p>
+          <input id="own" aria-label="Command" aria-describedby="own-what" placeholder="my-agent --print" spellcheck="false" autocomplete="off" />
+          <button>Use</button>
+        </form>
+      </details>
+      <h3 class="where">A model on this computer</h3>
+      <p>Nothing leaves this computer. A bigger model misses less, and needs more memory and time.</p>
       <div class="tiers"></div>
       <p class="problem" role="alert" hidden></p>
     </dialog>

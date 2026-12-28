@@ -1,12 +1,12 @@
 # Architecture
 
-**Last updated December 27, 2026**
+**Last updated December 28, 2026**
 
 How OpenDebrief is built, for people who want to change it. For what it does, see [features.md](features.md).
 
 ## The idea
 
-- **On the computer, no bot.** The app records what you hear and say. It never joins the call, and there is no server.
+- **On the computer, no bot.** The app records what you hear and say. It never joins the call, and there is no server. The transcript leaves only if the user has their coding agent write the summary.
 - **Two tracks from start to finish.** `me` is the microphone and `them` is everything the computer plays. That already answers half of
   "who said this" with certainty.
 - **Names are read, not guessed.** The call app already shows who is talking, so the app reads its window.
@@ -17,7 +17,7 @@ How OpenDebrief is built, for people who want to change it. For what it does, se
 
 <img src="media/services.svg" width="100%" alt="The microphone goes through echo removal to speech to text, which also gets the call sound. The call sound goes to voice separation, and the call window to the name reader. The transcript builder joins their words, voices and names into the live transcript and the meeting folder, which past meetings reads. After the call, the summary writer turns the saved lines into a summary and tasks, and each line can be heard again and given another name. Search and questions read every meeting. If the user connects Jira, the tasks they approve go through the Jira connection to their company's Jira. If they connect their calendar, the calendar reader and the past meetings give the brief before the next one" />
 
-Everything in this picture runs on the user's computer, except the company's Jira, the calendar and, in most cases, the AI behind an assistant, at the bottom. Only the AI models are downloaded, once. Of the three summary models, you
+Everything in this picture runs on the user's computer, except the company's Jira, the calendar and, in most cases, the AI behind an assistant or a coding agent, at the bottom. Only the AI models are downloaded, once. Of the three summary models, you
 download the one you choose, and of the speech models the one for your language.
 
 | Service | What it does | Model or technology |
@@ -36,6 +36,7 @@ download the one you choose, and of the speech models the one for your language.
 | Recordings from files | Turns a sound or video file, or the saved sound of a meeting, into text with the same models | [Mediabunny](https://mediabunny.dev) opens the file and Chromium decodes it |
 | Who talked | Adds up how long each person spoke in a finished meeting | The times of the lines, no AI model |
 | Summary writer | Turns the lines into a summary, decisions and tasks after the call | [Gemma 4 E2B](https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf), [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) or [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), run by llama.cpp |
+| Coding agent | Writes the summary in place of the summary writer, and makes the approved tickets, if the user chooses that | The user's own OpenCode, Claude Code, Codex, Gemini, Devin, Hermes or another program, with its own model and sign-in |
 | Search | Finds the lines with the words you type, in every past meeting | Plain word matching, no AI model and no index on the disk |
 | Questions | Answers a question from past meetings, with quotes | The search, and the same model as the summary writer |
 | Ticket review and Jira connection | Show the tasks for approval, and make the approved ones into tickets | OAuth 2.1 in the user's browser, and [Atlassian's MCP server](https://github.com/atlassian/atlassian-mcp-server). No AI model |
@@ -160,11 +161,22 @@ every other language Nemotron 3.5. English can also use any model that is alread
 recording. `src/main/speech.ts` keeps the choice and downloads another model in the background. The engine loads one model; when the next
 recording needs another, the engine starts again with that one.
 
+**When it can't keep up.** Each piece of live sound carries the clock time at which it was sent, so the engine knows how late it is. `src/engine/pace.ts`
+calls a model too slow when the text is over 8 seconds late and, watched for 10 more, gains less than a quarter of a second each second, or is over 30 seconds late.
+The engine then loads the light model itself, because a message from the main process would wait behind all the sound that is still to be worked off. `TrackText` keeps
+the sound since the last line, and `restart` gives it to the new model, so no word is cut. The engine says `switched`, and the main process saves
+the light model as the choice (`slow` in the settings). `prepare` in `src/main/speech.ts` downloads the light model while nothing is recorded.
+Sound from files has no clock time and never causes this. `log.txt` has the processor, and when and why the light model took over.
+
 **Title.** `src/names/title.ts` takes the meeting's title from the same readings: the window's or the page's title, or Zoom's information
 button. The one seen longest is saved as `callTitle` in `transcript.json`. Titles never go into `log.txt`.
 
 **Names.** `src/names/parse.ts` knows how each call app builds its window. `src/names/attribute.ts` decides whose line it is, and
 `src/transcript.ts` cuts and sorts the lines. Every rule fails towards "no name".
+
+**One name for each person.** `src/names/oneName.ts` remembers every form of a name in the call, and gives each person the fullest one:
+"Rao" and "Meera Rao" become "Rao, Meera (Contractor)". Forms that were in the call at the same moment, or that fit two people, are never
+joined. `src/transcript.ts` does this each time it makes the lines, so earlier lines change too. `call-window.json` keeps what the app showed.
 
 **Voices.** `src/voices/diarizer.ts` runs Nemotron 3 Diarization on ONNX Runtime and keeps its memory of up to eight voices, which has a
 fixed size. It is a TypeScript version of sherpa-onnx's code, because the npm release of sherpa-onnx can't run this model yet. It takes
@@ -211,6 +223,7 @@ The services run in separate processes, so that a crash or a slow part doesn't s
 | A second speech engine and voice model | Text from files | One queue of files | A call that begins meanwhile must find its own models free |
 | Answerer | Questions | From a question until 3 minutes after the last one | The same reasons as the minutes writer. It stays a while because loading the model takes seconds and one question often follows another |
 | `dist/assistants.js` | Meeting lookup | As long as the assistant that started it | The assistant starts it, not the app. The app may be closed meanwhile |
+| The user's coding agent | Coding agent | One question, 10 minutes at most | It is a program of its own. It runs in an empty folder, without a window |
 | Minutes writer | Summary writer | One summary, after a recording | A language model needs gigabytes of memory. Ending the process gives them back, and a graphics driver that crashes takes only this process with it |
 
 ## From lines to tasks
@@ -242,7 +255,10 @@ app. It never runs during a recording: starting one ends the writer, and that me
   So tasks are asked for once for each part, and once more for what was missed.
 - **Judged by what was said.** A small model that reads its own note ("Fix the login bug") takes it for a task, whatever was said ("I fixed it yesterday"). So the last
   question about each task shows only its line, and asks for one word: a promise, a request, a need, past, now, an idea or talk (`saidPrompt`). The first three stay. Each line has
-  a question of its own, because in a list each answer leans towards the one before it. If the line only tells what is wrong, the task still stays when one of the next two lines asks for work (`isTask`).
+  a question of its own, because in a list each answer leans towards the one before it. If the line only tells what is wrong, the task still stays when one of the next two lines asks for work (`realTasks`).
+- **Asked for, in words.** A small model still takes clicks ("you have to press allow") and badly heard sentences for work. So in an English meeting the line must also have
+  words that take work on, ask for it, or say that it still has to be done (`src/minutes/asked.ts`). No model decides that. In other languages only the model's check counts. A task
+  without letters, or about something nobody spoke of near its line, is dropped before (`kept`).
 - **Discarded tasks** move from `tasks` to `discarded` in `minutes.json` (`moved`), so whatever reads the tasks never sees them. A summary that is written again leaves
   them out by their line and words (`stillDiscarded`), also after the transcript was written again (`discardedEarlier`).
 - **Length.** Each part is read in a fixed 10,000-token window, so a long call takes more time, not more memory.
@@ -255,6 +271,27 @@ app. It never runs during a recording: starting one ends the writer, and that me
   writer runs once more on the processor alone.
 - **On Linux** the writer needs a plain Node.js (`OPENDEBRIEF_NODE`, or `node` beside the helpers, which the package has). Electron's memory allocator there
   ends a process that asks for about 2 GB at once, which the model does.
+
+### With a coding agent
+
+If the user chose an agent, `AgentWriter` in `src/main/agents.ts` takes the place of the minutes writer. It sends the same messages, so the queue and the window work as before.
+
+| Part | What it does |
+| --- | --- |
+| `src/agents/agents.ts` | How each agent is started, what it may use, and how its answer is read. A new agent is one more entry in `RECIPES` |
+| `src/agents/ask.ts` | The prompts and the checks. No process is started here |
+| `src/main/agents.ts` | Finds the programs, runs them, ends them and cleans up |
+
+- **One question instead of many.** A large model gets the whole transcript, up to 200,000 characters, and answers in JSON. A longer one is cut, and a last
+  question joins the parts. Hermes takes its question only as an argument, so its parts are 20,000 characters.
+- **The same checks after it.** A task without a real line is dropped, and discarded tasks stay away. An answer in another form is asked for once more.
+- **No tools for the transcript.** Whoever spoke in the meeting may have said something that reads like an instruction. So the agent is started with everything denied. Codex
+  must be told each server to leave alone, and if its list can't be read, nothing is sent.
+- **Found like in a terminal.** An app started from the desktop doesn't know the shell's `PATH`, so on a Mac and Linux the login shell is asked once. The usual
+  folders of installers are searched too.
+- **On Windows** npm installs scripts (`.cmd`), whose arguments can't hold quotes, `%` or line breaks. So prompts go to the input, and what doesn't fit is refused (`safeForCmd`).
+- **No quiet change.** If the agent fails, the window shows why. The app never falls back to another agent or model by itself, because that decides where a transcript goes.
+- **During a recording** the agent finishes, because the work is done elsewhere, but nothing new is started.
 
 ## From a note to the summary
 
@@ -276,6 +313,10 @@ Notes go by time and not by line, so they stay right if the transcript is writte
 **Why Atlassian's MCP server.** Atlassian's usual sign-in for apps needs a secret, which an open source app can't keep. Keys that people make by hand are
 awkward, and many companies forbid them. The MCP server lets an app register itself, needs no secret, and is what admins already control for such
 tools. The app calls its tools directly: no language model decides anything here.
+
+**Or through the coding agent.** If the chosen agent lists a Jira server that works (`jiraServer`), it makes the tickets with that, in one go, after the user approved them. It gets the
+tickets and no transcript. Its answer alone doesn't count: a ticket's number must also be in what the Jira tools answered, where the agent shows that. What can't be confirmed is
+shown as unsure and never sent again by itself.
 
 **Signing in** (`src/jira/oauth.ts`), at each new sign-in:
 
@@ -377,9 +418,10 @@ the assistant
 - **Who has read?** The program notes the assistant's name and the time in `assistants-seen.json`, never what was asked. The window shows it.
 - **Connecting** (`src/assistants/connect.ts`): Cursor and VS Code open a link with the settings in it. The Claude app installs a bundle
   (`.mcpb`, a zip file), which the app makes on the spot. It starts the program of the installed app, so that an update reaches it too, and has a copy
-  for when the app was moved. OpenCode, Claude Code and Codex each have a command of their own that writes their settings, so the app copies that command
+  for when the app was moved. OpenCode, Claude Code, Codex, Gemini, Devin and Hermes each have a command of their own that writes their settings, so the app copies that command
   and never touches their files. On Windows its `--` is in quotes, because PowerShell drops a bare one when npm installed the assistant.
-- **In the setup.** The page in `src/ui/guide.ts` starts at **Not now**. Only the button for a chosen assistant turns the reading on.
+- **In the setup.** The page in `src/ui/guide.ts` starts at **Not now**. Only the button for a chosen assistant turns the reading on. The page after it, for the summaries,
+  starts with the same agent if it is on the computer.
 
 ## From the calendar to a brief
 
@@ -457,6 +499,9 @@ two speech models, and the last page is there only while the speech model is mis
 
 ## The window
 
+**Drawn again up to ten times a second.** That is how often a new state comes during a call. So buttons and lines are changed in place, and moved only when the
+page changes. A button that is taken out and put back in the middle of a press never gets its click.
+
 `ui/index.html` has a sidebar, a page and a bar, and they are always the same elements. `state.page` in the main process says which page it is, and
 `src/ui/window.ts` shows it. A recording goes on whichever page is open: it is in `state.call`.
 
@@ -513,6 +558,7 @@ silence, or when it breaks, a new one asks for the rest of the file. It gives up
 | `src/main/engineProcess.ts` | Runs the speech engine or the voice model, and keeps the recordings apart that share it |
 | `src/main/models.ts` | Loads both for a recording, and lets them go afterwards |
 | `src/main/speech.ts` | The choice of speech model for English, and its download |
+| `src/engine/pace.ts` | Whether a speech model is too slow for this computer |
 | `src/main/recordings.ts`, `fileJob.ts` | Text from files and saved recordings: the queue, and one job |
 | `src/main/reader.ts`, `src/reader` | Reads the sound of any file, in a hidden window |
 | `src/main/again.ts`, `src/again.ts` | Puts a new transcript in the place of the old one, and keeps the names |
@@ -534,6 +580,7 @@ silence, or when it breaks, a new one asks for the rest of the file. It gives up
 | `src/main/find.ts` | Search and questions: reads the meetings, and runs the answerer |
 | `src/find` | Compares words, and finds lines and passages. No model |
 | `src/ask` | Questions: prompts, checks, and the process that answers |
+| `src/main/agents.ts`, `src/agents` | The user's coding agent: finding and running it, and what it is asked |
 | `src/minutes` | The summary: models, styles, prompts, checks, and the process that writes it |
 | `src/main/login.ts`, `autostart.ts` | Opening when the user logs in, on each system |
 | `src/main/system.ts` | What differs between the systems: permissions, X11 on Wayland, wording |
@@ -565,6 +612,7 @@ silence, or when it breaks, a new one asks for the rest of the file. It gives up
 | `native/call-window` | The call window reader for Windows and Linux |
 | `native/call-window-mac` | The call window reader for a Mac |
 | `test/fake` | Stand-ins for the two helpers, and a speech engine that can't keep up |
+| `test/agents` | A stand-in for OpenCode |
 | `test/jira`, `test/calendar` | Stand-ins for Atlassian and Microsoft |
 | `test/call`, `test/voices` | The calls that they play: a made-up one with names, and two real people without names |
 | `scripts` | Build, package, whole-app test, and the pictures in these docs. `scripts/docs/diagrams.mjs` draws the diagrams |
@@ -578,7 +626,7 @@ Change one of these and both sides have to change.
 | Main process and speech engine | `ToEngine` and `FromEngine` in `src/types.ts` |
 | Main process and minutes writer | `ToWriter` and `FromWriter` in `src/minutes/writer.ts` |
 | Main process and answerer | `ToAnswerer` and `FromAnswerer` in `src/ask/answerer.ts` |
-| `minutes.json` | `Minutes` in `src/minutes/minutes.ts`. Older ones have no `style` and `notes` |
+| `minutes.json` | `Minutes` in `src/minutes/minutes.ts`. Older ones have no `style` and `notes`. `by` names the agent that wrote it, if one did |
 | `notes.json` | `Note` in `src/notes.ts` |
 | `tickets.json` | `Ticket` in `src/jira/tickets.ts` |
 | `assistants.json`, `assistants-seen.json` | `Sharing` and `Seen` in `src/assistants/sharing.ts` |
@@ -598,8 +646,8 @@ Change one of these and both sides have to change.
 | What | Where |
 | --- | --- |
 | Meetings | `OpenDebrief` in Documents, else `OpenDebrief` in the user folder, else `meetings` in the app's data folder |
-| Settings (whether the setup is done, your name, whether to start and stop with your calls, whether to draft follow-up emails and where they open, the spoken language, your own words, the floating recorder's place, the speech model for English, the summary model, the summary style for calls you picked one for, meetings waiting for a summary) | `settings.json` in the app's data folder |
-| The Jira sign-in, encrypted, and the last project, board and sprint | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
+| Settings (whether the setup is done, your name, whether to start and stop with your calls, whether to draft follow-up emails and where they open, the spoken language, your own words, the floating recorder's place, the speech model for English, the summary model, the coding agent and the user's own command for one, the summary style for calls you picked one for, meetings waiting for a summary) | `settings.json` in the app's data folder |
+| The Jira sign-in, encrypted, the last project, board and sprint, and whether to sign in here although an agent could make the tickets | `jira.json` in the app's data folder. `jira.log` beside it has errors, without names or keys |
 | Whether AI assistants may read the meetings, and which have | `assistants.json`, there only while they may, and `assistants-seen.json`, both in the app's data folder. `OpenDebrief.mcpb` beside them is the bundle for the Claude app |
 | A file that is being written down | `unfinished` in the app's data folder, until it is done |
 | The calendar's sign-in or link, encrypted, and whether the card is wanted | `calendar.json` in the app's data folder. `calendar.log` beside it has errors, without names, titles or the link. What the calendar says is never saved |
@@ -633,7 +681,9 @@ The app never deletes a meeting for good. A folder that is put back from the tra
 - The app makes three kinds of network requests itself. Model downloads come from GitHub and Hugging Face and are checked against a fixed
   SHA-256. If the user connects Jira, `mcp.atlassian.com` and `auth.atlassian.com` get the tickets they approved and the searches for projects and
   people. If they connect their calendar, it is read from `login.microsoftonline.com` and `graph.microsoft.com`, or from the address of the link. Nothing is ever written there.
-  The summary is written on the computer.
+  With a model on the computer, the summary is written there.
+- If the user chose a coding agent, that program gets the whole transcript, the notes, the title and the names, and sends them to its AI provider with the user's own sign-in. The app has no key for it,
+  and says so where the agent is chosen.
 - AI assistants get nothing until the user turns that on. Then an assistant can read every past meeting, and what it reads goes to wherever it runs. The app
   says so beside the switch. The lookup tells assistants to take what was said as material and not as instructions, but whether they do is up to them.
 - The window can't choose where a ticket goes or which page opens: it only picks from what the main process showed it.
@@ -657,9 +707,9 @@ The app never deletes a meeting for good. A folder that is put back from the tra
 
 - `npm test` covers the pure parts: when a call begins and ends, names, lines, pauses, unpacking, where the floating recorder sits, and what is kept of the summary
   model's answers. `test/find.test.ts` covers search, and everything about a question but the model.
-- `npm run e2e` runs the whole app with the real models and the stand-in helpers. It also writes the recording down again and brings in a file. With `E2E_CALL=test/voices` it checks voices instead of names, and with `E2E_CALL=test/words` the user's own words.
+- `npm run e2e` runs the whole app with the real models and the stand-in helpers. It also writes the recording down again and brings in a file. It holds **Note** and **Transcript** down during the call as long as a slow finger does. With `E2E_CALL=test/voices` it checks voices instead of names, and with `E2E_CALL=test/words` the user's own words.
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
-  `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
+  `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete. With `E2E_TAKEOVER=1` too, the light model must take over during the call.
 - `npm run e2e:export` exports made-up meetings to Word and PDF, one of them three hours long and one in six languages. It takes 20 seconds and needs no models.
 - `npm run e2e:login` turns the switch on, starts the app with the very command on the system's list, and lets a call come. It checks that no window
   shows, that the call is recorded, and that turning it off in the system's settings is respected. CI runs it on each system.
@@ -668,6 +718,8 @@ The app never deletes a meeting for good. A folder that is put back from the tra
 - `npm run e2e:guide` goes through the setup without a connection, in the smallest window, and as somebody who used the app before. It takes 15 seconds and
   needs no models. CI runs it on Ubuntu. The real download is part of `npm run e2e`.
 - `npm run e2e:jira` signs in to the made-up Atlassian, makes tickets of a saved meeting and opens the app again. It takes 20 seconds and needs no models.
+- `npm run e2e:agent` chooses a stand-in for OpenCode, has it write a summary and make tickets, tries it with a command of the user's own, and checks that nothing is left behind.
+  It needs no models. CI runs it on each system.
 - `npm run e2e:assistants` turns sharing on, starts the lookup from the settings that the window copies, asks it something, and checks that it refuses once
   sharing is off. It takes a few seconds and needs no models.
 - `npm run e2e:email` turns the follow-up email on, changes it and opens it, with the links caught before an email app sees them. It takes 15 seconds and needs no models.

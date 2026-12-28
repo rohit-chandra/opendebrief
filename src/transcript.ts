@@ -2,6 +2,7 @@
 // nobody could be named for keeps speaker null and is shown by its voice ("Speaker 2"), or as "Other side" without one.
 
 import { namesFor, onlyOther, type CallSample } from './names/attribute';
+import { OneName } from './names/oneName';
 import { join } from './engine/trackText';
 import type { Heard, Line, Word } from './types';
 import { VoiceTimeline } from './voices/timeline';
@@ -43,10 +44,10 @@ function lowerBound(samples: CallSample[], ms: number): number {
   return lo;
 }
 
-/** Who the call window marked at each word, and over the whole line */
+/** Who the call window marked at each word, and over the whole line. samples: those near the line */
 type Marked = { words: (string | null)[]; line: string | null };
 function marked(h: Heard, samples: CallSample[], myNames: string[]): Marked {
-  return namesFor(h, h.words.map((w, i) => ({ startMs: w.ms, endMs: wordEnd(h, i) })), near(h, samples), { myNames });
+  return namesFor(h, h.words.map((w, i) => ({ startMs: w.ms, endMs: wordEnd(h, i) })), samples, { myNames });
 }
 
 /** Whose voice each word was */
@@ -166,7 +167,13 @@ export class Transcript {
   /** the number each voice is shown with, in the order they first speak; it never changes */
   private readonly numbers = new Map<number, number>();
 
-  constructor(private readonly myNames: string[] = []) {}
+  /** the call app can write one person in several ways, and the fullest one can come late */
+  private readonly names: OneName;
+  private learned = 0;
+
+  constructor(private readonly myNames: string[] = []) {
+    this.names = new OneName(myNames);
+  }
 
   add(h: Heard): void {
     this.heard.push(h);
@@ -174,6 +181,7 @@ export class Transcript {
 
   /** Everything said so far, in order. After the call (`done`), a call that only ever had one other person is theirs throughout. */
   lines(samples: CallSample[], done = false): Line[] {
+    this.learn(samples);
     const them = this.heard.filter((h) => h.track === 'them');
     const read = them.map((h) => ({ h, names: this.marked(h, samples), voices: voicesOf(h, this.voices) }));
     this.known = knownVoices(read);
@@ -188,13 +196,24 @@ export class Transcript {
   live(h: Heard, samples: CallSample[]): Line[] {
     if (!h.words.length) return [];
     if (h.track === 'me') return [mine(h)];
-    return turnsOf(h, marked(h, samples, this.myNames), voicesOf(h, this.voices), this.known).map((t) => this.line(t));
+    this.learn(samples);
+    return turnsOf(h, this.mark(h, samples), voicesOf(h, this.voices), this.known).map((t) => this.line(t));
+  }
+
+  /** readings only ever get added */
+  private learn(samples: CallSample[]): void {
+    for (; this.learned < samples.length; this.learned++) this.names.learn(samples[this.learned]);
+  }
+
+  private mark(h: Heard, samples: CallSample[]): Marked {
+    return marked(h, near(h, samples).map((s) => this.names.in(s)), this.myNames);
   }
 
   private marked(h: Heard, samples: CallSample[]): Marked {
     const kept = this.settled.get(h);
-    if (kept) return kept;
-    const names = marked(h, samples, this.myNames);
+    const now = (name: string | null) => name && this.names.of(name);
+    if (kept) return { words: kept.words.map(now), line: now(kept.line) };
+    const names = this.mark(h, samples);
     if ((samples.at(-1)?.ms ?? 0) > h.endMs + NEAR_MS) this.settled.set(h, names);
     return names;
   }

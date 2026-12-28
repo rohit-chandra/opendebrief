@@ -1,5 +1,6 @@
 // The bar at the bottom of every page. It asks about what is on the screen, and the answer opens above it.
 
+import type { Tier } from '../minutes/model';
 import type { About, Answer as Asked } from '../main/find';
 import type { SummaryState } from '../main/minutes';
 import { el } from './el';
@@ -27,7 +28,7 @@ export class AskBar {
 
   constructor(
     box: HTMLElement,
-    private readonly ways: { open(dir: string, at: number | 'summary' | null): void; ask(question: string, about: About): void; choose(): void; close(): void },
+    private readonly ways: { open(dir: string, at: number | 'summary' | null): void; ask(question: string, about: About): void; choose(): void; fetch(tier: Tier): void; close(): void },
   ) {
     this.field = box.querySelector('input')!;
     this.button = box.querySelector('form button')!;

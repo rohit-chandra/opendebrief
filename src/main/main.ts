@@ -6,7 +6,7 @@ import * as path from 'node:path';
 import { isWay, type Way } from '../email/email';
 import { languageOf, type Language } from '../languages';
 import { hasVoices, install, missingBytes, vadFile, voicesFile, type Fetch } from '../model/install';
-import { filesOf, isQuality, type Quality, type SpeechModel } from '../model/speech';
+import { filesOf, spareOf, isQuality, type Quality, type SpeechModel } from '../model/speech';
 import type { Correction } from '../minutes/minutes';
 import { isStyle, type Style } from '../minutes/styles';
 import { othersIn, type CallSample } from '../names/attribute';
@@ -14,6 +14,8 @@ import { speakerLabel } from '../transcript';
 import type { Line } from '../types';
 import { cleanWords } from '../words';
 import { TRASH, type AppState } from '../ui/state';
+import { AGENT, isAgent, type Agent } from '../agents/agents';
+import { Agents } from './agents';
 import { Assistants } from './assistants';
 import { Bar } from './bar';
 import { calendarAccount } from './calendarWindow';
@@ -58,11 +60,11 @@ const bin = process.env.OPENDEBRIEF_BIN ?? path.join(root, 'bin');
 const exe = (name: string) => path.join(bin, process.platform === 'win32' ? `${name}.exe` : name);
 
 const settingsFile = path.join(data, 'settings.json');
-const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; styles: [call: string, style: Style][]; speech: Quality; language?: Language; asked: boolean; auto: boolean; words: string[]; email: boolean; emailWay: Way; /** the guided setup was gone through. Unknown until the first start of a version that has one */ setUp?: boolean } = (() => {
+const settings: { name: string; bar: Spot; waiting: string[]; tier: Tier | null; /** the coding agent that writes the summaries instead of a model */ agent?: Agent | null; /** the user's own command for one */ agentCommand?: string; styles: [call: string, style: Style][]; speech: Quality; /** it couldn't keep up with the most accurate speech model */ slow?: boolean; language?: Language; asked: boolean; auto: boolean; words: string[]; email: boolean; emailWay: Way; /** the guided setup was gone through. Unknown until the first start of a version that has one */ setUp?: boolean } = (() => {
   try {
-    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; styles?: unknown; speech?: unknown; language?: Language; asked?: unknown; auto?: unknown; words?: unknown; email?: unknown; emailWay?: unknown; setUp?: unknown; bar?: { x?: unknown; y?: unknown } | null };
+    const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { name?: unknown; waiting?: unknown; tier?: unknown; agent?: unknown; agentCommand?: unknown; styles?: unknown; speech?: unknown; slow?: unknown; language?: Language; asked?: unknown; auto?: unknown; words?: unknown; email?: unknown; emailWay?: unknown; setUp?: unknown; bar?: { x?: unknown; y?: unknown } | null };
     const bar = s.bar && Number.isFinite(s.bar.x) && Number.isFinite(s.bar.y) ? { x: s.bar.x as number, y: s.bar.y as number } : null;
-    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, styles: Array.isArray(s.styles) ? s.styles.filter((x): x is [string, Style] => Array.isArray(x) && typeof x[0] === 'string' && isStyle(x[1])) : [], speech: isQuality(s.speech) ? s.speech : usualSpeech, language: s.language, asked: s.asked === true, auto: s.auto !== false, words: cleanWords(s.words), email: s.email === true, emailWay: isWay(s.emailWay) ? s.emailWay : 'app', setUp: typeof s.setUp === 'boolean' ? s.setUp : undefined };
+    return { name: typeof s.name === 'string' ? s.name : '', bar, waiting: Array.isArray(s.waiting) ? s.waiting.filter((d) => typeof d === 'string') : [], tier: isTier(s.tier) ? s.tier : null, agent: isAgent(s.agent) ? s.agent : null, agentCommand: typeof s.agentCommand === 'string' ? s.agentCommand : '', styles: Array.isArray(s.styles) ? s.styles.filter((x): x is [string, Style] => Array.isArray(x) && typeof x[0] === 'string' && isStyle(x[1])) : [], speech: isQuality(s.speech) ? s.speech : usualSpeech, slow: s.slow === true, language: s.language, asked: s.asked === true, auto: s.auto !== false, words: cleanWords(s.words), email: s.email === true, emailWay: isWay(s.emailWay) ? s.emailWay : 'app', setUp: typeof s.setUp === 'boolean' ? s.setUp : undefined };
   } catch {
     return { name: '', bar: null, waiting: [], tier: null, styles: [], speech: usualSpeech, asked: false, auto: true, words: [], email: false, emailWay: 'app' };
   }
@@ -75,15 +77,19 @@ function saveSettings(): void {
 // on Linux, Electron replaces the memory allocator with one that ends a process asking for the 2 GB at once that a language
 // model needs, so those processes run in a plain Node.js there
 const plainNode = process.platform === 'linux' ? (process.env.OPENDEBRIEF_NODE ?? exe('node')) : undefined;
+const agents = new Agents({ data, command: settings.agentCommand ?? '', changed: () => (assistants.offer(agents.state.found ?? []), show()) });
 const minutes = new MinutesWriter({
   root: models,
   tier: settings.tier,
+  agent: settings.agent,
+  agents,
   script: path.join(__dirname, 'writer.mjs'),
   node: plainNode,
   waiting: settings.waiting,
   styles: settings.styles,
   myName: () => settings.name,
-  save: (waiting, tier, styles) => {
+  save: (waiting, tier, styles, agent) => {
+    settings.agent = agent;
     settings.styles = styles;
     settings.waiting = waiting;
     settings.tier = tier;
@@ -110,9 +116,10 @@ const finder = new Finder({
 const speech = new Speech({
   root: models,
   choice: settings.speech,
-  usual: usualSpeech,
-  save: (choice) => {
+  usual: settings.slow ? 'light' : usualSpeech,
+  save: (choice, slow) => {
     settings.speech = choice;
+    if (slow) settings.slow = true;
     saveSettings();
   },
   fetch: ((url, init) => net.fetch(url, init)) as Fetch,
@@ -125,6 +132,11 @@ const jira = jiraAccount({
   data,
   raise: () => raise(),
   changed: () => show(),
+  helper: () => {
+    const { using } = minutes.state;
+    // what the user's own command can do is not known
+    return isAgent(using) && using !== 'custom' ? { name: AGENT[using], jira: () => agents.jira(using), make: (server, all, project, type) => agents.tickets(using, server, all, project, type) } : null;
+  },
   meeting: () => summedUp(),
 });
 
@@ -197,11 +209,11 @@ async function refresh(): Promise<void> {
   if (win && !win.isDestroyed()) win.webContents.send('meetings', meetings);
 }
 const cores = cpus().length;
-const newEngine = (m: SpeechModel, threads: number, words: string[]): Engine => new ModelProcess(process.env.OPENDEBRIEF_ENGINE ?? path.join(__dirname, 'engine.js'), { t: 'load', speech: filesOf(models, m), vad: vadFile(models), threads, words });
+const newEngine = (m: SpeechModel, threads: number, words: string[], spare?: SpeechModel): Engine => new ModelProcess(process.env.OPENDEBRIEF_ENGINE ?? path.join(__dirname, 'engine.js'), { t: 'load', speech: filesOf(models, m), spare: spare && filesOf(models, spare), vad: vadFile(models), threads, words });
 const newVoices = (): VoicesProcess | undefined => (hasVoices(models) ? new ModelProcess(path.join(__dirname, 'voices.js'), { t: 'load', model: voicesFile(models), threads: cores >= 8 ? 2 : 1 }) : undefined);
 const loaded = new Models({
   // half the cores at most, so the call itself stays smooth
-  engine: (m, words) => newEngine(m, Math.min(4, Math.max(1, Math.floor(cores / 4))), words),
+  engine: (m, words, spare) => newEngine(m, Math.min(4, Math.max(1, Math.floor(cores / 4))), words, spare),
   voices: newVoices,
   // with little memory, the summary model needs the room at once
   keepMs: totalmem() < SMALL_MEMORY ? 0 : KEEP_MS,
@@ -349,6 +361,7 @@ async function setup(): Promise<void> {
   }
   state.progress = null;
   need();
+  spare();
   show();
 }
 
@@ -366,13 +379,14 @@ async function start(by?: string): Promise<void> {
   state.error = null;
   minutes.hold('recording');
   finder.yield();
+  speech.pause();
   calendar.hush();
   show();
   try {
     const gone = missing([exe('opendebrief-audio'), exe('opendebrief-callwindow')], process.platform === 'win32');
     if (gone) throw new Error(gone);
     const using = speech.now(state.language)!;
-    const { engine, voices } = loaded.take(using, settings.words);
+    const { engine, voices } = loaded.take(using, settings.words, spareOf(state.language, using));
     await askPermissions(!settings.asked);
     if (!settings.asked) {
       settings.asked = true;
@@ -383,6 +397,7 @@ async function start(by?: string): Promise<void> {
       void stop();
     });
     session.follow = calls;
+    session.slower = () => speech.slower();
     await session.start();
     if (settings.words.length) session.log(`own words: ${settings.words.length}`);
     if (by) session.log(`started by itself: a call in ${by}`);
@@ -474,6 +489,12 @@ function settle(): void {
   loaded.rest();
   finder.resume();
   minutes.release('recording');
+  spare();
+}
+
+/** The model that takes over on a slow computer, fetched while nothing else goes on. */
+function spare(): void {
+  if (state.phase === 'idle' && !writing.size) void speech.prepare(state.language);
 }
 
 /** the window was closed; opening the app again takes that back */
@@ -687,9 +708,15 @@ ipcMain.handle('begin', (_e, id: unknown, a: { title?: unknown; startedAt?: unkn
 ipcMain.handle('setup', () => setup());
 ipcMain.handle('start', () => start());
 ipcMain.handle('stop', () => stop());
-ipcMain.handle('model', async (_e, tier: unknown) => {
-  if (!isTier(tier)) return;
-  await minutes.choose(tier);
+ipcMain.handle('agents', () => agents.look(true));
+ipcMain.handle('model', async (_e, tier: unknown, command: unknown) => {
+  if (!isTier(tier) && !isAgent(tier)) return;
+  if (tier === 'custom') {
+    if (typeof command !== 'string' || !command.trim()) return;
+    settings.agentCommand = command.trim();
+    agents.setCommand(settings.agentCommand);
+  }
+  await minutes.choose(tier, command === 'ask');
   finder.ready();
 });
 ipcMain.handle('find', (_e, query: unknown, only: unknown) => typeof query === 'string' && finder.search(query, Array.isArray(only) ? new Set(only) : null));
@@ -704,13 +731,13 @@ ipcMain.handle('hush', () => finder.forget());
 ipcMain.handle('copy', async () => viewing && clipboard.writeText(await fs.readFile(path.join(viewing.dir, 'minutes.md'), 'utf8')));
 ipcMain.handle('speech', (_e, quality: unknown) => {
   if (!isQuality(quality) || state.progress) return;
-  const done = speech.choose(quality, state.phase === 'setup');
+  const done = speech.choose(quality, state.phase === 'setup').then(spare);
   need();
   return done;
 });
 ipcMain.handle('open', () => viewing && shell.openPath(viewing.dir));
 ipcMain.handle('style', (_e, style: unknown) => isStyle(style) && viewing && !viewing.state.writing && free() && minutes.pick(viewing.dir, style));
-ipcMain.handle('again', () => viewing && !viewing.state.writing && state.phase === 'idle' && minutes.add(viewing.dir));
+ipcMain.handle('again', () => viewing && !viewing.state.writing && free() && minutes.add(viewing.dir));
 /** nothing is being recorded, or about to be */
 const free = () => state.phase === 'idle' || state.phase === 'setup';
 ipcMain.handle('past', () => {
@@ -767,6 +794,7 @@ ipcMain.handle('language', (_e, language: unknown) => {
   state.language = settings.language = languageOf(language, app.getLocale());
   saveSettings();
   need();
+  spare();
   show();
 });
 ipcMain.handle('guide', () => {
@@ -817,6 +845,7 @@ app.whenReady().then(() => {
     saveSettings();
   }
   if (!settings.setUp) state.guide = 'first';
+  spare();
   followMove();
   state.login = opensAtLogin();
   if (os === 'linux') allowNames(exe('opendebrief-callwindow'));

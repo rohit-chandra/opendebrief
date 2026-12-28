@@ -4,6 +4,8 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Let your coding agent write the summary](#let-your-coding-agent-write-the-summary) | OpenCode, Claude Code, Codex and others write the summary and tasks, and create the Jira tickets you approve |
+| [Live text on slower computers](#live-text-on-slower-computers) | The light speech model takes over when the text falls behind in a call |
 | [A sidebar, and one bar to ask in](#a-sidebar-and-one-bar-to-ask-in) | Your meetings on the left, one thing at a time on the page, and a question from anywhere |
 | [Delete a meeting](#delete-a-meeting) | One question, and it is in the trash, where you can still get it back |
 | [Downloads you can watch](#downloads-you-can-watch) | A globe of light forms as a model arrives, with the percentage in it |
@@ -42,9 +44,82 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
 
+## Let your coding agent write the summary
+
+**Shipped December 28, 2026**
+
+<img src="media/agent.gif" width="760" alt="In Settings, OpenCode is chosen to write the summary and tasks. A meeting gets its highlights and tasks from it, and the approved tasks become Jira tickets through its own Jira connection" />
+
+The coding agent you already use can read the transcript and write the summary and the tasks, in place of the model on this computer. It can use a much
+bigger model. If it is connected to Jira, it also creates the tickets you approve, so you don't sign in to Jira here.
+
+### Choose it
+
+The [setup](#guided-setup) offers the agents it finds on your computer. Later, open **Settings** and press the button beside **Summaries and tasks**.
+
+| Agent | What you need |
+| --- | --- |
+| **OpenCode**, **Claude Code**, **Codex**, **Gemini**, **Devin**, **Hermes** | Its program for the terminal, signed in. OpenDebrief finds it by itself, and it uses the model and the sign-in you have there, such as GitHub Copilot in OpenCode |
+| **Another agent** | The command that starts it. It gets the question as its input, or as a file where you write `{file}`, and prints its answer |
+
+### What it may do
+
+- **It only reads what it is given.** For the summary it is started without its tools where the agent allows that, so nothing said in a meeting can make it change files
+  or look around. Codex keeps a few built-in ones, but no commands and no web. A command of your own runs with whatever you give it.
+- **Only real tasks.** It is told to list only what somebody took on, was asked to do, or was agreed. A task without a line in the transcript is dropped, and an empty list is fine.
+- **Jira only when you press Create.** You still check every ticket first. Then the agent gets those tickets, not the transcript.
+- **It leaves little behind.** It runs in an empty folder that is deleted afterwards. In OpenCode and Hermes the conversation is deleted too, and Claude Code and Codex are told not to keep it.
+
+**What leaves your computer:** the whole transcript, your own notes, the title and the names go to the company behind the agent's AI model. Use an agent that your company
+allows. If the agent can't do it, the app says so and doesn't switch to another one by itself.
+
+**Good to know**
+
+- A call that begins doesn't stop the agent, but no other summary starts during it.
+- [Questions about your meetings](#questions-you-can-ask) still need a model on this computer.
+- The end of `minutes.md` says which agent wrote it.
+
+**Limits today:**
+
+- OpenCode, Claude Code, Codex, Gemini and Hermes were tested as real programs on Linux, with stand-ins for their AI model and for Jira. How good a real model's
+  summaries are, and the sign-in with GitHub Copilot, were not tested.
+- On Windows and macOS only a stand-in for OpenCode was tested.
+- Devin was tested up to its sign-in.
+- Claude Code, Hermes and Devin see all the tools of your Jira connection when they make a ticket. Claude Code is refused those that aren't needed.
+- For Jira, Hermes needs the Python package `mcp`.
+- An agent that only has a desktop app can't be used.
+
+*The GIF is the real app with a stand-in for OpenCode, which gives prepared answers.*
+
+## Live text on slower computers
+
+**Shipped December 28, 2026**
+
+<img src="media/takeover.gif" width="760" alt="The live text falls 21 seconds behind. Then the light speech model takes over, and the missing lines appear while the call goes on" />
+
+The most accurate speech model for English can be too much for a computer that also runs the call. When the live text falls behind and doesn't
+catch up, the [light model](#two-speech-models-for-english) takes over, in the middle of the call. You press nothing.
+
+- **When:** the text is more than 8 seconds late, and 10 seconds later it still isn't catching up. A short busy moment changes nothing.
+- **No words are lost.** The light model starts again at the beginning of the line that is being said.
+- **It stays.** Your next calls start with the light model, and the window says so. To go back, choose **Most accurate** in **Settings**.
+- **The light model is ready before you need it.** It is downloaded once, in the background (134 MB), while no call is going on. A recording pauses
+  the download.
+
+| 90 seconds of talk on both sides, on one busy processor core without newer AI instructions | Before | Now |
+| --- | --- | --- |
+| Late after 50 seconds | 37 seconds | Being caught up |
+| Late from the 70th second on | More and more, about a minute at the end | Not at all |
+| Complete after the call | More than a minute later | 1 second later |
+
+**Limits today:** only for English, because the other languages have no light model. The light model makes more mistakes with some accents.
+Tested on computers slowed down on purpose, not yet on a real slow one.
+
+*This GIF is the real app, slowed down on purpose until the light model takes over, and played faster.*
+
 ## A sidebar, and one bar to ask in
 
-**Shipped December 27, 2026**
+**Shipped December 27, 2026 · Updated December 28, 2026**
 
 <img src="media/layout.gif" width="760" alt="From the home page to all meetings, into one of them with its tasks and its Share menu, then its transcript opens on the right and the sidebar folds to a strip of icons" />
 
@@ -120,7 +195,7 @@ You can close the choice of models meanwhile. The download goes on, and **Settin
 
 ## Discard a task
 
-**Shipped December 27, 2026**
+**Shipped December 27, 2026 · Updated December 28, 2026**
 
 <img src="media/discard.gif" width="760" alt="The task Go to a match is discarded with its cross. It moves to the discarded tasks, is put back, and is discarded again" />
 
@@ -133,9 +208,15 @@ Not everything that sounds like a task is one. Press the cross beside a task to 
 - **A ticket stays in Jira:** discarding a task that already has one changes nothing there.
 - **No tasks to assign:** when nobody took anything on or was asked to, the summary says that.
 
-**Fewer made-up tasks.** The summary model now judges each task by what was said, and no longer by its own note. "I fixed it yesterday" and "we should do that some time" are
-mostly left out. In four test conversations without any task, the Medium model used to list one in each. Now it does so in one of the four. Long calls still need
-a look: in three of them it listed 9, 9 and 29 things that weren't tasks. The Low model lists even more.
+**Only what was discussed.** In an English meeting, something gets on the list only if both are true:
+
+| | Gets on the list | Doesn't |
+| --- | --- | --- |
+| **Somebody asked for it or took it on** | "Can you send the invoice?", "I'll do it after lunch", "Somebody has to order cards" | "My token is getting expired", "You can renew it" |
+| **It is work for after the meeting** | "I will update the website" | "You have to press allow", "I will share my screen", "I fixed it yesterday" |
+
+In seven short test conversations without any task, the Low model used to list 22 and the Medium model 6. Now both list none, and the real tasks they found in four others stay. In
+other languages only the model judges, so more can slip through there. Long calls can still have a wrong one.
 
 ## Ask your AI assistant about your meetings
 
@@ -153,7 +234,7 @@ assistant**, and switch on **Let assistants read my meetings**. Then connect the
 
 | Assistant | What to press |
 | --- | --- |
-| **OpenCode**, **Claude Code**, **Codex** | **Copy command**, then paste it in a terminal. If the assistant is open, start it again |
+| **OpenCode**, **Claude Code**, **Codex**, and **Gemini**, **Devin** and **Hermes** if they are on your computer | **Copy command**, then paste it in a terminal. If the assistant is open, start it again |
 | **Claude**, the app for Windows and macOS | **Add**. Claude opens and asks if you want to install it |
 | **Cursor**, **VS Code** | **Add**. The program opens and asks if you want to install it |
 | Any other that speaks MCP | **Copy settings**, then paste them in its MCP settings |
@@ -183,7 +264,7 @@ question on.
 
 - Tested in the real OpenCode and Codex programs, with a stand-in for their AI model, and with the official MCP libraries. Not yet inside the Claude app,
   Cursor or VS Code themselves.
-- The commands for OpenCode, Claude Code and Codex need the version for the terminal, not only the desktop app.
+- The commands need the version for the terminal, not only the desktop app.
 - It finds words, not meanings. Assistants usually try other words when the first ones find nothing.
 - Tasks are listed only for meetings that have a [summary](#summary-and-tasks).
 - If you move OpenDebrief to another folder, connect your assistants again. On a Mac, put it in Applications first.
@@ -227,7 +308,7 @@ the transcript too if people should see them. You can export one meeting at a ti
 
 ## Guided setup
 
-**Shipped December 26, 2026 · Updated December 27, 2026**
+**Shipped December 26, 2026 · Updated December 28, 2026**
 
 <img src="media/setup.gif" width="460" alt="Seven questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
 
@@ -237,10 +318,11 @@ The first time you open OpenDebrief, it asks one thing at a time. Each page has 
 2. **How should it listen?** One of the [two speech models](#two-speech-models-for-english), with the one that fits your computer already chosen. Only English
    has this page. From here on the model downloads while you answer the rest.
 3. **What is your name in calls?** You can skip it.
-4. **Want a summary after each call?** One of three [summary models](#summary-and-tasks), or **Not now**.
-5. **Know who you meet, before you meet?** Connects your calendar for [a brief before each meeting](#a-brief-before-each-meeting). You can skip it.
-6. **Ask your AI about your meetings?** [OpenCode, Claude Code, Codex or another assistant](#ask-your-ai-assistant-about-your-meetings), or **Not now**, which is
+4. **Ask your AI about your meetings?** [OpenCode, Claude Code, Codex or another assistant](#ask-your-ai-assistant-about-your-meetings), or **Not now**, which is
    chosen beforehand.
+5. **Want a summary after each call?** Your [coding agent](#let-your-coding-agent-write-the-summary), one of three [models on this computer](#summary-and-tasks), or
+   **Not now**. If you chose an agent on the page before, and it is on this computer, it is chosen here too.
+6. **Know who you meet, before you meet?** Connects your calendar for [a brief before each meeting](#a-brief-before-each-meeting). You can skip it.
 7. **Let it run by itself?** Whether it [starts and stops with your calls](#starts-and-stops-with-your-calls),
    [opens when your computer starts](#opens-when-your-computer-starts), and, if you chose summaries, drafts [a follow-up email](#follow-up-email).
 
@@ -343,7 +425,7 @@ A standup isn't a client call. Press the kind of meeting under its title, say wh
 - **Older meetings too:** open one from [All meetings](#all-meetings) and pick a style.
 - `minutes.md` in the meeting's folder gets the same layout, unless you have changed that file yourself.
 
-The notes are written by the [summary model](#summary-and-tasks) on your computer, together with the summary: in our test, a call of 36 minutes took
+The notes are written by the [summary model](#summary-and-tasks) on your computer, or by your coding agent, together with the summary: in our test, a call of 36 minutes took
 15% longer. Changing the style later means reading the meeting again. That took half a minute for a short call and 8 minutes for the one of 36
 minutes, on a computer with four processor cores and no graphics card.
 An interview gets notes on what was said, never a verdict about the person.
@@ -534,7 +616,7 @@ begins, the [floating recorder](#floating-recorder) shows it, as always. Click O
 
 ## Your own notes during the call
 
-**Shipped December 26, 2026**
+**Shipped December 26, 2026 · Updated December 28, 2026**
 
 <img src="media/notes.gif" width="760" alt="During a call, payment form and backup, urgent? are typed as notes. In the summary, each note stands above what was said about it" />
 
@@ -669,7 +751,7 @@ The sound is recorded from the moment you press the globe, and every bit of it i
 
 ## Jira tickets from tasks
 
-**Shipped December 25, 2026**
+**Shipped December 25, 2026 · Updated December 28, 2026**
 
 <img src="media/tickets.gif" width="760" alt="From the tasks of a meeting, Jira is connected, a project is chosen, and three reviewed tasks become tickets with their numbers beside the tasks" />
 
@@ -678,6 +760,9 @@ Press **Create Jira tickets** beside the tasks of a meeting, also of an old one.
 <img src="media/jira-steps.svg" width="100%" alt="Four steps: sign in once in your browser through your company, review each task, create the tickets one by one, and keep the ticket numbers beside the tasks" />
 
 ### Connect Jira, with single sign-on
+
+If a [coding agent](#let-your-coding-agent-write-the-summary) writes your summaries and is connected to Jira, there is nothing to connect: it makes the tickets you approve. Type the
+project yourself then. The board and the sprint are for Jira to decide. **Sign in here instead** is always there. Without such an agent:
 
 1. Press **Sign in to Jira**. Your own browser opens Atlassian's sign-in page.
 2. Type your work address. If your company uses single sign-on, such as **a Microsoft work account**, Okta or Google, Atlassian sends you there, and
@@ -724,7 +809,8 @@ A project with a single board has it chosen already. If Jira doesn't let a ticke
 | **You have to sign in every time** | Linux without a keyring has no safe place for the sign-in, so it is not saved |
 
 **What leaves your computer:** the tickets you approve, each with its title, person, day, the quote unless you turn it off, and the meeting's title and date.
-To fill in the people, their names are looked up in your company's Jira. The recording and the rest of the transcript never leave.
+To fill in the people, their names are looked up in your company's Jira. The recording and the rest of the transcript are not sent. If your coding agent makes the tickets,
+the same things also go to the company behind its AI model.
 
 **Limits today:** Jira Cloud only, not Jira on a company's own servers. It doesn't look for tickets that others made for the same work. It was tested with a
 stand-in for Atlassian, and the sign-in was compared with the real one up to its login page. No ticket has been made in a real company's Jira yet.
@@ -848,8 +934,8 @@ graphics card.
 Mistakes are words that were wrong, missed or added, in two recorded company calls of just over an hour: one from the US with 18 speakers,
 one from India. The light one did best on the US call, and the most accurate one was clearly better with Indian accents.
 
-- **It starts with the most accurate one,** except on a Mac with an Intel processor, where that one can't keep up. Take the light one if your computer is slow or gets hot, or if the window says that the text is
-  behind.
+- **It starts with the most accurate one,** except on a Mac with an Intel processor, where that one can't keep up. Take the light one if your computer is slow or gets hot, or if the text often comes late. If it can't keep up in a
+  call, [the light one takes over by itself](#live-text-on-slower-computers).
 - **Another one is fetched in the background.** You can keep recording with the one you have until the new one is ready.
 - **If you used OpenDebrief before,** your model keeps working. **Get the better one** in **Settings** downloads the new one when you want it.
 - **For other languages,** and with **Detect it**, the app uses Nemotron 3.5, which knows them all. It is downloaded when you first choose
@@ -865,7 +951,7 @@ stretch is written down.
 
 ## Summary and tasks
 
-**Shipped December 24, 2026 · Updated December 27, 2026**
+**Shipped December 24, 2026 · Updated December 28, 2026**
 
 <img src="media/summary.gif" width="760" alt="A finished meeting shows its key highlights as bullet points, with the tasks of each person beside them. Pressing a quote opens the transcript beside it at that line" />
 
@@ -880,13 +966,13 @@ Tasks stand under the person who has to do them, with yours first.
 - **Long meetings** are read in parts of about ten minutes, so a call of an hour or more works too.
 - **Older recordings too:** open one from [All meetings](#all-meetings), and its summary is written by itself. A summary from before the
   highlights shows its sentences as bullet points; **Write the summary again**, behind the three dots, makes real highlights of it.
-- **It needs a model:** until you have chosen one of the three below, nothing can be written, and the app asks for one.
+- **Somebody has to write it:** until you have chosen one of the three models below or [your coding agent](#let-your-coding-agent-write-the-summary), nothing can be written, and the app asks.
 - **It never slows a call down:** the summary waits while you record, and carries on after you closed the app and opened it again.
 
-It is written by a language model on your own computer, so nothing from the meeting leaves it. You choose the model the first time, and
-can change it later:
+With a model on your own computer, nothing from the meeting leaves it. With [your coding agent](#let-your-coding-agent-write-the-summary), the transcript goes to the company behind its
+AI model. You choose the first time, and can change it later:
 
-<img src="media/models.png" width="500" alt="The three summary models, low, medium and high, with the one that fits this computer best marked" />
+<img src="media/models.png" width="500" alt="Who writes the summary and tasks: a coding agent such as OpenCode or Claude Code, or a model on this computer" />
 
 | | Model | Download | Computer's memory | In our test calls |
 | --- | --- | --- | --- | --- |
@@ -1015,7 +1101,7 @@ If you share your whole screen, others see it too.
 
 ## Live view
 
-**Shipped December 24, 2026 · Updated December 26, 2026**
+**Shipped December 24, 2026 · Updated December 28, 2026**
 
 <img src="media/live.gif" width="760" alt="The globe is pressed, the sidebar folds, and the globe ripples as people talk, with their words in large letters below. Then the transcript opens on the right" />
 
@@ -1025,7 +1111,7 @@ The window changes with the meeting:
    gets ready.
 2. **During:** what is being said, in large letters under the name of the person who says it, and the line before it. On top are the call app, how many
    people are in the call and who is talking. The globe follows the real sound: teal when you talk, violet when the call does, and wilder when it is
-   louder. So you can see at once that both are heard. **Transcript** opens the whole text beside it, and **Note** [your own notes](#your-own-notes-during-the-call).
+   louder. So you can see at once that both are heard. **Transcript** opens the whole text beside it, and **Note** [your own notes](#your-own-notes-during-the-call). Press either again to close it.
    The bar below has **Stop** with the time, and takes [questions about the call](#questions-you-can-ask).
 3. **After:** the [finished meeting](#a-sidebar-and-one-bar-to-ask-in), with its summary, tasks and transcript.
 
@@ -1066,7 +1152,7 @@ anyone there, so expect more mistakes in real calls. After the call you can [giv
 
 ## Speaker names
 
-**Shipped December 24, 2026 · Updated December 24, 2026**
+**Shipped December 24, 2026 · Updated December 28, 2026**
 
 <img src="media/names.gif" width="760" alt="Finished lines get the names Priya Shah and Tom Berg" />
 
@@ -1075,6 +1161,8 @@ the system's accessibility features, the same ones a screen reader uses, and see
 
 - **Never a guess:** a line gets a name only when one person was marked for most of it, or when the call has just one other person.
   Otherwise it goes by the [voice](#voices-told-apart).
+- **One name for each person:** it is written the way the call app writes it, also "Rao, Meera (Contractor)". When the app shows a
+  shorter form for a while, such as "Rao" or "Meera Rao", those lines get the full name as well. If a short form fits two people, it stays as it is.
 - **Two people without a pause:** the line is cut where the speaker changes.
 - **While a line is being spoken** the name can still be missing. It comes when the line ends at the latest.
 - **Only your call is read:** the app looks only at the call app that is using the microphone.
@@ -1090,7 +1178,12 @@ For names to work:
 | Zoom | The desktop app |
 | Google Meet | Chrome, Edge, Brave or Firefox |
 
-**Limits today:** this has been tested automatically only on made-up Teams windows, not yet confirmed on real calls. If
+<img src="media/onename.gif" width="760" alt="A call with one person. Teams shows the name Rao, Meera (Contractor) in two ways, and every line and the talk time have that one name" />
+
+*A made-up Teams call in which the name comes from the window's title at first, and then from the person's tile.*
+
+**Limits today:** this has been tested automatically only on made-up call windows. Names are not read from other call apps, such as Discord
+or Slack: there, people are told apart by voice. If
 names are missing, `log.txt` in the meeting's folder shows why. After the call you can [correct any name](#hear-a-line-again-and-correct-a-name).
 
 ## Live transcript
@@ -1112,7 +1205,7 @@ still be missed or misheard.
 A line ends after a pause of about a second. Someone who never pauses still gets a new line at the end of a sentence after 12 seconds,
 or after 25 seconds at the latest, always between two words.
 
-If the computer can't keep up, the window says how many seconds behind it is. [Nothing is lost](#nothing-missed): the rest is written
+If the computer can't keep up, the window says how many seconds behind it is, and in English [the light model takes over](#live-text-on-slower-computers). [Nothing is lost](#nothing-missed): the rest is written
 after you press **Stop**, however long it takes.
 
 ## Two sound tracks and echo removal
@@ -1135,7 +1228,7 @@ The computer's sound means all of it: music or a video that you play during the 
 <img src="media/setup.gif" width="460" alt="The speech model downloads while the setup asks its questions, and then the app is ready" />
 
 The first time, the [setup](#guided-setup) downloads them while you answer its questions. You get two models, one for speech and one for voices: 532 MB together, and about two minutes to
-unpack. With the [light speech model](#two-speech-models-for-english) it is 202 MB. They come from
+unpack. With the [light speech model](#two-speech-models-for-english) it is 202 MB. If you choose the most accurate one, the light one (134 MB) follows later, in the background. They come from
 GitHub. OpenDebrief uses the network only to download models: these, and a [summary model](#summary-and-tasks) from Hugging Face if you
 choose one.
 
