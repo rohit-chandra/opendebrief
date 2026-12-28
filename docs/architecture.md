@@ -387,7 +387,7 @@ the assistant
 
 | Step | Where | What happens |
 | --- | --- | --- |
-| **Read** | `src/calendar` | `microsoft.ts` signs in and asks Microsoft Graph for the next seven days, `link.ts` reads an iCalendar file and works out repeated meetings. Both give the same `Event`: a title, times, and guests without the user and without rooms |
+| **Read** | `src/calendar` | `microsoft.ts` signs in and asks Microsoft Graph for the next seven days, `link.ts` reads an iCalendar file, works out repeated meetings, and refuses a link that only says when the user is busy. Both give the same `Event`: a title, times, and guests without the user and without rooms |
 | **Match** | `src/brief/brief.ts` | The last meeting has the same title, apart from numbers, and shares somebody with the coming one. If there is none, it is the last one where at least half of everybody was in both. Names are compared as whole names |
 | **Look up** | `src/brief/brief.ts` | Summary and decisions of that meeting, open tasks of the last 45 days, and when each guest was last met |
 | **Show** | `src/ui/brief.ts`, `src/main/nudge.ts` | The home page, the brief, and the card before a meeting |

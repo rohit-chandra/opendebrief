@@ -30,6 +30,16 @@ export async function download(fetch: Fetch, url: string): Promise<string> {
   return text;
 }
 
+/** what Outlook and Google call a meeting when the link may not say more, in the languages with the most users */
+const ONLY_BUSY = new Set(
+  ['busy', 'free', 'tentative', 'away', 'out of office', 'working elsewhere', 'beschäftigt', 'gebucht', 'frei', 'mit vorbehalt', 'abwesend', 'außer haus', 'occupé', 'occupé(e)', 'disponible', 'provisoire', 'absent', 'absent(e)', 'absent du bureau', 'ocupado', 'libre', 'provisional', 'fuera de la oficina', 'livre', 'provisório', 'fora do escritório', 'occupato', 'disponibile', 'provvisorio', 'fuori sede', 'bezet', 'vrij', 'voorlopig', 'niet aanwezig'],
+);
+/** The link says when the user is busy and nothing else. Many companies allow no more than that, and there is no brief without a title or guests. */
+export function onlyBusy(text: string): boolean {
+  const meetings = text.replace(/\r?\n[ \t]/g, '').match(/^BEGIN:VEVENT\r?$[\s\S]*?^END:VEVENT/gm) ?? [];
+  return meetings.length > 0 && meetings.every((e) => !/^(ATTENDEE|ORGANIZER)[;:]/m.test(e) && ONLY_BUSY.has((/^SUMMARY[^:\r\n]*:(.*)$/m.exec(e)?.[1] ?? 'busy').trim().toLowerCase()));
+}
+
 /** Years of old meetings are most of a calendar. Only those that repeat, or are near, need a closer look. */
 function nearby(text: string, from: number, to: number): string {
   const day = (ms: number) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');

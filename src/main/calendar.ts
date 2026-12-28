@@ -6,7 +6,7 @@ import * as path from 'node:path';
 import { brief, doneOf, marked, type Brief, type Past } from '../brief/brief';
 import { marks } from './done';
 import type { Event, Me } from '../calendar/event';
-import { address, download, events as linked, owner } from '../calendar/link';
+import { address, download, events as linked, onlyBusy, owner } from '../calendar/link';
 import { events, renew, signIn, type Keys, type Places } from '../calendar/microsoft';
 import { SignedOut, type Fetch } from '../jira/oauth';
 import type { Task } from '../minutes/minutes';
@@ -50,6 +50,7 @@ const READ_MS = 5 * MINUTE;
 const EARLY_MS = 2 * MINUTE;
 /** who was in a call but said nothing is in a large file, so it is read only for the newest meetings */
 const LOOKED_AT = 60;
+const ONLY_BUSY = 'This link only says when you are busy. A brief needs the titles of your meetings, so publish your calendar with “Can view all details”, or ask your IT to allow that.';
 const NAMELESS = /^(You|Speaker \d+|Other side)$/;
 
 export class CalendarAccount {
@@ -242,6 +243,7 @@ export class CalendarAccount {
         who = this.keys?.email ?? null;
       } else {
         const text = await download(this.o.fetch, this.link!);
+        if (onlyBusy(text)) throw new Error(ONLY_BUSY);
         all = linked(text, this.me(), from, to);
         who = owner(text);
       }

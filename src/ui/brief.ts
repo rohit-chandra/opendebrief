@@ -234,7 +234,7 @@ export class Briefs {
         if (this.state?.step === 'on') this.link.value = '';
       });
     };
-    const how = (name: string, steps: string) => el('details', '', '', el('summary', '', name), el('p', '', steps));
+    const how = (name: string, ...steps: string[]) => el('details', '', '', el('summary', '', name), ...steps.map((x) => el('p', '', x)));
     return [
       title,
       el('p', '', 'Before each meeting you see who comes, what you discussed last time and which tasks are still open. Connect your calendar once.'),
@@ -242,7 +242,8 @@ export class Briefs {
       ...(s.microsoft ? [this.microsoft(), el('p', 'or', 'or')] : []),
       form,
       how('Where to find it in Google Calendar', 'On calendar.google.com, open Settings, choose your calendar on the left, and copy “Secret address in iCal format”. Your company can have turned this off.'),
-      how('Where to find it in Outlook', 'On outlook.office.com, open Settings, Calendar, Shared calendars. Under “Publish a calendar” choose “Can view all details”, publish, and copy the ICS link. Your company can have turned this off.'),
+      how('Where to find it in Outlook', 'On outlook.office.com, open Settings, Calendar, Shared calendars. Under “Publish a calendar” choose “Can view all details”, publish, and copy the ICS link. “Can view titles and locations” works too, but doesn’t say who comes.',
+        `Is “Can view when I’m busy” the only choice? Then your company keeps the titles private, and that link is no use here. ${s.microsoft ? 'Sign in with Microsoft instead, or ask' : 'Ask'} your IT to allow “all details” for published calendars. Everything else in OpenDebrief works without a calendar.`),
       el('p', 'fine', 'Your calendar is read by this computer only. Treat the link like a password: whoever has it can read your calendar.'),
     ];
   }
