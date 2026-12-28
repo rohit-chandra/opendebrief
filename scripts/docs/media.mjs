@@ -17,7 +17,7 @@ import { goThrough, guided } from '../guide.mjs';
 import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'agent', 'layout', 'setup', 'home', 'login', 'download', 'brief', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'delete', 'search', 'ask', 'voices', 'correct', 'tickets', 'discard', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes', 'bring', 'again', 'assistants'];
+const NAMES = ['hero', 'agent', 'layout', 'setup', 'home', 'login', 'download', 'brief', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'delete', 'search', 'ask', 'voices', 'correct', 'tickets', 'discard', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes', 'bring', 'again', 'assistants', 'onename'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -1009,6 +1009,29 @@ const finish = async () => {
   process.exit(0);
 };
 if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'login', 'download', 'brief', 'speech', 'layout', 'history', 'delete', 'search', 'ask', 'tickets', 'discard', 'email', 'talk', 'export', 'styles', 'standup', 'words', 'bring', 'again', 'assistants', 'agent'].includes(n))) await finish();
+
+// a call with one person whose company writes the family name first
+if (wanted('onename')) {
+  await app.evaluate(() => void Object.assign(process.env, { FAKE_ONE: 'Rao, Meera (Contractor)' }));
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a still background keeps the file small
+  await listen();
+  await wait(8000);
+  const f = film(page);
+  await wait(1000);
+  await press(page.locator('#show-lines'), 400);
+  await wait(18_500);
+  const stop = f.since();
+  await main.click();
+  await reaches('idle', 150_000);
+  await page.locator('.talker').first().waitFor();
+  await wait(4500);
+  const { list, end } = await f.stop();
+  gif('onename', { list }, 0, end, 1, null, { quick: [[4, stop, 4]] });
+  if (process.env.KEEP) await page.screenshot({ path: process.env.KEEP });
+  await app.evaluate(() => void Object.assign(process.env, { FAKE_ONE: '' }));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  if (!NAMES.some((n) => n !== 'onename' && wanted(n))) await finish();
+}
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);

@@ -1105,7 +1105,7 @@ anyone there, so expect more mistakes in real calls. After the call you can [giv
 
 ## Speaker names
 
-**Shipped December 24, 2026 · Updated December 24, 2026**
+**Shipped December 24, 2026 · Updated December 28, 2026**
 
 <img src="media/names.gif" width="760" alt="Finished lines get the names Priya Shah and Tom Berg" />
 
@@ -1114,6 +1114,8 @@ the system's accessibility features, the same ones a screen reader uses, and see
 
 - **Never a guess:** a line gets a name only when one person was marked for most of it, or when the call has just one other person.
   Otherwise it goes by the [voice](#voices-told-apart).
+- **One name for each person:** it is written the way the call app writes it, also "Rao, Meera (Contractor)". When the app shows a
+  shorter form for a while, such as "Rao" or "Meera Rao", those lines get the full name as well. If a short form fits two people, it stays as it is.
 - **Two people without a pause:** the line is cut where the speaker changes.
 - **While a line is being spoken** the name can still be missing. It comes when the line ends at the latest.
 - **Only your call is read:** the app looks only at the call app that is using the microphone.
@@ -1129,7 +1131,12 @@ For names to work:
 | Zoom | The desktop app |
 | Google Meet | Chrome, Edge, Brave or Firefox |
 
-**Limits today:** this has been tested automatically only on made-up Teams windows, not yet confirmed on real calls. If
+<img src="media/onename.gif" width="760" alt="A call with one person. Teams shows the name Rao, Meera (Contractor) in two ways, and every line and the talk time have that one name" />
+
+*A made-up Teams call in which the name comes from the window's title at first, and then from the person's tile.*
+
+**Limits today:** this has been tested automatically only on made-up call windows. Names are not read from other call apps, such as Discord
+or Slack: there, people are told apart by voice. If
 names are missing, `log.txt` in the meeting's folder shows why. After the call you can [correct any name](#hear-a-line-again-and-correct-a-name).
 
 ## Live transcript

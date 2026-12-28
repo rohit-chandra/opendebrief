@@ -167,6 +167,10 @@ button. The one seen longest is saved as `callTitle` in `transcript.json`. Title
 **Names.** `src/names/parse.ts` knows how each call app builds its window. `src/names/attribute.ts` decides whose line it is, and
 `src/transcript.ts` cuts and sorts the lines. Every rule fails towards "no name".
 
+**One name for each person.** `src/names/oneName.ts` remembers every form of a name in the call, and gives each person the fullest one:
+"Rao" and "Meera Rao" become "Rao, Meera (Contractor)". Forms that were in the call at the same moment, or that fit two people, are never
+joined. `src/transcript.ts` does this each time it makes the lines, so earlier lines change too. `call-window.json` keeps what the app showed.
+
 **Voices.** `src/voices/diarizer.ts` runs Nemotron 3 Diarization on ONNX Runtime and keeps its memory of up to eight voices, which has a
 fixed size. It is a TypeScript version of sherpa-onnx's code, because the npm release of sherpa-onnx can't run this model yet. It takes
 1.4 seconds at a time and remembers less recent sound than the publisher suggests, which costs about 40% as much.
