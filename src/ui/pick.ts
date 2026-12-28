@@ -14,6 +14,8 @@ let count = 0;
 
 export class Pick {
   readonly box: HTMLElement;
+  /** what is typed counts as it is, because nobody here has the list */
+  free = false;
   readonly input = el('input', '', '') as HTMLInputElement;
   private readonly list = el('ul', 'options', '');
   private items: Item[] = [];
@@ -60,7 +62,9 @@ export class Pick {
     };
     input.onblur = () => {
       // an emptied field means nobody; half a word means nothing
-      if (!input.value.trim() && this.empty !== null && this.chosen) this.take(null);
+      const typed = input.value.trim();
+      if (!typed && this.empty !== null && this.chosen) this.take(null);
+      if (this.free && typed && typed !== this.chosen?.name) this.take(this.items.find((i) => i.name.toLowerCase() === typed.toLowerCase()) ?? { id: typed, name: typed });
       this.close();
       input.value = this.chosen?.name ?? '';
     };
@@ -84,7 +88,7 @@ export class Pick {
 
   private async search(words: string): Promise<void> {
     const turn = ++this.asked;
-    if (!this.open) this.show([el('li', 'say', 'Searching')]);
+    if (!this.open && !this.free) this.show([el('li', 'say', 'Searching')]);
     const found = await this.find(words).catch(() => []);
     if (turn !== this.asked || document.activeElement !== this.input) return;
     const taken = this.late === 'enter' ? found[0] : null;
@@ -95,7 +99,7 @@ export class Pick {
     }
     this.items = found;
     this.at = words && found.length ? 0 : found.findIndex((i) => i.id === this.chosen?.id);
-    this.show(found.length ? found.map((i, n) => this.option(i, n)) : [el('li', 'say', words ? `Nothing found for “${words}”` : 'Type to search')]);
+    this.show(found.length ? found.map((i, n) => this.option(i, n)) : [el('li', 'say', words ? `Nothing found for “${words}”` : this.free ? 'Type a name' : 'Type to search')]);
     this.mark();
   }
 

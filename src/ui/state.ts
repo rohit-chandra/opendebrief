@@ -5,6 +5,7 @@ import type { Brief } from '../brief/brief';
 import type { CalendarState } from '../main/calendar';
 import type { About, FindState } from '../main/find';
 import type { PastMeeting } from '../main/history';
+import type { Agent } from '../agents/agents';
 import type { Tier } from '../minutes/model';
 import type { Style } from '../minutes/styles';
 import type { Email, Way } from '../email/email';
@@ -105,8 +106,10 @@ export interface Bridge {
   /** yes to the question with this number */
   begin(id: number, answer: { title: string; startedAt: number; language: string }): Promise<void>;
   setName(name: string): Promise<void>;
-  /** use this summary model, and download it first if it isn't here */
-  setModel(tier: Tier): Promise<void>;
+  /** have this coding agent or model write the summaries, and download a model first if it isn't here. more: the user's own command for an agent, or 'ask' for a model that is only to answer questions */
+  setModel(what: Tier | Agent, more?: string): Promise<void>;
+  /** look which coding agents are on this computer */
+  agents(): Promise<void>;
   /** show the meeting in the window in this style, and write what is missing for it */
   setStyle(style: Style): Promise<void>;
   /** use this speech model for English, and download it if it isn't here */
@@ -123,8 +126,8 @@ export interface Bridge {
   setLanguage(language: string): Promise<void>;
   /** open the past meeting in this folder */
   openMeeting(dir: string): Promise<void>;
-  /** load: read what the review of tickets needs. page: open the sign-in page once more */
-  jira(what: 'load' | 'signIn' | 'page' | 'cancel' | 'signOut'): Promise<void>;
+  /** load: read what the review of tickets needs. page: open the sign-in page once more. own, agent: who makes the tickets, the user's sign-in here or their coding agent */
+  jira(what: 'load' | 'signIn' | 'page' | 'cancel' | 'signOut' | 'own' | 'agent'): Promise<void>;
   /** board null: none. sprint null: the backlog */
   setJira(what: 'site' | 'type' | 'project' | 'board' | 'sprint', value: string | number | Project | Board | null): Promise<void>;
   findProjects(search: string): Promise<Project[]>;

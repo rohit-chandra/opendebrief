@@ -27,7 +27,7 @@
 
 OpenDebrief is an open source meeting assistant for Microsoft Teams, Zoom and Google Meet. It listens on your own computer, writes
 down what is said while people talk, and puts names on the lines. When the meeting ends, it writes the key highlights and the tasks for each
-person, laid out for the kind of meeting it was. It turns the tasks you approve into Jira tickets, and can draft the follow-up email. Later you can
+person, laid out for the kind of meeting it was, with a model on your computer or with your own coding agent. It turns the tasks you approve into Jira tickets, and can draft the follow-up email. Later you can
 search all your meetings, or ask them a question, also from OpenCode, Claude and other AI assistants. Before the next one you see what is still open. No bot joins the call.
 
 > [!NOTE]
@@ -40,7 +40,22 @@ The five newest features, newest first. [All features](docs/features.md) are exp
 
 <table><tr><td width="42%" valign="top">
 
-### 1. Live text on slower computers
+### 1. Your coding agent writes it
+
+**Shipped December 28, 2026**
+
+OpenCode, Claude Code, Codex, Gemini, Devin, Hermes or another agent can write the summary and tasks with the model you use there. It also creates the Jira
+tickets you approve, with its own Jira connection. [More](docs/features.md#let-your-coding-agent-write-the-summary)
+
+</td><td>
+
+<img src="docs/media/agent.gif" width="460" alt="OpenCode is chosen in Settings, writes the highlights and tasks of a meeting, and creates the approved Jira tickets" />
+
+</td></tr></table>
+
+<table><tr><td width="42%" valign="top">
+
+### 2. Live text on slower computers
 
 **Shipped December 28, 2026**
 
@@ -55,7 +70,7 @@ up, no words are lost, and your next calls start with it. [More](docs/features.m
 
 <table><tr><td width="42%" valign="top">
 
-### 2. Key highlights, by themselves
+### 3. Key highlights, by themselves
 
 **Shipped December 27, 2026**
 
@@ -70,7 +85,7 @@ for older recordings: open one, and they are written. [More](docs/features.md#su
 
 <table><tr><td width="42%" valign="top">
 
-### 3. Delete a meeting
+### 4. Delete a meeting
 
 **Shipped December 27, 2026**
 
@@ -85,7 +100,7 @@ computer's trash, so you can still get them back. [More](docs/features.md#delete
 
 <table><tr><td width="42%" valign="top">
 
-### 4. A sidebar, and one bar to ask in
+### 5. A sidebar, and one bar to ask in
 
 **Shipped December 27, 2026 · Updated December 28, 2026**
 
@@ -98,21 +113,6 @@ questions about whatever you are looking at, also in the middle of a call. [More
 
 </td></tr></table>
 
-<table><tr><td width="42%" valign="top">
-
-### 5. Downloads you can watch
-
-**Shipped December 27, 2026**
-
-A globe of light forms while a model is downloaded, and some of its points write the percentage. When the model is here, the number
-joins the globe. [More](docs/features.md#downloads-you-can-watch)
-
-</td><td>
-
-<img src="docs/media/download.gif" width="460" alt="Points of light form a globe with the percentage in front of it, until the model is ready" />
-
-</td></tr></table>
-
 ## Try it
 
 1. Download it for [Windows](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-win-x64.zip), a Mac with [Apple silicon](https://github.com/rohit-chandra/opendebrief/releases/latest/download/OpenDebrief-mac-arm64.dmg) or
@@ -120,14 +120,14 @@ joins the globe. [More](docs/features.md#downloads-you-can-watch)
    [releases page](https://github.com/rohit-chandra/opendebrief/releases/latest) shows its date.
 2. Install and open it. It isn't signed yet, so Windows and macOS may warn you. The steps for [Windows](docs/features.md#install-on-windows),
    [macOS](docs/features.md#install-on-macos) and [Linux](docs/features.md#install-on-linux) say what to press.
-3. Answer seven short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, whether you want summaries,
-   your calendar, which AI assistant may read your meetings, if any, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model). With the most accurate one, the light one (134 MB) follows in the background, ready to take over.
+3. Answer seven short questions: the language of your calls, the speech model, your name as Teams or Zoom shows it, which AI assistant
+   may read your meetings, if any, who writes your summaries, your calendar, and what should happen by itself. The speech and voice models download meanwhile (532 MB, once, or 202 MB with the light speech model). With the most accurate one, the light one (134 MB) follows in the background, ready to take over.
 4. Keep OpenDebrief open, minimised if you like, and join your call: it starts by itself. You can also press the globe.
    **Settings** has all your answers, and **Names and jargon** for words that are often misspelled. Headphones give the best result.
 5. Keep the call window open, not minimised: that is where the names are read. For Google Meet, keep its tab in front.
    Each person has one name, written as the call app writes it. Without names, people are told apart by voice.
 6. Something matters to you? Type a few words during the call, and the summary follows them up. Missed something? Ask in the bar at the bottom.
-7. Leave the call, or press **Stop**. If you chose a summary model, the summary and tasks follow. **All meetings** keeps the summary
+7. Leave the call, or press **Stop**. If you chose a summary model or your coding agent, the summary and tasks follow. **All meetings** keeps the summary
    and the transcript. Click a line to hear it, and press a wrong name to correct it.
 8. Want the tasks in Jira? Press **Create Jira tickets** beside them and [sign in with your work account](docs/features.md#connect-jira-with-single-sign-on).
 9. Want to share it? Press **Share** for [a follow-up email](docs/features.md#follow-up-email), or [a Word file or PDF](docs/features.md#export-to-word-and-pdf).
@@ -144,13 +144,14 @@ joins the globe. [More](docs/features.md#downloads-you-can-watch)
 
 <img src="docs/media/how-it-works.svg" width="100%" alt="Your microphone and the call sound become text and voices, the call window gives the names, and together they become lines with names, shown live and saved in a folder. After the call they become a summary with tasks, and answers to your questions" />
 
-Everything in this picture runs on your computer. Only if you connect Jira, the tickets you approve go to your company's Jira
+Everything in this picture runs on your computer, unless you let [your coding agent](docs/features.md#let-your-coding-agent-write-the-summary) write the summary: then the transcript
+goes to the company behind its AI model. Only if you connect Jira, the tickets you approve go to your company's Jira
 ([what is sent](docs/features.md#if-something-goes-wrong)), and a [follow-up email](docs/features.md#follow-up-email) goes only where you send it. A connected calendar is only read. If you let an AI assistant read your meetings,
 what it reads goes to [the company behind it](docs/features.md#ask-your-ai-assistant-about-your-meetings). [The architecture page](docs/architecture.md) explains each part.
 
 ## Models
 
-Every model runs on your own computer. No graphics card or account is needed; the summary uses a graphics card if there is one.
+Every model in this table runs on your own computer. No graphics card or account is needed; the summary uses a graphics card if there is one.
 
 | Job | Model | Download | License |
 | --- | --- | --- | --- |
@@ -164,7 +165,7 @@ Every model runs on your own computer. No graphics card or account is needed; th
 | Summary and tasks, **high** | [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) | 5.2 GB, once | Apache 2.0 |
 
 One speech model is enough to record in English, and the light one follows by itself: [how the two compare](docs/features.md#two-speech-models-for-english). You also need only
-one of the three summary models, and the app marks the one that fits your computer. It writes after the call, never during
+one of the three summary models, or none if [your coding agent](docs/features.md#let-your-coding-agent-write-the-summary) writes the summary, and the app marks the one that fits your computer. It writes after the call, never during
 it, and also answers your questions about past meetings. [How they compare](docs/features.md#summary-and-tasks).
 
 The live speech models run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), telling voices apart with
