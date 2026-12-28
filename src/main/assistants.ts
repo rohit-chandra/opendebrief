@@ -4,19 +4,23 @@
 import { app, clipboard, ipcMain, shell } from 'electron';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
-import { addCommand, claudeBundle, codeLink, cursorLink, settingsText, type Launch, type Terminal } from '../assistants/connect';
+import { addCommand, isTerminal, claudeBundle, codeLink, cursorLink, settingsText, type Launch, type Terminal } from '../assistants/connect';
+import type { Agent } from '../agents/agents';
 import { seen, type Seen, type Sharing } from '../assistants/sharing';
 import { replaceFile } from './folder';
 import type { Os } from './system';
 
 export type Assistant = Terminal | 'claude' | 'cursor' | 'vscode' | 'other';
 /** in the order they are offered */
-const NAMES: Record<Assistant, string> = { opencode: 'OpenCode', 'claude-code': 'Claude Code', codex: 'Codex', claude: 'The Claude app', cursor: 'Cursor', vscode: 'VS Code', other: 'The assistant' };
+const NAMES: Record<Assistant, string> = { opencode: 'OpenCode', 'claude-code': 'Claude Code', codex: 'Codex', gemini: 'Gemini', devin: 'Devin', hermes: 'Hermes', claude: 'The Claude app', cursor: 'Cursor', vscode: 'VS Code', other: 'The assistant' };
 const paste = (name: string) => `Copied. Paste it in a terminal and press Enter. If ${name} is open, start it again.`;
 const NEXT: Record<Assistant, string> = {
   opencode: paste('OpenCode'),
   'claude-code': paste('Claude Code'),
   codex: paste('Codex'),
+  gemini: paste('Gemini'),
+  devin: paste('Devin'),
+  hermes: paste('Hermes'),
   claude: 'Claude opens and asks if you want to install it. Press Install there.',
   cursor: 'Cursor opens and asks if you want to install it. Press Install there.',
   vscode: 'VS Code opens its page for OpenDebrief. Press Install there.',
@@ -36,9 +40,7 @@ export class Assistants {
 
   constructor(private readonly o: { data: string; root: string; os: Os; node?: string; sharing(): Sharing; changed(): void }) {
     this.file = path.join(o.data, 'assistants.json');
-    // the Claude app is made for Windows and macOS
-    const offers = (Object.keys(NAMES) as Assistant[]).filter((a) => a !== 'claude' || o.os !== 'linux');
-    this.state = { on: existsSync(this.file), offers, seen: seen(this.file), said: null };
+    this.state = { on: existsSync(this.file), offers: this.offers([]), seen: seen(this.file), said: null };
     this.refresh();
     ipcMain.handle('assistants', (_e, what: unknown) => {
       if (what === 'look') return this.look();
@@ -46,6 +48,15 @@ export class Assistants {
       if (what === 'on' || what === 'off') return this.turn(what === 'on');
       if (this.state.offers.includes(what as Assistant)) return this.connect(what as Assistant);
     });
+  }
+
+  /** the less common ones are only offered to those who have them. here: the coding agents on this computer */
+  offer(here: readonly Agent[]): void {
+    this.state.offers = this.offers(here);
+  }
+  private offers(here: readonly Agent[]): Assistant[] {
+    // the Claude app is made for Windows and macOS
+    return (Object.keys(NAMES) as Assistant[]).filter((a) => (a !== 'claude' || this.o.os !== 'linux') && (!['gemini', 'devin', 'hermes'].includes(a) || here.includes(a as Agent)));
   }
 
   /** the user's name or the folders may have changed */
@@ -92,7 +103,7 @@ export class Assistants {
     if (this.o.os === 'mac' && /\/AppTranslocation\/|^\/Volumes\//.test(process.execPath)) return 'First move OpenDebrief to your Applications folder, and open it from there.';
     // the app itself runs as a plain Node.js, which it brings along on Linux
     const launch: Launch = this.o.node ? { command: this.o.node, args: [program, this.file] } : { command: process.execPath, args: [program, this.file], env: { ELECTRON_RUN_AS_NODE: '1' } };
-    if (to === 'opencode' || to === 'claude-code' || to === 'codex') return void clipboard.writeText(addCommand(to, launch, this.o.os === 'windows'));
+    if (isTerminal(to)) return void clipboard.writeText(addCommand(to, launch, this.o.os === 'windows'));
     if (to === 'other') return void clipboard.writeText(settingsText(launch));
     const missing = `${NAMES[to]} was not found on this computer. Install it, then try again.`;
     if (to === 'claude') {

@@ -17,7 +17,7 @@ import { goThrough, guided } from '../guide.mjs';
 import { CLIENT, meeting as invite, microsoft, throughBrowser as throughMicrosoft } from '../../test/calendar/microsoft.mjs';
 import { atlassian, throughBrowser } from '../../test/jira/atlassian.mjs';
 
-const NAMES = ['hero', 'layout', 'setup', 'home', 'login', 'download', 'brief', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'delete', 'search', 'ask', 'voices', 'correct', 'tickets', 'discard', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes', 'bring', 'again', 'assistants'];
+const NAMES = ['hero', 'agent', 'layout', 'setup', 'home', 'login', 'download', 'brief', 'calls', 'speech', 'words', 'live', 'names', 'floating', 'saved', 'summary', 'models', 'fallback', 'history', 'delete', 'search', 'ask', 'voices', 'correct', 'tickets', 'discard', 'email', 'talk', 'export', 'catchup', 'styles', 'standup', 'notes', 'bring', 'again', 'assistants'];
 const only = process.argv.slice(2);
 const wrong = only.filter((n) => !NAMES.includes(n));
 if (wrong.length) throw new Error(`No picture called ${wrong.join(', ')}. There are: ${NAMES.join(', ')}`);
@@ -99,6 +99,10 @@ if (jira || wanted('email') || wanted('layout') || wanted('delete')) {
   const task = (text, owner, due, line) => ({ text, owner, due, line });
   writeFileSync(path.join(dir, readdirSync(dir).find((d) => d.endsWith('09.30.00')), 'minutes.json'), JSON.stringify({ title: 'Release planning', summary: 'The team went through what is left before the release. The notes and the payment form have an owner, and the bank still needs a call.', decisions: [], tasks: [task('Write the release notes', 'Priya Shah', 'by Friday', 0), task('Fix the payment form', 'You', 'tomorrow', 1), task('Call the bank about the new account', null, null, 2)] }));
 }
+
+// a meeting that the stand-in for OpenCode sums up: it knows these words
+if (wanted('agent'))
+  earlier('Release planning', 1, 9, 30, 24, ['Priya Shah', 'The payment form still fails for cards from Canada.'], [null, 'Okay, I will fix the payment form tomorrow.'], ['Tom Berg', 'Then let us move the release to Thursday, so we can test it.'], ['Priya Shah', 'Agreed, Thursday. I will write the release notes by Wednesday.'], ['Tom Berg', 'Press allow once and you should see my screen.']);
 
 // a meeting in which the model took a remark for a task
 if (wanted('discard')) {
@@ -220,7 +224,7 @@ if (old) {
   earlier('Designer interviews', 5, 11, 0, 31, ['Ana Ruiz', 'We have two finalists for the designer role, Lena and Marcus.'], [null, 'I liked the work that Lena showed us.'], ['Ana Ruiz', 'Then it is Lena. I will call her this afternoon.']);
 }
 
-const env = { ...process.env, XDG_CONFIG_HOME: path.join(home, '.config'), ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), ...(ms ? { OPENDEBRIEF_MICROSOFT: ms.url, OPENDEBRIEF_MICROSOFT_CLIENT: CLIENT } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
+const env = { ...process.env, OPENDEBRIEF_AGENTS: path.join(root, 'test/agents'), FAKE_AGENT_LOG: path.join(work, 'agent.log'), FAKE_AGENT_MS: '3000', XDG_CONFIG_HOME: path.join(home, '.config'), ...(jira ? { OPENDEBRIEF_JIRA: jira.url } : {}), ...(ms ? { OPENDEBRIEF_MICROSOFT: ms.url, OPENDEBRIEF_MICROSOFT_CLIENT: CLIENT } : {}), HOME: home, OPENDEBRIEF_DATA: data, OPENDEBRIEF_BIN: path.join(root, 'test/fake'), OPENDEBRIEF_NODE: process.execPath, FAKE_MIC: 'Headset', FAKE_MEETING: inCall, OPENDEBRIEF_ENGINE: path.join(root, 'test/fake/slow-engine.js'), FAKE_SLOW: path.join(work, 'slow') };
 delete env.OPENDEBRIEF_MEETINGS;
 // the switch for opening at login writes a file here on Linux
 delete env.XDG_CONFIG_HOME;
@@ -320,6 +324,8 @@ if (await guided(page)) {
   await wait(500);
   const f = film(page);
   await goThrough(page, {
+    // OpenCode is ticked there once it was chosen on the page before. The film `agent` begins without anyone
+    tier: wanted('agent') ? 'none' : null,
     on: async (step) => {
       await wait(1300);
       if (step === 'name') {
@@ -328,7 +334,7 @@ if (await guided(page)) {
         await wait(300);
       }
       if (step === 'assistants') {
-        await page.locator('#guide input[value="opencode"]').click();
+        await page.locator('#guide input[name="assistant"][value="opencode"]').click();
         await wait(1100);
         await page.locator('#guide .next').click();
         await page.locator('#guide .said', { hasText: 'Copied' }).waitFor();
@@ -809,6 +815,39 @@ if (wanted('assistants')) {
   await box.locator('.close').click();
   await goHome();
 }
+// a coding agent writes the summary, and makes a ticket. It is a stand-in that takes OpenCode's arguments
+if (wanted('agent')) {
+  await openPast('Release planning');
+  await wait(900);
+  const f = film(page);
+  await wait(1200);
+  await press(page.getByRole('button', { name: 'Choose who writes it' }));
+  await wait(2200);
+  await press(page.locator('#models [data-agent="opencode"]'));
+  await wait(1200);
+  await page.locator('#models .close').click();
+  await wait(300);
+  const from = f.since();
+  await page.locator('#summary .highlights').waitFor();
+  const to = f.since();
+  await wait(3200);
+  await press(page.locator('#summary .jira'));
+  const review = page.locator('#tickets');
+  await review.getByText('OpenCode creates these').waitFor();
+  await wait(1200);
+  await review.getByRole('combobox', { name: 'Project' }).pressSequentially('PAY', { delay: 160 });
+  await wait(500);
+  await page.keyboard.press('Enter');
+  await wait(700);
+  const go = review.locator('.foot .do');
+  await press(go, 900);
+  await review.getByRole('button', { name: 'Open PAY-8 in the browser' }).waitFor();
+  await wait(3000);
+  const { list, end } = await f.stop();
+  gif('agent', { list }, 0, end, 1, [from, to]);
+  await review.locator('.close').click();
+  await goHome();
+}
 // a file from elsewhere becomes a meeting, and is then written down once more
 if (wanted('bring') || wanted('again')) {
   const file = path.join(work, 'Reading group 2026-12-18 10-00.m4a');
@@ -969,7 +1008,7 @@ const finish = async () => {
   rmSync(work, { recursive: true, force: true });
   process.exit(0);
 };
-if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'login', 'download', 'brief', 'speech', 'layout', 'history', 'delete', 'search', 'ask', 'tickets', 'discard', 'email', 'talk', 'export', 'styles', 'standup', 'words', 'bring', 'again', 'assistants'].includes(n))) await finish();
+if (!NAMES.some((n) => wanted(n) && !['setup', 'home', 'login', 'download', 'brief', 'speech', 'layout', 'history', 'delete', 'search', 'ask', 'tickets', 'discard', 'email', 'talk', 'export', 'styles', 'standup', 'words', 'bring', 'again', 'assistants', 'agent'].includes(n))) await finish();
 
 // the meeting: from the button to the saved transcript
 const film1 = film(page);
@@ -1032,7 +1071,7 @@ if (wanted('models')) {
 /** the summary of the meeting that just ended, once it is written; the first time, the medium model is chosen for it */
 async function written() {
   const panel = page.locator('#summary');
-  const choose = panel.getByRole('button', { name: 'Choose a summary model' });
+  const choose = panel.getByRole('button', { name: 'Choose who writes it' });
   await panel.waitFor();
   if (await choose.isVisible()) {
     await choose.click();

@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { Agents } from '../src/main/agents';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -85,7 +86,7 @@ describe('the minutes after a correction', () => {
     expect(renamed({ ...MINUTES, summary: 'A.B. (x) met AxB' }, { from: 'A.B. (x)', to: 'Ana', lines: [1], all: true }).summary).toBe('Ana met AxB');
   });
 
-  const writer = (waiting: string[] = []) => new MinutesWriter({ root: '/none', tier: null, script: '', waiting, myName: () => '', save: () => {}, fetch: () => Promise.reject(new Error()), words: String, changed: () => {} });
+  const writer = (waiting: string[] = []) => new MinutesWriter({ agents: new Agents({ data: '/none', command: '', changed: () => {} }), root: '/none', tier: null, script: '', waiting, myName: () => '', save: () => {}, fetch: () => Promise.reject(new Error()), words: String, changed: () => {} });
   const change = (): Correction => ({ from: 'Speaker 2', to: 'Ana', lines: [1, 3], all: true });
 
   it('are saved, and undone without losing what was added meanwhile', () => {
@@ -134,7 +135,7 @@ describe('the minutes after a correction', () => {
     const long = LINES.map((l) => ({ ...l, text: `${l.text} one two three four five six seven eight nine ten` }));
     const run = async (act: (w: MinutesWriter, dir: string, c: Correction) => void | Promise<void>) => {
       const dir = meeting(long);
-      const w = new MinutesWriter({ root: '/none', tier: null, script, waiting: [], myName: () => '', save: () => {}, fetch: () => Promise.reject(new Error()), words: String, changed: () => {} });
+      const w = new MinutesWriter({ agents: new Agents({ data: '/none', command: '', changed: () => {} }), root: '/none', tier: null, script, waiting: [], myName: () => '', save: () => {}, fetch: () => Promise.reject(new Error()), words: String, changed: () => {} });
       w.state.using = 'medium';
       w.show(dir);
       w.add(dir);
@@ -176,7 +177,7 @@ describe('the minutes after a correction', () => {
     const long = LINES.map((l) => ({ ...l, text: `${l.text} one two three four five six seven eight nine ten` }));
     const dir = meeting(long);
     const now = setSpeakers(dir, long, new Map([[1, 'Ana'], [3, 'Ana']]));
-    const w = new MinutesWriter({ root: '/none', tier: null, script, waiting: [], myName: () => '', save: () => {}, fetch: () => Promise.reject(new Error()), words: String, changed: () => {} });
+    const w = new MinutesWriter({ agents: new Agents({ data: '/none', command: '', changed: () => {} }), root: '/none', tier: null, script, waiting: [], myName: () => '', save: () => {}, fetch: () => Promise.reject(new Error()), words: String, changed: () => {} });
     w.state.using = 'medium';
     w.add(dir);
     const until = async (what: () => boolean) => {

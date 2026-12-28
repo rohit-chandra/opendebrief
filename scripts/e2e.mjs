@@ -265,7 +265,7 @@ const summed = packaged || process.env.E2E_SUMMARY;
 let emailed = false;
 if (summed) {
   const panel = page.locator('#summary');
-  const start = panel.getByRole('button', { name: 'Choose a summary model' });
+  const start = panel.getByRole('button', { name: 'Choose who writes it' });
   if (await start.isVisible()) {
     await start.click();
     await page.screenshot({ path: path.join(work, 'models.png') });

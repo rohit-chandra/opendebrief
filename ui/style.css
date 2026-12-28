@@ -437,6 +437,18 @@ dialog p { margin: 0; color: var(--soft); font-size: 14px; text-wrap: pretty; }
 .problem { color: #ffc6d0; }
 .tiers { display: grid; gap: 8px; margin: 18px 0 0; }
 .tiers + .problem { margin-top: 14px; }
+.agents { display: grid; gap: 8px; margin: 12px 0 8px; }
+.agents .none { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--ink); font-size: 14px; }
+#models .where { margin: 22px 0 2px; font-size: 16px; font-weight: 650; }
+#models .where ~ .tiers { margin-top: 12px; }
+.tier.own { display: block; padding: 0; }
+.own summary { padding: 14px 16px; border-radius: 12px; font-size: 16px; font-weight: 650; cursor: pointer; list-style: none; }
+.own summary::after { content: ''; float: right; width: 7px; height: 7px; margin: 5px 4px 0; border: solid currentColor; opacity: 0.7; border-width: 0 1.6px 1.6px 0; rotate: 45deg; }
+.own[open] summary::after { margin-top: 9px; rotate: 225deg; }
+.own form { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin: 0; padding: 0 16px 14px; }
+.own form p { grid-column: 1 / -1; margin: -8px 0 0; font-size: 13px; }
+.own form input { width: 100%; min-width: 0; margin: 0; }
+.own form button { grid-column: auto; grid-row: auto; }
 .tier { display: grid; grid-template-columns: 1fr auto; column-gap: 20px; align-items: center; padding: 14px 16px; border-radius: 12px; background: var(--ink); }
 .tier.using { outline: 2px solid var(--accent); }
 .tier h3 { margin: 0; font-size: 16px; font-weight: 650; }

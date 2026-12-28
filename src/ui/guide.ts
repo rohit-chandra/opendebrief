@@ -1,6 +1,7 @@
 // The guided setup of a new installation: one question at a time, like a carousel, and then the home page. The downloads run
 // beside the questions, so there is little left to wait for at the end.
 
+import { AGENT, isAgent, type Agent } from '../agents/agents';
 import type { Assistant } from '../main/assistants';
 import type { SpeechState } from '../main/speech';
 import type { SummaryState } from '../main/minutes';
@@ -11,12 +12,12 @@ import { el } from './el';
 import { percent, progress, QUALITY, TIER } from './models';
 import type { AppState, Bridge } from './state';
 
-export type Step = 'language' | 'speech' | 'name' | 'summaries' | 'calendar' | 'assistants' | 'itself' | 'wait';
+export type Step = 'language' | 'speech' | 'name' | 'assistants' | 'summaries' | 'calendar' | 'itself' | 'wait';
 type Facts = Pick<AppState, 'phase' | 'language'>;
 
 /** Only English has two speech models to choose from, and the last page is there only while something is missing. */
 export function stepsOf(s: Facts): Step[] {
-  return ['language', ...(s.language === 'en' ? ['speech' as const] : []), 'name', 'summaries', 'calendar', 'assistants', 'itself', ...(s.phase === 'setup' ? ['wait' as const] : [])];
+  return ['language', ...(s.language === 'en' ? ['speech' as const] : []), 'name', 'assistants', 'summaries', 'calendar', 'itself', ...(s.phase === 'setup' ? ['wait' as const] : [])];
 }
 /** the speech model is fetched once nothing asked later can change which one it is */
 export const settled = (step: Step, s: Facts): boolean => step === (s.language === 'en' ? 'speech' : 'language');
@@ -42,7 +43,8 @@ export class Guide {
   private at: Step = 'language';
   private state?: AppState;
   private quality?: Quality;
-  private tier?: Tier | 'none';
+  /** who writes the summaries, once that was chosen here */
+  private writer?: Tier | Agent | 'none';
   private assistant: Assistant | 'none' = 'none';
   private readonly drawn = new Map<HTMLElement, string>();
   private readonly pages: HTMLElement;
@@ -70,7 +72,11 @@ export class Guide {
       e.preventDefault();
       this.forward();
     };
-    box.oninput = () => this.state && this.draw(this.state);
+    box.oninput = (e) => {
+      const { name, value } = e.target as HTMLInputElement;
+      if (name === 'tier') this.writer = value as Tier | Agent | 'none';
+      if (this.state) this.draw(this.state);
+    };
     // the text of a page can wrap differently, and then it needs another height
     const sizes = new ResizeObserver(() => this.fit());
     for (const page of this.pages.children) sizes.observe(page.firstElementChild!);
@@ -79,11 +85,12 @@ export class Guide {
   /** from the first page again */
   begin(): void {
     this.at = 'language';
-    this.quality = this.tier = undefined;
+    this.quality = this.writer = undefined;
     this.assistant = 'none';
     this.state = undefined;
     // what was said about an assistant earlier is over
     void this.app.assistants('open');
+    void this.app.agents();
   }
 
   show(s: AppState): void {
@@ -134,9 +141,10 @@ export class Guide {
 
   private readonly failed = (s: AppState) => s.phase === 'setup' && !s.progress;
   private readonly busy = (s: AppState) => !!s.progress || !!s.speech.download;
-  /** the model picked here, or the one there is, or the one that fits this computer */
-  private chosen(s: SummaryState): Tier | 'none' {
-    return s.download?.tier ?? this.tier ?? s.using ?? s.models.find((m) => m.recommended)!.tier;
+  /** what was picked here, or what is used already, or the coding agent from the page before, or the model that fits this computer */
+  private chosen(s: SummaryState): Tier | Agent | 'none' {
+    const before = this.assistant;
+    return s.download?.tier ?? this.writer ?? s.using ?? (isAgent(before) && s.agents.found?.includes(before) ? before : undefined) ?? s.models.find((m) => m.recommended)!.tier;
   }
 
   private draw(s: AppState): void {
@@ -152,7 +160,6 @@ export class Guide {
     this.pages.style.setProperty('--at', String(i));
 
     this.quality = this.read<Quality>('quality') ?? this.quality;
-    this.tier = this.read<Tier | 'none'>('tier') ?? this.tier;
     this.assistant = this.read<Assistant | 'none'>('assistant') ?? this.assistant;
     this.options('assistants', 'assistant', this.assistants(s), this.assistant, false);
     const said = s.assistants.said?.to === this.assistant ? s.assistants.said : null;
@@ -216,8 +223,11 @@ export class Guide {
     return s.models.map((m) => ({ id: m.quality, title: QUALITY[m.quality], tag: m.quality === fits ? 'Fits this computer best' : undefined, about: m.about, size: m.ready ? 'Already here' : gigabytes(m.bytes) }));
   }
   private summaries(s: SummaryState): Option[] {
-    const models = s.models.map((m) => ({ id: m.tier, title: TIER[m.tier], tag: m.recommended ? 'Fits this computer best' : m.fits ? undefined : 'May be too big for this computer', about: m.about, size: m.ready ? 'Already here' : gigabytes(m.bytes) }));
-    return s.using ? models : [...models, { id: 'none', title: 'Not now', about: 'You get the transcript only. You can add summaries later.', size: '' }];
+    const models: Option[] = s.models.map((m) => ({ id: m.tier, title: TIER[m.tier], tag: m.recommended ? 'Fits this computer best' : m.fits ? undefined : 'May be too big for this computer', about: m.about, size: m.ready ? 'Already here' : gigabytes(m.bytes) }));
+    const agents = [...(s.agents.found ?? []), ...(isAgent(s.using) && !s.agents.found?.includes(s.using) ? [s.using] : [])];
+    const byAgent: Option[] = agents.map((id) => ({ id, title: AGENT[id], tag: id === this.assistant ? 'Your choice' : undefined, about: 'Sends the transcript to its AI model, and can make your Jira tickets.', size: 'No download' }));
+    const all = [...byAgent, ...models];
+    return s.using ? all : [...all, { id: 'none', title: 'Not now', about: 'You get the transcript only. You can add summaries later.', size: '' }];
   }
   private assistants(s: AppState): Option[] {
     const read = readers(s.assistants);

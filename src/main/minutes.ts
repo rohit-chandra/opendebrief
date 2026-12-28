@@ -1,7 +1,7 @@
 // Writes the minutes of finished meetings, one at a time and never during a recording. Meetings that wait (for the
 // model, for a call to end, for the app to be opened again) are remembered by their folder.
 
-import { fork, type ChildProcess } from 'node:child_process';
+import { fork } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
@@ -9,9 +9,11 @@ import { fits, getModel, hasModel, modelFile, modelOf, MODELS, recommended, type
 import { minutesMarkdown, moved, namedAsBefore, NO_TASKS, NO_TASKS_THEN, peopleOf, renamed, stillDiscarded, styleNotes, styleOf, tooShort, type Correction, type Meeting, type Minutes, type StyleNote } from '../minutes/minutes';
 import { guess, isStyle, type Style } from '../minutes/styles';
 import type { FromWriter, ToWriter } from '../minutes/writer';
+import { isAgent, type Agent } from '../agents/agents';
 import type { Fetch } from '../model/install';
 import { othersIn, type CallSample } from '../names/attribute';
 import type { Line } from '../types';
+import { AgentWriter, type Agents, type AgentsState } from './agents';
 import { discardedEarlier } from './again';
 import { replaceFile } from './folder';
 import { readNotes } from './notes';
@@ -22,8 +24,11 @@ export type More = { step: 'waiting' } | { step: 'writing'; part: number; of: nu
 export type MinutesState = { step: 'none' } | { step: 'waiting' } | { step: 'writing'; part: number; of: number } | { step: 'short' } | { step: 'failed'; why: string } | { step: 'done'; minutes: Minutes; more?: More };
 export interface SummaryState {
   models: { tier: Tier; name: string; about: string; bytes: number; memory: number; ready: boolean; fits: boolean; recommended: boolean }[];
-  /** the model that writes, once it is here */
-  using: Tier | null;
+  /** what writes the summaries: a model on this computer, once it is here, or a coding agent */
+  using: Tier | Agent | null;
+  /** a model is here, which also answers questions */
+  local: boolean;
+  agents: AgentsState;
   /** part: 0 to 1 */
   download: { tier: Tier; part: number } | null;
   error: string | null;
@@ -53,7 +58,9 @@ export class MinutesWriter {
   private readonly styles = new Map<string, Style>();
   /** the style that was picked last for a call with this name */
   private calls: [string, Style][];
-  private child?: ChildProcess;
+  private child?: { kill(): unknown };
+  /** the model on this computer that is used when it needs one */
+  private tier: Tier | null;
   /** the folder of the meeting that the writer is at, and the names corrected since it read the transcript */
   private at?: string;
   private late: Correction[] = [];
@@ -69,12 +76,13 @@ export class MinutesWriter {
   private gpu = true;
 
   constructor(
-    private readonly o: { root: string; tier: Tier | null; script: string; node?: string; waiting: string[]; styles?: [call: string, style: Style][]; myName: () => string; save(waiting: string[], tier: Tier | null, styles: [string, Style][]): void; fetch: Fetch; words(e: unknown): string; changed(): void },
+    private readonly o: { root: string; tier: Tier | null; agent?: Agent | null; agents: Agents; script: string; node?: string; waiting: string[]; styles?: [call: string, style: Style][]; myName: () => string; save(waiting: string[], tier: Tier | null, styles: [string, Style][], agent: Agent | null): void; fetch: Fetch; words(e: unknown): string; changed(): void },
   ) {
     this.calls = o.styles ?? [];
     const best = recommended(totalmem());
     const models = MODELS.map((m) => ({ tier: m.tier, name: m.name, about: m.about, bytes: m.bytes, memory: m.memory, ready: hasModel(o.root, m), fits: fits(m, totalmem()), recommended: m.tier === best }));
-    this.state = { models, using: models.find((m) => m.ready && m.tier === o.tier)?.tier ?? models.find((m) => m.ready)?.tier ?? null, download: null, error: null, meeting: null, style: null };
+    this.tier = models.find((m) => m.ready && m.tier === o.tier)?.tier ?? models.find((m) => m.ready)?.tier ?? null;
+    this.state = { models, using: o.agent ?? this.tier, local: !!this.tier, agents: o.agents.state, download: null, error: null, meeting: null, style: null };
   }
 
   /** the state for the window, with the meeting it shows */
@@ -272,6 +280,10 @@ export class MinutesWriter {
   /** A recording needs the computer for itself, and so does a question: what was being written starts over afterwards. */
   hold(by: Hold): void {
     this.held.add(by);
+    // an agent's model is somewhere else, so it goes on
+    if (!(this.child instanceof AgentWriter)) this.stop();
+  }
+  private stop(): void {
     this.ended = !!this.child;
     this.child?.kill();
   }
@@ -281,10 +293,18 @@ export class MinutesWriter {
   }
   close(): void {
     this.hold('recording');
+    this.stop();
   }
 
-  /** Uses this model from now on, and downloads it first if it isn't here. The other models stay. */
-  async choose(tier: Tier): Promise<void> {
+  /** Uses this agent or model from now on, and downloads a model first if it isn't here. The other models stay. ask: only for questions */
+  async choose(what: Tier | Agent, ask = false): Promise<void> {
+    if (isAgent(what)) {
+      this.state.using = what;
+      this.state.error = null;
+      this.save();
+      return this.next();
+    }
+    const tier = what;
     if (this.state.download) return;
     const m = this.state.models.find((x) => x.tier === tier)!;
     this.state.error = null;
@@ -303,7 +323,9 @@ export class MinutesWriter {
       this.state.download = null;
     }
     if (m.ready) {
-      this.state.using = tier;
+      this.tier = tier;
+      if (!ask) this.state.using = tier;
+      this.state.local = true;
       this.save();
     }
     this.next();
@@ -313,18 +335,19 @@ export class MinutesWriter {
   get waiting(): boolean {
     return !!this.state.using && this.o.waiting.length > 0;
   }
-  /** the file of the model in use, once it is here */
+  /** the file of the model on this computer, once it is here. It answers questions, also when an agent writes the summaries */
   get file(): string | null {
-    return this.state.using && modelFile(this.o.root, modelOf(this.state.using));
+    return this.tier && modelFile(this.o.root, modelOf(this.tier));
   }
 
   private save(): void {
-    this.o.save(this.o.waiting, this.state.using, this.calls);
+    this.o.save(this.o.waiting, this.tier, this.calls, isAgent(this.state.using) ? this.state.using : null);
   }
 
   next(): void {
     this.o.changed();
-    if (this.held.size || this.child || !this.state.using) return;
+    const { using } = this.state;
+    if ((isAgent(using) ? this.held.has('recording') : this.held.size) || this.child || !using) return;
     const dir = this.o.waiting[0];
     if (!dir) return;
     const s = this.look(dir);
@@ -351,8 +374,10 @@ export class MinutesWriter {
         /* never worth failing for */
       }
     };
-    const gpu = this.gpu;
-    const child = fork(this.o.script, [], { ...(this.o.node ? { execPath: this.o.node } : {}), stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+    const { using } = this.state;
+    const model = isAgent(using) ? null : fork(this.o.script, [], { ...(this.o.node ? { execPath: this.o.node } : {}), stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+    const child = model ?? new AgentWriter(this.o.agents, using as Agent, meeting, style, only);
+    const gpu = this.gpu && !!model;
     this.child = child;
     this.at = dir;
     this.late = [];
@@ -375,9 +400,9 @@ export class MinutesWriter {
       }, SILENT_MS);
     };
     listen();
-    child.stderr!.on('data', (d) => (said = (said + String(d)).slice(-2000)));
-    child.on('error', (e) => (why = e.message));
-    child.on('message', (m: FromWriter) => {
+    model?.stderr!.on('data', (d) => (said = (said + String(d)).slice(-2000)));
+    model?.on('error', (e) => (why = e.message));
+    const hear = (m: FromWriter) => {
       listen();
       if (m.t === 'loaded') log(`${this.state.using} model loaded in ${m.ms} ms, graphics: ${m.gpu}, layers on it: ${m.layers}`);
       else if (m.t === 'part') {
@@ -386,13 +411,13 @@ export class MinutesWriter {
       } else if (m.t === 'error') why = m.message;
       else if (m.t === 'done') {
         done = m.minutes;
-        log(`written in ${m.ms} ms, style: ${style}`);
+        log(`written in ${m.ms} ms, style: ${style}, by: ${using}`);
       } else if (m.t === 'notes') {
         notes = m.notes;
         log(`notes for the style ${style} written in ${m.ms} ms`);
       }
-    });
-    child.on('close', (code) => {
+    };
+    const close = (code: number | null) => {
       clearTimeout(silent);
       this.child = undefined;
       this.at = undefined;
@@ -442,8 +467,10 @@ export class MinutesWriter {
         return this.next();
       }
       this.failed(dir, why);
-    });
-    child.send({ model: modelFile(this.o.root, modelOf(this.state.using!)), gpu, threads: Math.max(2, Math.floor(cpus().length / 2)), meeting, style, only } satisfies ToWriter);
+    };
+    if (child instanceof AgentWriter) child.on('message', hear).on('close', close);
+    else child.on('message', hear).on('close', close);
+    model?.send({ model: this.file!, gpu, threads: Math.max(2, Math.floor(cpus().length / 2)), meeting, style, only } satisfies ToWriter);
     this.o.changed();
   }
 

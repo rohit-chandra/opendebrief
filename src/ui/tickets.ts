@@ -10,7 +10,7 @@ import { el } from './el';
 import { Pick, type Item } from './pick';
 
 export interface TicketWays {
-  jira(what: 'load' | 'signIn' | 'page' | 'cancel' | 'signOut'): void;
+  jira(what: 'load' | 'signIn' | 'page' | 'cancel' | 'signOut' | 'own' | 'agent'): void;
   set(what: 'site' | 'type' | 'project' | 'board' | 'sprint', value: string | number | Project | Board | null): void;
   projects(search: string): Promise<Project[]>;
   boards(search: string): Promise<Board[]>;
@@ -137,7 +137,7 @@ export class Tickets {
   private noted = '';
   /** what is shown until the account is ready */
   private notes(s: JiraState): void {
-    const key = `${s.step} ${!!s.error}`;
+    const key = `${s.step} ${!!s.error} ${s.agent?.name} ${s.agent?.jira}`;
     if (key === this.noted) return;
     this.noted = key;
     const say = (title: string, more: string) => [el('h3', '', title), el('p', '', more)];
@@ -146,21 +146,25 @@ export class Tickets {
       ...(s.step === 'out'
         ? [
             ...say('Connect your Jira', 'Your browser opens Atlassian’s sign-in page. If your company uses single sign-on, such as a Microsoft work account, it takes you there. OpenDebrief never sees your password.'),
-            act(button('do', 'Sign in to Jira', () => this.ways.jira('signIn'))),
+            ...(s.agent?.jira === false ? [el('p', 'fine', `${s.agent.name} has no Jira connection that works. Once it has one, it makes the tickets and you don’t sign in here.`)] : []),
+            act(button('do', 'Sign in to Jira', () => this.ways.jira('signIn')), ...(s.agent && s.agent.jira !== false ? [button('quiet', `Let ${s.agent.name} do it`, () => this.ways.jira('agent'))] : [])),
             el('p', 'fine', 'Only the tickets you approve are sent. The recording and the transcript stay on this computer.'),
           ]
         : s.step === 'waiting'
           ? [...say('Finish signing in, in your browser', 'Choose your company’s site and allow access there. This goes on by itself.'), act(button('quiet', 'Open the page again', () => this.ways.jira('page')), button('quiet', 'Cancel', () => this.ways.jira('cancel')))]
           : s.error
             ? [...say('Jira can’t be read', ''), act(button('do', 'Try again', () => this.ways.jira('load')), button('quiet', 'Sign out', () => this.ways.jira('signOut')))]
-            : [...say('Reading your Jira projects', ''), el('progress', '', '')]),
+            : [...say(s.agent && s.agent.jira === null ? `Looking for Jira in ${s.agent.name}` : 'Reading your Jira projects', ''), el('progress', '', '')]),
     );
   }
 
   private fill(s: JiraState): void {
     const busy = s.sending.length > 0;
-    const account = `${s.me ? `Signed in as ${s.me.name}` : 'Signed in'}${s.site ? `, ${s.site.name}` : ''}.${s.kept ? '' : ' This computer has no safe place for the sign-in, so you sign in again next time.'} `;
-    if (this.account.firstChild?.textContent !== account) this.account.replaceChildren(document.createTextNode(account), button('link', 'Sign out', () => this.ways.jira('signOut')));
+    const account = s.via ? `${s.via} creates these with its own Jira connection. ` : `${s.me ? `Signed in as ${s.me.name}` : 'Signed in'}${s.site ? `, ${s.site.name}` : ''}.${s.kept ? '' : ' This computer has no safe place for the sign-in, so you sign in again next time.'} `;
+    if (this.account.firstChild?.textContent !== account) this.account.replaceChildren(document.createTextNode(account), s.via ? button('link', 'Sign in here instead', () => this.ways.jira('own')) : button('link', 'Sign out', () => this.ways.jira('signOut')), ...(!s.via && s.agent ? [document.createTextNode(' '), button('link', `Let ${s.agent.name} do it`, () => this.ways.jira('agent'))] : []));
+    this.project.input.placeholder = s.via ? 'Its key or name, such as PAY' : 'Type to search';
+    this.project.free = !!s.via;
+    for (const r of this.rows) r.who.free = !!s.via;
     this.siteField.hidden = s.sites.length < 2;
     options(this.site, s.sites.map((x) => [x.id, x.name]), s.site?.id);
     options(this.type, s.types.map((t) => [t, t]), s.type);
@@ -175,7 +179,7 @@ export class Tickets {
     this.place.hidden = !place;
     this.board.input.disabled = this.sprint.disabled = busy;
     this.site.disabled = this.type.disabled = this.project.input.disabled = this.quote.disabled = busy;
-    const people = s.type ? `${s.site?.id} ${s.project?.key}` : '';
+    const people = s.type ? `${s.via ?? s.site?.id} ${s.project?.key}` : '';
     if (people && people !== this.matched) {
       this.matched = people;
       void this.match();
@@ -194,6 +198,7 @@ export class Tickets {
       r.made.hidden = !made;
       if (made) {
         r.made.textContent = t.key;
+        r.made.disabled = !t.url;
         r.made.ariaLabel = `Open ${t.key} in the browser`;
         r.on.checked = false;
       }
@@ -209,7 +214,7 @@ export class Tickets {
     this.rows.forEach((r) => r.box.classList.toggle('off', !r.on.checked && !r.box.classList.contains('made')));
     this.go.hidden = !left;
     const blank = this.rows.some((r) => r.on.checked && !r.title.value.trim());
-    this.go.textContent = s.sending.length ? `Creating ${many(s.sending.length, 'ticket')}` : !s.project ? 'Choose a project' : !n ? 'Nothing is ticked' : blank ? 'A ticket needs a title' : `Create ${many(n, 'ticket')} in Jira`;
+    this.go.textContent = s.sending.length ? `${s.via ? `${s.via} is creating` : 'Creating'} ${many(s.sending.length, 'ticket')}` : !s.project ? 'Choose a project' : !n ? 'Nothing is ticked' : blank ? 'A ticket needs a title' : `Create ${many(n, 'ticket')} in Jira`;
     this.go.disabled = !!s.sending.length || !s.type || s.reading || !n || blank;
     this.quote.parentElement!.hidden = !left;
   }
@@ -281,7 +286,7 @@ export class Tickets {
 }
 
 const item = (b: Board): Item => ({ id: String(b.id), name: b.name });
-const shown = (p: Project): Item => ({ id: p.key, name: p.name, more: p.key });
+const shown = (p: Project): Item => ({ id: p.key, name: p.name, more: p.key === p.name ? undefined : p.key });
 
 function options(select: HTMLSelectElement, all: [value: string, text: string][], chosen: string | null | undefined): void {
   if ([...select.options].map((o) => o.value).join('\n') !== all.map(([v]) => v).join('\n')) select.replaceChildren(...all.map(([v, t]) => new Option(t, v)));

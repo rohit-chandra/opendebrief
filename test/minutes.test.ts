@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { Agents } from '../src/main/agents';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -145,7 +146,7 @@ describe('the queue', () => {
       return d;
     };
     let saved: string[] = [];
-    const w = new MinutesWriter({ root, tier: null, script, waiting: [], myName: () => '', save: (x) => (saved = x), fetch: () => Promise.reject(new Error('no network')), words: String, changed: () => {} });
+    const w = new MinutesWriter({ agents: new Agents({ data: '/none', command: '', changed: () => {} }), root, tier: null, script, waiting: [], myName: () => '', save: (x) => (saved = x), fetch: () => Promise.reject(new Error('no network')), words: String, changed: () => {} });
     return { w, dir, saved: () => saved, step: (d: string) => w.show(d).meeting?.step };
   };
   const good = `process.on('message', (m) => setTimeout(() => process.send({ t: 'done', ms: 1, minutes: { title: 'T' + m.gpu, summary: 'S', tasks: [], decisions: [] } }, () => process.exit()), 150))`;
@@ -323,7 +324,7 @@ describe('your own notes', () => {
     const dir = join(root, 'a');
     mkdirSync(dir);
     writeFileSync(join(dir, 'transcript.json'), JSON.stringify({ lines: [line('You', 'word '.repeat(30))] }));
-    const w = new MinutesWriter({ root, tier: 'low', script, waiting: [], myName: () => '', save: () => {}, fetch: () => Promise.reject(new Error('no network')), words: String, changed: () => {} });
+    const w = new MinutesWriter({ agents: new Agents({ data: '/none', command: '', changed: () => {} }), root, tier: 'low', script, waiting: [], myName: () => '', save: () => {}, fetch: () => Promise.reject(new Error('no network')), words: String, changed: () => {} });
     w.add(dir);
     saveNotes(dir, [note]);
     w.noted(dir);

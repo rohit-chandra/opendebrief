@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Let your coding agent write the summary](#let-your-coding-agent-write-the-summary) | OpenCode, Claude Code, Codex and others write the summary and tasks, and create the Jira tickets you approve |
 | [A sidebar, and one bar to ask in](#a-sidebar-and-one-bar-to-ask-in) | Your meetings on the left, one thing at a time on the page, and a question from anywhere |
 | [Delete a meeting](#delete-a-meeting) | One question, and it is in the trash, where you can still get it back |
 | [Downloads you can watch](#downloads-you-can-watch) | A globe of light forms as a model arrives, with the percentage in it |
@@ -41,6 +42,53 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Let your coding agent write the summary
+
+**Shipped December 28, 2026**
+
+<img src="media/agent.gif" width="760" alt="In Settings, OpenCode is chosen to write the summary and tasks. A meeting gets its highlights and tasks from it, and the approved tasks become Jira tickets through its own Jira connection" />
+
+The coding agent you already use can read the transcript and write the summary and the tasks, in place of the model on this computer. It can use a much
+bigger model. If it is connected to Jira, it also creates the tickets you approve, so you don't sign in to Jira here.
+
+### Choose it
+
+The [setup](#guided-setup) offers the agents it finds on your computer. Later, open **Settings** and press the button beside **Summaries and tasks**.
+
+| Agent | What you need |
+| --- | --- |
+| **OpenCode**, **Claude Code**, **Codex**, **Gemini**, **Devin**, **Hermes** | Its program for the terminal, signed in. OpenDebrief finds it by itself, and it uses the model and the sign-in you have there, such as GitHub Copilot in OpenCode |
+| **Another agent** | The command that starts it. It gets the question as its input, or as a file where you write `{file}`, and prints its answer |
+
+### What it may do
+
+- **It only reads what it is given.** For the summary it is started without its tools where the agent allows that, so nothing said in a meeting can make it change files
+  or look around. Codex keeps a few built-in ones, but no commands and no web. A command of your own runs with whatever you give it.
+- **Only real tasks.** It is told to list only what somebody took on, was asked to do, or was agreed. A task without a line in the transcript is dropped, and an empty list is fine.
+- **Jira only when you press Create.** You still check every ticket first. Then the agent gets those tickets, not the transcript.
+- **It leaves little behind.** It runs in an empty folder that is deleted afterwards. In OpenCode and Hermes the conversation is deleted too, and Claude Code and Codex are told not to keep it.
+
+**What leaves your computer:** the whole transcript, your own notes, the title and the names go to the company behind the agent's AI model. Use an agent that your company
+allows. If the agent can't do it, the app says so and doesn't switch to another one by itself.
+
+**Good to know**
+
+- A call that begins doesn't stop the agent, but no other summary starts during it.
+- [Questions about your meetings](#questions-you-can-ask) still need a model on this computer.
+- The end of `minutes.md` says which agent wrote it.
+
+**Limits today:**
+
+- OpenCode, Claude Code, Codex, Gemini and Hermes were tested as real programs on Linux, with stand-ins for their AI model and for Jira. How good a real model's
+  summaries are, and the sign-in with GitHub Copilot, were not tested.
+- On Windows and macOS only a stand-in for OpenCode was tested.
+- Devin was tested up to its sign-in.
+- Claude Code, Hermes and Devin see all the tools of your Jira connection when they make a ticket. Claude Code is refused those that aren't needed.
+- For Jira, Hermes needs the Python package `mcp`.
+- An agent that only has a desktop app can't be used.
+
+*The GIF is the real app with a stand-in for OpenCode, which gives prepared answers.*
 
 ## A sidebar, and one bar to ask in
 
@@ -153,7 +201,7 @@ assistant**, and switch on **Let assistants read my meetings**. Then connect the
 
 | Assistant | What to press |
 | --- | --- |
-| **OpenCode**, **Claude Code**, **Codex** | **Copy command**, then paste it in a terminal. If the assistant is open, start it again |
+| **OpenCode**, **Claude Code**, **Codex**, and **Gemini**, **Devin** and **Hermes** if they are on your computer | **Copy command**, then paste it in a terminal. If the assistant is open, start it again |
 | **Claude**, the app for Windows and macOS | **Add**. Claude opens and asks if you want to install it |
 | **Cursor**, **VS Code** | **Add**. The program opens and asks if you want to install it |
 | Any other that speaks MCP | **Copy settings**, then paste them in its MCP settings |
@@ -183,7 +231,7 @@ question on.
 
 - Tested in the real OpenCode and Codex programs, with a stand-in for their AI model, and with the official MCP libraries. Not yet inside the Claude app,
   Cursor or VS Code themselves.
-- The commands for OpenCode, Claude Code and Codex need the version for the terminal, not only the desktop app.
+- The commands need the version for the terminal, not only the desktop app.
 - It finds words, not meanings. Assistants usually try other words when the first ones find nothing.
 - Tasks are listed only for meetings that have a [summary](#summary-and-tasks).
 - If you move OpenDebrief to another folder, connect your assistants again. On a Mac, put it in Applications first.
@@ -227,7 +275,7 @@ the transcript too if people should see them. You can export one meeting at a ti
 
 ## Guided setup
 
-**Shipped December 26, 2026 · Updated December 27, 2026**
+**Shipped December 26, 2026 · Updated December 28, 2026**
 
 <img src="media/setup.gif" width="460" alt="Seven questions slide by one at a time, while the speech model downloads, and then the home page opens by itself" />
 
@@ -237,10 +285,11 @@ The first time you open OpenDebrief, it asks one thing at a time. Each page has 
 2. **How should it listen?** One of the [two speech models](#two-speech-models-for-english), with the one that fits your computer already chosen. Only English
    has this page. From here on the model downloads while you answer the rest.
 3. **What is your name in calls?** You can skip it.
-4. **Want a summary after each call?** One of three [summary models](#summary-and-tasks), or **Not now**.
-5. **Know who you meet, before you meet?** Connects your calendar for [a brief before each meeting](#a-brief-before-each-meeting). You can skip it.
-6. **Ask your AI about your meetings?** [OpenCode, Claude Code, Codex or another assistant](#ask-your-ai-assistant-about-your-meetings), or **Not now**, which is
+4. **Ask your AI about your meetings?** [OpenCode, Claude Code, Codex or another assistant](#ask-your-ai-assistant-about-your-meetings), or **Not now**, which is
    chosen beforehand.
+5. **Want a summary after each call?** Your [coding agent](#let-your-coding-agent-write-the-summary), one of three [models on this computer](#summary-and-tasks), or
+   **Not now**. If you chose an agent on the page before, and it is on this computer, it is chosen here too.
+6. **Know who you meet, before you meet?** Connects your calendar for [a brief before each meeting](#a-brief-before-each-meeting). You can skip it.
 7. **Let it run by itself?** Whether it [starts and stops with your calls](#starts-and-stops-with-your-calls),
    [opens when your computer starts](#opens-when-your-computer-starts), and, if you chose summaries, drafts [a follow-up email](#follow-up-email).
 
@@ -343,7 +392,7 @@ A standup isn't a client call. Press the kind of meeting under its title, say wh
 - **Older meetings too:** open one from [All meetings](#all-meetings) and pick a style.
 - `minutes.md` in the meeting's folder gets the same layout, unless you have changed that file yourself.
 
-The notes are written by the [summary model](#summary-and-tasks) on your computer, together with the summary: in our test, a call of 36 minutes took
+The notes are written by the [summary model](#summary-and-tasks) on your computer, or by your coding agent, together with the summary: in our test, a call of 36 minutes took
 15% longer. Changing the style later means reading the meeting again. That took half a minute for a short call and 8 minutes for the one of 36
 minutes, on a computer with four processor cores and no graphics card.
 An interview gets notes on what was said, never a verdict about the person.
@@ -655,7 +704,7 @@ The sound is recorded from the moment you press the globe, and every bit of it i
 
 ## Jira tickets from tasks
 
-**Shipped December 25, 2026**
+**Shipped December 25, 2026 · Updated December 28, 2026**
 
 <img src="media/tickets.gif" width="760" alt="From the tasks of a meeting, Jira is connected, a project is chosen, and three reviewed tasks become tickets with their numbers beside the tasks" />
 
@@ -664,6 +713,9 @@ Press **Create Jira tickets** beside the tasks of a meeting, also of an old one.
 <img src="media/jira-steps.svg" width="100%" alt="Four steps: sign in once in your browser through your company, review each task, create the tickets one by one, and keep the ticket numbers beside the tasks" />
 
 ### Connect Jira, with single sign-on
+
+If a [coding agent](#let-your-coding-agent-write-the-summary) writes your summaries and is connected to Jira, there is nothing to connect: it makes the tickets you approve. Type the
+project yourself then. The board and the sprint are for Jira to decide. **Sign in here instead** is always there. Without such an agent:
 
 1. Press **Sign in to Jira**. Your own browser opens Atlassian's sign-in page.
 2. Type your work address. If your company uses single sign-on, such as **a Microsoft work account**, Okta or Google, Atlassian sends you there, and
@@ -710,7 +762,8 @@ A project with a single board has it chosen already. If Jira doesn't let a ticke
 | **You have to sign in every time** | Linux without a keyring has no safe place for the sign-in, so it is not saved |
 
 **What leaves your computer:** the tickets you approve, each with its title, person, day, the quote unless you turn it off, and the meeting's title and date.
-To fill in the people, their names are looked up in your company's Jira. The recording and the rest of the transcript never leave.
+To fill in the people, their names are looked up in your company's Jira. The recording and the rest of the transcript are not sent. If your coding agent makes the tickets,
+the same things also go to the company behind its AI model.
 
 **Limits today:** Jira Cloud only, not Jira on a company's own servers. It doesn't look for tickets that others made for the same work. It was tested with a
 stand-in for Atlassian, and the sign-in was compared with the real one up to its login page. No ticket has been made in a real company's Jira yet.
@@ -851,7 +904,7 @@ stretch is written down.
 
 ## Summary and tasks
 
-**Shipped December 24, 2026 · Updated December 27, 2026**
+**Shipped December 24, 2026 · Updated December 28, 2026**
 
 <img src="media/summary.gif" width="760" alt="A finished meeting shows its key highlights as bullet points, with the tasks of each person beside them. Pressing a quote opens the transcript beside it at that line" />
 
@@ -866,13 +919,13 @@ Tasks stand under the person who has to do them, with yours first.
 - **Long meetings** are read in parts of about ten minutes, so a call of an hour or more works too.
 - **Older recordings too:** open one from [All meetings](#all-meetings), and its summary is written by itself. A summary from before the
   highlights shows its sentences as bullet points; **Write the summary again**, behind the three dots, makes real highlights of it.
-- **It needs a model:** until you have chosen one of the three below, nothing can be written, and the app asks for one.
+- **Somebody has to write it:** until you have chosen one of the three models below or [your coding agent](#let-your-coding-agent-write-the-summary), nothing can be written, and the app asks.
 - **It never slows a call down:** the summary waits while you record, and carries on after you closed the app and opened it again.
 
-It is written by a language model on your own computer, so nothing from the meeting leaves it. You choose the model the first time, and
-can change it later:
+With a model on your own computer, nothing from the meeting leaves it. With [your coding agent](#let-your-coding-agent-write-the-summary), the transcript goes to the company behind its
+AI model. You choose the first time, and can change it later:
 
-<img src="media/models.png" width="500" alt="The three summary models, low, medium and high, with the one that fits this computer best marked" />
+<img src="media/models.png" width="500" alt="Who writes the summary and tasks: a coding agent such as OpenCode or Claude Code, or a model on this computer" />
 
 | | Model | Download | Computer's memory | In our test calls |
 | --- | --- | --- | --- | --- |

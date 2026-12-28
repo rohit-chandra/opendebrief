@@ -3,6 +3,7 @@
 import { lineAt, type Note } from '../notes';
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
+import { AGENT, type Agent } from '../agents/agents';
 import { LAYOUTS, type Style } from './styles';
 
 export interface Decision {
@@ -46,6 +47,8 @@ export interface Minutes {
   notes?: Partial<Record<Style, StyleNote[][]>>;
   /** only in a meeting with notes */
   points?: Point[];
+  /** the coding agent that wrote it; without it, a model on this computer did */
+  by?: Agent;
 }
 /** One thing that was discussed. line: null when only a sentence of the summary is known */
 export interface Highlight {
@@ -295,7 +298,7 @@ function takenAt(text: string, owner: string | null, line: number, { lines }: Me
 
 /** Only a time that was said near the line, and only a time: a phrase about somebody is none */
 const PERSONAL = new Set(['i', 'll', 'me', 'you', 'we', 'it', 'them', 'him', 'her', 'us']);
-function dueOf(due: string, near: readonly Line[]): string | null {
+export function dueOf(due: string, near: readonly Line[]): string | null {
   const heard = new Set(plain(near.map((l) => l.text).join(' ')));
   const words = plain(due);
   const said = words.filter((w) => !SMALL.has(w));
@@ -319,7 +322,7 @@ function sourceOf(text: string, named: number, { lines, people }: Meeting, [from
   return share(best) >= NEARLY_ALL && share(named) < share(best) / 2 ? best : named;
 }
 
-const capital = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+export const capital = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 /** taken: it was found where it was brought up, and moved to the line where somebody took it */
 export type Found = Task & { taken?: true };
 /** What the model found in the very line where somebody took a task says better what it is than words from where it was brought up. */
@@ -564,5 +567,5 @@ export function minutesMarkdown(m: Minutes, lines: readonly Line[]): string {
     if (!m.tasks.length) out.push(NO_TASKS);
     for (const p of byPerson(m.tasks)) out.push(`### ${ownerLabel(p.owner)}`, p.tasks.map(box).join('\n'));
   }
-  return `${out.join('\n\n')}\n\nWritten by a language model on this computer. Check it against transcript.md.\n`;
+  return `${out.join('\n\n')}\n\nWritten by ${m.by ? (m.by === 'custom' ? 'the AI you chose' : AGENT[m.by]) : 'a language model on this computer'}. Check it against transcript.md.\n`;
 }

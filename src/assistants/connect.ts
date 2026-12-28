@@ -19,14 +19,23 @@ const ADD = {
   opencode: ['opencode mcp add opendebrief', ''],
   'claude-code': ['claude mcp add --scope user', ' --transport stdio opendebrief'],
   codex: ['codex mcp add opendebrief', ''],
+  gemini: ['gemini mcp add --scope user', ' opendebrief'],
+  devin: ['devin mcp add opendebrief --scope user', ''],
+  hermes: ['hermes mcp add opendebrief', ''],
 };
 export type Terminal = keyof typeof ADD;
+export const isTerminal = (to: string): to is Terminal => Object.hasOwn(ADD, to);
 /** what adds it to an assistant for the terminal: in PowerShell and the command prompt on Windows, and in the usual shells elsewhere */
 export function addCommand(to: Terminal, l: Launch, windows: boolean): string {
   const quote = (s: string) => (/^[\w./:=-]+$/.test(s) ? s : windows ? `"${s}"` : `'${s.replaceAll("'", `'\\''`)}'`);
   const env = Object.entries(l.env ?? {}).map(([k, v]) => ` --env ${quote(`${k}=${v}`)}`);
+  const program = quote(l.command);
+  const args = l.args.map(quote).join(' ');
+  if (to === 'gemini') return `${ADD.gemini[0]}${env.join('')}${ADD.gemini[1]} ${program} ${args}`;
+  // everything after --args is one, so it comes last
+  if (to === 'hermes') return `${ADD.hermes[0]} --command ${program}${env.join('')} --args ${args}`;
   // PowerShell keeps a bare -- for itself when npm installed the assistant, which makes it a script
-  return `${ADD[to][0]}${env.join('')}${ADD[to][1]} ${windows ? '"--"' : '--'} ${[l.command, ...l.args].map(quote).join(' ')}`;
+  return `${ADD[to][0]}${env.join('')}${ADD[to][1]} ${windows ? '"--"' : '--'} ${program} ${args}`.trimEnd();
 }
 
 /** A bundle for the Claude app (.mcpb), which brings its own Node.js. The program in it is the one in the installed app, so that both stay the same version; its own copy is for when the app was moved. */

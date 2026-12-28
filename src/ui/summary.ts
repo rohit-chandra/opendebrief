@@ -1,5 +1,6 @@
 // The summary on the page of a finished meeting: what was decided, who has to do what, and how far the writing is.
 
+import { isAgent } from '../agents/agents';
 import type { Ticket } from '../jira/tickets';
 import type { EmailState } from '../main/email';
 import type { More, SummaryState } from '../main/minutes';
@@ -12,7 +13,7 @@ import { el } from './el';
 import { letter } from './email';
 import { icon } from './icons';
 import { sign } from './look';
-import { progress } from './models';
+import { agentName, progress } from './models';
 
 interface Ways {
   again(): void;
@@ -77,16 +78,16 @@ export class Summary {
   private content(s: SummaryState, m: SummaryState['meeting'], lines: readonly Line[], titled: boolean, tickets: readonly (Ticket | null)[]): Node[] {
     if (m?.step === 'done') return [...(titled ? [el('h2', '', m.minutes.title)] : []), ...this.minutes(m.minutes, m.more ?? null, s, lines, tickets)];
     if (m?.step === 'short') return [this.say('Too little was said to sum up.')];
-    if (m?.step === 'failed') return [this.say('The summary could not be written.', m.why), this.button('Try again', this.ways.again)];
+    if (m?.step === 'failed') return [this.say('The summary could not be written.', m.why), this.button('Try again', this.ways.again), ...(isAgent(s.using) ? [this.button('Choose who writes it', this.ways.choose)] : [])];
     if (!s.using) {
-      const about = this.say('Get a summary and the tasks for each person', 'A language model writes them on this computer, so nothing from the meeting leaves it. It is downloaded once.');
+      const about = this.say('Get a summary and the tasks for each person', 'A language model on this computer writes them, so nothing from the meeting leaves it. Or have your coding agent do it, such as OpenCode or Claude Code.');
       if (s.download) return [about, this.progress(progress(s)!, s.download.part)];
-      return [about, ...(s.error ? [el('p', 'wrong', s.error)] : []), this.button('Choose a summary model', this.ways.choose)];
+      return [about, ...(s.error ? [el('p', 'wrong', s.error)] : []), this.button('Choose who writes it', this.ways.choose)];
     }
-    if (m?.step === 'none') return [this.say('No summary yet', 'It takes a few minutes, on this computer.'), this.button('Write the summary', this.ways.again)];
+    if (m?.step === 'none') return [this.say('No summary yet', isAgent(s.using) ? `${agentName(s.using)} writes it, and reads the whole transcript for that.` : 'It takes a few minutes, on this computer.'), this.button('Write the summary', this.ways.again)];
     const at = m?.step === 'writing' ? m : { part: 1, of: 1 };
     return [
-      this.say('Writing the summary', 'This can take a few minutes. You can start another call: this waits until it is over.'),
+      this.say(isAgent(s.using) ? `${agentName(s.using)} is writing the summary` : 'Writing the summary', 'This can take a few minutes. You can start another call: this waits until it is over.'),
       this.progress(at.of > 1 ? `Part ${at.part} of ${at.of}` : 'Reading the transcript', at.of > 1 ? (at.part - 1) / at.of : null),
     ];
   }
@@ -120,7 +121,7 @@ export class Summary {
     out.push(el('section', `panel todo${layout.byPerson && notes ? ' board' : ''}`, '', ...todo));
     if (m.decisions.length) out.push(el('section', 'panel', '', el('h2', '', 'Decisions'), el('ul', 'decisions', '', ...m.decisions.map((d) => el('li', '', '', el('p', 'what', d.text), this.source(d.line, lines))))));
     out.push(...this.noted(m.points ?? [], lines));
-    out.push(el('p', 'fine', 'Written by a language model, which can be wrong. Press a quote to see where it was said.'));
+    out.push(el('p', 'fine', `Written by ${m.by ? agentName(m.by) : 'a language model'}, which can be wrong. Press a quote to see where it was said.`));
     return out;
   }
 
@@ -236,7 +237,7 @@ export class Summary {
   private coming(style: Style, more: More | null, s: SummaryState): HTMLElement[] {
     const { name, headings } = LAYOUTS[style];
     if (more?.step === 'failed') return [this.say(`The notes for “${name}” could not be written.`, more.why), this.button('Try again', () => this.ways.style(style))];
-    if (!s.using) return [this.say(`“${name}” needs a summary model`, 'It writes the notes on this computer. It is downloaded once.'), ...(s.download ? [this.progress(progress(s)!, s.download.part)] : [this.button('Choose a summary model', this.ways.choose)])];
+    if (!s.using) return [this.say(`“${name}” needs somebody to write it`, 'A language model on this computer, or your coding agent.'), ...(s.download ? [this.progress(progress(s)!, s.download.part)] : [this.button('Choose who writes it', this.ways.choose)])];
     const at = more?.step === 'writing' ? more : { part: 1, of: 1 };
     const label = el('p', 'none', at.of > 1 ? `Reading the meeting again: part ${at.part} of ${at.of}` : 'Reading the meeting again. This takes about a minute, and longer for a long call.');
     label.role = 'status';

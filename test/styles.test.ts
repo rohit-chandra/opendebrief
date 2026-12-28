@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { Agents } from '../src/main/agents';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -98,7 +99,7 @@ describe('another style for a meeting', { timeout: 60_000 }, () => {
     writeFileSync(script, writer);
     writeFileSync(modelFile(root, modelOf('low')), '');
     let kept: { waiting: string[]; styles: [string, Style][] } = { waiting: [], styles: [] };
-    const open = () => new MinutesWriter({ root, tier: null, script, ...kept, myName: () => '', save: (waiting, _tier, styles) => (kept = { waiting, styles }), fetch: () => Promise.reject(new Error('no network')), words: String, changed: () => {} });
+    const open = () => new MinutesWriter({ agents: new Agents({ data: '/none', command: '', changed: () => {} }), root, tier: null, script, ...kept, myName: () => '', save: (waiting, _tier, styles) => (kept = { waiting, styles }), fetch: () => Promise.reject(new Error('no network')), words: String, changed: () => {} });
     const add = (name: string, callTitle: string | null) => {
       const d = join(root, name);
       mkdirSync(d);
