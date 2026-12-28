@@ -524,7 +524,7 @@ abbreviations of the call, and 50 words nobody says in it.
 
 ## A brief before each meeting
 
-**Shipped December 26, 2026**
+**Shipped December 26, 2026 · Updated December 28, 2026**
 
 <img src="media/brief.gif" width="760" alt="The next meeting on the home page opens into its brief: three guests, the last meeting with its decisions, and the open tasks, of which one is ticked. Then the brief of the next day's meeting" />
 
@@ -559,6 +559,20 @@ Press **Connect your calendar** in the [setup](#guided-setup) or in **Settings**
 
 **What leaves your computer:** nothing about your meetings. The calendar is only read, and with Microsoft the app may see titles, times and guests, but not
 the text of an invitation. The brief is put together on your computer, without an AI model.
+
+### Outlook offers only "Can view when I'm busy"
+
+Under **Publish a calendar**, Outlook offers what your company allows. What each choice gives you here:
+
+| Outlook's choice | What the brief can show |
+| --- | --- |
+| **Can view all details** | Everything, as long as Outlook puts the guests in the link |
+| **Can view titles and locations** | The last meeting of the same name, and its open tasks. Not who comes |
+| **Can view when I'm busy** | Nothing: the link has times only. OpenDebrief says so and doesn't connect it |
+
+If only the last one is there, ask your IT to allow all details for published calendars. In Exchange Online that is the
+[sharing policy](https://learn.microsoft.com/en-us/exchange/sharing/sharing-policies/modify-a-sharing-policy) for *Anonymous*. Or leave the calendar out:
+recording, summaries and tasks don't need it.
 
 ### Good to know
 

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { address, events, owner } from '../src/calendar/link';
+import { address, events, onlyBusy, owner } from '../src/calendar/link';
 import { CalendarAccount, TELL_MS } from '../src/main/calendar';
 import { History } from '../src/main/history';
 import type { Brief } from '../src/brief/brief';
@@ -269,6 +269,19 @@ describe('a private link', () => {
     const t = performance.now();
     expect(events(text, me, FROM, FROM + 7 * 24 * HOUR)).toHaveLength(1);
     expect(performance.now() - t).toBeLessThan(1500);
+  });
+  it('is refused when it only says when somebody is busy, in other languages too', async () => {
+    const at = [`DTSTART:${stamp(now + HOUR)}`, `DTEND:${stamp(now + 2 * HOUR)}`];
+    const busy = [entry('UID:1', ...at, 'SUMMARY:Busy'), entry('UID:2', ...at, 'SUMMARY;LANGUAGE=de-DE:Mit Vorbehalt'), entry('UID:3', ...at)];
+    expect(onlyBusy(ics(...busy))).toBe(true);
+    expect(onlyBusy(ics())).toBe(false);
+    expect(onlyBusy(ics(...busy, entry('UID:4', ...at, 'SUMMARY:Standup')))).toBe(false);
+    expect(onlyBusy(ics(entry('UID:1', ...at, 'SUMMARY:Busy', 'ATTENDEE;CN=Tom Berg:mailto:tom@x.example')))).toBe(false);
+    ms.ics = ics(...busy);
+    const a = account();
+    await a.connect(ms.link);
+    expect(a.state).toMatchObject({ step: 'off', next: [], error: expect.stringMatching(/only says when you are busy/) });
+    expect(existsSync(join(data, 'calendar.json'))).toBe(false);
   });
   it('is kept only once it works, and never in a log', async () => {
     const a = account();
