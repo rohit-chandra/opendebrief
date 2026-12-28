@@ -3,7 +3,7 @@
 import { setPriority } from 'node:os';
 import type { Line } from '../types';
 import { open, type Ask } from './llama';
-import { besideNote, DECISION_LABELS, DECISIONS_GRAMMAR, DECISIONS_PROMPT, highlightsGrammar, highlightsPrompt, isTask, kept, keptNotes, labelled, MISSED_PROMPT, MOST_DECISIONS, notesOf, once, parts, PICK_GRAMMAR, picked, pickPrompt, POINT_GRAMMAR, pointOf, pointPrompt, readDecisions, readNotes, readPoint, readSummary, readTasks, REVIEWED_AT_ONCE, reviewGrammar, SAID_LABELS, saidPrompt, settled, stretches, SUMMARY_GRAMMAR, SUMMARY_PROMPT, summaryPrompt, SYSTEM, tasksGrammar, tasksPrompt, transcriptPrompt, weighPrompt, wholePrompt, type Decision, type Found, type Meeting, type Minutes, type PartAnswer, type Point, type StyleNote, type Task } from './minutes';
+import { besideNote, DECISION_LABELS, DECISIONS_GRAMMAR, DECISIONS_PROMPT, highlightsGrammar, highlightsPrompt, kept, keptNotes, labelled, MISSED_PROMPT, MOST_DECISIONS, notesOf, once, parts, PICK_GRAMMAR, picked, pickPrompt, POINT_GRAMMAR, pointOf, pointPrompt, readDecisions, readNotes, readPoint, readSummary, readTasks, realTasks, REVIEWED_AT_ONCE, reviewGrammar, SAID_LABELS, saidPrompt, settled, stretches, SUMMARY_GRAMMAR, SUMMARY_PROMPT, summaryPrompt, SYSTEM, tasksGrammar, tasksPrompt, transcriptPrompt, weighPrompt, wholePrompt, type Decision, type Found, type Meeting, type Minutes, type PartAnswer, type Point, type StyleNote } from './minutes';
 import { headingPrompt, LAYOUTS, type Style } from './styles';
 
 export type ToWriter = { model: string; gpu: boolean; threads: number; meeting: Meeting; style: Style; /** the rest is written: only the notes for this style */ only: boolean };
@@ -100,8 +100,7 @@ async function write({ model: modelPath, gpu, threads, meeting, style, only }: T
     if (!words.has(l)) words.set(l, (await (await chat())(saidPrompt(l), forLine, 20)).split('. ')[1]?.trim() ?? '');
     return words.get(l)!;
   };
-  const tasks: Task[] = [];
-  for (const t of once(settled(found.tasks))) if (await isTask(t.line, meeting.lines, judge)) tasks.push(t);
+  const tasks = await realTasks(once(settled(found.tasks)), meeting.lines, judge);
   const decisions = await most(await judged(once(found.decisions), (some) => weighPrompt(some, meeting.lines), ['decided'], DECISION_LABELS), undefined, (d) => besideNote(d, points));
   let { title, summary } = answers[0];
   if (cut.length > 1) {

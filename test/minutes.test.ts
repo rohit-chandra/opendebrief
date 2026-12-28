@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { MinutesWriter } from '../src/main/minutes';
-import { besideNote, byPerson, highlightsOf, highlightsPrompt, isTask, kept, labelled, minutesMarkdown, mostPoints, moved, namedAsBefore, notesOf, once, parts, saidPrompt, pointOf, pointPrompt, readDecisions, readPoint, readSummary, readTasks, renamed, settled, stillDiscarded, stretches, SUMMARY_PROMPT, summaryPrompt, tasksPrompt, tooShort, type Meeting, type Minutes } from '../src/minutes/minutes';
+import { besideNote, byPerson, highlightsOf, highlightsPrompt, kept, labelled, minutesMarkdown, mostPoints, moved, namedAsBefore, notesOf, once, parts, saidPrompt, pointOf, pointPrompt, readDecisions, readPoint, readSummary, readTasks, renamed, settled, stillDiscarded, stretches, SUMMARY_PROMPT, summaryPrompt, tasksPrompt, tooShort, type Meeting, type Minutes, realTasks, type Task } from '../src/minutes/minutes';
 import { modelFile, modelOf } from '../src/minutes/model';
 import { lineAt, withNote } from '../src/notes';
 import { readNotes, saveNotes } from '../src/main/notes';
@@ -69,11 +69,33 @@ describe('what the model answers', () => {
     expect([...labelled('1. need', ['promise', 'need'])]).toEqual([0]);
   });
 
-  it('stays a task when the work is asked for right after the line it names', async () => {
-    const said = ['past', 'request', 'promise', 'now', 'request', 'talk', 'promise'].map((text, i) => line('You', text, i));
-    const stays = await Promise.all(said.map((_, i) => isTask(i, said, async (l) => l.text)));
-    // sharing a screen is none, whatever comes next, and somebody else's promise doesn't make small talk a task
-    expect(stays).toEqual([true, true, true, false, true, false, true]);
+  it('is one only when somebody asked for the work or took it on', async () => {
+    // as a real call was heard: the model took the marked lines for tasks, and its own check let them through
+    const call = [
+      line('Priya Shah', 'So um should I say allow once on the jira'), line('You', 'Yeah allow it', 1), line('Priya Shah', 'My cheetah um is token is getting expired', 2), line('You', 'You can renew it', 3),
+      line('Priya Shah', "We then detail description as I'm with the final draft", 4), line('You', 'You have to press allow and then refresh the page', 5), line('Priya Shah', 'I will just scroll down and share my screen', 6), line('You', "I don't think we have to worry about that", 7),
+      line('Priya Shah', 'And I need to um send the invoice to to Brightwater by Friday', 8), line('You', 'Uh the pictures are still the old ones', 9), line('Priya Shah', 'Can you replace those?', 10), line('You', 'Sure, by the end of the month', 11), line('Tom Berg', 'You have to sign the contract by Monday', 12),
+    ];
+    const t = (at: number, text = `task ${at}`, owner = 'You') => ({ text, line: at, owner, due: null });
+    const stays = async (found: Task[], says: string, lines = call) => (await realTasks(found, lines, async () => says)).map((x) => x.line);
+    expect(await stays(call.map((_, i) => t(i)), 'promise')).toEqual([8, 10, 11, 12]);
+    const others = [line('You', 'Priya will send the slides'), line('You', 'It will rain and they will say no', 1), line('You', 'I will be here all of next week', 2)];
+    expect(await stays(others.map((_, i) => t(i)), 'promise', others)).toEqual([0]);
+    // what is wrong comes first, and then the work is asked for
+    expect(await stays([t(9, 'Replace the pictures')], 'request')).toEqual([9]);
+    expect(await stays([t(9, 'Replace the pictures'), t(10, 'Replace the old pictures')], 'request')).toEqual([10]);
+    // one task for several people is for the one who has it
+    expect((await realTasks([t(8, 'Send the invoice'), t(8, 'Send the invoice', 'Priya Shah'), t(8, 'Send the invoice', 'Tom Berg')], call, async () => 'promise')).map((x) => x.owner)).toEqual(['Priya Shah']);
+    // the model still has to agree
+    expect(await stays([t(8)], 'past')).toEqual([]);
+    // in other languages there is only the model
+    expect(await stays([t(0)], 'promise', [line('You', 'Ich schicke morgen den Bericht an die Kollegen in Berlin')])).toEqual([0]);
+  });
+
+  it('has words, and is about something that was said', () => {
+    const said = [line('Tom Berg', 'My token is getting expired'), line('You', 'I can renew it', 1)];
+    const texts = ['-', 'Renew the token', 'Order new laptops'];
+    expect(kept({ title: '', summary: '', decisions: [], tasks: texts.map((text) => ({ line: 2, owner: 'You', due: '-', text })) }, { ...meeting, lines: said }, [0, 2]).tasks.map((x) => x.text)).toEqual(['Renew the token']);
   });
 
   it('says the same thing once', () => {
