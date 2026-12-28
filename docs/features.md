@@ -120,7 +120,7 @@ You can close the choice of models meanwhile. The download goes on, and **Settin
 
 ## Discard a task
 
-**Shipped December 27, 2026**
+**Shipped December 27, 2026 · Updated December 28, 2026**
 
 <img src="media/discard.gif" width="760" alt="The task Go to a match is discarded with its cross. It moves to the discarded tasks, is put back, and is discarded again" />
 
@@ -133,9 +133,15 @@ Not everything that sounds like a task is one. Press the cross beside a task to 
 - **A ticket stays in Jira:** discarding a task that already has one changes nothing there.
 - **No tasks to assign:** when nobody took anything on or was asked to, the summary says that.
 
-**Fewer made-up tasks.** The summary model now judges each task by what was said, and no longer by its own note. "I fixed it yesterday" and "we should do that some time" are
-mostly left out. In four test conversations without any task, the Medium model used to list one in each. Now it does so in one of the four. Long calls still need
-a look: in three of them it listed 9, 9 and 29 things that weren't tasks. The Low model lists even more.
+**Only what was discussed.** In an English meeting, something gets on the list only if both are true:
+
+| | Gets on the list | Doesn't |
+| --- | --- | --- |
+| **Somebody asked for it or took it on** | "Can you send the invoice?", "I'll do it after lunch", "Somebody has to order cards" | "My token is getting expired", "You can renew it" |
+| **It is work for after the meeting** | "I will update the website" | "You have to press allow", "I will share my screen", "I fixed it yesterday" |
+
+In seven short test conversations without any task, the Low model used to list 22 and the Medium model 6. Now both list none, and the real tasks they found in four others stay. In
+other languages only the model judges, so more can slip through there. Long calls can still have a wrong one.
 
 ## Ask your AI assistant about your meetings
 
@@ -851,7 +857,7 @@ stretch is written down.
 
 ## Summary and tasks
 
-**Shipped December 24, 2026 · Updated December 27, 2026**
+**Shipped December 24, 2026 · Updated December 28, 2026**
 
 <img src="media/summary.gif" width="760" alt="A finished meeting shows its key highlights as bullet points, with the tasks of each person beside them. Pressing a quote opens the transcript beside it at that line" />
 

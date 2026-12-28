@@ -3,6 +3,7 @@
 import { lineAt, type Note } from '../notes';
 import { clock, speakerLabel } from '../transcript';
 import type { Line } from '../types';
+import { askedFor, asksFor, inEnglish } from './asked';
 import { LAYOUTS, type Style } from './styles';
 
 export interface Decision {
@@ -265,7 +266,7 @@ const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').s
 const SMALL = new Set(['by', 'on', 'at', 'the', 'in', 'before', 'after', 'a', 'an', 'of', 'to', 'for', 'end', 'this', 'next', 'until', 'around']);
 
 /** The model tends to give a task to whoever spoke, also when they were asking for someone. These are English; other languages keep the model's answer. */
-const SEEKS = /\b(some(one|body)|any(one|body))\b|\bwho (can|could|will|wants)\b|\b(can|could|would|will) you\b/i;
+const SEEKS = /\b(some(one|body)|any(one|body))\b|\bwho (can|could|will|wants)\b|\b(can|could|would|will) you\b|\bplease (?!let\b)\w/i;
 const TAKES = /\bI('ll| will| can| could|'m going to| have to| need to)\b|\blet me\b/i;
 function ownerOf(owner: string, m: Meeting, l: Line): string | null {
   if (!m.people.includes(owner)) return null;
@@ -319,6 +320,15 @@ function sourceOf(text: string, named: number, { lines, people }: Meeting, [from
   return share(best) >= NEARLY_ALL && share(named) < share(best) / 2 ? best : named;
 }
 
+const start = (w: string) => w.slice(0, 4);
+/** Something that a task is about was said near its line: one of its longer words, whatever its ending */
+const SPOKEN = 8;
+function spokenOf(text: string, near: readonly Line[]): boolean {
+  const about = plain(text).filter((w) => w.length > 3);
+  const heard = new Set(near.flatMap((l) => plain(`${speakerLabel(l)} ${l.text}`)).map(start));
+  return !about.length || about.some((w) => heard.has(start(w)));
+}
+
 const capital = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 /** taken: it was found where it was brought up, and moved to the line where somebody took it */
 export type Found = Task & { taken?: true };
@@ -332,7 +342,8 @@ export function kept(a: PartAnswer, m: Meeting, [from, to]: [number, number]): {
   for (const t of a.tasks) {
     const named = at(t.line);
     const what = capital(t.text.trim());
-    if (named === null || !what) continue;
+    // small models also write "-", or a task about something nobody spoke of
+    if (named === null || !/\p{L}/u.test(what) || !spokenOf(what, m.lines.slice(Math.max(0, named - SPOKEN), named + SPOKEN + 1))) continue;
     const first = sourceOf(what, named, m, [from, to]);
     const line = takenAt(what, ownerOf(t.owner, m, m.lines[first]), first, m, to);
     const task: Found = { text: what, owner: line === first ? ownerOf(t.owner, m, m.lines[line]) : speakerLabel(m.lines[line]), due: dueOf(t.due, m.lines.slice(Math.max(0, line - 3), line + 4)), line, ...(line === first ? {} : { taken: true }) };
@@ -387,13 +398,43 @@ function copied(t: Task, lines: readonly Line[]): boolean {
     judges only the words that were said, one line at a time: in a list, each answer leans towards the one before it. */
 export const SAID_LABELS = ['promise', 'request', 'need', 'past', 'now', 'idea', 'talk'] as const;
 const TASK_LABELS: readonly string[] = ['promise', 'request', 'need'];
-/** Whether a task from this line stays. The model sometimes names the line that tells what is wrong ("The pictures are still the old ones"), and the work is asked for right after it ("Can you replace those?"). */
-export async function isTask(line: number, lines: readonly Line[], judge: (l: Line) => Promise<string>): Promise<boolean> {
-  const word = await judge(lines[line]);
-  if (TASK_LABELS.includes(word)) return true;
-  if (word !== 'past' && word !== 'talk') return false;
-  for (const l of lines.slice(line + 1, line + 3)) if (['request', 'need'].includes(await judge(l))) return true;
-  return false;
+/** The found tasks that are some: the model takes the line for one, and in English somebody also asked for the work or took it on. The
+    model sometimes names the line that tells what is wrong ("The pictures are still the old ones"), and the work is asked for right after it
+    ("Can you replace those?"). */
+export async function realTasks(found: readonly Task[], lines: readonly Line[], judge: (l: Line) => Promise<string>, english = inEnglish(lines)): Promise<Task[]> {
+  /** the line that makes it a task */
+  const madeBy = async ({ line, text }: Task): Promise<number | null> => {
+    const word = await judge(lines[line]);
+    if (TASK_LABELS.includes(word) && (!english || askedFor(line, lines))) return line;
+    if (word === 'now' || word === 'idea') return null;
+    for (let i = line + 1; i < Math.min(line + 3, lines.length); i++) {
+      // the words say already that somebody asks for it, so the model only has to agree that it is work
+      if (english ? asksFor(i, lines) && goesOn(text, lines[i]) && TASK_LABELS.includes(await judge(lines[i])) : ['request', 'need'].includes(await judge(lines[i]))) return i;
+    }
+    return null;
+  };
+  const made: { t: Task; by: number }[] = [];
+  for (const t of found) {
+    const by = await madeBy(t);
+    if (by !== null) made.push({ t, by });
+  }
+  // found where it was asked for too, which says better who has it
+  return byOne(made.filter(({ t, by }) => by === t.line || !made.some((o) => o.t.line === by && alike({ ...o.t, line: 0 }, { ...t, line: 0 }))).map(({ t }) => t), lines);
+}
+/** The smallest model gives one task to several people, word for word. It stays with the one whose line says it best, and there with who said it, unless the line names them all. */
+function byOne(tasks: readonly Task[], lines: readonly Line[]): Task[] {
+  const words = (t: Task) => plain(t.text).join(' ');
+  const said = (t: Task) => new Set(plain(lines[t.line].text));
+  const named = (t: Task) => !!t.owner && plain(t.owner).some((w) => said(t).has(w));
+  const fits = (t: Task) => 2 * plain(t.text).filter((w) => said(t).has(w)).length + (t.owner === speakerLabel(lines[t.line]) ? 1 : 0);
+  return tasks.filter((t, i) => named(t) || !tasks.some((o, k) => k !== i && words(o) === words(t) && (fits(o) > fits(t) || (fits(o) === fits(t) && k < i))));
+}
+const POINTS_BACK = new Set(['it', 'that', 'those', 'these', 'them', 'this']);
+/** the line speaks of the same thing */
+function goesOn(text: string, l: Line): boolean {
+  const said = plain(l.text);
+  const about = new Set(plain(text).filter((w) => w.length > 3).map(start));
+  return said.some((w) => POINTS_BACK.has(w) || about.has(start(w)));
 }
 export const saidPrompt = (l: Line): string => `This line was said in a meeting. Say what it is. Put one word after the number:
 - promise: the speaker takes on work for after the meeting, or agrees to do it. "I'll order the laptops tomorrow" or "Let me look into that this afternoon"

@@ -104,8 +104,8 @@ joins the globe. [More](docs/features.md#downloads-you-can-watch)
 
 **Shipped December 27, 2026**
 
-Discard a task that isn't one with its cross, and put it back if you change your mind. Fewer remarks end up as tasks in the first place, and a meeting without any
-says so. [More](docs/features.md#discard-a-task)
+Discard a task that isn't one with its cross, and put it back if you change your mind. Something gets on the list only if somebody asked for it or took it on, and a
+meeting without tasks says so. [More](docs/features.md#discard-a-task)
 
 </td><td>
 
