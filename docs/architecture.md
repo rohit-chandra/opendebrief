@@ -160,6 +160,13 @@ every other language Nemotron 3.5. English can also use any model that is alread
 recording. `src/main/speech.ts` keeps the choice and downloads another model in the background. The engine loads one model; when the next
 recording needs another, the engine starts again with that one.
 
+**When it can't keep up.** Each piece of live sound carries the clock time at which it was sent, so the engine knows how late it is. `src/engine/pace.ts`
+calls a model too slow when the text is over 8 seconds late and, watched for 10 more, gains less than a quarter of a second each second, or is over 30 seconds late.
+The engine then loads the light model itself, because a message from the main process would wait behind all the sound that is still to be worked off. `TrackText` keeps
+the sound since the last line, and `restart` gives it to the new model, so no word is cut. The engine says `switched`, and the main process saves
+the light model as the choice (`slow` in the settings). `prepare` in `src/main/speech.ts` downloads the light model while nothing is recorded.
+Sound from files has no clock time and never causes this. `log.txt` has the processor, and when and why the light model took over.
+
 **Title.** `src/names/title.ts` takes the meeting's title from the same readings: the window's or the page's title, or Zoom's information
 button. The one seen longest is saved as `callTitle` in `transcript.json`. Titles never go into `log.txt`.
 
@@ -520,6 +527,7 @@ silence, or when it breaks, a new one asks for the rest of the file. It gives up
 | `src/main/engineProcess.ts` | Runs the speech engine or the voice model, and keeps the recordings apart that share it |
 | `src/main/models.ts` | Loads both for a recording, and lets them go afterwards |
 | `src/main/speech.ts` | The choice of speech model for English, and its download |
+| `src/engine/pace.ts` | Whether a speech model is too slow for this computer |
 | `src/main/recordings.ts`, `fileJob.ts` | Text from files and saved recordings: the queue, and one job |
 | `src/main/reader.ts`, `src/reader` | Reads the sound of any file, in a hidden window |
 | `src/main/again.ts`, `src/again.ts` | Puts a new transcript in the place of the old one, and keeps the names |
@@ -666,7 +674,7 @@ The app never deletes a meeting for good. A folder that is put back from the tra
   model's answers. `test/find.test.ts` covers search, and everything about a question but the model.
 - `npm run e2e` runs the whole app with the real models and the stand-in helpers. It also writes the recording down again and brings in a file. It holds **Note** and **Transcript** down during the call as long as a slow finger does. With `E2E_CALL=test/voices` it checks voices instead of names, and with `E2E_CALL=test/words` the user's own words.
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
-  `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete.
+  `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete. With `E2E_TAKEOVER=1` too, the light model must take over during the call.
 - `npm run e2e:export` exports made-up meetings to Word and PDF, one of them three hours long and one in six languages. It takes 20 seconds and needs no models.
 - `npm run e2e:login` turns the switch on, starts the app with the very command on the system's list, and lets a call come. It checks that no window
   shows, that the call is recorded, and that turning it off in the system's settings is respected. CI runs it on each system.

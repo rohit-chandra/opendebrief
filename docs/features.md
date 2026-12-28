@@ -4,6 +4,7 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 | Feature | In short |
 | --- | --- |
+| [Live text on slower computers](#live-text-on-slower-computers) | The light speech model takes over when the text falls behind in a call |
 | [A sidebar, and one bar to ask in](#a-sidebar-and-one-bar-to-ask-in) | Your meetings on the left, one thing at a time on the page, and a question from anywhere |
 | [Delete a meeting](#delete-a-meeting) | One question, and it is in the trash, where you can still get it back |
 | [Downloads you can watch](#downloads-you-can-watch) | A globe of light forms as a model arrives, with the percentage in it |
@@ -41,6 +42,32 @@ Everything OpenDebrief does today. For how it is built, see [architecture.md](ar
 
 The pictures show the real app and models on a made-up Teams call with computer voices, unless a caption says otherwise. The text is what the model wrote,
 mistakes included.
+
+## Live text on slower computers
+
+**Shipped December 28, 2026**
+
+<img src="media/takeover.gif" width="760" alt="The live text falls 21 seconds behind. Then the light speech model takes over, and the missing lines appear while the call goes on" />
+
+The most accurate speech model for English can be too much for a computer that also runs the call. When the live text falls behind and doesn't
+catch up, the [light model](#two-speech-models-for-english) takes over, in the middle of the call. You press nothing.
+
+- **When:** the text is more than 8 seconds late, and 10 seconds later it still isn't catching up. A short busy moment changes nothing.
+- **No words are lost.** The light model starts again at the beginning of the line that is being said.
+- **It stays.** Your next calls start with the light model, and the window says so. To go back, choose **Most accurate** in **Settings**.
+- **The light model is ready before you need it.** It is downloaded once, in the background (134 MB), while no call is going on. A recording pauses
+  the download.
+
+| 90 seconds of talk on both sides, on one busy processor core without newer AI instructions | Before | Now |
+| --- | --- | --- |
+| Late after 50 seconds | 37 seconds | Being caught up |
+| Late from the 70th second on | More and more, about a minute at the end | Not at all |
+| Complete after the call | More than a minute later | 1 second later |
+
+**Limits today:** only for English, because the other languages have no light model. The light model makes more mistakes with some accents.
+Tested on computers slowed down on purpose, not yet on a real slow one.
+
+*This GIF is the real app, slowed down on purpose until the light model takes over, and played faster.*
 
 ## A sidebar, and one bar to ask in
 
@@ -834,8 +861,8 @@ graphics card.
 Mistakes are words that were wrong, missed or added, in two recorded company calls of just over an hour: one from the US with 18 speakers,
 one from India. The light one did best on the US call, and the most accurate one was clearly better with Indian accents.
 
-- **It starts with the most accurate one,** except on a Mac with an Intel processor, where that one can't keep up. Take the light one if your computer is slow or gets hot, or if the window says that the text is
-  behind.
+- **It starts with the most accurate one,** except on a Mac with an Intel processor, where that one can't keep up. Take the light one if your computer is slow or gets hot, or if the text often comes late. If it can't keep up in a
+  call, [the light one takes over by itself](#live-text-on-slower-computers).
 - **Another one is fetched in the background.** You can keep recording with the one you have until the new one is ready.
 - **If you used OpenDebrief before,** your model keeps working. **Get the better one** in **Settings** downloads the new one when you want it.
 - **For other languages,** and with **Detect it**, the app uses Nemotron 3.5, which knows them all. It is downloaded when you first choose
@@ -1105,7 +1132,7 @@ still be missed or misheard.
 A line ends after a pause of about a second. Someone who never pauses still gets a new line at the end of a sentence after 12 seconds,
 or after 25 seconds at the latest, always between two words.
 
-If the computer can't keep up, the window says how many seconds behind it is. [Nothing is lost](#nothing-missed): the rest is written
+If the computer can't keep up, the window says how many seconds behind it is, and in English [the light model takes over](#live-text-on-slower-computers). [Nothing is lost](#nothing-missed): the rest is written
 after you press **Stop**, however long it takes.
 
 ## Two sound tracks and echo removal
@@ -1128,7 +1155,7 @@ The computer's sound means all of it: music or a video that you play during the 
 <img src="media/setup.gif" width="460" alt="The speech model downloads while the setup asks its questions, and then the app is ready" />
 
 The first time, the [setup](#guided-setup) downloads them while you answer its questions. You get two models, one for speech and one for voices: 532 MB together, and about two minutes to
-unpack. With the [light speech model](#two-speech-models-for-english) it is 202 MB. They come from
+unpack. With the [light speech model](#two-speech-models-for-english) it is 202 MB. If you choose the most accurate one, the light one (134 MB) follows later, in the background. They come from
 GitHub. OpenDebrief uses the network only to download models: these, and a [summary model](#summary-and-tasks) from Hugging Face if you
 choose one.
 

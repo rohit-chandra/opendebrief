@@ -156,3 +156,35 @@ it('when the model changes its mind about words that a line already has, none is
   play(3500, 7000, 0);
   expect(finals.map((h) => join(h.words))).toEqual(['Open Debrief', 'is here']);
 });
+
+it('another model can take over in the middle of a line, or of a long talk, with no word lost or doubled', () => {
+  const words = (switchAt: number[]) => {
+    const { t, finals, play } = setup();
+    let from = 0;
+    for (const at of [...switchAt, 40_000]) {
+      play(from, at, 0.5);
+      if (at < 40_000) t.restart();
+      from = at;
+    }
+    t.finish();
+    return finals.flatMap((f) => f.words.map((w) => w.ms));
+  };
+  const usual = words([]).length;
+  for (const at of [3000, 11_900, 26_000, 33_300]) {
+    const got = words([at]);
+    expect(Math.abs(got.length - usual)).toBeLessThanOrEqual(1);
+    for (let i = 1; i < got.length; i++) expect(got[i] - got[i - 1]).toBeGreaterThan(200);
+    for (let i = 1; i < got.length; i++) expect(got[i] - got[i - 1]).toBeLessThan(800);
+  }
+});
+
+it('a model that takes over in a pause changes nothing', () => {
+  const { t, finals, play } = setup();
+  play(0, 2000, 0.5);
+  play(2000, 6000, 0);
+  t.restart();
+  play(6000, 8000, 0.5);
+  t.finish();
+  expect(finals).toHaveLength(2);
+  expect(Math.abs(finals[1].startMs - 6000)).toBeLessThan(60);
+});

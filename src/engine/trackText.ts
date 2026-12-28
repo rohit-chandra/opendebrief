@@ -83,6 +83,8 @@ export class TrackText {
   /** the last of them. A model that looks for the user's words can still change its mind about earlier ones, and then their number changes */
   private last?: { token: string; at: number };
   private partial = '';
+  /** the sound since the last line, for a model that takes over in the middle of the next one */
+  private kept: { ms: number; samples: Float32Array }[] = [];
 
   constructor(
     private readonly track: Track,
@@ -121,6 +123,16 @@ export class TrackText {
     this.stream.reset();
   }
 
+  /** Another model writes from here on. It gets the line that is being said from its beginning, so no word is cut or lost. */
+  restart(): void {
+    this.stream.reset();
+    if (!this.open) return;
+    this.sent = 0;
+    this.runStart = this.kept[0]?.ms ?? this.at!;
+    this.stream.accept(new Float32Array(samplesOf(LEAD_MS)));
+    for (const k of this.kept) this.stream.accept(k.samples);
+  }
+
   finish(): void {
     if (this.open) {
       this.take(new Float32Array(samplesOf(1000)));
@@ -153,6 +165,9 @@ export class TrackText {
       this.recent = new Float32Array(0);
     }
     this.stream.accept(samples);
+    this.kept.push({ ms: this.at - ms(samples.length), samples });
+    // noise without a word never becomes a line
+    this.keepFrom(this.at - MAX_LINE_MS - RUN_PAUSE_MS);
     const words = this.words();
     // the pause detector can miss a soft start that the model did hear: a word just said is no pause either
     const pause = Math.min(quiet, words.length ? this.at - words.at(-1)!.ms : Infinity);
@@ -216,11 +231,19 @@ export class TrackText {
     }
   }
 
+  private keepFrom(from: number): void {
+    while (this.kept.length && this.kept[0].ms + ms(this.kept[0].samples.length) <= from) this.kept.shift();
+    const first = this.kept[0];
+    if (first && first.ms < from) this.kept[0] = { ms: from, samples: first.samples.subarray(samplesOf(from - first.ms)) };
+  }
+
   private send(words: Piece[], next?: Piece): void {
     const { tokens, timestamps } = this.stream.result();
     this.sent = next?.token ?? tokens.length;
     this.last = { token: tokens[this.sent - 1], at: timestamps[this.sent - 1] };
     const endMs = next?.ms ?? Math.max(words.at(-1)!.ms + 200, Math.min(this.lastSpeech, this.at!));
+    // while someone talks on, the next word can have begun before this one was known
+    this.keepFrom(next ? next.ms - 100 : this.at! - this.lastSpeech >= LINE_PAUSE_MS ? endMs : words.at(-1)!.ms + 300);
     this.partial = '';
     this.out.partial({ track: this.track, startMs: endMs, endMs, words: [] });
     this.out.final({ track: this.track, startMs: words[0].ms, endMs, words: words.map(plain) });
@@ -230,6 +253,7 @@ export class TrackText {
     const words = this.words();
     if (words.length) this.send(words);
     this.stream.reset();
+    this.kept = [];
     this.open = false;
     this.sent = 0;
   }

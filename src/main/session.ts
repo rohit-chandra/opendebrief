@@ -2,6 +2,7 @@
 // files they leave. Nothing here talks to the network.
 
 import { appendFileSync } from 'node:fs';
+import { cpus, totalmem } from 'node:os';
 import * as path from 'node:path';
 import { aec3, loadAec3 } from '../audio/aec3';
 import { createEchoCancel } from '../audio/aec';
@@ -29,6 +30,8 @@ export interface SessionState {
   ready: boolean;
   /** how much of the sound is not written down yet */
   behindMs: number;
+  /** the quicker speech model took over in this call */
+  lighter: boolean;
   /** the recording is over, and the rest of its text is still being written */
   writing: boolean;
   warnings: string[];
@@ -47,6 +50,7 @@ export const finished = (startedAt: number, title: string | null, lines: Line[],
   mic: null,
   ready: true,
   behindMs: 0,
+  lighter: false,
   writing: false,
   warnings,
   startedAt,
@@ -88,6 +92,8 @@ export class Session {
   private readonly atVoices: User<FromVoices> = { message: (m) => this.fromVoices(m), exit: () => this.noVoices('it stopped') };
   private readonly date: string;
   private readonly echo;
+  /** the quicker speech model took over, because this computer can't keep up with the other one */
+  slower?: () => void;
   /** also gets what tells when the call is over, see src/main/calls.ts */
   follow?: { reading(l: WatchLine, ids: readonly string[]): void; level(me: number, them: number): void };
 
@@ -109,13 +115,13 @@ export class Session {
     this.dir = dir;
     this.text = new Transcript(myNames);
     this.names = new NameTracker(() => myNames, (s) => this.log(s));
-    this.state = { title: null, lines: [], live: { me: [], them: [] }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, ready: false, behindMs: 0, writing: false, warnings: [], startedAt: now.getTime(), notes: [] };
+    this.state = { title: null, lines: [], live: { me: [], them: [] }, level: { me: 0, them: 0 }, call: this.names.state, mic: null, ready: false, behindMs: 0, lighter: false, writing: false, warnings: [], startedAt: now.getTime(), notes: [] };
     if (blocked) {
       this.log(`could not save in ${blocked}`);
       this.warn(`OpenDebrief wasn't allowed to save in ${blocked}, so this meeting is saved in ${dir}.`);
     }
     this.echo = createEchoCancel({ make: aec3, out: (track, ms, samples) => {
-      this.engine.send({ t: 'audio', track, ms, samples });
+      this.engine.send({ t: 'audio', track, ms, samples, sentAt: Date.now() });
       this.heardMs = Math.max(this.heardMs, ms + samples.length / 16);
       this.voices?.send(track === 'them' ? { t: 'audio', ms, samples } : { t: 'idle', ms: ms + samples.length / 16 });
     } });
@@ -146,6 +152,7 @@ export class Session {
     this.engine.use(this.atEngine);
     void this.engine.load().then(() => this.log('speech model ready'), () => {});
     this.log(`spoken language: ${this.language}, speech model: ${this.model}`);
+    this.log(`computer: ${cpus()[0]?.model.trim() ?? 'unknown processor'}, ${cpus().length} threads, ${Math.round(totalmem() / 2 ** 30)} GB of memory`);
     this.engine.send({ t: 'begin', language: this.language });
     if (this.voices) {
       this.voices.use(this.atVoices);
@@ -193,6 +200,11 @@ export class Session {
       this.state.ready = true;
       this.state.behindMs = behindMs;
       this.speed = { audioSec: m.audioSec, decodeSec: m.decodeSec, behindMs: Math.max(behindMs, this.speed?.behindMs ?? 0) };
+    } else if (m.t === 'switched') {
+      this.state.lighter = true;
+      this.log(`the text was ${Math.round(m.lateMs / 1000)} s late, so the light speech model writes from here on (loaded in ${m.loadMs} ms)`);
+      this.warn("This computer couldn't keep up with the most accurate speech model. OpenDebrief now uses the light one, also for your next calls. You can change that in Settings.");
+      this.slower?.();
     } else if (m.t === 'error') {
       this.log(`speech engine: ${m.message}`);
       this.warn(`The speech engine had a problem: ${m.message}`);
