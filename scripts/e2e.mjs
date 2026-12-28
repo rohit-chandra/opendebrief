@@ -270,6 +270,8 @@ if (slow && process.env.E2E_TAKEOVER) {
 const summed = packaged || process.env.E2E_SUMMARY;
 let emailed = false;
 if (summed) {
+  // on a slow computer the last words are still being written 10 seconds after Stop, and the summary is offered after them
+  await page.locator('#result').waitFor({ timeout: 600_000 });
   const panel = page.locator('#summary');
   const start = panel.getByRole('button', { name: 'Choose a summary model' });
   if (await start.isVisible()) {
