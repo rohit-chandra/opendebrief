@@ -1,4 +1,5 @@
 // From Yogurt (MIT, Copyright (c) 2026 Frigade), see THIRD_PARTY_NOTICES.md.
+import { sameName } from './oneName'
 import { speakerName } from './speakerName'
 
 /**
@@ -428,8 +429,46 @@ function ownTile(n: AxNode, mine: string[]): Tile | null {
   return { name, speaking: rest.some((f) => TEAMS_SAYS.test(f)), me: true, muted: rest.some((f) => TEAMS_MUTED.test(f)) ? true : rest.some((f) => TEAMS_UNMUTED.test(f)) ? false : null }
 }
 
+// "Rao, Meera (Contractor), video is on, <meeting title>, Context menu is available": many companies write the family
+// name first, so the first comma can be inside the name. Cut there, one person had two names, and two people of one
+// family name had one (OpenDebrief's own).
+/** Teams' words that stand alone, with a capital, where a given name could be */
+const TEAMS_ALONE = /^(?:unverified|verified|anonymous|presenting|sharing(?: .*)?|recording|you|me|myself|ich|sie|du|nicht (?:verifiziert|überprüft)|anonym|präsentiert)$/i
+const teamsWord = (f: string) => [TEAMS_STATUS, TEAMS_ROLE, TEAMS_SAYS, TEAMS_HINT, TEAMS_MUTED, TEAMS_UNMUTED, TEAMS_BADGE, TEAMS_ALONE].some((re) => re.test(f))
+
+/** how many of a tile's words are the name: 2 when the second is a given name, else 1 */
+function nameFields(fields: string[], title: string): number {
+  if (fields.length < 3) return 1
+  const given = fields[1].replace(/(?:\s*\([^()]*\))+$/, '')
+  const words = given.split(/\s+/), family = fields[0].split(/\s+/).filter((w) => !PARTICLES.has(low(w)))
+  if (!nameLike(given) || teamsWord(given) || words.length > 3 || words.some((w) => !/^\p{L}[\p{L}\p{M}'’.-]*$/u.test(w) || (/^\p{Ll}/u.test(w) && !PARTICLES.has(w)))) return 1
+  if (low(title).includes(low(`${fields[0]}, ${fields[1]}`))) return 2
+  // the next words can be the meeting's title, which the window has too
+  if (!title || low(title).includes(low(given))) return 1
+  return family.length === 1 || given !== fields[1] ? 2 : 1
+}
+
+/** The whole names the window shows elsewhere (its title, the People panel, labels), for tiles that give only a part */
+function wholeNames(w: AxWindow): string[] {
+  const out = [titleName(w.title)]
+  walk(w.tree, (n, up) => {
+    out.push(rosterName(n, up))
+    if (inTeamsRoster(n, up)) for (const label of texts(n)) out.push(teamsPersona(label)?.name ?? null)
+    if (STATIC_TEXT.has(n.r)) for (const t of texts(n)) if (t.includes(',')) out.push(cleanTeams(t.normalize('NFKC').trim()))
+  })
+  return uniq(out.filter((x): x is string => !!x && nameLike(x) && /[,(]/.test(x) && !x.split(/\s*,\s*/).slice(1).some(teamsWord))).sort((a, b) => b.length - a.length)
+}
+
 /** a video tile's person, or null when the menu item isn't one. muted: null when the tile says nothing either way */
-function teamsTile(n: AxNode, alone: boolean, mine: string[] = []): Tile | null {
+function teamsTile(n: AxNode, alone: boolean, mine: string[] = [], title = '', whole: string[] = []): Tile | null {
+  const tile = readTile(n, alone, mine, title)
+  if (!tile) return null
+  // the tile's own words go on as a name that the window shows in full
+  const said = (n.t ?? n.d ?? '').normalize('NFKC'), at = said.indexOf(tile.name)
+  const full = whole.find((x) => x.length > tile.name.length && x.startsWith(tile.name) && at >= 0 && said.startsWith(x, at) && /^\s*(?:,|$)/.test(said.slice(at + x.length)))
+  return full ? { ...tile, name: full } : tile
+}
+function readTile(n: AxNode, alone: boolean, mine: string[], title: string): Tile | null {
   const full = (n.t ?? n.d ?? '').normalize('NFKC').trim()
   const myself = TEAMS_MYSELF.test(full)
   let label = full.replace(TEAMS_MYSELF, '')
@@ -467,10 +506,11 @@ function teamsTile(n: AxNode, alone: boolean, mine: string[] = []): Tile | null 
   // Those words are known in English and German only; in any other language such a tile is read only as my own.
   const fields = label.split(/\s*,\s*/)
   if (heads.some((h) => h && label.startsWith(h)) || fields.length < 3 || !TEAMS_HINT.test(fields.at(-1)!)) return ownTile(n, mine)
-  const name = cleanTeams(fields[0])
+  const parts = nameFields(fields, title), first = fields.slice(0, parts).join(', ')
+  const name = cleanTeams(first)
   if (!nameLike(name)) return null
-  const rest = fields.slice(1)
-  const own = myself || TEAMS_ME.test(fields[0]) || heads.some((h) => SELF_LABEL.test(h)) || isMine(name, mine, false)
+  const rest = fields.slice(parts)
+  const own = myself || TEAMS_ME.test(first) || heads.some((h) => SELF_LABEL.test(h)) || isMine(name, mine, false)
   return { name, speaking: rest.some((f) => TEAMS_SAYS.test(f)), me: own, muted: rest.some((f) => TEAMS_MUTED.test(f)) }
 }
 
@@ -479,7 +519,8 @@ function imageMutes(n: AxNode, into: Map<string, boolean>) {
   const fields = (n.t ?? n.d ?? '').normalize('NFKC').split(/\s*,\s*/).filter(Boolean)
   const muted = fields.some((f) => TEAMS_MUTED.test(f)), unmuted = fields.some((f) => TEAMS_UNMUTED.test(f))
   if (muted === unmuted) return
-  for (const f of fields) into.set(low(f), muted)
+  // "Rao, Meera" is two of the words
+  fields.forEach((f, i) => { into.set(low(f), muted); if (i) into.set(low(`${fields[i - 1]}, ${f}`), muted) })
 }
 
 function readTeams(windows: AxWindow[], myNames: string[] = []): CallReading {
@@ -491,11 +532,12 @@ function readTeams(windows: AxWindow[], myNames: string[] = []): CallReading {
     const mutes = new Map<string, boolean>()
     walk(w.tree, (n) => { if (n.i === 'hangup-button') call = true; if (n.i && TEAMS_ONE_TO_ONE.has(n.i)) oneToOne = true })
     const tiles: string[] = []
+    const title = w.title ?? w.tree.t ?? '', whole = wholeNames(w)
     walk(w.tree, (n, up) => {
       if (n.i === TEAMS_POPUPS || up.some((a) => a.i === TEAMS_POPUPS)) return
       const inStage = call && !up.some((a) => TEAMS_BARS.has(a.r))
       if (inStage && IMAGE.has(n.r)) imageMutes(n, mutes)
-      const tile = TEAMS_TILE.has(n.r) ? teamsTile(n, inStage, myNames) : inStage && IMAGE.has(n.r) ? ownTile(n, myNames) : null
+      const tile = TEAMS_TILE.has(n.r) ? teamsTile(n, inStage, myNames, title, whole) : inStage && IMAGE.has(n.r) ? ownTile(n, myNames) : null
       if (tile && talkingMark(n)) tile.speaking = true
       if (tile) { participants.push(tile.name); tiles.push(tile.name); states.push(tile); if (tile.speaking) speaking.push(tile.name); if (tile.me) me = tile.name }
       // a tile-shaped menu item ("..., ..., ...") whose person couldn't be read: who is muted can't be told
@@ -516,7 +558,7 @@ function readTeams(windows: AxWindow[], myNames: string[] = []): CallReading {
     if (call && oneToOne && !speaking.length) {
       const others = uniq(tiles).filter((t) => !me || low(t) !== low(me))
       const titled = titleName(w.title)
-      const other = titled ? (!others.length || others.some((t) => low(t) === low(titled)) ? titled : null) : others.length === 1 ? others[0] : null
+      const other = titled ? (!others.length ? titled : others.find((t) => sameName(t, titled)) ?? null) : others.length === 1 ? others[0] : null
       if (other) { speaking.push(other); participants.push(other) }
     }
     // A meeting marks nobody as talking, only who is muted (#83). A muted person can't be heard, so with exactly one other

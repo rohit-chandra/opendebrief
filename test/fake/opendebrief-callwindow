@@ -21,11 +21,16 @@ if (process.argv[2] === 'allow-names') process.exit(0);
 const truth = JSON.parse(fs.readFileSync(`${dir}/truth.json`, 'utf8'));
 const people = [...new Set(truth.map((l) => l.name))];
 const tile = (name, on) => ({ r: 'menu item', t: `${name}${name === 'Sam Lee' ? ' (You)' : ''}, ${on ? 'speaking, ' : ''}Context menu is available`, k: [{ r: 'label', t: `${name}${name === 'Sam Lee' ? ' (You)' : ''}` }] });
+// with FAKE_ONE, the call is with that one person, as Teams on Windows shows it: the window has their name, and their tile, which is
+// out of sight for the first 9 seconds of each 18, has no label with the name inside
+const one = process.env.FAKE_ONE;
+const alone = (on, at) => ({ title: `${one} | Microsoft Teams`, tree: { r: 'frame', k: [{ r: 'push button', i: 'hangup-button', t: 'Leave' }, { r: 'push button', i: 'hold-button', t: 'Hold' }, ...(at % 18000 < 9000 ? [] : [{ r: 'menu item', t: `${one}, video is on, Context menu is available`, k: [{ r: 'panel', c: [on ? 'vdi-frame-occlusion' : 'fui-Flex'] }] }])] } });
 setInterval(() => {
   const now = Date.now();
   if (!joined()) return console.log(JSON.stringify({ t: now, error: 'no-call-window' }));
   const at = now - (fs.existsSync(started) ? Number(fs.readFileSync(started, 'utf8')) : 0) - 750;
   const on = truth.filter((l) => at >= l.start && at < l.end).map((l) => l.name);
+  if (one) return console.log(JSON.stringify({ t: now, app: 'ms-teams.exe', windows: [alone(on.some((n) => n !== 'Sam Lee'), at)] }));
   console.log(JSON.stringify({ t: now, app: 'ms-teams.exe', windows: [{ title: 'Release | Microsoft Teams', tree: { r: 'frame', k: [{ r: 'push button', i: 'hangup-button', t: 'Leave' }, ...people.map((p) => tile(p, on.includes(p)))] } }] }));
 }, 400);
 process.stdin.on('end', () => process.exit(0)).resume();
