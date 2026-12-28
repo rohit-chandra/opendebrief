@@ -42,7 +42,8 @@ const shot = (name) => page.waitForTimeout(700).then(() => page.screenshot({ pat
 const told = () => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []);
 const read = (file) => JSON.parse(readFileSync(path.join(dir, file), 'utf8'));
 
-await page.evaluate((d) => window.opendebrief.openMeeting(d), dir);
+// as a person does, so it waits until the app has read the list of meetings
+await page.locator('#near button', { hasText: 'Release' }).click();
 await page.getByRole('button', { name: 'Choose who writes it' }).click();
 const box = page.locator('#models');
 await box.locator('[data-agent="opencode"]').waitFor();
