@@ -173,6 +173,10 @@ button. The one seen longest is saved as `callTitle` in `transcript.json`. Title
 **Names.** `src/names/parse.ts` knows how each call app builds its window. `src/names/attribute.ts` decides whose line it is, and
 `src/transcript.ts` cuts and sorts the lines. Every rule fails towards "no name".
 
+**One name for each person.** `src/names/oneName.ts` remembers every form of a name in the call, and gives each person the fullest one:
+"Rao" and "Meera Rao" become "Rao, Meera (Contractor)". Forms that were in the call at the same moment, or that fit two people, are never
+joined. `src/transcript.ts` does this each time it makes the lines, so earlier lines change too. `call-window.json` keeps what the app showed.
+
 **Voices.** `src/voices/diarizer.ts` runs Nemotron 3 Diarization on ONNX Runtime and keeps its memory of up to eight voices, which has a
 fixed size. It is a TypeScript version of sherpa-onnx's code, because the npm release of sherpa-onnx can't run this model yet. It takes
 1.4 seconds at a time and remembers less recent sound than the publisher suggests, which costs about 40% as much.
@@ -464,6 +468,9 @@ two speech models, and the last page is there only while the speech model is mis
 
 ## The window
 
+**Drawn again up to ten times a second.** That is how often a new state comes during a call. So buttons and lines are changed in place, and moved only when the
+page changes. A button that is taken out and put back in the middle of a press never gets its click.
+
 `ui/index.html` has a sidebar, a page and a bar, and they are always the same elements. `state.page` in the main process says which page it is, and
 `src/ui/window.ts` shows it. A recording goes on whichever page is open: it is in `state.call`.
 
@@ -665,7 +672,7 @@ The app never deletes a meeting for good. A folder that is put back from the tra
 
 - `npm test` covers the pure parts: when a call begins and ends, names, lines, pauses, unpacking, where the floating recorder sits, and what is kept of the summary
   model's answers. `test/find.test.ts` covers search, and everything about a question but the model.
-- `npm run e2e` runs the whole app with the real models and the stand-in helpers. It also writes the recording down again and brings in a file. With `E2E_CALL=test/voices` it checks voices instead of names, and with `E2E_CALL=test/words` the user's own words.
+- `npm run e2e` runs the whole app with the real models and the stand-in helpers. It also writes the recording down again and brings in a file. It holds **Note** and **Transcript** down during the call as long as a slow finger does. With `E2E_CALL=test/voices` it checks voices instead of names, and with `E2E_CALL=test/words` the user's own words.
   `E2E_SPEECH=light` chooses the light speech model first. `E2E_SUMMARY=1` also writes the summary and asks a question.
   `E2E_SLOW=200` slows the speech engine down, and checks that the text is still complete. With `E2E_TAKEOVER=1` too, the light model must take over during the call.
 - `npm run e2e:export` exports made-up meetings to Word and PDF, one of them three hours long and one in six languages. It takes 20 seconds and needs no models.

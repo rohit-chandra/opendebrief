@@ -71,7 +71,7 @@ Tested on computers slowed down on purpose, not yet on a real slow one.
 
 ## A sidebar, and one bar to ask in
 
-**Shipped December 27, 2026**
+**Shipped December 27, 2026 · Updated December 28, 2026**
 
 <img src="media/layout.gif" width="760" alt="From the home page to all meetings, into one of them with its tasks and its Share menu, then its transcript opens on the right and the sidebar folds to a strip of icons" />
 
@@ -547,7 +547,7 @@ begins, the [floating recorder](#floating-recorder) shows it, as always. Click O
 
 ## Your own notes during the call
 
-**Shipped December 26, 2026**
+**Shipped December 26, 2026 · Updated December 28, 2026**
 
 <img src="media/notes.gif" width="760" alt="During a call, payment form and backup, urgent? are typed as notes. In the summary, each note stands above what was said about it" />
 
@@ -1028,7 +1028,7 @@ If you share your whole screen, others see it too.
 
 ## Live view
 
-**Shipped December 24, 2026 · Updated December 26, 2026**
+**Shipped December 24, 2026 · Updated December 28, 2026**
 
 <img src="media/live.gif" width="760" alt="The globe is pressed, the sidebar folds, and the globe ripples as people talk, with their words in large letters below. Then the transcript opens on the right" />
 
@@ -1038,7 +1038,7 @@ The window changes with the meeting:
    gets ready.
 2. **During:** what is being said, in large letters under the name of the person who says it, and the line before it. On top are the call app, how many
    people are in the call and who is talking. The globe follows the real sound: teal when you talk, violet when the call does, and wilder when it is
-   louder. So you can see at once that both are heard. **Transcript** opens the whole text beside it, and **Note** [your own notes](#your-own-notes-during-the-call).
+   louder. So you can see at once that both are heard. **Transcript** opens the whole text beside it, and **Note** [your own notes](#your-own-notes-during-the-call). Press either again to close it.
    The bar below has **Stop** with the time, and takes [questions about the call](#questions-you-can-ask).
 3. **After:** the [finished meeting](#a-sidebar-and-one-bar-to-ask-in), with its summary, tasks and transcript.
 
@@ -1079,7 +1079,7 @@ anyone there, so expect more mistakes in real calls. After the call you can [giv
 
 ## Speaker names
 
-**Shipped December 24, 2026 · Updated December 24, 2026**
+**Shipped December 24, 2026 · Updated December 28, 2026**
 
 <img src="media/names.gif" width="760" alt="Finished lines get the names Priya Shah and Tom Berg" />
 
@@ -1088,6 +1088,8 @@ the system's accessibility features, the same ones a screen reader uses, and see
 
 - **Never a guess:** a line gets a name only when one person was marked for most of it, or when the call has just one other person.
   Otherwise it goes by the [voice](#voices-told-apart).
+- **One name for each person:** it is written the way the call app writes it, also "Rao, Meera (Contractor)". When the app shows a
+  shorter form for a while, such as "Rao" or "Meera Rao", those lines get the full name as well. If a short form fits two people, it stays as it is.
 - **Two people without a pause:** the line is cut where the speaker changes.
 - **While a line is being spoken** the name can still be missing. It comes when the line ends at the latest.
 - **Only your call is read:** the app looks only at the call app that is using the microphone.
@@ -1103,7 +1105,12 @@ For names to work:
 | Zoom | The desktop app |
 | Google Meet | Chrome, Edge, Brave or Firefox |
 
-**Limits today:** this has been tested automatically only on made-up Teams windows, not yet confirmed on real calls. If
+<img src="media/onename.gif" width="760" alt="A call with one person. Teams shows the name Rao, Meera (Contractor) in two ways, and every line and the talk time have that one name" />
+
+*A made-up Teams call in which the name comes from the window's title at first, and then from the person's tile.*
+
+**Limits today:** this has been tested automatically only on made-up call windows. Names are not read from other call apps, such as Discord
+or Slack: there, people are told apart by voice. If
 names are missing, `log.txt` in the meeting's folder shows why. After the call you can [correct any name](#hear-a-line-again-and-correct-a-name).
 
 ## Live transcript

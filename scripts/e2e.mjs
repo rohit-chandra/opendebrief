@@ -206,6 +206,16 @@ await float.filter({ hasText: 'Hide' }).waitFor({ timeout: 5000 });
 check((await where()).shown, 'and shown again');
 if (callPage && os === 'darwin') await talk();
 await until(14_000);
+// a person holds the mouse button down for a moment, and the window is drawn again up to ten times a second meanwhile
+for (const [id, inside] of [['show-note', '#jot'], ['show-lines', '#lines']]) {
+  const opener = page.locator(`#${id}`);
+  await opener.click({ delay: 350 });
+  const opens = await page.locator(inside).isVisible();
+  await page.waitForTimeout(350);
+  const steady = await opener.evaluate((b) => b === document.activeElement || document.activeElement?.id === 'note');
+  await opener.click({ delay: 350 });
+  check(opens && steady && (await page.locator('#drawer').isHidden()), `a slow press on ${await opener.innerText()} opens it during the call, and another closes it`);
+}
 // your own notes: one is changed, one deleted, and one is still being typed when the recording ends
 const field = page.locator('#note');
 const chips = page.locator('#jot .chips .chip');
