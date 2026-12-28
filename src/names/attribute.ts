@@ -1,4 +1,6 @@
 // From Yogurt (MIT, Copyright (c) 2026 Frigade), see THIRD_PARTY_NOTICES.md.
+import { oneNameEach } from './oneName'
+
 /**
  * Who said a line from the other side, from what the call app showed while it was said. Never a guess: a name only
  * when the app marked that one person as talking for most of the line, or when the call has just one other person.
@@ -150,6 +152,7 @@ function nameIn(span: { startMs: number; endMs: number }, sorted: CallSample[], 
 
 /** Everyone seen in the call but the person using Yogurt, each once, in the order first seen */
 export function othersIn(samples: CallSample[], o: Opts = {}): string[] {
+  samples = oneNameEach(samples, o.myNames)
   const out = new Map<string, string>()
   for (const s of samples) for (const p of s.participants) if (!isMe(p, s, o) && !out.has(norm(p))) out.set(norm(p), p)
   // someone marked "me" in a later reading is never one of the others
@@ -164,6 +167,7 @@ export function othersIn(samples: CallSample[], o: Opts = {}): string[] {
  * the call showed a third person at any point, or nobody at all.
  */
 export function onlyOther(samples: CallSample[], o: Opts = {}): string | null {
+  samples = oneNameEach(samples, o.myNames)
   const others = othersIn(samples, o)
   if (others.length !== 1) return null
   const one = norm(others[0])
